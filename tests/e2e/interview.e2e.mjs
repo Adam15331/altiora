@@ -2,7 +2,7 @@
 /* global localStorage -- used only inside addInitScript (runs in the browser) */
 // End-to-end: the practice view for a course whose university does not call it an interview uses the
 // university's own term (Toronto Engineering: "Personal Profile") in its title and headings.
-// Run: npm i --no-save playwright-core && npm run test:e2e
+// Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

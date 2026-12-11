@@ -1,7 +1,14 @@
 // @ts-check
 /* Shared I/O for the admissions-requirements tooling: load the config,
  * the course dataset and cycle files; write cycle files in the one
- * canonical, diff-friendly layout (one requirement per line). */
+ * canonical, diff-friendly layout (one requirement per line).
+ *
+ * `reviewFlag` notes are for the data owner and are never rendered, so
+ * they do not ship in the cycle file the browser downloads: they live in
+ * a sidecar (<cycle>.review-flags.json, never loaded by the site) and
+ * loadCycle() merges them back in for the Node tooling (validator,
+ * review report, tests). writeCycle() extracts them again, so no writer
+ * can accidentally re-ship them. */
 
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -39,11 +46,47 @@ export function cyclePath(cycleId) {
   return path.join(REQ_DIR, `${cycleId}.js`);
 }
 
+/** Owner-only review flags for a cycle: data/requirements/<id>.review-flags.json. @param {string} cycleId */
+export function reviewFlagsPath(cycleId) {
+  return path.join(REQ_DIR, `${cycleId}.review-flags.json`);
+}
+
+/**
+ * The review flags held in a cycle object, as { courseId: { category: flag } }.
+ * @param {RequirementCycle} cycle
+ * @returns {Record<string, Record<string, string>>}
+ */
+export function extractReviewFlags(cycle) {
+  /** @type {Record<string, Record<string, string>>} */
+  const flags = {};
+  for (const [id, rec] of Object.entries(cycle.courses)) {
+    for (const [cat, entry] of Object.entries(rec)) {
+      if (entry?.reviewFlag) (flags[id] ??= {})[cat] = entry.reviewFlag;
+    }
+  }
+  return flags;
+}
+
 /** @param {string} cycleId @returns {RequirementCycle} */
 export function loadCycle(cycleId) {
   const p = cyclePath(cycleId);
   if (!fs.existsSync(p)) throw new Error(`No data file for cycle ${cycleId} (expected ${path.relative(ROOT, p)}).`);
-  return freshRequire(p);
+  const cycle = freshRequire(p);
+  const sidecar = reviewFlagsPath(cycleId);
+  if (fs.existsSync(sidecar)) {
+    const parsed = JSON.parse(fs.readFileSync(sidecar, 'utf8'));
+    for (const [id, cats] of Object.entries(parsed.flags ?? {})) {
+      for (const [cat, flag] of Object.entries(/** @type {Record<string, string>} */ (cats))) {
+        const entry = cycle.courses[id]?.[cat];
+        if (!entry) throw new Error(`${path.relative(ROOT, sidecar)}: review flag for unknown entry ${id} / ${cat}.`);
+        if (entry.reviewFlag && entry.reviewFlag !== flag) {
+          throw new Error(`${id} / ${cat}: reviewFlag in both ${cycleId}.js and the sidecar, with different text — keep one (the sidecar).`);
+        }
+        entry.reviewFlag = flag;
+      }
+    }
+  }
+  return cycle;
 }
 
 /**
@@ -68,7 +111,11 @@ export function serializeCycle(cycle, categoryOrder, header) {
     const rec = courses[id];
     const cats = [...categoryOrder, ...Object.keys(rec).filter(k => !categoryOrder.includes(k))];
     cats.filter(k => k in rec).forEach((cat, j, arr) => {
-      lines.push(`      ${JSON.stringify(cat)}: ${JSON.stringify(rec[cat])}${j < arr.length - 1 ? ',' : ''}`);
+      // reviewFlag is owner-only and never rendered: it ships in the
+      // sidecar (see writeCycle), not in the file the browser downloads.
+      const entry = { ...rec[cat] };
+      delete entry.reviewFlag;
+      lines.push(`      ${JSON.stringify(cat)}: ${JSON.stringify(entry)}${j < arr.length - 1 ? ',' : ''}`);
     });
     lines.push(`    }${i < ids.length - 1 ? ',' : ''}`);
   });
@@ -83,6 +130,11 @@ export function serializeCycle(cycle, categoryOrder, header) {
 export function writeCycle(cycle, header) {
   const config = loadConfig();
   fs.writeFileSync(cyclePath(cycle.cycle), serializeCycle(cycle, config.categories.map(c => c.id), header));
+  const flags = extractReviewFlags(cycle);
+  const sidecar = reviewFlagsPath(cycle.cycle);
+  if (Object.keys(flags).length || fs.existsSync(sidecar)) {
+    fs.writeFileSync(sidecar, JSON.stringify({ cycle: cycle.cycle, flags }, null, 2) + '\n');
+  }
 }
 
 /** Today's date as YYYY-MM-DD (UTC). Overridable for tests/CI via REQUIREMENTS_TODAY. */

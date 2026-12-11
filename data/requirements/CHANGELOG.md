@@ -4812,3 +4812,13 @@ Format:
 
 - No web research and no requirement value changed. `uk-law-exeter` lost `noSubjectRequirements` in `data/courseRequirements.js`: its quote ("Entry requirements for 2027 entry (typical offer) … A-Level AAA n/a IB 36/666 n/a") does not explicitly say that no subjects are required or that any are accepted. The `subjectPrerequisites` row keeps its status, items, source, date and quote and gains a `reviewFlag` recording this for an owner decision.
 - The other five flags were re-read and kept: Oxford Law ("your choice of subjects is your own"), Cambridge Law ("We don't ask for any specific subjects"), LSE Law ("There is no set subject combination"), King's Law ("Required subjects: None Preferred subjects: None") and King's Nursing ("Required subjects: No subject requirements").
+
+## 2026-12-11 — 2027 entry — reviewFlag notes moved to a sidecar
+
+- All 690 owner-only `reviewFlag` notes moved unchanged from
+  `data/requirements/2027.js` to `data/requirements/2027.review-flags.json`.
+  No requirement value, status, source, date, snippet or note changed; the
+  review report is byte-identical. The shipped cycle file is ~214 KB smaller
+  because the browser no longer downloads notes it never renders. The Node
+  tooling (`loadCycle`) merges the flags back in, and `writeCycle` extracts
+  them again, so they cannot silently re-ship.

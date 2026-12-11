@@ -21,15 +21,15 @@ test('og-image.png is a 1200×630 PNG', () => {
   assert.equal(png.readUInt32BE(16), SOCIAL_IMAGE.width);
   assert.equal(png.readUInt32BE(20), SOCIAL_IMAGE.height);
   assert.deepEqual([SOCIAL_IMAGE.width, SOCIAL_IMAGE.height], [1200, 630]);
-  // The URL carries a version, so a changed picture is fetched afresh; the alt text describes a logo, no words.
+  // The URL carries the picture's content hash, so a changed picture is fetched afresh.
   assert.equal(SOCIAL_IMAGE.url, `${SITE}/og-image.png?v=${SOCIAL_IMAGE.version}`);
-  assert.ok(Number.isInteger(SOCIAL_IMAGE.version) && SOCIAL_IMAGE.version >= 2);
-  assert.equal(SOCIAL_IMAGE.alt, 'Altiora logo');
+  assert.match(SOCIAL_IMAGE.version, /^[0-9a-f]{8}$/);
+  assert.equal(SOCIAL_IMAGE.alt, 'The Altiora logo: a stylised letter A');
   // The builder draws the mark only: it no longer reads the landing page.
   assert.doesNotMatch(read('scripts/build-og-image.mjs'), /index\.html'|<h1>|hero/);
 });
 
-test('every page carries the shared preview image and the summary card with the same image', () => {
+test('every page carries the shared preview image and the large summary card with the same image', () => {
   assert.ok(PAGES.length >= 418, `only ${PAGES.length} pages`);
   for (const f of PAGES) {
     const html = read(f);
@@ -38,7 +38,7 @@ test('every page carries the shared preview image and the summary card with the 
     assert.equal(meta(html, 'og:image:height'), '630', f);
     assert.equal(meta(html, 'og:image:alt'), SOCIAL_IMAGE.alt, f);
     assert.equal(meta(html, 'og:site_name'), 'Altiora', f);
-    assert.equal(meta(html, 'twitter:card'), 'summary', f);
+    assert.equal(meta(html, 'twitter:card'), 'summary_large_image', f);
     assert.equal(meta(html, 'twitter:image'), SOCIAL_IMAGE.url, f);
     assert.equal((html.match(/name="twitter:image"/g) ?? []).length, 1, f);
     assert.equal((html.match(/name="twitter:card"/g) ?? []).length, 1, f);

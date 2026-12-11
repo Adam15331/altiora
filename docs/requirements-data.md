@@ -11,7 +11,8 @@ to date.
 | File | What it is |
 |---|---|
 | `data/requirements/config.js` | The current cycle, every cycle that exists, and the requirement categories (in display order). |
-| `data/requirements/<year>.js` | One file per admissions cycle — the requirements for every course. **The source of truth for the panel.** |
+| `data/requirements/<year>.js` | One file per admissions cycle — the requirements for every course. **The source of truth for the panel.** This is the file the browser downloads. |
+| `data/requirements/<year>.review-flags.json` | Owner-only `reviewFlag` notes for that cycle, keyed by course then category. Never loaded by the site; the Node tooling merges them back in (`scripts/lib/requirements-io.mjs`). |
 | `data/requirements/CHANGELOG.md` | Audit trail: every change, with date, course, category and source. |
 | `docs/requirements-review.md` | Generated list of everything not verified or partly verified, with reviewer hints. |
 | `requirements-view.js` | Renders the panel. Holds no requirement values — change data, never this file, to update requirements. |
@@ -43,7 +44,7 @@ an entry for **every** category in `config.categories`:
 | `note` | Caveat. **Required for partial** — say exactly what is unconfirmed. |
 | `recorded` | Unverified only: a value previously held without (current) verification, shown as "Previously recorded, not verified". |
 | `sourceSnippet` | A verbatim quote (one or two sentences) from the source that supports the value — a string, or an array with one quote per `sources` entry, in order; "…" separates excerpts from the same page. **Required** on every verified, partial or not-applicable entry last verified on or after `snippetsRequiredFrom` in the config (2026-10-19). Not shown to students; it lets a reviewer audit without re-researching. `lastVerified` is the access date. |
-| `reviewFlag` | For the data owner, never shown to students: a decision the entry raises — e.g. the matching engine still holds a value the official source contradicts. Listed under "Flags for the data owner" in the review report. |
+| `reviewFlag` | For the data owner, never shown to students: a decision the entry raises — e.g. the matching engine still holds a value the official source contradicts. Listed under "Flags for the data owner" in the review report. **Stored in `<year>.review-flags.json`, not in the cycle file** (the browser downloads that and never renders flags); edit it there. A test fails if a flag leaks back into the shipped file. |
 
 An **unverified** entry may not carry `items`, `none`, `sources`, `lastVerified`
 or `codes` — it cannot look verified. Students see **Not verified — check the
@@ -140,8 +141,8 @@ CI (`.github/workflows/checks.yml`) runs `npm run check` on every push and pull 
    matching results — the engine reads that file).
 4. Add an entry to `data/requirements/CHANGELOG.md`.
 5. `npm run report && npm run check`, then commit.
-6. Bump the `?v=` on the cycle file's `<script>` tag in `app.html` so browsers
-   fetch the new data.
+6. Run `npm run sync-assets` so the cycle file's content-hash `?v=` in
+   `app.html` updates and browsers fetch the new data.
 
 If you cannot verify something, leave it `unverified` — never fill it in.
 
@@ -162,7 +163,7 @@ If you cannot verify something, leave it `unverified` — never fill it in.
    them in `typicalOffer`, `overallScore` or `detail`. If the engine still
    holds one, list the field in `withheld` with a note.
 5. Not an entry route (graduate-entry)? Use `notApplicable` with the reason.
-   Changelog, `npm run report && npm run check`, bump the cycle file's `?v=`.
+   Changelog, `npm run report && npm run sync-assets && npm run check`.
 
 ## Verifying against official pages (the US pass, and any re-check)
 
@@ -182,12 +183,13 @@ If you cannot verify something, leave it `unverified` — never fill it in.
    matching engine. If the official value differs from
    `data/courseRequirements.js`, keep the engine's value, mark the row
    `partial`, put the official value in `note` (with the snippet and URL), and
-   add a `reviewFlag`. For the other categories, correct the row.
+   add a `reviewFlag` (in `<year>.review-flags.json`). For the other
+   categories, correct the row.
 6. If a page cannot be reached or read, leave the row `unverified` with a
    `note` naming the URL tried and what happened (e.g. "returned 403 on
    2026-10-19") — the review report lists it as the action item.
 7. Changelog entry (old → new, URL, access date, snippet), `npm run report &&
-   npm run check`, bump the cycle file's `?v=`.
+   npm run sync-assets && npm run check`.
 
 ## The annual update
 

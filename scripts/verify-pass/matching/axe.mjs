@@ -12,7 +12,7 @@
 // except where a view says otherwise. On-demand surfaces are opened with real clicks. Every view has a
 // guard: if what it is meant to check is not on screen, the run fails ("VIEW NOT SHOWN").
 import { chromium } from 'playwright-core'; import { serve } from './serve.mjs'; import fs from 'node:fs';
-const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const EXE = process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const [root, portArg] = process.argv.slice(2); const port = Number(portArg);
 const AXE = fs.readFileSync(process.env.AXE_PATH ?? new URL('../../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
 const subs = ['Mathematics', 'Further Mathematics', 'Physics', 'Chemistry'];

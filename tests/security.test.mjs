@@ -46,10 +46,12 @@ test('fonts: nine weights × latin and latin-ext as woff2 in /fonts, each with i
   }
   // Nothing else in /fonts, and every page loads tokens.css (where the rules are).
   assert.equal(fs.readdirSync(path.join(ROOT, 'fonts')).length, 18 + 3);
-  for (const f of HTML) assert.match(read(f), /<link rel="stylesheet" href="[./]*tokens\.css\?v=\d+"/, f);
-  // The page's stylesheet version follows the file.
-  assert.match(read('app.html'), /tokens\.css\?v=12"/);
-  assert.match(read('index.html'), /tokens\.css\?v=12"/);
+  for (const f of HTML) assert.match(read(f), /<link rel="stylesheet" href="[./]*tokens\.css\?v=[0-9a-f]{8}"/, f);
+  // The stylesheet version is the file's content hash (asset-versions.test.mjs
+  // checks every asset on every page); app and index agree on it.
+  const tokensV = read('app.html').match(/tokens\.css\?v=([0-9a-f]{8})"/)?.[1];
+  assert.ok(tokensV);
+  assert.ok(read('index.html').includes(`tokens.css?v=${tokensV}"`));
 });
 
 test('Content-Security-Policy: the constant is the agreed policy', () => {
@@ -95,7 +97,7 @@ test('nothing the policy would block: no inline scripts, no inline event handler
   }
   // Every script a page loads from the site itself exists.
   for (const f of ['index.html', 'app.html']) {
-    for (const m of read(f).matchAll(/<script[^>]+src="([^":]+?)(?:\?v=\d+)?"/g)) assert.ok(fs.existsSync(path.join(ROOT, m[1])), `${f} → ${m[1]}`);
+    for (const m of read(f).matchAll(/<script[^>]+src="([^":]+?)(?:\?v=[^"]+)?"/g)) assert.ok(fs.existsSync(path.join(ROOT, m[1])), `${f} → ${m[1]}`);
   }
 });
 

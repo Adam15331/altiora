@@ -3,25 +3,27 @@
  * build-course-pages.mjs): HTML escaping, the page shell for the course and
  * university pages, and the list of public URLs (the sitemap itself is written by sitemap.mjs).
  *
- * The header lockup, analytics snippet and stylesheet versions
- * are read out of app.html at build time so generated pages cannot drift
- * from the app. */
+ * The header lockup and analytics snippet are read out of app.html at
+ * build time so generated pages cannot drift from the app; stylesheet
+ * versions are content hashes (asset-versions.mjs). */
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
 import { ROOT } from './requirements-io.mjs';
+import { fileHash } from './asset-versions.mjs';
+
+export { fileHash };
 
 export const SITE = 'https://usealtiora.com';
 
 /** The picture shown when any page is shared (og-image.png, built by scripts/build-og-image.mjs). */
-// `version` is the ?v= on the URL: bump it whenever og-image.png changes, so apps that cached the old picture
-// fetch the new one (also in the hand-written copies in index.html and app.html).
-const SOCIAL_IMAGE_VERSION = 2;
-export const SOCIAL_IMAGE = { url: `${SITE}/og-image.png?v=${SOCIAL_IMAGE_VERSION}`, version: SOCIAL_IMAGE_VERSION, width: 1200, height: 630, alt: 'Altiora logo' };
+// `version` is the ?v= on the URL: the picture's content hash, so apps that cached the old
+// picture fetch the new one automatically (sync-assets does the hand-written copies).
+const SOCIAL_IMAGE_VERSION = fileHash('og-image.png');
+export const SOCIAL_IMAGE = { url: `${SITE}/og-image.png?v=${SOCIAL_IMAGE_VERSION}`, version: SOCIAL_IMAGE_VERSION, width: 1200, height: 630, alt: 'The Altiora logo: a stylised letter A' };
 
 /**
  * Link-preview tags every page carries after its og:title / og:description: the site name, the shared
- * picture and the (square) summary card with the same picture. index.html and app.html carry the same lines by hand.
+ * picture and the large summary card with the same picture. index.html and app.html carry the same lines by hand.
  * @param {string} [indent]
  */
 export function socialImageTags(indent = '  ') {
@@ -31,7 +33,7 @@ export function socialImageTags(indent = '  ') {
     `<meta property="og:image:width" content="${SOCIAL_IMAGE.width}" />`,
     `<meta property="og:image:height" content="${SOCIAL_IMAGE.height}" />`,
     `<meta property="og:image:alt" content="${esc(SOCIAL_IMAGE.alt)}" />`,
-    '<meta name="twitter:card" content="summary" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
     `<meta name="twitter:image" content="${SOCIAL_IMAGE.url}" />`,
   ].map(l => indent + l).join('\n');
 }
@@ -106,15 +108,11 @@ export function appPieces(root = ROOT) {
   return {
     lockup: pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<span class="nav__tagline">/, 'the header lockup'),
     analytics: pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet'),
-    stylesV: pick(/styles\.css\?v=(\d+)/, 'styles.css version'),
-    tokensV: pick(/tokens\.css\?v=(\d+)/, 'tokens.css version'),
+    stylesV: fileHash('styles.css', root),
+    tokensV: fileHash('tokens.css', root),
   };
 }
 
-/** Short content hash, used to cache-bust a stylesheet. @param {string} file @param {string} [root] */
-export function fileHash(file, root = ROOT) {
-  return crypto.createHash('sha256').update(fs.readFileSync(path.join(root, file))).digest('hex').slice(0, 8);
-}
 
 /**
  * A full page: one directory below the site root (courses/, universities/)
