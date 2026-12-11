@@ -224,6 +224,9 @@ h2 {
 .trust { list-style: none; display: grid; gap: 18px; max-width: 62ch; }
 .trust li { padding-top: 18px; border-top: var(--ce-hairline); font-size: .97rem; color: var(--ce-ink-60); }
 .trust li strong { color: var(--ce-ink); font-weight: 600; }
+.trust-legend { list-style: none; display: grid; gap: 8px; max-width: 62ch; margin-top: 18px; font-size: .93rem; color: var(--ce-ink-60); }
+.trust-legend .demo__verdict { margin-right: 8px; }
+.step__note { margin-top: 10px; }
 
 /* Prose sections */
 .prose { max-width: 60ch; color: var(--ce-ink-60); font-size: 1rem; }
@@ -271,7 +274,7 @@ h2 {
       <button type="button" id="aboutPill" class="btn btn--nav" aria-expanded="false" aria-controls="aboutPanel">About</button>
       <div id="aboutPanel" class="about-panel" role="dialog" aria-label="About Altiora">
         <button type="button" id="aboutClose" class="about-panel__close" aria-label="Close">&times;</button>
-        <p>Altiora is free, has no accounts, and keeps your data on your device. Every university requirement is checked against an official source.</p>
+        <p>Altiora is free, has no accounts, and keeps your data on your device. Every requirement is labelled verified, partly verified or not yet checked.</p>
         <p class="about-panel__credit">Developed by Adam Arab, a Year 12 student in Dubai, UAE.</p>
       </div>
     </div>
@@ -339,10 +342,11 @@ h2 {
       <div class="step step--2">
         <span class="mono step__num"><span class="swatch swatch--coral" aria-hidden="true"></span>2 · Choosing subjects</span>
         <p class="step__desc">See which subject combinations keep your fields open, and what each door costs to close.</p>
-        <!-- HARDCODED FIGURE. Verified against the dataset on 2026-08-31: 50 engineering
-             courses, of which 33 require Maths, leaving 17. Nothing recomputes this —
-             recheck it whenever engineering courses are added or re-verified. -->
-        <span class="step__example">Without Maths: Engineering 50 → 17</span>
+        <!-- Figure and caveat are recomputed from the dataset by
+             scripts/lib/coverage-copy.mjs (`npm run sync-copy`); the
+             coverage-copy test fails if they drift from the data. -->
+        <span class="step__example">Without Maths: UK Engineering 16 → 0</span>
+        <p class="step__desc step__note">Across all 51 engineering courses, the only ones left without Maths are 17 holistic US courses, which name no essential subjects.</p>
       </div>
       <div class="step step--3">
         <span class="mono step__num"><span class="swatch swatch--sage" aria-hidden="true"></span>3 · Building your list</span>
@@ -362,9 +366,14 @@ h2 {
     <p class="mono sec__eyebrow"><span class="swatch swatch--sage" aria-hidden="true"></span>Why you can trust the answers</p>
     <h2>Verified, or honestly unsure.</h2>
     <ul class="trust">
-      <li><strong>Every requirement is checked against the university's own admissions page.</strong> When we can't confirm something, we tell you &mdash; instead of guessing.</li>
+      <li><strong>Every requirement is labelled verified, partly verified or not yet checked.</strong> Checked requirements carry the official source and the date they were checked. When we can't confirm something, we tell you &mdash; instead of guessing.</li>
       <li><strong>No made-up numbers.</strong> If a university doesn't publish something, Altiora won't pretend it does.</li>
       <li><strong>Deadlines move every year,</strong> so we point you to the official page instead of showing you a date that might be stale.</li>
+    </ul>
+    <ul class="trust-legend" aria-label="What the verification labels mean">
+      <li><span class="demo__verdict demo__verdict--fit">Verified</span>Checked against the university&rsquo;s own page, with the source and date shown.</li>
+      <li><span class="demo__verdict demo__verdict--partly">Partly verified</span>Some of it checked; the rest is flagged, not guessed.</li>
+      <li><span class="demo__verdict demo__verdict--not">Not yet checked</span>Not confirmed yet &mdash; check the official page before relying on it.</li>
     </ul>
   </div>
 </section>
@@ -372,8 +381,8 @@ h2 {
 <section id="privacy">
   <div class="wrap">
     <p class="mono sec__eyebrow"><span class="swatch swatch--lavender" aria-hidden="true"></span>Yours, privately</p>
-    <h2>No account. No tracking.</h2>
-    <p class="prose">No account, no tracking. Everything you build stays on your device, and you can back it up to a file you keep.</p>
+    <h2>No account. No cookies.</h2>
+    <p class="prose">No account, no cookies. Everything you build stays on your device, and you can back it up to a file you keep. We count visits with cookieless analytics that never sees what you enter.</p>
   </div>
 </section>
 

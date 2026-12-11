@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { syncCoverageCopy, coverageFacts } from '../scripts/lib/coverage-copy.mjs';
-import { ROOT, loadConfig, loadCycle } from '../scripts/lib/requirements-io.mjs';
+import { syncCoverageCopy, coverageFacts, engineeringFacts } from '../scripts/lib/coverage-copy.mjs';
+import { ROOT, loadConfig, loadCycle, loadCourses } from '../scripts/lib/requirements-io.mjs';
 
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 
@@ -43,6 +43,40 @@ test('the hero states the current course count and the per-requirement check', (
     + 'Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>');
 });
 
+test('the Engineering hook is recomputed from essential subjects, with its caveat', () => {
+  // Independent recount: engineering courses naming no Mathematics_* essential.
+  const eng = loadCourses().filter(c => c.category === 'engineering');
+  const without = eng.filter(c => !(c.requirements?.essential ?? []).some((/** @type {string} */ x) => x.startsWith('Mathematics')));
+  const uk = eng.filter(c => c.country === 'UK');
+  const ukWithout = uk.filter(c => without.includes(c));
+  assert.deepEqual(engineeringFacts(), {
+    total: eng.length,
+    withoutMaths: without.length,
+    withoutMathsCountries: [...new Set(without.map(c => c.country))],
+    ukTotal: uk.length,
+    ukWithoutMaths: ukWithout.length,
+  });
+  const index = read('index.html');
+  assert.ok(index.includes(`<span class="step__example">Without Maths: UK Engineering ${uk.length} \u2192 ${ukWithout.length}</span>`));
+  if (without.length > 0 && without.every(c => c.country === 'US')) {
+    assert.ok(index.includes(
+      `Across all ${eng.length} engineering courses, the only ones left without Maths are ${without.length} holistic US courses, which name no essential subjects.`));
+  }
+});
+
+test('trust and privacy copy states the labelling, the legend and cookieless counting', () => {
+  const index = read('index.html');
+  assert.ok(index.includes('<strong>Every requirement is labelled verified, partly verified or not yet checked.</strong>'));
+  for (const label of ['>Verified</span>', '>Partly verified</span>', '>Not yet checked</span>']) {
+    assert.ok(index.includes(label), label);
+  }
+  assert.ok(index.includes('<h2>No account. No cookies.</h2>'));
+  assert.ok(index.includes('We count visits with cookieless analytics that never sees what you enter.'));
+  for (const file of ['index.html', 'app.html']) {
+    assert.ok(read(file).includes('keeps your data on your device. Every requirement is labelled verified, partly verified or not yet checked.'), file);
+  }
+});
+
 test('no site file claims "verified courses" or "Every requirement checked"', () => {
   // Everything the site serves: pages, llms.txt and the browser scripts/data.
   /** @param {string} dir @returns {string[]} */
@@ -57,5 +91,8 @@ test('no site file claims "verified courses" or "Every requirement checked"', ()
     const src = read(file);
     assert.doesNotMatch(src, /verified courses/i, file);
     assert.doesNotMatch(src, /Every requirement checked/i, file);
+    assert.doesNotMatch(src, /Every (?:university|course) requirement is checked/i, file);
+    assert.doesNotMatch(src, /Every requirement is checked against/i, file);
+    assert.doesNotMatch(src, /no tracking/i, file);
   }
 });
