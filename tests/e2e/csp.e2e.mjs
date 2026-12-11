@@ -5,7 +5,7 @@
 // with real clicks and must finish with zero violations. The same run records every third-party host
 // a page asks for (expected: the Cloudflare Web Analytics beacon only) and checks "Erase my plan from
 // this device" end to end.
-// Run: npm i --no-save playwright-core && npm run test:e2e
+// Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';

@@ -69,6 +69,8 @@
  * @property {string} [reviewFlag]       For the data owner, not shown to students: a decision
  *                                       this entry raises (e.g. the matching engine still holds
  *                                       a value the source contradicts). Listed in the review report.
+ *                                       Stored in <cycle>.review-flags.json, not in the shipped
+ *                                       cycle file; the Node tooling merges it back in.
  *
  * Qualification categories only (verified / partial unless stated):
  * @property {'yes' | 'no' | 'unknown'} [accepted]  Is the qualification an entry route?

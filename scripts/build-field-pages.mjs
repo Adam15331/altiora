@@ -72,8 +72,8 @@ const pick = (re, what) => {
 };
 const lockup = pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<span class="nav__tagline">/, 'the header lockup');
 const analytics = pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet');
-const stylesV = pick(/styles\.css\?v=(\d+)/, 'styles.css version');
-const tokensV = pick(/tokens\.css\?v=(\d+)/, 'tokens.css version');
+const stylesV = fileHash('styles.css');
+const tokensV = fileHash('tokens.css');
 
 /* ── Meta description: whole sentences from the profile's first paragraph,
  *    up to ~160 characters. Sentence boundaries only — never a rewrite. ── */
