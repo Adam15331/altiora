@@ -35,6 +35,27 @@ export function verificationFacts() {
   };
 }
 
+/**
+ * The homepage Engineering hook, recomputed from the data: how many
+ * engineering courses name Maths as an essential subject, overall and in
+ * the UK. "Without Maths" means no Mathematics_* tag in essential[] — for
+ * the US courses that is because holistic admissions names no essential
+ * subjects at all, which the homepage copy has to say out loud.
+ * @param {any[]} courses
+ */
+export function engineeringFacts(courses = loadCourses()) {
+  const eng = courses.filter(c => c.category === 'engineering');
+  const withoutMaths = eng.filter(c => !(c.requirements?.essential ?? []).some((/** @type {string} */ s) => s.startsWith('Mathematics')));
+  const uk = eng.filter(c => c.country === 'UK');
+  return {
+    total: eng.length,
+    withoutMaths: withoutMaths.length,
+    withoutMathsCountries: [...new Set(withoutMaths.map(c => c.country))],
+    ukTotal: uk.length,
+    ukWithoutMaths: uk.filter(c => withoutMaths.includes(c)).length,
+  };
+}
+
 /** Facts read from data/courseRequirements.js and the current cycle file. */
 export function coverageFacts() {
   const courses = loadCourses();
@@ -43,7 +64,7 @@ export function coverageFacts() {
   const unknown = [...present].filter(k => !(k in COUNTRY_NAMES));
   if (unknown.length) throw new Error(`coverage-copy: no display name for country code(s) ${unknown.join(', ')}`);
   const v = verificationFacts();
-  return { total: courses.length, countries, ...v };
+  return { total: courses.length, countries, engineering: engineeringFacts(courses), ...v };
 }
 
 const LABELLED = 'Every requirement is labelled verified, partly verified or not yet checked.';
@@ -54,6 +75,10 @@ const list = (xs, and) => xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(
 
 /** Each managed string: file, a pattern that finds it whatever its current numbers/countries, and its text from the data. */
 export function managedStrings(f = coverageFacts()) {
+  const e = f.engineering;
+  const hookNote = e.withoutMaths > 0 && e.withoutMathsCountries.length === 1 && e.withoutMathsCountries[0] === 'US'
+    ? `Across all ${e.total} engineering courses, the only ones left without Maths are ${e.withoutMaths} holistic US courses, which name no essential subjects.`
+    : `Across all ${e.total} engineering courses, ${e.withoutMaths} name no Maths as an essential subject.`;
   return [
     { file: 'app.html', re: /Covers [^·]*? &middot; \d+ courses/, text: `Covers ${list(f.countries, '&amp;')} &middot; ${f.total} courses` },
     // meta description, og:description and JSON-LD
@@ -61,7 +86,15 @@ export function managedStrings(f = coverageFacts()) {
     // the hero paragraph
     { file: 'index.html', re: /across \d+ courses\. Every requirement shows whether it has been checked against the university&rsquo;s own page\./, text: `across ${f.total} courses. ${SHOWN}` },
     { file: 'index.html', re: /<p class="small">\d+ courses</, text: `<p class="small">${f.total} courses<` },
+    // the About panels: the labelling claim, never "every requirement is checked"
+    { file: 'index.html', re: /keeps your data on your device\. (?:Every university requirement is checked against an official source\.|Every requirement is labelled verified, partly verified or not yet checked\.)/, text: `keeps your data on your device. ${LABELLED}` },
+    { file: 'app.html', re: /keeps your data on your device\. (?:Every university requirement is checked against an official source\.|Every requirement is labelled verified, partly verified or not yet checked\.)/, text: `keeps your data on your device. ${LABELLED}` },
+    // the trust section headline claim
+    { file: 'index.html', re: /<strong>Every requirement (?:is checked against the university's own admissions page|is labelled verified, partly verified or not yet checked)\.<\/strong>/, text: `<strong>${LABELLED}</strong>` },
+    // the Engineering hook and its caveat, recomputed from essential[]
+    { file: 'index.html', re: /<span class="step__example">Without Maths:[^<]*<\/span>(?:\s*<p class="step__desc step__note">[^<]*<\/p>)?/, text: `<span class="step__example">Without Maths: UK Engineering ${e.ukTotal} → ${e.ukWithoutMaths}</span>\n        <p class="step__desc step__note">${hookNote}</p>` },
     { file: 'llms.txt', re: /- Universities in the [^\n]*\./, text: `- Universities in the ${list(f.countries, 'and')}.` },
+    { file: 'llms.txt', re: /- (?:Every course requirement is checked against an official university source\. Each record carries the source URL and the date it was checked\.|Every requirement is labelled verified, partly verified or not yet checked\.[^\n]*)/, text: `- ${LABELLED} Checked requirements carry the official source URL and the date they were checked; not-yet-checked ones are marked as such rather than presented as confirmed.` },
     { file: 'llms.txt', re: /The dataset holds \d+ course records/, text: `The dataset holds ${f.total} course records` },
     { file: 'llms.txt', re: /of the \d+ records, \d+ are fully verified, [^\n]*?\(counted from the row statuses in data\/requirements\/\d+\.js\)/, text: `of the ${f.total} records, ${f.fullyVerified} are fully verified, ${f.withPartial} have at least one partly verified requirement and ${f.withUnverified} have at least one requirement not yet checked; a record can be in both of the last two groups (counted from the row statuses in data/requirements/${f.cycle}.js)` },
   ];
