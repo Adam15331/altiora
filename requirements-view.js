@@ -269,7 +269,53 @@
     return rows.some(e => e?.status === 'partial' || e?.status === 'unverified') ? 'partial' : 'verified';
   }
 
-  const api = { panelHtml, entryText, entryValue, recordFor, courseVerificationStatus, formatDate, STATUS_LABEL, NONE_TEXT, UNVERIFIED_TEXT, NOT_APPLICABLE_TEXT, NOT_RECORDED_TEXT, WITHHELD_TEXT };
+  // The row for each qualification system's own grades. Singapore A-Levels
+  // have no row of their own in the data, so only the subject row decides.
+  /** @type {Record<string, string>} */
+  const QUALIFICATION_ROW = { UK_A_Level: 'aLevel', IB: 'ib', US_AP: 'otherQualifications', HK_DSE: 'otherQualifications' };
+
+  /**
+   * The rows that decide a verdict for a student on `system`: subject
+   * prerequisites, plus the row for the student's own qualification.
+   * @param {string | null | undefined} system
+   * @returns {string[]}
+   */
+  function drivingRows(system) {
+    const own = system ? QUALIFICATION_ROW[system] : undefined;
+    return own ? ['subjectPrerequisites', own] : ['subjectPrerequisites'];
+  }
+
+  /**
+   * What a target's requirement record says about checking, for one student:
+   * the course's verification status, the most recent date any row was
+   * checked, and whether a verdict may be shown. No verdict when a row that
+   * decides it (drivingRows) is missing or not verified: partly verified
+   * counts as checked and carries its own badge.
+   * @param {Record<string, RequirementEntry> | null | undefined} record
+   * @param {string | null | undefined} system
+   * @returns {{status: 'verified' | 'partial' | 'unverified', lastChecked: string | null, verdictAllowed: boolean, uncheckedRows: string[]}}
+   */
+  function targetCheck(record, system) {
+    const uncheckedRows = drivingRows(system).filter(id => {
+      const row = record?.[id];
+      return !row || row.status === 'unverified';
+    });
+    /** @type {string[]} */
+    const dates = [];
+    for (const e of record ? Object.values(record) : []) {
+      const d = e?.lastVerified;
+      if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) dates.push(d);
+    }
+    dates.sort();
+    return {
+      status: courseVerificationStatus(record),
+      lastChecked: dates.length ? dates[dates.length - 1] : null,
+      verdictAllowed: uncheckedRows.length === 0,
+      uncheckedRows,
+    };
+  }
+
+  const api = { panelHtml, entryText, entryValue, recordFor, courseVerificationStatus, formatDate, drivingRows, targetCheck, STATUS_LABEL, NONE_TEXT, UNVERIFIED_TEXT, NOT_APPLICABLE_TEXT, NOT_RECORDED_TEXT, WITHHELD_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraRequirementsView = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -40,7 +40,9 @@ function fillPlan(/** @type {any} */ S) {
   S.setApplicationTask('test-reg:ESAT+TMUA+TARA', true);
 }
 const plain = (/** @type {any} */ x) => JSON.parse(JSON.stringify(x));
-const withoutVisit = (/** @type {any} */ st) => ({ ...plain(st), meta: { ...st.meta, lastVisit: null } });
+// Visit times are device-only: a plan file leaves them out (format 3), so a
+// restore keeps the device's own and they are not part of the comparison.
+const withoutVisit = (/** @type {any} */ st) => ({ ...plain(st), meta: { ...st.meta, firstVisit: null, lastVisit: null } });
 
 test('the plan file is named altiora-plan-YYYY-MM-DD.json and carries a format version and checksum', () => {
   const { S, ctx } = loadState();
@@ -50,7 +52,7 @@ test('the plan file is named altiora-plan-YYYY-MM-DD.json and carries a format v
   const env = S.exportBackup();
   assert.equal(env.app, 'altiora');
   assert.equal(env.kind, 'plan');
-  assert.equal(env.schemaVersion, 2);
+  assert.equal(env.schemaVersion, 3);
   assert.equal(env.checksum.algorithm, 'SHA-256');
   assert.equal(env.checksum.value, crypto.createHash('sha256').update(env.data.altiora_state_v1, 'utf8').digest('hex'));
 });
@@ -182,6 +184,7 @@ test('describePlan counts what the file will restore', () => {
   assert.deepEqual(plain(S.describePlan(S.getState())), {
     qualificationSystem: 'UK_A_Level', yearGroup: 'Year 12', stage: 'building', subjects: 3, grades: 3,
     fields: 1, shortlist: 2, shortlistIds: ['uk-maths-durham', 'uk-maths-oxford'], story: 1, draftWords: 6, checklistTicks: 1,
+    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0,
   });
 });
 

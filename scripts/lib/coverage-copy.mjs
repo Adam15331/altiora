@@ -101,6 +101,8 @@ export function managedStrings(f = coverageFacts()) {
     { file: 'app.html', re: /Covers [^·]*? &middot; \d+ courses/, text: `Covers ${list(f.countries, '&amp;')} &middot; ${f.total} courses` },
     // meta description, og:description and JSON-LD
     { file: 'index.html', re: /\d+ courses\. Every requirement is labelled verified, partly verified or not yet checked\./g, text: `${f.total} courses. ${LABELLED}` },
+    // the Check my subjects page's meta description and og:description
+    { file: 'app.html', re: /\d+ courses\. Every requirement is labelled verified, partly verified or not yet checked\./g, text: `${f.total} courses. ${LABELLED}` },
     // the hero paragraph
     { file: 'index.html', re: /across \d+ courses\. Every requirement shows whether it has been checked against the university&rsquo;s own page\./, text: `across ${f.total} courses. ${SHOWN}` },
     { file: 'index.html', re: /<p class="small">\d+ courses</, text: `<p class="small">${f.total} courses<` },
