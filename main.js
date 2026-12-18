@@ -4913,6 +4913,113 @@ function targetCheckLineHtml(course, check = targetCheckFor(course)) {
   return `<p class="reqs__meta" data-target-check>${UI.statusBadgeHtml(check.status, { hasSource: !!source })}${UI.lastCheckedHtml(check.lastChecked)}${source ? `<span class="reqs__sources">${UI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>${flag}`;
 }
 
+// ── Target comparison (target-comparison.js) ─────────────────────────
+// The student's own profile against one target's VERIFIED requirement
+// records: one check per requirement part, each met / not met / at risk /
+// insufficient data, tied to the record's id, source and date. Display
+// only: no matching verdict (checkStatusFor, classify, shortlistVerdict)
+// reads it.
+function hlTagsFromProfile() {
+  const tags = new Set();
+  if (typeof AltioraState === 'undefined') return tags;
+  const p = AltioraState.getProfile();
+  if (p.qualificationSystem !== 'IB') return tags;
+  const forward = qualificationMappings.IB?.subjects ?? {};
+  (Array.isArray(p.subjects) ? p.subjects : []).forEach(name => {
+    // The same Higher Level rule as deriveTagsFromSubjects.
+    if (forward[name] && (name.includes(' HL') || name.includes('Higher Level'))) tags.add(forward[name]);
+  });
+  return tags;
+}
+function targetComparisonFor(course) {
+  if (typeof AltioraTargetComparison === 'undefined' || typeof AltioraState === 'undefined') return null;
+  return AltioraTargetComparison.compareTarget({
+    profile: AltioraState.getProfile(),
+    target: course,
+    records: courseRequirementRecords(course),
+    studentCodes: tagsFromProfile(),
+    studentHLCodes: hlTagsFromProfile(),
+  });
+}
+
+// One check: its status chip beside the verified requirement it refers to
+// (a button to that requirement's row on this card, by requirement id), the
+// requirement and the student's own value, the badge, date and source. A
+// check whose source does not render is not shown: no verdict without a
+// linked verified requirement.
+function targetCheckRowHtml(c) {
+  const UI = AltioraTrustUI;
+  const source = UI.sourceLinkHtml({ url: c.sourceUrl, label: c.sourceLabel }, { short: true });
+  if (!source) return '';
+  return `
+    <div class="reqs__row" role="listitem" data-target-check-row data-requirement-id="${esc(c.requirementId)}">
+      <p class="reqs__label">${esc(c.label)}</p>
+      <div class="reqs__body">
+        <p class="reqs__text">${UI.checkStatusHtml(c.status)}</p>
+        <dl class="reqs__facts mt-8">
+          <div class="reqs__fact"><dt>Requirement</dt><dd>${esc(c.required)}</dd></div>
+          <div class="reqs__fact"><dt>Yours</dt><dd>${esc(c.yours)}</dd></div>
+        </dl>
+      </div>
+      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(c.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="applying-task__link" data-goto-requirement="${esc(c.requirementId)}" aria-label="Show requirement ${esc(c.requirementId)} in this course’s entry requirements">Requirement ${esc(c.requirementId)}</button></div>
+    </div>`;
+}
+
+// A requirement listed without a verdict: not yet verified, or verified but
+// stated in words. Its badge, date and source (or the official course page).
+function targetListedHtml(item, course) {
+  const UI = AltioraTrustUI;
+  const shown = item.verificationStatus === 'verified' && item.sourceUrl ? 'verified'
+    : item.verificationStatus === 'needs-review' && item.sourceUrl ? 'partial' : 'unverified';
+  const link = item.sourceUrl ? UI.sourceLinkHtml({ url: item.sourceUrl, label: item.sourceLabel ?? 'Source' }, { short: true })
+    : (courseOfficialUrl(course) ? UI.sourceLinkHtml({ url: courseOfficialUrl(course), label: 'Check the official course page' }) : '');
+  return `<li data-target-listed data-requirement-id="${esc(item.requirementId)}"><span class="reqs__item-label">${esc(item.label)}</span>${item.text ? `: ${esc(item.text)}` : ''}
+    <span class="reqs__meta-inline"> ${UI.statusBadgeHtml(shown, { hasSource: !!item.sourceUrl })}</span>${item.lastChecked && shown !== 'unverified' ? ` ${UI.lastCheckedHtml(item.lastChecked)}` : ''}${link ? ` <span class="reqs__sources">${link}</span>` : ''}</li>`;
+}
+
+function targetBreakdownHtml(course, result = targetComparisonFor(course)) {
+  if (!result) return '';
+  const T = AltioraTargetComparison;
+  const rows = result.checks.map(targetCheckRowHtml).filter(Boolean);
+  const shownCounts = T.STATUSES.map(st => [st, result.checks.filter(c => c.status === st && targetCheckRowHtml(c)).length])
+    .filter(([, n]) => n).map(([st, n]) => `${n} ${T.STATUS_LABEL[st].toLowerCase()}`);
+  const summary = rows.length ? shownCounts.join(' · ') : 'no verified requirement to compare';
+  const noSystem = !result.system
+    ? `<p class="card-uni-note">Choose your curriculum in Your profile to compare grades.</p>` : '';
+  const unverified = result.unverified.length ? `
+      <p class="reqs__label mt-8">Not compared: not fully verified</p>
+      <ul class="reqs__items" data-target-unverified>${result.unverified.map(x => targetListedHtml(x, course)).join('')}</ul>` : '';
+  const words = result.notCompared.length ? `
+      <p class="reqs__label mt-8">Not compared: read these on the source</p>
+      <ul class="reqs__items" data-target-not-compared>${result.notCompared.map(x => targetListedHtml(x, course)).join('')}</ul>` : '';
+  return `
+    <details class="card-uni-info" data-target-breakdown="${esc(course.id)}">
+      <summary>Your profile against the verified requirements: ${esc(summary)} ${CARD_CHEVRON_ICON}</summary>
+      <div>
+        <p class="card-uni-note">Grade and subject facts from your profile, compared with this course’s verified requirements only. Not a prediction of an offer.</p>
+        ${noSystem}
+        ${rows.length ? `<div class="reqs__list" role="list" aria-label="Requirement checks for ${esc(course.name)}, ${esc(course.university)}">${rows.join('')}</div>` : `<p class="card-uni-note">${AltioraTrustUI.insufficientDataHtml()}: no verified requirement for your curriculum to compare.</p>`}
+        ${unverified}${words}
+        <p class="card-uni-note mt-8"><a class="reqs__link" href="how-altiora-works.html#comparison">How Altiora compares your profile</a></p>
+      </div>
+    </details>`;
+}
+
+// "Requirement <id>": open this card's Entry requirements panel at that row.
+function wireTargetBreakdown(card) {
+  card.querySelectorAll('[data-goto-requirement]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    const id = btn.dataset.gotoRequirement;
+    const row = card.querySelector(`.reqs [data-requirement-id="${CSS.escape(id)}"]`);
+    if (!row) return;
+    const panel = row.closest('details.reqs');
+    if (panel) panel.open = true;
+    row.setAttribute('tabindex', '-1');
+    row.focus();
+    row.scrollIntoView?.({ block: 'nearest' });
+  }));
+}
+
 // The source a course-level status points at: the official course page when
 // it is live, else the first source of the course's checked records.
 function courseSourceLink(course) {
@@ -5192,7 +5299,7 @@ function renderProfilePanel() {
       </section>
       <section class="applying-section" aria-labelledby="pfGradesHead">
         <h2 id="pfGradesHead" class="plan-keep__head">Subjects and grades</h2>
-        <p class="achv__note">Current grades are for your own record. Course comparisons use your predicted grades only.</p>
+        <p class="achv__note">Course matching uses your predicted grades only. On your Shortlist, a target shows “At risk” where your predicted grades meet its offer but these current grades do not.</p>
         ${profileGradesHtml(p)}
       </section>
       <section class="applying-section" aria-labelledby="pfTestsHead">
@@ -5657,15 +5764,6 @@ function aLevelOfferStrength(str) {
  * honest answer whenever the signal is thin — never force a bucket.
  * ═══════════════════════════════════════════════════════════════ */
 
-// Grade FACTS, never a chance: how the student's predicted grades compare
-// with the course's published offer. ("Reach" is only ever the student's own
-// label for a target; see AltioraState.TARGET_TAGS.)
-const VERDICT_META = {
-  reach:  { label: 'Offer not met',   cls: 'reach'  },
-  match:  { label: 'Offer met',       cls: 'match'  },
-  safety: { label: 'Above the offer', cls: 'safety' },
-};
-
 // A grade only counts as "set" when it is present AND valid in the
 // student's CURRENT system — a stale value left over from a previous
 // system (e.g. IB points after switching to A-Level) must never feed a
@@ -5847,52 +5945,31 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
   const tierLabel = course.universityContext?.tier ? (TIER_LABELS[course.universityContext.tier] ?? null) : null;
   const tests     = Array.isArray(course.admissionTests) ? course.admissionTests : [];
 
-  // Reach/match/safety against the student's predicted grades. UNKNOWN
-  // renders nothing — an honest absence, never a forced bucket.
-  const profile = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile() : {};
   const check = targetCheckFor(course);
-  const verdict = (profile.qualificationSystem && check.verdictAllowed)
-    ? shortlistVerdict(course, profile.qualificationSystem, profile.predictedGrades || null, profile)
-    : 'unknown';
-  const vMeta = VERDICT_META[verdict];
-
-  // The two labels sit on different axes (subject match vs grade level) and
-  // can legitimately point opposite ways — e.g. a subject mismatch on a
-  // course whose grades are comfortably below yours. When both are present
-  // AND pull in different directions, qualify each with its axis; when they
-  // agree (or only one shows), skip the qualifier — no noise.
   const status = (hasSubjects && check.verdictAllowed) ? classify(course, studentTags).status : null;
-  const POLARITY = { green: 'pos', amber: 'mid', grey: 'mid', red: 'neg', safety: 'pos', match: 'mid', reach: 'neg' };
-  const qualify = !!(status && vMeta && POLARITY[status] !== POLARITY[verdict]);
-  const axis = label => `<span class="card-axis">${label}:</span> `;
 
   let badgeHtml;
   if (!check.verdictAllowed) {
     badgeHtml = `<div class="card-status card-status--none">No verdict: requirements not yet checked</div>`;
   } else if (status) {
     const cfg = STATUS[status];
-    badgeHtml = `<div class="card-status card-status--${status}">${cfg.icon} ${qualify ? axis('Subjects') : ''}${esc(statusLabel(status))}</div>`;
+    badgeHtml = `<div class="card-status card-status--${status}">${cfg.icon} ${esc(statusLabel(status))}</div>`;
   } else {
     badgeHtml = `<div class="card-status card-status--none">Pick your subjects to see your match</div>`;
   }
-  const verdictHtml = vMeta
-    ? `<span class="shortlist-verdict shortlist-verdict--${vMeta.cls}">${axis('Predicted grades')}${esc(vMeta.label)}</span>`
-    : '';
-  // Explain the absence, not just the cap: on any US course showing a
-  // verdict, say why "Safety" is never one of the options. (The cap in
-  // shortlistVerdict is the structural guarantee; this is the sentence that
-  // tells the student what it means.)
-  const usCapNote = (course.holisticAdmission && vMeta)
-    ? `<p class="card-us-nosafety">${esc(holisticNoSafetyNote([course]))}</p>` : '';
+  // Every saved course is a target: its grade comparison is the per-target
+  // breakdown below (target-comparison.js, verified records only), which
+  // replaces the engine's "Predicted grades" line here. The engine's verdict
+  // still feeds the shortlist balance and the counselor summary.
 
   const card = document.createElement('div');
   card.className = 'course-card course-card--saved';
   card.setAttribute('role', 'listitem');
   card.dataset.category = course.category ?? '';
   card.innerHTML = `
-    <div class="card-status-row">${badgeHtml}${verdictHtml}</div>
-    ${usCapNote}
+    <div class="card-status-row">${badgeHtml}</div>
     ${targetCheckLineHtml(course, check)}
+    ${targetBreakdownHtml(course)}
     <div class="card-header">
       <div class="card-title-group">
         <span class="card-flag" aria-hidden="true">${flag}</span>
@@ -5928,6 +6005,7 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
     toggleShortlist(course.id);   // course is saved → this removes it
   });
   wireCardMore(card);
+  wireTargetBreakdown(card);
   return card;
 }
 

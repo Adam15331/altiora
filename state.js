@@ -146,7 +146,7 @@ const AltioraState = (() => {
         yearGroup:            null,   // raw year label in the student's own system, e.g. "Year 12", "Grade 11", "Form 5"
         yearsUntilApplication: null,  // normalised scale driving ALL logic: 3 (3+ years out) | 2 | 1 | 0 (application year)
         yearSetAt:            null,   // ISO date the year was last set or confirmed — read by yearNeedsConfirm() in main.js
-        currentGrades:        {},     // {subject → grade} on GRADE_SCALES[system]; display only, never read by matching
+        currentGrades:        {},     // {subject → grade} on GRADE_SCALES[system]; never read by matching; target-comparison.js reads it for "at risk" only
         testPlans:            [],     // [{ id, test (TESTS), status (TEST_STATUSES), targetDate ('' | YYYY-MM-DD) }]
         notes:                '',     // the student's own notes, at most NOTES_MAX characters
       },

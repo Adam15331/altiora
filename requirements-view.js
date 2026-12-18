@@ -173,7 +173,7 @@
       footer = metaHtml(record);
     }
     return `
-      <div class="reqs__row reqs__row--${esc(status)}" data-req-category="${esc(category.id)}">
+      <div class="reqs__row reqs__row--${esc(status)}" data-req-category="${esc(category.id)}"${/^[^:]+:[^:]+:/.test(record.id ?? '') ? ` data-requirement-id="${esc(record.id)}"` : ''}>
         <dt class="reqs__label">${esc(category.label)}</dt>
         <dd class="reqs__value">
           <div class="reqs__body">${content}

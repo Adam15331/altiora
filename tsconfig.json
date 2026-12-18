@@ -26,6 +26,8 @@
     "calendar-export.js",
     "interview-view.js",
     "ib-hl.js",
+    "grade-scales.js",
+    "target-comparison.js",
     "scripts/lib/**/*.mjs",
     "scripts/validate-requirements.mjs",
     "scripts/requirements-report.mjs",

@@ -3870,6 +3870,7 @@ button.plan-combo-tag--drop:focus-visible {
 .shortlist-verdict--reach  { color: var(--ce-status-reach);    border-color: var(--ce-status-reach); }
 .shortlist-verdict--match  { color: var(--ce-status-possible); border-color: var(--ce-status-possible); }
 .shortlist-verdict--safety { color: var(--ce-status-strong);   border-color: var(--ce-status-strong); }
+.shortlist-verdict--none   { color: var(--ce-ink-60);         border-color: var(--ce-ink-60); }
 
 /* Axis qualifier ("Subjects:" / "Grades:") — shown only when the two
  * labels could read as a contradiction; muted so the status still leads. */
@@ -5692,6 +5693,8 @@ button.plan-combo-tag--drop:focus-visible {
   text-underline-offset: 2px;
 }
 .reqs__link:hover { color: var(--accent-dark); opacity: 1; }   /* the global a:hover fade drops it below 4.5:1 */
+/* Target breakdown: "Requirement <id>" opens that requirement on the card; long ids wrap, left-aligned. */
+.reqs__meta [data-goto-requirement] { margin-top: 0; text-align: left; overflow-wrap: anywhere; }
 .reqs__badge {
   display: inline-flex;
   align-items: center;

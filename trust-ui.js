@@ -140,10 +140,32 @@
     return `<span class="reqs__text--muted" data-insufficient-data>${esc(text)}</span>`;
   }
 
+  // A comparison of the student's own data against one verified
+  // requirement (target-comparison.js). Glyph and text, never colour alone.
+  /** @type {Record<string, {cls: string, glyph: string, label: string}>} */
+  const CHECK_STATUS = {
+    'met': { cls: 'safety', glyph: '✓', label: 'Met' },
+    'not-met': { cls: 'reach', glyph: '✕', label: 'Not met' },
+    'at-risk': { cls: 'match', glyph: '!', label: 'At risk' },
+    'insufficient-data': { cls: 'none', glyph: '?', label: 'Insufficient data' },
+  };
+
+  /**
+   * The status of one requirement check: met / not met / at risk /
+   * insufficient data. Unknown statuses read "Insufficient data". Shown
+   * only beside the verified requirement it refers to and its source.
+   * @param {string} status
+   */
+  function checkStatusHtml(status) {
+    const key = CHECK_STATUS[status] ? status : 'insufficient-data';
+    const s = CHECK_STATUS[key];
+    return `<span class="shortlist-verdict shortlist-verdict--${s.cls}" role="img" aria-label="Your profile: ${esc(s.label)}" data-check-status="${key}"><span aria-hidden="true">${s.glyph}</span> ${esc(s.label)}</span>`;
+  }
+
   const api = {
     esc, formatDate, statusBadgeHtml, sourceLinkHtml, sourceLinksHtml, lastCheckedHtml, whatThisMeansHtml,
-    recommendationLabelHtml, insufficientDataHtml, keyOf,
-    STATUS_LABEL, STATUS_MEANING, RECOMMENDATION_TEXT, INSUFFICIENT_DATA_TEXT,
+    recommendationLabelHtml, insufficientDataHtml, checkStatusHtml, keyOf,
+    STATUS_LABEL, STATUS_MEANING, RECOMMENDATION_TEXT, INSUFFICIENT_DATA_TEXT, CHECK_STATUS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraTrustUI = api;
