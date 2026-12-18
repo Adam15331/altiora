@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- csp:start --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" /><!-- csp:end -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Check which university courses your subjects and predicted grades open up — 335 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
+  <meta name="description" content="Check which university courses your subjects and predicted grades open up — 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
   <title>Altiora · Check your subjects against real courses</title>
   <link rel="canonical" href="https://usealtiora.com/app.html" />
   <link rel="icon" href="favicon.png" type="image/png" sizes="32x32" />
@@ -21,7 +21,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://usealtiora.com/app.html" />
   <meta property="og:title" content="Altiora · Check your subjects against real courses" />
-  <meta property="og:description" content="Check which university courses your subjects and predicted grades open up — 335 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
+  <meta property="og:description" content="Check which university courses your subjects and predicted grades open up — 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
   <meta property="og:site_name" content="Altiora" />
   <meta property="og:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <meta property="og:image:width" content="1200" />
@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <link rel="stylesheet" href="tokens.css?v=f5458981" />
-  <link rel="stylesheet" href="styles.css?v=67f267f8" />
+  <link rel="stylesheet" href="styles.css?v=7db6d1cb" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -229,6 +229,10 @@
               <span class="profile-menu__label">Year group</span>
               <div id="yearMenu" role="group" aria-label="Change your year group">
                 <!-- items rendered by JS for the active system (updateYearIndicator) -->
+              </div>
+              <span class="profile-menu__label">Your profile</span>
+              <div role="group" aria-label="Your profile">
+                <button id="profileOpenBtn" class="stage-menu__item" role="menuitem" type="button" data-open-profile>Grades, tests, notes and deadlines</button>
               </div>
               <span class="profile-menu__label">Your plan</span>
               <div role="group" aria-label="Save, restore or erase your plan">
@@ -547,6 +551,13 @@
       </div><!-- /panel-interview -->
 
       <!-- ═══════════════════════════════════════════════════════
+           Panel — Your profile (year, curriculum, grades, tests, notes, own deadlines)
+           ═══════════════════════════════════════════════════════ -->
+      <div id="panel-profile" class="panel hidden" role="tabpanel" aria-label="Your profile">
+        <!-- rendered by JS (renderProfilePanel) -->
+      </div><!-- /panel-profile -->
+
+      <!-- ═══════════════════════════════════════════════════════
            Panel — Your story (the story bank; reachable cross-stage)
            ═══════════════════════════════════════════════════════ -->
       <div id="panel-story" class="panel hidden" role="tabpanel" aria-label="Your story">
@@ -567,7 +578,7 @@
 
   <!-- ── Footer ──────────────────────────────────────────────── -->
   <footer>
-    <p>Covers UK, US, Canada, Singapore, Hong Kong, Ireland &amp; Spain &middot; 335 courses &middot; <span data-requirements-cycle>Requirements for the current admissions cycle</span> &middot; Subject matching only &mdash; always verify with the university directly.</p>
+    <p>Covers UK, US, Canada, Singapore, Hong Kong, Ireland &amp; Spain &middot; 327 courses &middot; <span data-requirements-cycle>Requirements for the current admissions cycle</span> &middot; Subject matching only &mdash; always verify with the university directly.</p>
     <p class="footer-meta">
       <a href="mailto:support@usealtiora.com?subject=Altiora%20issue%20report">Report an issue</a><!-- info-links:start --> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a><!-- info-links:end -->
     </p>
@@ -588,7 +599,7 @@
 
   <!-- Data layer must be loaded before main.js -->
   <script src="data/qualificationMappings.js?v=e482c56a"></script>
-  <script src="data/courseRequirements.js?v=c5fd4a9c"></script>
+  <script src="data/courseRequirements.js?v=c3143158"></script>
   <script src="data/university-profiles.js?v=01ca2302"></script>
   <script src="data/admissionTestInfo.js?v=3ae287b9"></script>
   <script src="data/fieldProfiles.js?v=e2260406"></script>
@@ -596,15 +607,15 @@
   <!-- Admissions requirements: central config, the CURRENT cycle's data
        (npm run new-cycle rewrites this path), and the shared renderer. -->
   <script src="data/requirements/config.js?v=9b9bdde9"></script>
-  <script src="data/requirements/2027.js?v=e9420a93"></script>
-  <script src="data/interviews.js?v=889d8d0c"></script>
-  <script src="requirements-view.js?v=0f95732b"></script>
+  <script src="data/requirements/2027.js?v=6cc2d940"></script>
+  <script src="data/interviews.js?v=c68b3e5f"></script>
+  <script src="requirements-view.js?v=1f917e99"></script>
   <script src="statement-review.js?v=55d7841d"></script>
   <script src="calendar-export.js?v=95d3d0c3"></script>
   <script src="interview-view.js?v=de513c41"></script>
   <script src="ib-hl.js?v=95670d41"></script>
-  <script src="state.js?v=5e6f03bb"></script>
+  <script src="state.js?v=e33e8e43"></script>
   <script src="strengths-param.js?v=3b4c1333"></script>
-  <script src="main.js?v=491382be"></script>
+  <script src="main.js?v=e58ae749"></script>
 </body>
 </html>

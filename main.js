@@ -154,8 +154,9 @@ const TIER_LABELS = {
   'national-leading': 'Leading National University',
   'regional':         'Regional University',
 };
-// Ultra-selective holistic tiers (QS world top 25) — used to mark elite
-// US holistic courses as reaches for everyone in the shortlist verdicts.
+// Ultra-selective holistic tiers (QS world top 25). shortlistVerdictRaw marks
+// these as above everyone's grades; that is a ranking, not a grade fact, so
+// shortlistVerdict shows no grade comparison for them at all.
 const ELITE_HOLISTIC_TIERS = new Set(['world-top-5', 'world-top-10', 'world-top-25']);
 
 const SYSTEM_GRADE_KEY = {
@@ -1374,6 +1375,7 @@ function switchMode(mode) {
   $('panel-summary')           ?.classList.toggle('hidden', mode !== 'summary');
   $('panel-month')             ?.classList.toggle('hidden', mode !== 'month');
   $('panel-interview')         ?.classList.toggle('hidden', mode !== 'interview');
+  $('panel-profile')           ?.classList.toggle('hidden', mode !== 'profile');
   if (mode !== 'interview' && typeof ivTimerStop === 'function') ivTimerStop();
 
   // The shortlist and home are cross-stage views, not stage tools —
@@ -1416,6 +1418,9 @@ function switchMode(mode) {
   }
   if (mode === 'shortlist') {
     renderShortlist();
+  }
+  if (mode === 'profile') {
+    renderProfilePanel();
   }
   if (mode === 'home') {
     renderWorkspaceHome();
@@ -1819,6 +1824,16 @@ function exportBackupFile() {
   }
 }
 
+// The restore dialog's Shortlist line, from savedCourseState like every other
+// count: courses on Altiora plus retired ones, which are named as no longer
+// available. Ids that are neither are not counted.
+function shortlistSummary(ids) {
+  const { courses: found, retired } = savedCourseState(ids);
+  const total = found.length + retired.length;
+  if (!total) return 'Empty';
+  return `${total} course${total === 1 ? '' : 's'}${retired.length ? ` (${retired.length} no longer available)` : ''}`;
+}
+
 // What a plan holds, as the rows the restore dialog shows. Counts come from
 // AltioraState.describePlan, i.e. from the data as it will actually load.
 function planSummaryRows(d) {
@@ -1830,8 +1845,13 @@ function planSummaryRows(d) {
     ['Stage', d.stage ? (STAGES[d.stage]?.name ?? d.stage) : 'Not set'],
     ['Subjects', d.subjects ? n(d.subjects, 'subject', 'subjects') : 'None'],
     ['Predicted grades', d.grades ? `${d.grades} set` : 'None'],
+    ['Current grades', d.currentGrades ? `${d.currentGrades} set` : 'None'],
+    ['Test plans', d.testPlans ? n(d.testPlans, 'test', 'tests') : 'None'],
+    ['Notes', d.notesChars ? n(d.notesChars, 'character', 'characters') : 'None'],
     ['Fields kept', d.fields ? n(d.fields, 'field', 'fields') : 'None'],
-    ['Shortlist', d.shortlist ? n(d.shortlist, 'course', 'courses') : 'Empty'],
+    ['Shortlist', shortlistSummary(d.shortlistIds ?? [])],
+    ['Your labels on targets', d.targetTags ? n(d.targetTags, 'label', 'labels') : 'None'],
+    ['Your deadlines', d.deadlines ? n(d.deadlines, 'deadline', 'deadlines') : 'None'],
     ['Story', d.story ? n(d.story, 'entry', 'entries') : 'Empty'],
     ['Statement drafts', d.draftWords ? n(d.draftWords, 'word', 'words') : 'Empty'],
     ['Checklist', d.checklistTicks ? n(d.checklistTicks, 'item ticked', 'items ticked') : 'Nothing ticked'],
@@ -1880,6 +1900,7 @@ function importBackupFile(file) {
     const rows = planSummaryRows(AltioraState.describePlan(check.inner));
     _pendingPlanText = text;
     _pendingPlanErase = false;
+    _pendingStartAgain = false;
     closeProfileMenu();
     openPlanDialog({
       mode: 'confirm',
@@ -1910,12 +1931,13 @@ function confirmPlanRestore() {
 function askPlanErase() {
   closeProfileMenu();
   _pendingPlanText = null;
+  _pendingStartAgain = false;
   _pendingPlanErase = true;
   openPlanDialog({
     mode: 'confirm',
     title: 'Erase your plan from this device?',
     confirmLabel: 'Erase everything',
-    html: '<p class="plan-dialog__text">This removes everything Altiora has saved in this browser: your subjects, grades, shortlist, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.</p>',
+    html: '<p class="plan-dialog__text">This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.</p>',
   });
 }
 function confirmPlanErase() {
@@ -1929,6 +1951,8 @@ function confirmPlanErase() {
 function wireBackupControls() {
   $('backupExportBtn')?.addEventListener('click', () => { closeProfileMenu(); exportBackupFile(); });
   $('planEraseBtn')?.addEventListener('click', askPlanErase);
+  // The profile menu stops click propagation, so its items are wired directly.
+  $('profileOpenBtn')?.addEventListener('click', () => { closeProfileMenu(); switchMode('profile'); });
   $('backupImportBtn')?.addEventListener('click', () => $('backupImportFile')?.click());
   $('backupImportFile')?.addEventListener('change', e => {
     const file = e.target.files?.[0];
@@ -1936,14 +1960,17 @@ function wireBackupControls() {
     importBackupFile(file);
   });
   const dlg = $('planDialog');
-  dlg?.querySelector('[data-plan-confirm]')?.addEventListener('click', () => (_pendingPlanErase ? confirmPlanErase() : confirmPlanRestore()));
+  dlg?.querySelector('[data-plan-confirm]')?.addEventListener('click', () => (
+    _pendingStartAgain ? confirmStartAgain() : _pendingPlanErase ? confirmPlanErase() : confirmPlanRestore()));
   dlg?.querySelector('[data-plan-cancel]')?.addEventListener('click', () => dlg.close());
-  dlg?.addEventListener('close', () => { _pendingPlanText = null; _pendingPlanErase = false; });
+  dlg?.addEventListener('close', () => { _pendingPlanText = null; _pendingPlanErase = false; _pendingStartAgain = false; });
   // Delegated: the Counselor Summary's export line and the Story panel's
   // plan controls are re-rendered, so they are handled here.
   document.addEventListener('click', e => {
     if (e.target.closest?.('[data-backup-export], [data-plan-save]')) { e.preventDefault(); exportBackupFile(); return; }
-    if (e.target.closest?.('[data-plan-restore]')) { e.preventDefault(); $('backupImportFile')?.click(); }
+    if (e.target.closest?.('[data-plan-restore]')) { e.preventDefault(); $('backupImportFile')?.click(); return; }
+    if (e.target.closest?.('[data-plan-erase]')) { e.preventDefault(); askPlanErase(); return; }
+    if (e.target.closest?.('[data-open-profile]')) { e.preventDefault(); closeProfileMenu(); switchMode('profile'); }
   });
 }
 
@@ -2249,6 +2276,7 @@ function rerenderCurrentView() {
     case 'interview': renderInterviewPanel(); break;
     // shortlist: the glance counsel is year- and system-aware.
     case 'shortlist': renderShortlist(); break;
+    case 'profile':   renderProfilePanel(); break;
     // strengths: the grid is system-agnostic, but the intro copy and the
     // per-field subject-coverage line are year/subject/system-aware.
     case 'strengths': renderStrengthsIntro(); renderStrengthsResults(); break;
@@ -2630,9 +2658,7 @@ function testLoadNoteHtml(tasks) {
 function renderApplyingChecklist() {
   const host = $('applyingChecklist');
   if (!host) return;
-  const saved = AltioraState.getShortlist()
-    .map(id => (typeof courses !== 'undefined') ? courses.find(c => c.id === id) : null)
-    .filter(Boolean);
+  const saved = savedCourses();
   const yrs = studentYears();
   const preview = yrs != null && yrs >= 1;
   // Tests sat after offers (afterOffersOnly — STEP) belong to the
@@ -2784,9 +2810,7 @@ function calendarControlHtml(savedCourses, now = new Date()) {
 // attribute) so Safari can offer its own "Add to Calendar". Others download
 // altiora-calendar-YYYY-MM-DD.ics. Built on click, from the current state.
 function openCalendarFile(now = new Date()) {
-  const saved = AltioraState.getShortlist()
-    .map(id => (typeof courses !== 'undefined') ? courses.find(c => c.id === id) : null)
-    .filter(Boolean);
+  const saved = savedCourses();
   const plan = calendarPlan(saved, now);
   if (!plan?.events.length) return;
   const ics = AltioraCalendar.buildIcs(plan.events, { now });
@@ -2821,12 +2845,9 @@ function wireApplyingChecklist() {
 function renderApplyingPanel() {
   const panel = $('panel-applying');
   if (!panel) return;
-  const ids = (typeof AltioraState !== 'undefined') ? AltioraState.getShortlist() : [];
-  const savedCourses = ids
-    .map(id => (typeof courses !== 'undefined') ? courses.find(c => c.id === id) : null)
-    .filter(Boolean);
+  const savedList = (typeof AltioraState !== 'undefined') ? savedCourses() : [];
 
-  if (!savedCourses.length) {
+  if (!savedList.length) {
     // Subjects-aware landing: a student who just told onboarding their
     // subjects shouldn't be greeted by a cold empty state. The count is the
     // LIVE subjects-fit number (checkStatusFor — the exact Check pipeline,
@@ -2862,29 +2883,29 @@ function renderApplyingPanel() {
   // ── THE DIAGNOSTIC. The most consequential fact about this application,
   // stated first: the shape of the list, in the shared balance wording, plus
   // one factual observation about test load. No course surgery is suggested.
-  const bal = shortlistBalance(savedCourses);
-  const unis = new Set(savedCourses.map(c => c.university));
-  const countryBits = [...new Set(savedCourses.map(c => c.country))].map(k => COUNTRY_LABELS[k] ?? k);
+  const bal = shortlistBalance(savedList);
+  const unis = new Set(savedList.map(c => c.university));
+  const countryBits = [...new Set(savedList.map(c => c.country))].map(k => COUNTRY_LABELS[k] ?? k);
   const diagLine = bal.classified > 0
     ? `Your list: ${bal.countsBits.join(' · ')}`
-    : `Your list: ${savedCourses.length} course${savedCourses.length === 1 ? '' : 's'}, unclassified`;
-  const usNote = savedCourses.some(c => c.holisticAdmission)
-    ? `<p class="applying-diag__aside">${esc(holisticNoSafetyNote(savedCourses))}</p>` : '';
+    : `Your list: ${savedList.length} course${savedList.length === 1 ? '' : 's'}, not compared`;
+  const usNote = savedList.some(c => c.holisticAdmission)
+    ? `<p class="applying-diag__aside">${esc(holisticNoSafetyNote(savedList))}</p>` : '';
 
   const diagnostic = `
     <section class="applying-diag" aria-label="Your list at a glance">
       <p class="applying-diag__counts">${esc(diagLine)}</p>
       <p class="applying-diag__advice">${esc(bal.advice)}</p>
-      ${testLoadNoteHtml(applyingChecklistTasks(savedCourses, yrs))}
+      ${testLoadNoteHtml(applyingChecklistTasks(savedList, yrs))}
       ${usNote}
-      <p class="applying-diag__meta"><strong>${savedCourses.length}</strong> course${savedCourses.length === 1 ? '' : 's'} ·
+      <p class="applying-diag__meta"><strong>${savedList.length}</strong> course${savedList.length === 1 ? '' : 's'} ·
         <strong>${unis.size}</strong> universit${unis.size === 1 ? 'y' : 'ies'} ·
         ${esc(countryBits.join(', '))}
         <button class="home-card__link applying-diag__link" data-go-shortlist>View full shortlist →</button></p>
     </section>`;
 
   // "Add to my calendar" sits beside the checklist heading (tests and UK deadlines).
-  const cal = calendarParts(savedCourses);
+  const cal = calendarParts(savedList);
 
   // ── Year-honest lead. An application-year student gets the dashboard; a
   // student who applies later gets an explicit PREVIEW, not a year of
@@ -2982,9 +3003,7 @@ function renderMonthPanel(now = new Date()) {
     return;
   }
 
-  const saved = AltioraState.getShortlist()
-    .map(id => (typeof courses !== 'undefined') ? courses.find(c => c.id === id) : null)
-    .filter(Boolean);
+  const saved = savedCourses();
   const tasks = thisMonthTasks(saved, yrs, now.getMonth() + 1);
   const stage = profile.stage || DEFAULT_STAGE;
   const next = computeNextStep(stage, profile, saved.length);
@@ -3058,9 +3077,7 @@ function buildCounselorSummaryHtml() {
     ? (qualificationMappings[p.qualificationSystem]?.systemLabel ?? p.qualificationSystem) : null;
   const stage   = p.stage && STAGES[p.stage] ? STAGES[p.stage].name : null;
   const fields  = activeCandidateFields().map(f => CATEGORY_LABEL_MAP[f]);
-  const saved   = AltioraState.getShortlist()
-    .map(id => (typeof courses !== 'undefined') ? courses.find(c => c.id === id) : null)
-    .filter(Boolean);
+  const saved   = savedCourses();
   const none = txt => `<p class="cs-none">${esc(txt)}</p>`;
 
   /* ── Snapshot ── */
@@ -3093,7 +3110,7 @@ function buildCounselorSummaryHtml() {
     shortlistHtml = none('No courses saved yet.');
   } else {
     const { byId } = shortlistVerdicts(saved);
-    const ORDER = [['reach', 'Reach'], ['match', 'Match'], ['safety', 'Safety'], ['unknown', 'Not classified']];
+    const ORDER = [['reach', 'Offer not met by predicted grades'], ['match', 'Offer met'], ['safety', 'Offer below predicted grades'], ['unknown', 'Not compared']];
     const groups = ORDER.map(([key, label]) => ({
       label, items: saved.filter(c => byId.get(c.id) === key),
     })).filter(g => g.items.length);
@@ -3108,7 +3125,7 @@ function buildCounselorSummaryHtml() {
       </div>`).join('');
     const bal = shortlistBalance(saved);
     shortlistHtml += `
-      <p class="cs-counsel"><strong>${esc(bal.classified > 0 ? `Your list: ${bal.countsBits.join(' · ')}` : `Your list: ${saved.length} course${saved.length === 1 ? '' : 's'}, unclassified`)}</strong>
+      <p class="cs-counsel"><strong>${esc(bal.classified > 0 ? `Your list: ${bal.countsBits.join(' · ')}` : `Your list: ${saved.length} course${saved.length === 1 ? '' : 's'}, not compared`)}</strong>
         ${esc(bal.advice)}</p>`;
     if (saved.some(c => c.holisticAdmission)) {
       shortlistHtml += `<p class="cs-none">${esc(holisticNoSafetyNote(saved))}</p>`;
@@ -3548,9 +3565,8 @@ function storyCounsel(label, entries, yrs, opts = {}) {
 function shortlistFieldCounts() {
   if (typeof AltioraState === 'undefined' || typeof courses === 'undefined') return new Map();
   const counts = new Map();
-  AltioraState.getShortlist()
-    .map(id => courses.find(c => c.id === id))
-    .filter(c => c && CATEGORY_LABEL_MAP[c.category])
+  savedCourses()
+    .filter(c => CATEGORY_LABEL_MAP[c.category])
     .forEach(c => counts.set(c.category, (counts.get(c.category) ?? 0) + 1));
   return counts;
 }
@@ -3881,7 +3897,7 @@ function renderStoryPanel() {
       ${statementSectionHtml()}
       <section class="plan-keep" aria-labelledby="planKeepHead">
         <h2 id="planKeepHead" class="plan-keep__head">Keep a copy of your plan</h2>
-        <p class="plan-keep__text">Your plan is saved only in this browser. Save it to a file to keep a copy or move it to another device — your subjects, grades, fields, shortlist, story, statement drafts and checklist, in one file. Nothing is uploaded.</p>
+        <p class="plan-keep__text">Your plan is saved only in this browser. Save it to a file to keep a copy or move it to another device — your subjects, grades, test plans, notes, fields, targets, deadlines, story, statement drafts and checklist, in one file. Nothing is uploaded.</p>
         <div class="plan-keep__actions">
           <button type="button" class="home-next__btn" data-plan-save>Save my plan to a file</button>
           <button type="button" class="home-next__btn" data-plan-restore>Restore my plan from a file</button>
@@ -3962,9 +3978,7 @@ function statementRefsFor(qid) {
 // country filter reads.
 function shortlistExcludesUK() {
   if (typeof courses === 'undefined') return false;
-  const saved = AltioraState.getShortlist()
-    .map(id => courses.find(c => c.id === id))
-    .filter(Boolean);
+  const saved = savedCourses();
   return saved.length > 0 && !saved.some(c => c.country === 'UK');
 }
 
@@ -3974,10 +3988,7 @@ function shortlistExcludesUK() {
 // drives the UCAS statement gate.
 function shortlistIncludesUS() {
   if (typeof courses === 'undefined') return false;
-  return AltioraState.getShortlist()
-    .map(id => courses.find(c => c.id === id))
-    .filter(Boolean)
-    .some(c => c.country === 'US');
+  return savedCourses().some(c => c.country === 'US');
 }
 
 function statementDraftingState() {
@@ -4419,9 +4430,7 @@ function toggleShortlist(courseId) {
   }
   logEvent(willSave ? 'shortlist_add' : 'shortlist_remove', { courseId });
   syncSaveButtons(courseId);
-  updateShortlistCount();
-  if (state.mode === 'shortlist') renderShortlist();
-  if (state.mode === 'applying')  renderApplyingPanel();
+  // The count, Home, the Shortlist and Applying follow via syncShortlistSurfaces (subscribed).
 }
 
 // Attach the click handler to a save button inside a freshly-built card.
@@ -4434,10 +4443,55 @@ function wireSaveButton(cardEl) {
   });
 }
 
+/* ─── Saved courses: the ONE reading of the shortlist ─────────────
+ * Every count and list of saved courses reads savedCourseState(): the
+ * Home button and line, the stage-bar count, the Shortlist, the CSV, the
+ * checklist and the restore dialog. Each saved id is one of:
+ *   courses — a course on Altiora (shortlist order, each id once)
+ *   retired — an id in retiredCourses (data/courseRequirements.js): once a
+ *             course, no longer on Altiora; named on the Shortlist once
+ *   unknown — neither: hidden and not counted, left in storage as it is
+ * Pass ids to read a plan that is not loaded (a backup file). */
+let _courseIndex = null;
+let _retiredIndex = null;
+function savedCourseState(ids = AltioraState.getShortlist()) {
+  if (!_courseIndex) _courseIndex = new Map((typeof courses !== 'undefined' ? courses : []).map(c => [c.id, c]));
+  if (!_retiredIndex) _retiredIndex = new Map((typeof retiredCourses !== 'undefined' ? retiredCourses : []).map(r => [r.id, r]));
+  const out = { courses: [], retired: [], unknown: [] };
+  const seen = new Set();
+  for (const id of Array.isArray(ids) ? ids : []) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const c = _courseIndex.get(id);
+    if (c) out.courses.push(c);
+    else if (_retiredIndex.has(id)) out.retired.push(_retiredIndex.get(id));
+    else out.unknown.push(id);
+  }
+  return out;
+}
+// The saved courses that exist on Altiora, in shortlist order.
+function savedCourses() {
+  return savedCourseState().courses;
+}
+
 // Update the "My Shortlist (n)" count in the stage bar.
 function updateShortlistCount() {
   const el = $('shortlistCount');
-  if (el) el.textContent = String(AltioraState.getShortlist().length);
+  if (el) el.textContent = String(savedCourses().length);
+}
+
+// Reactive fan-out for the shortlist: the stage-bar count, Home and the
+// Shortlist re-render whenever the saved ids change (a save, a removal, the
+// retired-courses Dismiss), whatever changed them.
+let _lastShortlistSig = null;
+function syncShortlistSurfaces() {
+  const sig = AltioraState.getShortlist().join('|');
+  if (sig === _lastShortlistSig) return;
+  _lastShortlistSig = sig;
+  updateShortlistCount();
+  if (state.mode === 'home')           renderWorkspaceHome();
+  else if (state.mode === 'shortlist') renderShortlist();
+  else if (state.mode === 'applying')  renderApplyingPanel();
 }
 
 // "My Story" nav count — the third durable student-owned asset, beside
@@ -4590,9 +4644,39 @@ function syncSubjectSurfaces() {
 
 /* ─── Shortlist view ──────────────────────────────────────────── */
 
+// Saved ids that are retired courses (savedCourseState().retired): named once,
+// with the reason, until the student dismisses the notice. Dismiss removes
+// those ids from the saved plan; nothing else changes.
+function retiredLabel(r) {
+  return `${r.name}, ${r.university} (${r.reason})`;
+}
+function retiredNoticeHtml(retired) {
+  if (!retired.length) return '';
+  const one = retired.length === 1;
+  const lead = `${retired.length} course${one ? '' : 's'} on your list ${one ? 'is' : 'are'} no longer on Altiora`;
+  const body = one
+    ? `<p class="maths-warning-banner__msg">${esc(`${lead}: ${retiredLabel(retired[0])}`)}</p>`
+    : `<p class="maths-warning-banner__msg">${esc(lead)}:</p>
+       ${retired.map(r => `<p class="maths-warning-banner__msg mt-8" data-retired-course>${esc(retiredLabel(r))}</p>`).join('')}`;
+  return `
+    <div class="maths-warning-banner" role="status" data-retired-notice>
+      ${body}
+      <button type="button" class="export-csv-btn mt-8" data-retired-dismiss>Dismiss</button>
+    </div>`;
+}
+function wireRetiredNotice(panel) {
+  panel.querySelector('[data-retired-dismiss]')?.addEventListener('click', () => {
+    const ids = savedCourseState().retired.map(r => r.id);
+    AltioraState.removeCourseIds(ids);
+    logEvent('shortlist_retired_dismiss', { count: ids.length });
+    // syncShortlistSurfaces (subscribed) re-renders the Shortlist without the notice.
+    $('panel-shortlist')?.querySelector('button, a[href]')?.focus();
+  });
+}
+
 // Download the saved courses as a CSV file (client-side, no backend).
 function exportShortlistToCSV() {
-  const saved = AltioraState.getShortlist().map(id => courses.find(c => c.id === id)).filter(Boolean);
+  const saved = savedCourses();
   if (!saved.length) { showToast('No saved courses to export'); return; }
 
   const reqCats = requirementsConfig()?.categories ?? [];
@@ -4657,27 +4741,32 @@ function renderShortlist() {
   const panel = $('panel-shortlist');
   if (!panel) return;
 
-  const ids   = AltioraState.getShortlist();
-  const saved = ids.map(id => courses.find(c => c.id === id)).filter(Boolean);
+  const { courses: saved, retired } = savedCourseState();
+  const notice = retiredNoticeHtml(retired);
 
   if (!saved.length) {
-    panel.innerHTML = `
+    panel.innerHTML = notice + `
       <div class="empty-state shortlist-empty">
         <div class="empty-state__icon">🔖</div>
         <p>You haven't saved any courses yet.</p>
         <p class="mt-8">When you find courses you're interested in, save them here to build your list.</p>
-      </div>`;
+      </div>` + targetsSectionHtml(saved);
+    wireRetiredNotice(panel);
+    wireTargets(panel);
     return;
   }
 
-  panel.innerHTML =
+  panel.innerHTML = notice +
     `<div class="shortlist-toolbar">
        <button id="exportCsvBtn" class="export-csv-btn" type="button"><span aria-hidden="true">⬇</span> Export CSV</button>
        <button class="export-csv-btn" type="button" data-open-summary><span aria-hidden="true">🖨</span> Print summary</button>
      </div>`
+    + targetsSectionHtml(saved)
     + buildShortlistInsightsHtml(saved)
     + `<div id="shortlistGroups"></div>`;
   panel.querySelector('#exportCsvBtn')?.addEventListener('click', exportShortlistToCSV);
+  wireRetiredNotice(panel);
+  wireTargets(panel);
 
   // Student's subject tags for the match badge: prefer the live Check
   // Combination selection, else fall back to the saved profile (pure
@@ -4711,6 +4800,453 @@ function renderShortlist() {
   });
 }
 
+/* ═══════════════════════════════════════════════════════════════
+ * TARGETS — the student's saved courses as targets: their own order,
+ * their own optional label, and, inline, what the requirement record
+ * says about checking. A target is a course id that points at the
+ * course and its requirement record; nothing is copied.
+ * ═══════════════════════════════════════════════════════════════ */
+
+// One sentence, shown wherever the student's own data is edited.
+const PRIVACY_NOTE = 'Your profile, targets and deadlines stay on this device. Altiora never sends them to a server.';
+const privacyNoteHtml = () =>
+  `<p class="plan-keep__text" data-privacy-note><span aria-hidden="true">🔒</span> ${esc(PRIVACY_NOTE)}</p>`;
+
+// What the target's requirement record says about checking, for this
+// student's qualification (requirements-view.js targetCheck).
+function targetCheckFor(course) {
+  if (typeof AltioraRequirementsView === 'undefined') {
+    return { status: 'unverified', lastChecked: null, verdictAllowed: false, uncheckedRows: ['subjectPrerequisites'] };
+  }
+  const system = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile().qualificationSystem : null;
+  return AltioraRequirementsView.targetCheck(courseRequirementsRecord(course), system);
+}
+
+// The inline check line: status badge and last-checked date, plus the flag
+// when the rows that decide a verdict are not yet checked.
+function targetCheckLineHtml(course, check = targetCheckFor(course)) {
+  const RV = AltioraRequirementsView;
+  const when = check.lastChecked ? `Last checked ${RV.formatDate(check.lastChecked)}` : 'Not yet checked';
+  const labels = check.uncheckedRows
+    .map(id => (requirementsConfig()?.categories ?? []).find(cat => cat.id === id)?.label ?? id);
+  const flag = check.verdictAllowed ? '' : `
+    <p class="card-unverified" data-target-unchecked><span aria-hidden="true">⚠</span> Not yet checked against the university’s page: ${esc(labels.join(' and '))}. Altiora shows no verdict for this course until they are.</p>`;
+  return `<p class="reqs__meta" data-target-check><span class="reqs__badge reqs__badge--${esc(check.status)}">${esc(RV.STATUS_LABEL[check.status] ?? check.status)}</span><span class="reqs__date">${esc(when)}</span></p>${flag}`;
+}
+
+// Move a target up or down among the courses on Altiora. Retired or unknown
+// ids keep their places in storage; only visible targets swap.
+function moveVisibleTarget(courseId, delta) {
+  const all = AltioraState.getShortlist();
+  const vis = savedCourses().map(c => c.id);
+  const i = vis.indexOf(courseId);
+  const j = i + (delta < 0 ? -1 : 1);
+  if (i === -1 || j < 0 || j >= vis.length) return false;
+  const a = all.indexOf(vis[i]);
+  const b = all.indexOf(vis[j]);
+  [all[a], all[b]] = [all[b], all[a]];
+  return AltioraState.reorderTargets(all);
+}
+
+let _targetQuery = '';
+// Courses matching every word of the query (course, university or country),
+// not already targets. Display only: the add button saves the course id.
+function targetSearchResults(query, limit = 8) {
+  const words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length || typeof courses === 'undefined') return [];
+  const saved = new Set(AltioraState.getShortlist());
+  return courses.filter(c => {
+    if (saved.has(c.id)) return false;
+    const hay = `${c.name} ${c.university} ${COUNTRY_LABELS[c.country] ?? c.country} ${CATEGORY_LABEL_MAP[c.category] ?? ''}`.toLowerCase();
+    return words.every(w => hay.includes(w));
+  }).slice(0, limit);
+}
+function targetSearchResultsHtml(query) {
+  if (!query.trim()) return '';
+  const found = targetSearchResults(query);
+  if (!found.length) return `<p class="achv__note" role="status">No course on Altiora matches “${esc(query.trim())}”.</p>`;
+  return `<div role="list" aria-label="Matching courses">${found.map(c => `
+    <div class="achv-card" role="listitem">
+      <div>
+        <div class="achv-card__title">${esc(c.name)}</div>
+        <div class="achv-card__meta">${esc(c.university)} · ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</div>
+        ${targetCheckLineHtml(c)}
+      </div>
+      <div class="achv-card__actions">
+        <button type="button" class="achv-card__btn" data-target-add="${esc(c.id)}" aria-label="Add ${esc(c.name)}, ${esc(c.university)} to your targets">Add</button>
+      </div>
+    </div>`).join('')}</div>`;
+}
+
+function targetsSectionHtml(saved) {
+  const tags = AltioraState.getTargetTags();
+  const tagOptions = id => [`<option value="">No label</option>`,
+    ...AltioraState.TARGET_TAGS.map(t => `<option value="${esc(t.id)}"${tags[id] === t.id ? ' selected' : ''}>${esc(t.label)}</option>`)].join('');
+  const rows = saved.map((c, i) => `
+      <div class="achv-card" role="listitem" data-target-row="${esc(c.id)}">
+        <div>
+          <div class="achv-card__title">${i + 1}. ${esc(c.name)}</div>
+          <div class="achv-card__meta">${esc(c.university)} · ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</div>
+          ${targetCheckLineHtml(c)}
+          <label class="achv__label mt-8">Your label
+            <div class="select-wrap"><select class="achv__select" data-target-tag="${esc(c.id)}">${tagOptions(c.id)}</select></div>
+          </label>
+        </div>
+        <div class="achv-card__actions">
+          <button type="button" class="achv-card__btn" data-target-move="-1" data-target-id="${esc(c.id)}" aria-label="Move ${esc(c.name)}, ${esc(c.university)} up"${i === 0 ? ' disabled' : ''}>Up</button>
+          <button type="button" class="achv-card__btn" data-target-move="1" data-target-id="${esc(c.id)}" aria-label="Move ${esc(c.name)}, ${esc(c.university)} down"${i === saved.length - 1 ? ' disabled' : ''}>Down</button>
+        </div>
+      </div>`).join('');
+  return `
+    <section class="applying-section" aria-labelledby="targetsHead" data-targets>
+      <h2 id="targetsHead" class="plan-keep__head">Your targets, in your order</h2>
+      ${privacyNoteHtml()}
+      <p class="achv__note">Your label (dream, reach or likely) is your own. Altiora doesn’t predict offers.</p>
+      ${saved.length ? `<div role="list" aria-label="Your targets">${rows}</div>` : ''}
+      <label class="achv__label mt-8" for="targetSearch">Add a target course</label>
+      <input id="targetSearch" class="search-input" type="search" autocomplete="off" maxlength="80"
+        placeholder="Course or university, e.g. Durham Law" value="${esc(_targetQuery)}">
+      <div id="targetSearchResults" class="mt-8" aria-live="polite">${targetSearchResultsHtml(_targetQuery)}</div>
+    </section>`;
+}
+
+function wireTargets(panel) {
+  panel.querySelectorAll('[data-target-tag]').forEach(sel => sel.addEventListener('change', () => {
+    AltioraState.setTargetTag(sel.dataset.targetTag, sel.value);
+  }));
+  panel.querySelectorAll('[data-target-move]').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.targetId;
+    const delta = Number(btn.dataset.targetMove);
+    if (moveVisibleTarget(id, delta)) {
+      // The Shortlist re-renders on the new order; keep focus on the moved row.
+      const again = $('panel-shortlist')?.querySelector(`[data-target-move="${delta}"][data-target-id="${CSS.escape(id)}"]:not([disabled])`)
+        ?? $('panel-shortlist')?.querySelector(`[data-target-id="${CSS.escape(id)}"]:not([disabled])`);
+      again?.focus();
+    }
+  }));
+  const input = panel.querySelector('#targetSearch');
+  input?.addEventListener('input', () => {
+    _targetQuery = input.value;
+    const out = panel.querySelector('#targetSearchResults');
+    if (out) out.innerHTML = targetSearchResultsHtml(_targetQuery);
+  });
+  panel.querySelector('#targetSearchResults')?.addEventListener('click', e => {
+    const btn = e.target.closest?.('[data-target-add]');
+    if (!btn) return;
+    toggleShortlist(btn.dataset.targetAdd);   // not saved → adds; the Shortlist re-renders
+    const box = $('targetSearch');
+    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * YOUR PROFILE — year, curriculum, subjects with current and predicted
+ * grades, test plans, notes and the student's own deadlines. Every
+ * value comes from a controlled list (AltioraState); nothing is sent
+ * anywhere. Year and curriculum use the same controls as the profile
+ * menu; subjects and predicted grades stay on the Check my subjects page.
+ * ═══════════════════════════════════════════════════════════════ */
+
+function profileOptions(list, current, blank) {
+  return (blank != null ? [`<option value="">${esc(blank)}</option>`] : []).concat(list.map(o =>
+    `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.label)}</option>`)).join('');
+}
+
+function profileGradesHtml(p) {
+  const sys = p.qualificationSystem;
+  const subjects = Array.isArray(p.subjects) ? p.subjects : [];
+  if (!sys) return `<p class="achv__note">Choose your curriculum above to add grades.</p>`;
+  if (!subjects.length) {
+    return `<p class="achv__note">No subjects yet.</p>
+      <button type="button" class="fo-btn" data-profile-check>Choose your subjects on the Check my subjects page</button>`;
+  }
+  const scale = (AltioraState.GRADE_SCALES[sys] || []).map(g => ({ id: g, label: g }));
+  const cur = p.currentGrades || {};
+  const pred = p.predictedGrades;
+  const predicted = s => (sys === 'IB') ? null
+    : (pred && typeof pred === 'object') ? (pred[s] || null)
+    : (typeof pred === 'string' && sys !== 'US_AP') ? pred : null;
+  const rows = subjects.map(s => `
+      <label class="achv__label">${esc(s)}
+        <div class="select-wrap"><select class="achv__select" data-current-grade="${esc(s)}" aria-label="Current grade for ${esc(s)}">${profileOptions(scale, cur[s] ?? '', 'Current grade: not set')}</select></div>
+        ${sys === 'IB' ? '' : `<span class="achv__widen-note">Predicted: ${esc(predicted(s) ?? 'not set')}</span>`}
+      </label>`).join('');
+  const ibTotal = (sys === 'IB')
+    ? `<p class="achv__note">Predicted IB total: ${esc(typeof pred === 'string' && pred ? `${pred} points` : 'not set')}</p>` : '';
+  return `<div class="achv__form-row">${rows}</div>${ibTotal}
+    <button type="button" class="fo-btn mt-8" data-profile-check>Change subjects or predicted grades on the Check my subjects page</button>`;
+}
+
+function profileTestPlansHtml(plans) {
+  const list = plans.map(pl => `
+      <div class="achv-card" data-test-plan="${esc(pl.id)}">
+        <div class="achv__form-row">
+          <label class="achv__label">Test
+            <div class="select-wrap"><select class="achv__select" data-test-field="test">${profileOptions(AltioraState.TESTS, pl.test)}</select></div>
+          </label>
+          <label class="achv__label">Status
+            <div class="select-wrap"><select class="achv__select" data-test-field="status">${profileOptions(AltioraState.TEST_STATUSES, pl.status)}</select></div>
+          </label>
+          <label class="achv__label">Target date
+            <input class="achv__input" type="date" data-test-field="targetDate" value="${esc(pl.targetDate)}">
+          </label>
+        </div>
+        <div class="achv-card__actions">
+          <button type="button" class="achv-card__btn achv-card__btn--del" data-test-remove="${esc(pl.id)}" aria-label="Remove the ${esc(pl.test)} plan">Remove</button>
+        </div>
+      </div>`).join('');
+  return `${list || '<p class="achv__note">No test plans yet.</p>'}
+      <div class="achv__form">
+        <div class="achv__form-row">
+          <label class="achv__label" for="testAddTest">Test
+            <div class="select-wrap"><select id="testAddTest" class="achv__select">${profileOptions(AltioraState.TESTS, null)}</select></div>
+          </label>
+          <label class="achv__label" for="testAddStatus">Status
+            <div class="select-wrap"><select id="testAddStatus" class="achv__select">${profileOptions(AltioraState.TEST_STATUSES, 'planned')}</select></div>
+          </label>
+          <label class="achv__label" for="testAddDate">Target date <span class="achv__opt">(optional)</span>
+            <input id="testAddDate" class="achv__input" type="date">
+          </label>
+        </div>
+        <p id="testAddError" class="achv__error hidden" role="alert"></p>
+        <div class="achv__form-actions"><button type="button" class="fo-btn fo-btn--primary" data-test-add>Add test plan</button></div>
+      </div>`;
+}
+
+function profileDeadlinesHtml(deadlines) {
+  const targets = savedCourses();
+  const byId = new Map(targets.map(c => [c.id, c]));
+  const courseName = id => {
+    if (!id) return null;
+    const c = byId.get(id) ?? (typeof courses !== 'undefined' ? courses.find(x => x.id === id) : null);
+    return c ? `${c.name}, ${c.university}` : 'a course no longer on your list';
+  };
+  const sorted = deadlines.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const list = sorted.map(d => `
+      <div class="achv-card" data-deadline="${esc(d.id)}">
+        <div>
+          <div class="achv-card__title">${esc(d.title)}</div>
+          <div class="achv-card__meta">${esc(AltioraRequirementsView.formatDate(d.date))}${d.courseId ? ` · ${esc(courseName(d.courseId))}` : ''}</div>
+          <label class="achv__label mt-8"><span><input type="checkbox" data-deadline-done="${esc(d.id)}"${d.done ? ' checked' : ''}> Done</span></label>
+        </div>
+        <div class="achv-card__actions">
+          <button type="button" class="achv-card__btn achv-card__btn--del" data-deadline-remove="${esc(d.id)}" aria-label="Remove ${esc(d.title)}">Remove</button>
+        </div>
+      </div>`).join('');
+  const courseOpts = [{ id: '', label: 'No course' }, ...targets.map(c => ({ id: c.id, label: `${c.name}, ${c.university}` }))];
+  return `${list || '<p class="achv__note">No deadlines of your own yet.</p>'}
+      <div class="achv__form">
+        <div class="achv__form-row">
+          <label class="achv__label achv__label--grow" for="deadlineTitle">What it is
+            <input id="deadlineTitle" class="achv__input" type="text" maxlength="${AltioraState.DEADLINE_TITLE_MAX}" placeholder="e.g. School reference request">
+          </label>
+          <label class="achv__label" for="deadlineDate">Date
+            <input id="deadlineDate" class="achv__input" type="date">
+          </label>
+          <label class="achv__label" for="deadlineCourse">Course <span class="achv__opt">(optional)</span>
+            <div class="select-wrap"><select id="deadlineCourse" class="achv__select">${profileOptions(courseOpts, '')}</select></div>
+          </label>
+        </div>
+        <p id="deadlineError" class="achv__error hidden" role="alert"></p>
+        <div class="achv__form-actions"><button type="button" class="fo-btn fo-btn--primary" data-deadline-add>Add deadline</button></div>
+      </div>
+      <p class="achv__note">These are your own dates. Always check the official deadline on the university’s own page.</p>`;
+}
+
+function renderProfilePanel() {
+  const panel = $('panel-profile');
+  if (!panel) return;
+  const p = AltioraState.getProfile();
+  const sys = p.qualificationSystem;
+  const systems = AltioraState.KNOWN_SYSTEMS
+    .filter(id => qualificationMappings[id])
+    .map(id => ({ id, label: qualificationMappings[id].systemLabel ?? id }));
+  const years = (YEAR_OPTIONS[sys] || []).map(o => ({ id: o.label, label: o.label }));
+  panel.innerHTML = `
+    <div class="applying profile">
+      <header class="applying__header">
+        <h1 class="applying__title">Your profile</h1>
+        <p class="applying__sub">Your year, curriculum, grades, test plans, notes and your own deadlines.</p>
+      </header>
+      ${privacyNoteHtml()}
+      <section class="applying-section" aria-labelledby="pfBasicsHead">
+        <h2 id="pfBasicsHead" class="plan-keep__head">Year and curriculum</h2>
+        <div class="achv__form-row">
+          <label class="achv__label" for="pfSystem">Curriculum
+            <div class="select-wrap"><select id="pfSystem" class="achv__select">${profileOptions(systems, sys, sys ? null : 'Choose your curriculum')}</select></div>
+          </label>
+          <label class="achv__label" for="pfYear">Year group
+            <div class="select-wrap"><select id="pfYear" class="achv__select"${years.length ? '' : ' disabled'}>${profileOptions(years, p.yearGroup, p.yearGroup ? null : 'Choose your year group')}</select></div>
+          </label>
+        </div>
+      </section>
+      <section class="applying-section" aria-labelledby="pfGradesHead">
+        <h2 id="pfGradesHead" class="plan-keep__head">Subjects and grades</h2>
+        <p class="achv__note">Current grades are for your own record. Course comparisons use your predicted grades only.</p>
+        ${profileGradesHtml(p)}
+      </section>
+      <section class="applying-section" aria-labelledby="pfTestsHead">
+        <h2 id="pfTestsHead" class="plan-keep__head">Test plans</h2>
+        ${profileTestPlansHtml(p.testPlans || [])}
+      </section>
+      <section class="applying-section" aria-labelledby="pfDeadlinesHead">
+        <h2 id="pfDeadlinesHead" class="plan-keep__head">Your own deadlines</h2>
+        ${profileDeadlinesHtml(AltioraState.getDeadlines())}
+      </section>
+      <section class="applying-section" aria-labelledby="pfNotesHead">
+        <h2 id="pfNotesHead" class="plan-keep__head">Notes</h2>
+        <label class="achv__label" for="pfNotes">Your notes <span class="achv__opt">(optional)</span>
+          <textarea id="pfNotes" class="achv__input achv__textarea" rows="5" maxlength="${AltioraState.NOTES_MAX}">${esc(p.notes || '')}</textarea>
+        </label>
+        <span id="pfNotesCount" class="achv__desc-count">${(p.notes || '').length} / ${AltioraState.NOTES_MAX}</span>
+      </section>
+      <section class="plan-keep" aria-labelledby="pfKeepHead">
+        <h2 id="pfKeepHead" class="plan-keep__head">Keep a copy, or delete it</h2>
+        <p class="plan-keep__text">Save everything to one file to keep a copy or move it to another device. Restoring a file shows you what it holds before anything is replaced.</p>
+        <div class="plan-keep__actions">
+          <button type="button" class="home-next__btn" data-plan-save>Save my plan to a file</button>
+          <button type="button" class="home-next__btn" data-plan-restore>Restore my plan from a file</button>
+          <button type="button" class="home-next__btn" data-plan-erase>Delete my profile and plan from this device</button>
+        </div>
+      </section>
+    </div>`;
+  wireProfilePanel(panel);
+}
+
+function wireProfilePanel(panel) {
+  panel.querySelector('#pfSystem')?.addEventListener('change', e => {
+    if (e.target.value) changeSystem(e.target.value);   // re-renders this view
+  });
+  panel.querySelector('#pfYear')?.addEventListener('change', e => {
+    const o = (YEAR_OPTIONS[AltioraState.getProfile().qualificationSystem] || []).find(x => x.label === e.target.value);
+    if (o) changeYear(o.label, o.years);
+  });
+  panel.querySelectorAll('[data-current-grade]').forEach(sel => sel.addEventListener('change', () => {
+    AltioraState.setCurrentGrade(sel.dataset.currentGrade, sel.value);
+  }));
+  panel.querySelectorAll('[data-profile-check]').forEach(btn => btn.addEventListener('click', () => switchMode('check')));
+
+  // Test plans: edits apply in place; add and remove re-render.
+  panel.querySelectorAll('[data-test-plan]').forEach(row => {
+    row.querySelectorAll('[data-test-field]').forEach(el => el.addEventListener('change', () => {
+      const ok = AltioraState.updateTestPlan(row.dataset.testPlan, { [el.dataset.testField]: el.value });
+      if (!ok) renderProfilePanel();   // an invalid value is never stored: show what is
+    }));
+  });
+  panel.querySelectorAll('[data-test-remove]').forEach(btn => btn.addEventListener('click', () => {
+    AltioraState.removeTestPlan(btn.dataset.testRemove);
+    renderProfilePanel();
+    $('testAddTest')?.focus();
+  }));
+  panel.querySelector('[data-test-add]')?.addEventListener('click', () => {
+    const date = $('testAddDate')?.value ?? '';
+    const id = AltioraState.addTestPlan({ test: $('testAddTest')?.value, status: $('testAddStatus')?.value, targetDate: date });
+    if (!id) {
+      const err = $('testAddError');
+      if (err) { err.textContent = 'Pick a test and status, and a full date if you add one.'; err.classList.remove('hidden'); }
+      return;
+    }
+    renderProfilePanel();
+    $('testAddTest')?.focus();
+  });
+
+  // Deadlines.
+  panel.querySelectorAll('[data-deadline-done]').forEach(cb => cb.addEventListener('change', () => {
+    AltioraState.updateDeadline(cb.dataset.deadlineDone, { done: cb.checked });
+  }));
+  panel.querySelectorAll('[data-deadline-remove]').forEach(btn => btn.addEventListener('click', () => {
+    AltioraState.removeDeadline(btn.dataset.deadlineRemove);
+    renderProfilePanel();
+    $('deadlineTitle')?.focus();
+  }));
+  panel.querySelector('[data-deadline-add]')?.addEventListener('click', () => {
+    const id = AltioraState.addDeadline({
+      title: $('deadlineTitle')?.value ?? '',
+      date: $('deadlineDate')?.value ?? '',
+      courseId: $('deadlineCourse')?.value || null,
+    });
+    if (!id) {
+      const err = $('deadlineError');
+      if (err) { err.textContent = 'Give the deadline a name and a full date.'; err.classList.remove('hidden'); }
+      return;
+    }
+    renderProfilePanel();
+    $('deadlineTitle')?.focus();
+  });
+
+  // Notes save as the student types (a short pause first).
+  const notes = panel.querySelector('#pfNotes');
+  let timer = null;
+  notes?.addEventListener('input', () => {
+    const count = $('pfNotesCount');
+    if (count) count.textContent = `${notes.value.length} / ${AltioraState.NOTES_MAX}`;
+    clearTimeout(timer);
+    timer = setTimeout(() => AltioraState.setNotes(notes.value), 300);
+  });
+  notes?.addEventListener('change', () => { clearTimeout(timer); AltioraState.setNotes(notes.value); });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+ * AN UNREADABLE SAVE — the plan in this browser couldn't be read.
+ * state.js never overwrites it on its own: the student can download
+ * it, restore a file, or start again. Until then nothing is saved.
+ * ═══════════════════════════════════════════════════════════════ */
+let _pendingStartAgain = false;
+
+function renderLoadProblemBanner() {
+  const problem = (typeof AltioraState !== 'undefined' && AltioraState.loadProblem) ? AltioraState.loadProblem() : null;
+  document.querySelector('[data-load-problem]')?.remove();
+  if (!problem) return;
+  const why = problem.kind === 'newer'
+    ? 'It was saved by a newer version of Altiora. Reloading the page may fetch that version.'
+    : 'It may be damaged.';
+  const banner = document.createElement('div');
+  banner.className = 'maths-warning-banner';
+  banner.setAttribute('role', 'alert');
+  banner.dataset.loadProblem = '';
+  banner.innerHTML = `
+    <p class="maths-warning-banner__msg"><strong>Altiora couldn’t read the plan saved in this browser.</strong> ${esc(why)} It has not been changed or deleted. Until you choose below, nothing you do here is saved.</p>
+    <p class="maths-warning-banner__msg mt-8">
+      <button type="button" class="export-csv-btn" data-load-download>Download the saved data</button>
+      <button type="button" class="export-csv-btn" data-plan-restore>Restore my plan from a file</button>
+      <button type="button" class="export-csv-btn" data-load-start-again>Start again</button>
+    </p>`;
+  document.querySelector('main')?.prepend(banner);
+  banner.querySelector('[data-load-download]')?.addEventListener('click', downloadDamagedSave);
+  banner.querySelector('[data-load-start-again]')?.addEventListener('click', askStartAgain);
+}
+
+function downloadDamagedSave() {
+  const raw = AltioraState.damagedSave();
+  if (raw == null) return;
+  const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = AltioraState.backupFilename().replace('altiora-plan-', 'altiora-unreadable-save-');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+function askStartAgain() {
+  _pendingPlanText = null;
+  _pendingPlanErase = false;
+  _pendingStartAgain = true;
+  openPlanDialog({
+    mode: 'confirm',
+    title: 'Start again?',
+    confirmLabel: 'Start again',
+    html: '<p class="plan-dialog__text">This replaces the saved data Altiora couldn’t read with a new, empty plan. It can’t be undone. Download the saved data first if you want to keep it.</p>',
+  });
+}
+function confirmStartAgain() {
+  _pendingStartAgain = false;
+  AltioraState.startAgain();
+  $('planDialog')?.close();
+  window.location.replace(window.location.pathname);
+}
+
 // Balance verdict: the shape of the list plus one line of counselor
 // advice. Factual and kind — about the LIST's shape, never the student.
 // The balance WORDING, computed once and shared by the on-screen verdict and
@@ -4718,39 +5254,33 @@ function renderShortlist() {
 function shortlistBalance(saved) {
   const { counts, hasGrades } = shortlistVerdicts(saved);
   const classified = counts.reach + counts.match + counts.safety;
+  // Grade facts only: how predicted grades compare with each published offer.
+  const offers = n => `${n} ${n === 1 ? 'offer' : 'offers'}`;
   const countsBits = [
-    `${counts.reach} ${counts.reach === 1 ? 'reach' : 'reaches'}`,
-    `${counts.match} ${counts.match === 1 ? 'match' : 'matches'}`,
-    `${counts.safety} ${counts.safety === 1 ? 'safety' : 'safeties'}`,
+    `${offers(counts.reach)} not met`,
+    `${counts.match} met`,
+    `${counts.safety} below your predicted grades`,
   ];
-  if (counts.unknown > 0 && classified > 0) countsBits.push(`${counts.unknown} unclassified`);
+  if (counts.unknown > 0 && classified > 0) countsBits.push(`${counts.unknown} not compared`);
 
   let advice;
   if (classified === 0) {
     advice = hasGrades
-      ? 'These courses can’t be classified against your grades — check each course’s requirements directly.'
-      : 'Add predicted grades in Check Combination to see whether your list is balanced.';
+      ? 'None of these courses has an offer Altiora can compare with your predicted grades — check each course’s requirements directly.'
+      : 'Add predicted grades in Check Combination to compare them with each course’s offer.';
   } else {
-    // Prescriptive counsel from the list's actual shape. Target shape:
-    // 1–2 reaches + a core of matches + 1–2 safeties. Name what's missing
-    // and how many — never a vague verdict.
+    // What the list does not yet include, in grade facts. Name what's
+    // missing and how many — never a vague verdict, never a chance.
     const gaps = [];
-    if (counts.reach === 0)  gaps.push('1–2 reaches (ambitious choices)');
-    if (counts.match === 0)  gaps.push('a core of matches (at your level)');
-    if (counts.safety === 0) gaps.push('1–2 safeties (comfortable back-ups)');
+    if (counts.reach === 0)  gaps.push('1–2 courses whose offers are above your predicted grades');
+    if (counts.match === 0)  gaps.push('a core of courses whose offers your predicted grades meet');
+    if (counts.safety === 0) gaps.push('1–2 courses whose offers are below your predicted grades');
 
     let lead;
     if (!gaps.length) {
-      lead = 'Good spread — ambitious choices anchored by safer ones.';
+      lead = 'Your list has offers above, at and below your predicted grades.';
     } else {
-      const have = [];
-      if (counts.match  > 0) have.push(counts.match >= 2 ? 'a solid core of matches' : 'one match at your level');
-      if (counts.reach  > 0) have.push(counts.reach === 1 ? 'one ambitious reach' : `${counts.reach} ambitious reaches`);
-      if (counts.safety > 0) have.push(counts.safety === 1 ? 'one safety' : `${counts.safety} safeties`);
-      const haveTxt = have.length
-        ? have.join(' and ').replace(/^./, ch => ch.toUpperCase()) + '. '
-        : '';
-      lead = `${haveTxt}To balance it: add ${gaps.join(' and ')}.`;
+      lead = `To widen it: add ${gaps.join(' and ')}.`;
     }
 
     // UK anchor where the list is UK-heavy — UCAS's 5 choices are the real
@@ -4776,10 +5306,10 @@ function buildBalanceVerdictHtml(saved) {
 
   const countsLine = classified > 0
     ? `<span class="shortlist-balance__counts">Your list: ${countsBits.join(' · ')}</span>`
-    : `<span class="shortlist-balance__counts">Your list: ${saved.length} course${saved.length === 1 ? '' : 's'}, unclassified</span>`;
+    : `<span class="shortlist-balance__counts">Your list: ${saved.length} course${saved.length === 1 ? '' : 's'}, not compared</span>`;
   // Vocabulary legend — only when verdicts are actually on display.
   const legend = classified > 0
-    ? `<span class="shortlist-legend">Reach = above your predicted grades · Match = at your level · Safety = comfortably below</span>`
+    ? `<span class="shortlist-legend">Your predicted grades compared with each course’s published offer.</span>`
     : '';
   return `
     <p class="shortlist-balance">
@@ -4990,10 +5520,13 @@ function aLevelOfferStrength(str) {
  * honest answer whenever the signal is thin — never force a bucket.
  * ═══════════════════════════════════════════════════════════════ */
 
+// Grade FACTS, never a chance: how the student's predicted grades compare
+// with the course's published offer. ("Reach" is only ever the student's own
+// label for a target; see AltioraState.TARGET_TAGS.)
 const VERDICT_META = {
-  reach:  { label: 'Reach',  cls: 'reach'  },
-  match:  { label: 'Match',  cls: 'match'  },
-  safety: { label: 'Safety', cls: 'safety' },
+  reach:  { label: 'Offer not met',   cls: 'reach'  },
+  match:  { label: 'Offer met',       cls: 'match'  },
+  safety: { label: 'Above the offer', cls: 'safety' },
 };
 
 // A grade only counts as "set" when it is present AND valid in the
@@ -5063,6 +5596,9 @@ function hasValidGrade(system, grade) {
 // balance counsel, graduation gating, the printable summary) is consistent
 // by construction rather than by remembering.
 function shortlistVerdict(course, system, predictedGrade, profile) {
+  // Elite holistic courses publish no offer to compare: the raw 'reach' for
+  // them comes from the university's ranking, which is not a grade fact.
+  if (course.holisticAdmission && system !== 'US_AP' && ELITE_HOLISTIC_TIERS.has(course.universityContext?.tier)) return 'unknown';
   const v = shortlistVerdictRaw(course, system, predictedGrade, profile);
   return (course.holisticAdmission && v === 'safety') ? 'match' : v;
 }
@@ -5074,10 +5610,10 @@ function usSafetyCapped(course, system, predictedGrade, profile) {
     && shortlistVerdictRaw(course, system, predictedGrade, profile) === 'safety';
 }
 
-const US_NO_SAFETY_NOTE = 'US admissions are holistic — no course is a guaranteed safety.';
+const US_NO_SAFETY_NOTE = 'US admissions are holistic: grades are one part of the decision, so a US course is never shown as below your predicted grades.';
 // Holistic admission (course.holisticAdmission — all US courses and IE University):
 // no course is a safety. US-only lists keep the US sentence exactly.
-const HOLISTIC_NO_SAFETY_NOTE = 'Holistic admissions — no course is a guaranteed safety.';
+const HOLISTIC_NO_SAFETY_NOTE = 'Holistic admissions: grades are one part of the decision, so these courses are never shown as below your predicted grades.';
 const holisticNoSafetyNote = list => list.filter(c => c.holisticAdmission).every(c => c.country === 'US') ? US_NO_SAFETY_NOTE : HOLISTIC_NO_SAFETY_NOTE;
 
 function shortlistVerdictRaw(course, system, predictedGrade, profile) {
@@ -5143,8 +5679,13 @@ function shortlistVerdicts(saved) {
   const grade   = profile.predictedGrades || null;
   const byId = new Map();
   const counts = { reach: 0, match: 0, safety: 0, unknown: 0 };
+  let unchecked = 0;
   saved.forEach(c => {
-    const v = system ? shortlistVerdict(c, system, grade, profile) : 'unknown';
+    // A target whose deciding requirement rows are not verified gets no
+    // verdict: it is flagged instead (targetCheckFor).
+    const allowed = targetCheckFor(c).verdictAllowed;
+    if (!allowed) unchecked++;
+    const v = (system && allowed) ? shortlistVerdict(c, system, grade, profile) : 'unknown';
     byId.set(c.id, v);
     counts[v]++;
   });
@@ -5153,7 +5694,7 @@ function shortlistVerdicts(saved) {
   // surface (counts, balance counsel, graduation gating, the printable
   // summary) shows the nudge consistently.
   return {
-    byId, counts, system,
+    byId, counts, system, unchecked,
     hasGrades: !!system && gradeProfileComplete(system, grade, profile.subjects),
   };
 }
@@ -5172,7 +5713,8 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
   // Reach/match/safety against the student's predicted grades. UNKNOWN
   // renders nothing — an honest absence, never a forced bucket.
   const profile = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile() : {};
-  const verdict = profile.qualificationSystem
+  const check = targetCheckFor(course);
+  const verdict = (profile.qualificationSystem && check.verdictAllowed)
     ? shortlistVerdict(course, profile.qualificationSystem, profile.predictedGrades || null, profile)
     : 'unknown';
   const vMeta = VERDICT_META[verdict];
@@ -5182,20 +5724,22 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
   // course whose grades are comfortably below yours. When both are present
   // AND pull in different directions, qualify each with its axis; when they
   // agree (or only one shows), skip the qualifier — no noise.
-  const status = hasSubjects ? classify(course, studentTags).status : null;
+  const status = (hasSubjects && check.verdictAllowed) ? classify(course, studentTags).status : null;
   const POLARITY = { green: 'pos', amber: 'mid', grey: 'mid', red: 'neg', safety: 'pos', match: 'mid', reach: 'neg' };
   const qualify = !!(status && vMeta && POLARITY[status] !== POLARITY[verdict]);
   const axis = label => `<span class="card-axis">${label}:</span> `;
 
   let badgeHtml;
-  if (status) {
+  if (!check.verdictAllowed) {
+    badgeHtml = `<div class="card-status card-status--none">No verdict: requirements not yet checked</div>`;
+  } else if (status) {
     const cfg = STATUS[status];
     badgeHtml = `<div class="card-status card-status--${status}">${cfg.icon} ${qualify ? axis('Subjects') : ''}${esc(statusLabel(status))}</div>`;
   } else {
     badgeHtml = `<div class="card-status card-status--none">Pick your subjects to see your match</div>`;
   }
   const verdictHtml = vMeta
-    ? `<span class="shortlist-verdict shortlist-verdict--${vMeta.cls}">${qualify ? axis('Grades') : ''}${esc(vMeta.label)}</span>`
+    ? `<span class="shortlist-verdict shortlist-verdict--${vMeta.cls}">${axis('Predicted grades')}${esc(vMeta.label)}</span>`
     : '';
   // Explain the absence, not just the cap: on any US course showing a
   // verdict, say why "Safety" is never one of the options. (The cap in
@@ -5211,6 +5755,7 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
   card.innerHTML = `
     <div class="card-status-row">${badgeHtml}${verdictHtml}</div>
     ${usCapNote}
+    ${targetCheckLineHtml(course, check)}
     <div class="card-header">
       <div class="card-title-group">
         <span class="card-flag" aria-hidden="true">${flag}</span>
@@ -5234,7 +5779,7 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
       <div class="card-admission-tests">
         ${tests.map(t => testTagHtml(course, t)).join('')}
       </div>` : ''}
-    ${courseVerificationStatus(course) !== 'verified'
+    ${(check.verdictAllowed && courseVerificationStatus(course) !== 'verified')
       ? `<p class="card-unverified"><span aria-hidden="true">⚠</span> Requirements not yet verified — confirm with the university.</p>`
       : ''}
     ${cardRequirementsHtml(course)}
@@ -5336,7 +5881,7 @@ function subjectsSummary(subjects) {
 // language. Safe to call for any stage regardless of the current one.
 function stageProgress(stage) {
   const profile  = AltioraState.getProfile();
-  const saved    = AltioraState.getShortlist();
+  const saved    = savedCourses();
   const fields   = plannerFields();
   const fieldNames = fields.map(planFieldShort);
   const subjects = Array.isArray(profile.subjects) ? profile.subjects : [];
@@ -5385,16 +5930,16 @@ function stageProgress(stage) {
         ? 'Add a few more courses — aim for a balanced list of 3+.'
         : 'Find courses you qualify for and save the ones you like.'] };
     }
-    const savedCourses = saved.map(id => courses.find(c => c.id === id)).filter(Boolean);
-    const { counts, hasGrades } = shortlistVerdicts(savedCourses);
+    const { counts, hasGrades } = shortlistVerdicts(saved);
     const classified = counts.reach + counts.match + counts.safety;
-    // Pathological shape: everything competitive, nothing safe. Only gate on
-    // this when grades are set — optional data never blocks graduation.
+    // Every compared offer is at or above the student's predicted grades and
+    // some are not met. Only gate on this when grades are set — optional
+    // data never blocks graduation.
     if (hasGrades && classified > 0 && counts.safety === 0 && counts.reach > 0) {
-      return { done: false, missing: ['Your list has no safer choices — add 1–2 before moving on.'] };
+      return { done: false, missing: ['None of the offers on your list is below your predicted grades. Add 1–2 courses whose offers are below them before moving on.'] };
     }
     const balanced = hasGrades && classified > 0 && counts.safety > 0 && counts.reach > 0;
-    return { done: true, missing: [], achieved: `you've saved ${saved.length} courses${balanced ? ' with a balanced spread' : ''}` };
+    return { done: true, missing: [], achieved: `you've saved ${saved.length} courses${balanced ? ' with offers above and below your predicted grades' : ''}` };
   }
 
   // Applying is the last stage — there's no "done" to graduate into.
@@ -5507,7 +6052,7 @@ function renderWorkspaceHome() {
   const profile = AltioraState.getProfile();
   const stage   = profile.stage || DEFAULT_STAGE;
   const cfg     = STAGES[stage] || STAGES[DEFAULT_STAGE];
-  const saved   = AltioraState.getShortlist();
+  const saved   = savedCourses();
 
   // One progress pass for every stage — feeds the strip, the next-step
   // guidance, and the graduation card.
@@ -5563,12 +6108,11 @@ function renderWorkspaceHome() {
   ).join('');
 
   // Shortlist mini-summary
-  const savedCourses = saved.map(id => courses.find(c => c.id === id)).filter(Boolean);
   let shortlistHtml;
-  if (savedCourses.length) {
-    const unis      = new Set(savedCourses.map(c => c.university));
-    const countries = new Set(savedCourses.map(c => c.country));
-    shortlistHtml = `<p><strong>${savedCourses.length}</strong> course${savedCourses.length === 1 ? '' : 's'} across
+  if (saved.length) {
+    const unis      = new Set(saved.map(c => c.university));
+    const countries = new Set(saved.map(c => c.country));
+    shortlistHtml = `<p><strong>${saved.length}</strong> course${saved.length === 1 ? '' : 's'} across
       <strong>${unis.size}</strong> universit${unis.size === 1 ? 'y' : 'ies'} in
       <strong>${countries.size}</strong> countr${countries.size === 1 ? 'y' : 'ies'}.</p>`;
   } else {
@@ -5633,7 +6177,7 @@ function renderWorkspaceHome() {
           <button class="home-quick__btn" data-go-tool="shortlist"><span aria-hidden="true">🔖</span> My Shortlist (${saved.length})</button>
           <button class="home-quick__btn" data-open-story><span aria-hidden="true">📖</span> Your story</button>
           <button class="home-quick__btn" data-open-summary><span aria-hidden="true">🖨</span> Print summary</button>
-          ${savedCourses.some(c => typeof AltioraInterviewView !== 'undefined' && AltioraInterviewView.interviews(courseInterview(c.id)))
+          ${saved.some(c => typeof AltioraInterviewView !== 'undefined' && AltioraInterviewView.interviews(courseInterview(c.id)))
             ? '<button type="button" class="home-next__btn iv-practise-link" data-iv-open>Practise interview questions</button>' : ''}
           <button class="home-quick__btn" data-change-stage>Change stage</button>
         </div>
@@ -6608,8 +7152,7 @@ const _ivTimer = { phases: [], index: 0, left: 0, handle: null, endsAt: 0 };
 // Shortlisted courses that interview, plus the course a card button opened.
 function interviewPracticeCourses() {
   const ids = [...new Set([...AltioraState.getShortlist(), ...(_ivCourseId ? [_ivCourseId] : [])])];
-  return ids.map(id => (typeof courses !== 'undefined') ? courses.find(c => c.id === id) : null)
-    .filter(c => c && AltioraInterviewView.interviews(courseInterview(c.id)));
+  return savedCourseState(ids).courses.filter(c => AltioraInterviewView.interviews(courseInterview(c.id)));
 }
 
 function openInterviewPractice(courseId) {
@@ -9070,6 +9613,9 @@ function init() {
     return;
   }
 
+  // A plan saved here that couldn't be read: say so, and offer the choices.
+  renderLoadProblemBanner();
+
   populateSystemSelects();
   buildCountryFilterBar();
   buildCategoryPicker();
@@ -9192,8 +9738,8 @@ function init() {
   // Saved shortlist: persistent link + live count (kept in sync via the
   // state subscription so it reflects changes from anywhere).
   $('shortlistLink')?.addEventListener('click', () => switchMode('shortlist'));
-  AltioraState.subscribe(updateShortlistCount);
-  updateShortlistCount();
+  AltioraState.subscribe(syncShortlistSurfaces);
+  syncShortlistSurfaces();
 
   // "My fields" indicator — persistent access to the kept candidate fields.
   $('fieldsLink')?.addEventListener('click', e => { e.stopPropagation(); toggleFieldsMenu(); });

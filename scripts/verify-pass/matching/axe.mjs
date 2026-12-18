@@ -21,7 +21,18 @@ const st = { profile: { stage: 'choosing', qualificationSystem: 'UK_A_Level', su
 const with_ = (/** @type {any} */ profile, /** @type {any} */ rest = {}) => ({ ...st, ...rest, profile: { ...st.profile, ...profile } });
 const Y13 = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApplication: 0 });
 const Y13_EMPTY = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApplication: 0 }, { shortlist: [] });
+const RETIRED_SAVED = with_({}, { shortlist: ['ca-law-york', 'uk-cs-cambridge', 'made-up-course', 'ca-law-mcgill'] });   // retired ids, one course, one unknown id
 const STALE_YEAR = with_({ yearSetAt: '2020-06-01T00:00:00.000Z' });   // set before this school year began
+// The student data layer: every new part filled, and a target whose A-Level row is not verified (UBC).
+const PROFILE_FILLED = with_({
+  currentGrades: Object.fromEntries(subs.map(s => [s, 'A'])),
+  testPlans: [{ id: 't1', test: 'UCAT', status: 'registered', targetDate: '2026-08-14' }, { id: 't2', test: 'SAT', status: 'considering', targetDate: '' }],
+  notes: 'Ask about the reference before half term.',
+}, {
+  shortlist: ['uk-medicine-oxford', 'ca-engineering-ubc', 'uk-cs-cambridge'],
+  targetTags: { 'uk-medicine-oxford': 'dream', 'uk-cs-cambridge': 'likely' },
+  deadlines: [{ id: 'd1', title: 'School reference request for the UCAS form', date: '2026-09-30', courseId: 'uk-medicine-oxford', done: false }],
+});
 
 // ── Guards: is the surface this view checks actually on screen? ──
 const visible = (/** @type {string} */ sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)});
@@ -57,6 +68,11 @@ const VIEWS = [
   ['Home', '/app.html', st, 'home', null, appView('home')],
   ['Check', '/app.html', st, 'check', null, appView('check')],
   ['Shortlist', '/app.html', st, 'shortlist', null, appView('shortlist')],
+  ['Shortlist (retired courses notice)', '/app.html', RETIRED_SAVED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-retired-notice]')}`],
+  ['Shortlist (targets: labels, order, unchecked flag)', '/app.html', PROFILE_FILLED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-target-unchecked]')}`],
+  ['Shortlist (target search results)', '/app.html', PROFILE_FILLED, 'shortlist', async (/** @type {any} */ p) => p.fill('#targetSearch', 'durham'), visible('#targetSearchResults [data-target-add]')],
+  ['Your profile', '/app.html', PROFILE_FILLED, 'profile', null, `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
+  ['Unreadable saved plan', '/app.html', st, null, async (/** @type {any} */ p) => { await p.evaluate(() => localStorage.setItem('altiora_state_v1', '{"profile":')); await p.reload(); }, visible('[data-load-problem]')],
   ['This month', '/app.html', st, 'month', null, appView('month')],
   ['Story', '/app.html', st, 'story', null, appView('story')],
   ['Interview practice', '/app.html', st, 'interview', null, appView('interview')],

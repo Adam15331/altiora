@@ -4813,6 +4813,21 @@ Format:
 - No web research and no requirement value changed. `uk-law-exeter` lost `noSubjectRequirements` in `data/courseRequirements.js`: its quote ("Entry requirements for 2027 entry (typical offer) … A-Level AAA n/a IB 36/666 n/a") does not explicitly say that no subjects are required or that any are accepted. The `subjectPrerequisites` row keeps its status, items, source, date and quote and gains a `reviewFlag` recording this for an owner decision.
 - The other five flags were re-read and kept: Oxford Law ("your choice of subjects is your own"), Cambridge Law ("We don't ask for any specific subjects"), LSE Law ("There is no set subject combination"), King's Law ("Required subjects: None Preferred subjects: None") and King's Nursing ("Required subjects: No subject requirements").
 
+## 2026-11-18 — 2027 entry — Five graduate-entry courses retired (5 records removed)
+
+- No web research. Removed from `data/courseRequirements.js` (course record and its `courseVerification` line) and from `data/requirements/2027.js` (all eight rows): `ca-law-utoronto`, `ca-law-ottawa`, `ca-law-york`, `ca-law-uvic`, `ca-medicine-dalhousie`. None is open to school leavers.
+- Each id is listed in the new `retiredCourses` list in `data/courseRequirements.js` with the name and university it had, the reason "graduate-entry: not open to school leavers" and the eligibility quote already on file in `research/interviews-expansion-proposed.json` (`notOpenToSchoolLeavers`, accessed 2026-11-15) as evidence. `npm run validate` now fails if a retired id is ever a course id, a requirements record or an interview mapping again.
+- The eight `notApplicable` rows (A-Level and IB for the four JDs) went with their courses. No remaining course has a `notApplicable` row; the status, its validation and its rendering are kept.
+- Matching: every remaining course's `checkStatusFor` output is byte-identical in all five fixtures; only the five removed rows are gone.
+
+## 2026-11-18 — 2027 entry — McGill Medicine and Law retired after reading McGill's pages (2 records removed)
+
+- Web research on McGill's own pages only, read with plain requests (no block met).
+- `ca-medicine-mcgill` (Medicine MDCM): https://www.mcgill.ca/medadmissions/applying/requirements/requirements-edu, accessed 2026-11-18 — "A-Levels (et al.) / French Baccalaureate (Bacc Français, et al.) / International Baccalaureate (IBO) are not eligible substitutes for a Bachelor’s degree." The same page sets the basis of admission as a Bachelor's degree or a 90-credit Quebec university programme after a DEC; the Med-P year is for Quebec residents with a DEC. Retired, reason "graduate-entry: not open to school leavers".
+- `ca-law-mcgill` (Law BCL/LLB): https://www.mcgill.ca/law/bcl-jd/admissions-guide/eligibility, accessed 2026-11-18 — "Candidates from a French Baccalaureate program completed outside of Quebec, International Baccalaureate programs or who are finishing high school are not eligible to apply." The applicant-categories page admits school-stage applicants only through a Quebec CEGEP DCS or Quebec French Baccalaureate; others need 60 university credits. Retired, reason "not open to school leavers: needs CEGEP or university credits" (the programme is not graduate-entry, so the PART 1 wording would be inaccurate).
+- Both removed from `data/courseRequirements.js` and `data/requirements/2027.js` (the "graduate-entry, yet the matching engine holds school-qualification requirements" contradiction notes went with them) and added to `retiredCourses`. The interview records `mcgill-medicine` and `mcgill-law` are no longer generated (`scripts/build-interview-data.mjs` skips retired ids; the research file is unchanged).
+- Matching: every remaining course's `checkStatusFor` output is byte-identical in all five fixtures.
+
 ## 2026-12-11 — 2027 entry — reviewFlag notes moved to a sidecar
 
 - All 690 owner-only `reviewFlag` notes moved unchanged from

@@ -36,7 +36,7 @@ const p = text => `<p class="fo-prose">${text}</p>`;
 const privacy = {
   file: 'privacy.html',
   // Its own date, so a change here does not move the date on terms.html (which uses LAST_UPDATED).
-  updated: { iso: '2026-11-18', text: '18 November 2026' },
+  updated: { iso: '2026-12-18', text: '18 December 2026' },
   title: 'Privacy policy · Altiora',
   eyebrow: 'Privacy',
   h1: 'Privacy policy',
@@ -52,7 +52,7 @@ const privacy = {
       body: list([
         'There are no accounts. You never give us a name, email address or password to use Altiora.',
         'Altiora does not use cookies.',
-        'What you enter (your subjects, grades, shortlist and notes) is saved only in your own browser. It is not sent to us, and we can’t see it.',
+        'What you enter (your subjects, grades, test plans, shortlist, deadlines and notes) is saved only in your own browser. It is not sent to us, and we can’t see it.',
         'We count visits with Cloudflare Web Analytics, which doesn’t use cookies and doesn’t receive anything you enter.',
       ]) },
     { head: 'What Altiora saves, and where',
@@ -63,15 +63,18 @@ const privacy = {
       body: p('When you use the Check my subjects page, Altiora saves your progress in your browser’s <strong>local storage</strong>: a small storage area on your own device that belongs to this website. It keeps one entry, called <code>altiora_state_v1</code>, which holds:') +
         list([
           'your qualification system, year group and the stage you’re at;',
-          'your subjects and predicted grades;',
+          'your subjects, with your current and predicted grades;',
+          'your test plans (which test, how far you’ve got, and a target date) and your notes;',
           'your interests and the fields you’ve kept;',
-          'the courses on your shortlist;',
+          'the courses on your shortlist, in your order, with any label you give them;',
+          'deadlines you add yourself;',
           'your story bank entries and application checklist ticks;',
           'your personal statement drafts;',
           'the date and time of your first and most recent visit.',
         ]) +
         // Audit: state.js _init() — a first load stamps meta.firstVisit / lastVisit and saves, before any input.
         p('The entry is created the first time you open the Check my subjects page, with only those visit times, before you enter anything.') +
+        p('A backup file holds the same things, except the visit times.') +
         p('This stays in the browser on the device you used. It is not sent to us or to anyone else. If you use a different device or browser, your information won’t be there unless you move it with a backup file (see below).') +
         p('To check that saving works, Altiora writes a test value and deletes it straight away. If your browser blocks storage, Altiora still works but saves nothing.') +
         // Audit: strengths-param.js sets sessionStorage openStrengthsMode for ?mode=strengths; main.js init()
@@ -85,7 +88,7 @@ const privacy = {
     { head: 'How to delete your information',
       // Audit: data is only in localStorage; the profile menu's "Erase my plan from this device"
       // removes every key the site owns (AltioraState.erasePlan).
-      body: p('Because everything is stored in your browser, you delete it there. In your browser’s settings, clear the site data for <strong>usealtiora.com</strong> (browsers call this “site data”, “website data” or “cookies and site data”). This removes everything Altiora saved. You can also erase your plan on the website itself: open the profile menu and choose “Erase my plan from this device”. If you made a backup file, delete that file too.') },
+      body: p('Because everything is stored in your browser, you delete it there. In your browser’s settings, clear the site data for <strong>usealtiora.com</strong> (browsers call this “site data”, “website data” or “cookies and site data”). This removes everything Altiora saved. You can also erase your plan on the website itself: open the profile menu and choose “Erase my plan from this device”, or on Your profile choose “Delete my profile and plan from this device”. If you made a backup file, delete that file too.') },
     { head: 'Cookies and storage',
       // Audit: every page type loaded in a fresh browser; context cookies and
       // document.cookie empty; no cookie header sent to any third party.

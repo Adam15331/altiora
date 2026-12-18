@@ -149,6 +149,24 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#panel-shortlist [data-open-summary]').first().click();
     await p.locator('#panel-summary:not(.hidden)').waitFor();
   });
+  await flow('profile and targets', async () => {
+    await openProfile();
+    await p.click('#profileMenu [data-open-profile]');
+    await p.locator('#panel-profile:not(.hidden)').waitFor();
+    await p.locator('[data-current-grade="Physics"]').selectOption('A');
+    await p.locator('#testAddTest').selectOption('TMUA');
+    await p.locator('#testAddDate').fill('2026-10-15');
+    await p.click('[data-test-add]');
+    await p.fill('#deadlineTitle', 'School reference request');
+    await p.fill('#deadlineDate', '2026-10-01');
+    await p.click('[data-deadline-add]');
+    await p.fill('#pfNotes', 'Notes');
+    await p.locator('#pfNotes').blur();
+    await p.click('#shortlistLink');
+    await p.locator('[data-target-tag="uk-cs-oxford"]').selectOption('dream');
+    await p.fill('#targetSearch', 'durham');
+    await p.locator('#targetSearchResults [data-target-add]').first().waitFor();
+  });
   let planFile = '';
   await flow('save plan', async () => {
     await openProfile();
@@ -166,6 +184,8 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
     await p.locator('#workspace:not(.hidden)').waitFor();
     assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').shortlist), ['uk-cs-oxford']);
+    const restored = await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}'));
+    assert.deepEqual([restored.profile.testPlans.length, restored.deadlines.length, restored.targetTags, restored.profile.notes], [1, 1, { 'uk-cs-oxford': 'dream' }, 'Notes']);
   });
   await flow('erase plan', async () => {
     await p.evaluate(() => sessionStorage.setItem('openStrengthsMode', 'true'));   // the marker must go too
@@ -179,7 +199,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#planDialog[open]').waitFor();
     assert.equal(await p.locator('#planDialogTitle').innerText(), 'Erase your plan from this device?');
     assert.equal((await p.locator('#planDialogBody').innerText()).trim(),
-      'This removes everything Altiora has saved in this browser: your subjects, grades, shortlist, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.');
+      'This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.');
     assert.deepEqual(await p.locator('#planDialog .plan-dialog__actions button:visible').allInnerTexts(), ['Cancel', 'Erase everything']);
     assert.equal(await p.evaluate(() => document.activeElement?.hasAttribute('data-plan-cancel')), true, 'focus starts on Cancel');
     // Cancel changes nothing.
@@ -199,6 +219,16 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     assert.deepEqual([after.state.shortlist, after.state.profile.subjects, after.state.profile.achievements, after.state.profile.qualificationSystem, after.state.meta.hasOnboarded],
       [[], [], [], null, false]);
     assert.deepEqual(after.state.profile.statementDrafts, { q1: '', q2: '', q3: '' });
+  });
+  await flow('unreadable saved plan', async () => {
+    await p.evaluate(() => localStorage.setItem('altiora_state_v1', '{"profile":'));
+    await p.goto(`${base}/app.html`);
+    await p.locator('[data-load-problem]').waitFor();
+    await p.getByRole('button', { name: 'Start again' }).click();
+    await p.locator('#planDialog[open]').waitFor();
+    await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
+    await p.locator('#systemSelect:not(.hidden)').waitFor();
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 3);
   });
   await flow('/app.html?mode=strengths', async () => {
     await p.goto(`${base}/app.html?mode=strengths`);
@@ -226,7 +256,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   assert.deepEqual(h.violations, [], 'securitypolicyviolation events');
   assert.deepEqual(h.consoleCsp, [], 'console CSP errors');
   assert.deepEqual(h.pageErrors, [], 'page errors');
-  assert.equal(perFlow.length, 17);
+  assert.equal(perFlow.length, 19);
   for (const host of Object.keys(h.thirdParty)) assert.ok(BEACON_HOSTS.includes(host), `unexpected third-party host ${host}`);
   assert.ok(h.thirdParty['static.cloudflareinsights.com'] >= 1, 'the beacon script was requested (and allowed by the policy)');
   await h.ctx.close();

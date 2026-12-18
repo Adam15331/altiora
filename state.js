@@ -25,13 +25,18 @@ const AltioraState = (() => {
 
   const STORAGE_KEY = 'altiora_state_v1';
 
-  // The FORMAT version of a saved plan file (the envelope, not the state
-  // shape). Every version loads through _hydrateFromRaw — the same path old
-  // localStorage saves take — so a lower number is just an older file:
+  // The version of the saved data: the plan-file envelope AND the state
+  // object inside it (state.schemaVersion) share one number. Every version
+  // loads through _hydrateFromRaw — the same path old localStorage saves
+  // take — so a lower number is just older data, migrated step by step
+  // (MIGRATIONS below):
   //   1  { app, schemaVersion, exportedAt, data }            (backup files)
   //   2  adds kind: 'plan' and a SHA-256 checksum of the saved data
+  //   3  the state carries schemaVersion; adds current grades, test plans,
+  //      notes, target labels and the student's own deadlines; the file
+  //      leaves out the visit times (device-only, not part of the plan)
   // A HIGHER number was written by a newer build and is refused.
-  const SCHEMA_VERSION = 2;
+  const SCHEMA_VERSION = 3;
   // A plan file is a few KB to a few hundred KB; anything far larger is not one.
   const MAX_PLAN_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -41,6 +46,74 @@ const AltioraState = (() => {
   const KNOWN_STAGES = ['exploring', 'choosing', 'building', 'applying'];
   const KNOWN_SYSTEMS = ['UK_A_Level', 'IB', 'US_AP', 'SG_A_Level', 'HK_DSE'];
 
+  /* ─── Controlled lists ────────────────────────────────────────
+   * Every grade, test and label the student can save comes from one of
+   * these lists: no free text, so anything that reads grades stays
+   * deterministic. tests/student-data.test.mjs keeps the grade scales in
+   * step with main.js GRADE_SCALES.
+   * ───────────────────────────────────────────────────────────── */
+  // Per-subject grade scales, best first. IB subjects are graded 7–1; the
+  // IB PREDICTION stays one total (IB_TOTAL_MIN–IB_TOTAL_MAX) as before.
+  const GRADE_SCALES = {
+    UK_A_Level: ['A*', 'A', 'B', 'C', 'D', 'E'],
+    SG_A_Level: ['A', 'B', 'C', 'D', 'E', 'S', 'U'],
+    HK_DSE:     ['5**', '5*', '5', '4', '3', '2', '1'],
+    US_AP:      ['5', '4', '3', '2', '1'],
+    IB:         ['7', '6', '5', '4', '3', '2', '1'],
+  };
+  const IB_TOTAL_MIN = 24;
+  const IB_TOTAL_MAX = 45;
+  // Tests a student can plan for: the admissions tests on Altiora's courses
+  // plus SAT/ACT and the two English tests the requirement rows name.
+  const TESTS = [
+    { id: 'SAT',   label: 'SAT' },
+    { id: 'ACT',   label: 'ACT' },
+    { id: 'UCAT',  label: 'UCAT' },
+    { id: 'LNAT',  label: 'LNAT' },
+    { id: 'TMUA',  label: 'TMUA' },
+    { id: 'ESAT',  label: 'ESAT' },
+    { id: 'TARA',  label: 'TARA' },
+    { id: 'STEP',  label: 'STEP' },
+    { id: 'IELTS', label: 'IELTS' },
+    { id: 'TOEFL', label: 'TOEFL' },
+  ];
+  const TEST_STATUSES = [
+    { id: 'considering', label: 'Thinking about it' },
+    { id: 'planned',     label: 'Planning to sit' },
+    { id: 'registered',  label: 'Registered' },
+    { id: 'taken',       label: 'Taken' },
+  ];
+  // The student's own label for a target. Never computed, never a chance.
+  const TARGET_TAGS = [
+    { id: 'dream',  label: 'Dream' },
+    { id: 'reach',  label: 'Reach' },
+    { id: 'likely', label: 'Likely' },
+  ];
+  const NOTES_MAX = 2000;
+  const DEADLINE_TITLE_MAX = 120;
+  const MAX_TEST_PLANS = 20;
+  const MAX_DEADLINES = 100;
+  const _TEST_IDS = new Set(TESTS.map(t => t.id));
+  const _TEST_STATUS_IDS = new Set(TEST_STATUSES.map(t => t.id));
+  const _TAG_IDS = new Set(TARGET_TAGS.map(t => t.id));
+  const _ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+  // A real calendar date in YYYY-MM-DD form ("2027-02-30" is not one).
+  function isIsoDate(v) {
+    if (typeof v !== 'string' || !_ISO_DATE.test(v)) return false;
+    const d = new Date(`${v}T00:00:00Z`);
+    return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+  }
+  function gradeOnScale(system, grade) {
+    const scale = GRADE_SCALES[system];
+    return !!scale && typeof grade === 'string' && scale.includes(grade);
+  }
+  function ibTotalValid(v) {
+    if (typeof v !== 'string' || !/^\d{2}$/.test(v)) return false;
+    const n = Number(v);
+    return n >= IB_TOTAL_MIN && n <= IB_TOTAL_MAX;
+  }
+  const _newId = prefix => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
   // Every localStorage key the app owns. There is exactly one today; the
   // export envelope is keyed by name so adding a second key later needs
   // no change to the file format.
@@ -49,6 +122,8 @@ const AltioraState = (() => {
   const SESSION_MARKER = 'openStrengthsMode';
   // Set by erasePlan(): nothing is written back to storage between the wipe and the page reload.
   let _erased = false;
+  // Set by _init() when the saved plan can't be read: { kind: 'unreadable' | 'newer', raw }.
+  let _loadProblem = null;
 
   /* ─── Default shape ───────────────────────────────────────────
    * Returned fresh on first visit and after erasePlan(). Kept as a
@@ -71,8 +146,14 @@ const AltioraState = (() => {
         yearGroup:            null,   // raw year label in the student's own system, e.g. "Year 12", "Grade 11", "Form 5"
         yearsUntilApplication: null,  // normalised scale driving ALL logic: 3 (3+ years out) | 2 | 1 | 0 (application year)
         yearSetAt:            null,   // ISO date the year was last set or confirmed — read by yearNeedsConfirm() in main.js
+        currentGrades:        {},     // {subject → grade} on GRADE_SCALES[system]; display only, never read by matching
+        testPlans:            [],     // [{ id, test (TESTS), status (TEST_STATUSES), targetDate ('' | YYYY-MM-DD) }]
+        notes:                '',     // the student's own notes, at most NOTES_MAX characters
       },
-      shortlist: [],                  // course id strings
+      schemaVersion: SCHEMA_VERSION,
+      shortlist: [],                  // the student's TARGETS: course id strings, in the student's order
+      targetTags: {},                 // { courseId → 'dream' | 'reach' | 'likely' } — the student's own label, optional
+      deadlines:  [],                 // the student's own deadlines: [{ id, title, date (YYYY-MM-DD), courseId | null, done }]
       progress:  {},                  // keyed by course id or milestone
       meta: {
         firstVisit:  null,            // ISO timestamp
@@ -102,18 +183,72 @@ const AltioraState = (() => {
   let _state       = null;     // the live state object (single instance)
   const _listeners = new Set(); // subscribe() callbacks
 
-  // Shallow-merge persisted data onto a fresh default so that fields
-  // added in future builds are always present even for old saves.
-  function _hydrateFromRaw(raw) {
-    const base   = freshState();
-    let parsed;
-    try {
-      parsed = JSON.parse(raw);
-    } catch (_) {
-      return base;            // corrupt JSON → start clean
+  /* ─── Migrations ──────────────────────────────────────────────
+   * One step per version: MIGRATIONS[n] turns version-n data into
+   * version n+1. Saved state carried no version before 3, so unversioned
+   * data is version 2 (anything older is handled by the additive
+   * normalisation in _hydrateParsed, which every version goes through).
+   * ───────────────────────────────────────────────────────────── */
+  const MIGRATIONS = {
+    // 2 → 3: the new fields start empty (the defaults below fill them).
+    2: s => ({ ...s, schemaVersion: 3 }),
+  };
+  function stateVersion(parsed) {
+    return (parsed && Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) ? parsed.schemaVersion : 2;
+  }
+  function migrate(parsed) {
+    let s = parsed;
+    let v = stateVersion(s);
+    while (v < SCHEMA_VERSION) {
+      const step = MIGRATIONS[v];
+      if (!step) throw new Error(`no migration from version ${v}`);
+      s = step(s);
+      v += 1;
     }
-    if (!parsed || typeof parsed !== 'object') return base;
-    const profile = { ...base.profile, ...(parsed.profile || {}) };
+    return s;
+  }
+
+  // Read a saved state string. { ok:true, state } or { ok:false, kind }:
+  // 'unreadable' (not JSON, not an object, or a version that is not a
+  // whole number) or 'newer' (saved by a newer build). Never throws.
+  function _readSaved(raw) {
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch (_) { return { ok: false, kind: 'unreadable' }; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return { ok: false, kind: 'unreadable' };
+    const v = stateVersion(parsed);
+    if (!Number.isInteger(v) || v < 1) return { ok: false, kind: 'unreadable' };
+    if (v > SCHEMA_VERSION) return { ok: false, kind: 'newer' };
+    try {
+      return { ok: true, state: _hydrateParsed(migrate(parsed)) };
+    } catch (_) {
+      return { ok: false, kind: 'unreadable' };
+    }
+  }
+
+  // Shallow-merge persisted data onto a fresh default so that fields
+  // added in future builds are always present even for old saves. Data
+  // that can't be read at all hydrates as a clean state (callers that must
+  // not lose it — _init — use _readSaved first).
+  function _hydrateFromRaw(raw) {
+    const res = _readSaved(raw);
+    return res.ok ? res.state : freshState();
+  }
+
+  function _hydrateParsed(parsed) {
+    const base   = freshState();
+    const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
+    const profile = { ...base.profile, ...(isObj(parsed.profile) ? parsed.profile : {}) };
+    // Fields that main.js reads as arrays/strings: a wrong type is reset to
+    // its default rather than passed through to code that would throw.
+    ['subjects', 'interests', 'candidateFields'].forEach(k => {
+      profile[k] = Array.isArray(profile[k]) ? profile[k].filter(x => typeof x === 'string') : [];
+    });
+    if (!KNOWN_STAGES.includes(profile.stage)) profile.stage = null;
+    if (!KNOWN_SYSTEMS.includes(profile.qualificationSystem)) profile.qualificationSystem = null;
+    if (typeof profile.yearGroup !== 'string') profile.yearGroup = null;
+    if (!(Number.isInteger(profile.yearsUntilApplication) && profile.yearsUntilApplication >= 0
+        && profile.yearsUntilApplication <= 3)) profile.yearsUntilApplication = null;
+    if (typeof profile.yearSetAt !== 'string') profile.yearSetAt = null;
     // Old saves have no achievements key (or, defensively, a corrupt one) —
     // normalise to a clean array so every caller can rely on the shape.
     if (!Array.isArray(profile.achievements)) profile.achievements = [];
@@ -151,30 +286,91 @@ const AltioraState = (() => {
       const uniform = profile.predictedGrades;
       profile.predictedGrades = Object.fromEntries(profile.subjects.map(s => [s, uniform]));
     }
+    // Predicted grades come from the controlled scale of the student's own
+    // system; anything else (a damaged or hand-edited value) is dropped, not
+    // guessed at. Legacy shapes the pipeline already ignores stay as they
+    // were (a US_AP single letter is discarded by main.js).
+    profile.predictedGrades = _cleanPredicted(profile.qualificationSystem, profile.predictedGrades);
+    profile.currentGrades = _cleanGradeMap(profile.qualificationSystem, profile.currentGrades);
+    profile.testPlans = (Array.isArray(profile.testPlans) ? profile.testPlans : [])
+      .map(_cleanTestPlan).filter(Boolean).slice(0, MAX_TEST_PLANS);
+    profile.notes = typeof profile.notes === 'string' ? profile.notes.slice(0, NOTES_MAX) : '';
     // Additive story-bank fields: entries saved before the story rebuild have
     // no reflection prompts and no field tags. Backfill them so every entry
     // has the full shape (empty reflections, untagged = General). Pre-existing
     // data is preserved untouched.
     profile.achievements = profile.achievements
       .filter(a => a && typeof a === 'object')
-      .map(a => ({
-        situation: '', whatIDid: '', whatItTaught: '', whyItMattered: '',
-        ...a,
-        fields: Array.isArray(a.fields) ? a.fields.filter(f => typeof f === 'string') : [],
-      }));
+      .map(a => {
+        // Missing keys are appended, so an entry that already has them keeps
+        // its key order: a restored plan saves back byte for byte.
+        const out = { ...a };
+        ['situation', 'whatIDid', 'whatItTaught', 'whyItMattered'].forEach(k => { if (!(k in out)) out[k] = ''; });
+        out.fields = Array.isArray(a.fields) ? a.fields.filter(f => typeof f === 'string') : [];
+        return out;
+      });
+    // Targets: unique course-id strings, order kept. Labels only for ids
+    // that are targets, and only from TARGET_TAGS.
+    const shortlist = Array.isArray(parsed.shortlist)
+      ? [...new Set(parsed.shortlist.filter(id => typeof id === 'string' && id))] : base.shortlist;
+    const tags = isObj(parsed.targetTags) ? parsed.targetTags : {};
+    const targetTags = Object.fromEntries(Object.entries(tags)
+      .filter(([id, tag]) => shortlist.includes(id) && _TAG_IDS.has(tag)));
+    const deadlines = (Array.isArray(parsed.deadlines) ? parsed.deadlines : [])
+      .map(_cleanDeadline).filter(Boolean).slice(0, MAX_DEADLINES);
+    const meta = { ...base.meta, ...(isObj(parsed.meta) ? parsed.meta : {}) };
+    meta.hasOnboarded = meta.hasOnboarded === true;
     return {
       profile,
-      shortlist: Array.isArray(parsed.shortlist) ? parsed.shortlist.slice() : base.shortlist,
-      progress:  (parsed.progress && typeof parsed.progress === 'object') ? { ...parsed.progress } : base.progress,
+      schemaVersion: SCHEMA_VERSION,
+      shortlist,
+      targetTags,
+      deadlines,
+      progress:  isObj(parsed.progress) ? { ...parsed.progress } : base.progress,
       // Note: any unknown top-level keys in old saves (from removed/experimental
       // features) are simply not copied here, so they're ignored cleanly.
-      meta:      { ...base.meta,     ...(parsed.meta     || {}) },
+      meta,
+    };
+  }
+
+  // {subject → grade} keeping only grades on the system's scale.
+  function _cleanGradeMap(system, map) {
+    if (!map || typeof map !== 'object' || Array.isArray(map)) return {};
+    return Object.fromEntries(Object.entries(map).filter(([s, g]) => typeof s === 'string' && gradeOnScale(system, g)));
+  }
+  function _cleanPredicted(system, grades) {
+    if (grades == null || !system) return grades ?? null;
+    if (system === 'IB') return ibTotalValid(grades) ? grades : null;
+    if (typeof grades === 'string') return grades;   // legacy single value: main.js applies or discards it
+    const clean = _cleanGradeMap(system, grades);
+    return Object.keys(clean).length ? clean : null;
+  }
+  function _cleanTestPlan(p) {
+    if (!p || typeof p !== 'object' || !_TEST_IDS.has(p.test)) return null;
+    return {
+      id: (typeof p.id === 'string' && p.id) ? p.id : _newId('test_'),
+      test: p.test,
+      status: _TEST_STATUS_IDS.has(p.status) ? p.status : 'considering',
+      targetDate: isIsoDate(p.targetDate) ? p.targetDate : '',
+    };
+  }
+  function _cleanDeadline(d) {
+    if (!d || typeof d !== 'object' || !isIsoDate(d.date)) return null;
+    const title = (typeof d.title === 'string') ? d.title.trim().slice(0, DEADLINE_TITLE_MAX) : '';
+    if (!title) return null;
+    return {
+      id: (typeof d.id === 'string' && d.id) ? d.id : _newId('dl_'),
+      title,
+      date: d.date,
+      courseId: (typeof d.courseId === 'string' && d.courseId) ? d.courseId : null,
+      done: d.done === true,
     };
   }
 
   function _persist() {
     if (!_storageOK) return;            // in-memory fallback — no-op
     if (_erased) return;                // wiped: stay wiped until the page reloads
+    if (_loadProblem) return;           // the unreadable save stays untouched until the student chooses
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(_state));
     } catch (_) {
@@ -208,11 +404,24 @@ const AltioraState = (() => {
    * stamped. Either way, lastVisit is refreshed on every load.
    * ───────────────────────────────────────────────────────────── */
   function _init() {
-    const raw = _storageOK ? window.localStorage.getItem(STORAGE_KEY) : null;
+    let raw = null;
+    try { raw = _storageOK ? window.localStorage.getItem(STORAGE_KEY) : null; } catch (_) { raw = null; }
     const now = new Date().toISOString();
+    const saved = raw ? _readSaved(raw) : null;
 
-    if (raw) {
-      _state = _hydrateFromRaw(raw);
+    if (saved && !saved.ok) {
+      // Something is saved but can't be read (damaged, or written by a newer
+      // build). Never overwrite it: run on a clean in-memory plan and let the
+      // student choose — download the saved data, restore a file, or start
+      // again (loadProblem / startAgain). Nothing is written until then.
+      _loadProblem = { kind: saved.kind, raw };
+      _state = freshState();
+      _state.meta.firstVisit = now;
+      _state.meta.lastVisit  = now;
+      return;
+    }
+    if (saved) {
+      _state = saved.state;
       _state.meta.lastVisit = now;
     } else {
       _state = freshState();
@@ -284,7 +493,8 @@ const AltioraState = (() => {
       if (k === STORAGE_KEY) {
         // Serialise the LIVE state, not the stored string: they are
         // equivalent, and this also works when storage is unavailable.
-        data[k] = JSON.stringify(_state);
+        // The visit times are device-only (ephemeral) and stay out.
+        data[k] = JSON.stringify(planData(_state));
         return;
       }
       if (_storageOK) {
@@ -300,6 +510,13 @@ const AltioraState = (() => {
       data,
       checksum: { algorithm: 'SHA-256', value: sha256Hex(data[STORAGE_KEY]) },
     };
+  }
+
+  // The plan as it goes into a file: everything the student made, without the
+  // device-only visit times. Pure; the same shape importBackup reads back.
+  function planData(s) {
+    const { firstVisit: _f, lastVisit: _l, ...meta } = s.meta || {};
+    return { ...s, meta };
   }
 
   // Plan filename: altiora-plan-YYYY-MM-DD.json (the student's local date).
@@ -321,7 +538,12 @@ const AltioraState = (() => {
     if ('shortlist' in inner && !isStrArr(inner.shortlist)) return 'shortlist';
     if ('progress' in inner && !isObj(inner.progress)) return 'progress';
     if ('meta' in inner && !isObj(inner.meta)) return 'meta';
+    if ('targetTags' in inner && !(isObj(inner.targetTags) && Object.values(inner.targetTags).every(v => _TAG_IDS.has(v)))) return 'targetTags';
+    if ('deadlines' in inner && !(Array.isArray(inner.deadlines) && inner.deadlines.length <= MAX_DEADLINES
+        && inner.deadlines.every(d => isObj(d) && typeof d.title === 'string' && d.title.trim() && d.title.length <= DEADLINE_TITLE_MAX
+          && isIsoDate(d.date) && optional(d, 'courseId', v => typeof v === 'string') && optional(d, 'done', v => typeof v === 'boolean')))) return 'deadlines';
     const p = inner.profile || {};
+    const sys = KNOWN_SYSTEMS.includes(p.qualificationSystem) ? p.qualificationSystem : null;
     const checks = {
       stage:                 v => KNOWN_STAGES.includes(v),
       qualificationSystem:   v => KNOWN_SYSTEMS.includes(v),
@@ -336,6 +558,13 @@ const AltioraState = (() => {
       yearGroup:             v => typeof v === 'string',
       yearsUntilApplication: v => Number.isInteger(v) && v >= 0 && v <= 3,
       yearSetAt:             v => typeof v === 'string' && !Number.isNaN(Date.parse(v)),
+      // New in version 3, so strict: grades only from the system's scale.
+      currentGrades:         v => isObj(v) && Object.values(v).every(g => sys ? gradeOnScale(sys, g)
+                                    : KNOWN_SYSTEMS.some(k => gradeOnScale(k, g))),
+      testPlans:             v => Array.isArray(v) && v.length <= MAX_TEST_PLANS && v.every(x => isObj(x)
+                                    && _TEST_IDS.has(x.test) && _TEST_STATUS_IDS.has(x.status)
+                                    && (x.targetDate === '' || x.targetDate == null || isIsoDate(x.targetDate))),
+      notes:                 v => typeof v === 'string' && v.length <= NOTES_MAX,
     };
     for (const [key, ok] of Object.entries(checks)) if (!optional(p, key, ok)) return `profile.${key}`;
     return null;
@@ -343,6 +572,7 @@ const AltioraState = (() => {
 
   const UNKNOWN_SETTING = 'That file names a stage or qualification that Altiora doesn’t have, so it can’t be restored. Nothing has been changed.';
   const DAMAGED = 'That file’s saved plan is damaged or has been edited, so it can’t be restored. Nothing has been changed.';
+  const NEWER = 'That file was saved by a newer version of Altiora than this one. Nothing has been changed.';
 
   // Validate WITHOUT touching state. Returns { ok:true, envelope, inner } or
   // { ok:false, error } with a message meant to be shown to the student.
@@ -364,9 +594,7 @@ const AltioraState = (() => {
     // through the same hydration path old localStorage saves take.
     const v = parsed.schemaVersion ?? 1;
     if (!Number.isInteger(v) || v < 1) return { ok: false, error: DAMAGED };
-    if (v > SCHEMA_VERSION) {
-      return { ok: false, error: 'That file was saved by a newer version of Altiora than this one. Nothing has been changed.' };
-    }
+    if (v > SCHEMA_VERSION) return { ok: false, error: NEWER };
     if (!parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)
         || typeof parsed.data[STORAGE_KEY] !== 'string') {
       return { ok: false, error: 'That file is missing its saved plan. Nothing has been changed.' };
@@ -384,6 +612,12 @@ const AltioraState = (() => {
     let inner;
     try { inner = JSON.parse(raw); } catch (_) { return { ok: false, error: DAMAGED }; }
     if (!inner || typeof inner !== 'object' || Array.isArray(inner)) return { ok: false, error: DAMAGED };
+    // The state's own version: a newer one is refused like a newer file; one
+    // that is not a whole number, or that claims to be newer than its file, is damage.
+    const sv = stateVersion(inner);
+    if (!Number.isInteger(sv) || sv < 1) return { ok: false, error: DAMAGED };
+    if (sv > SCHEMA_VERSION) return { ok: false, error: NEWER };
+    if ('schemaVersion' in inner && sv > v) return { ok: false, error: DAMAGED };
     const bad = _stateShapeError(inner);
     if (bad === 'profile.stage' || bad === 'profile.qualificationSystem') return { ok: false, error: UNKNOWN_SETTING };
     if (bad) return { ok: false, error: DAMAGED };
@@ -409,9 +643,15 @@ const AltioraState = (() => {
         : (grades && typeof grades === 'object' ? Object.values(grades).filter(Boolean).length : 0),
       fields: p.candidateFields.length,
       shortlist: s.shortlist.length,
+      shortlistIds: s.shortlist.slice(),   // the ids themselves, so the caller can tell courses from retired ones
       story: p.achievements.length,
       draftWords: drafts.reduce((n, d) => n + (d.trim() ? d.trim().split(/\s+/).length : 0), 0),
       checklistTicks: Object.keys(p.applicationTasks).length,
+      currentGrades: Object.keys(p.currentGrades).length,
+      testPlans: p.testPlans.length,
+      notesChars: p.notes.length,
+      targetTags: Object.keys(s.targetTags).length,
+      deadlines: s.deadlines.length,
     };
   }
 
@@ -424,8 +664,11 @@ const AltioraState = (() => {
     // The SAME hydration path old saves use — no parallel migration, so a
     // format-1 file and a format-2 file load identically.
     const next = _hydrateFromRaw(raw);
+    // Visit times belong to this device, not to the file.
+    next.meta.firstVisit = _state.meta.firstVisit;
+    next.meta.lastVisit = new Date().toISOString();
     _state = next;
-    _state.meta.lastVisit = new Date().toISOString();
+    _loadProblem = null;   // restoring a file is one of the ways out of an unreadable save
     OWNED_KEYS.filter(k => k !== STORAGE_KEY).forEach(k => {
       const v = res.envelope.data[k];
       if (_storageOK && typeof v === 'string') {
@@ -465,9 +708,158 @@ const AltioraState = (() => {
     if (!partial || typeof partial !== 'object') return;
     const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'candidateFields',
                      'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks'];
+    const prevSystem = _state.profile.qualificationSystem;
     allowed.forEach(key => {
       if (key in partial) _state.profile[key] = partial[key];
     });
+    // Current grades belong to one system's scale and to the listed
+    // subjects: a new system clears them, a dropped subject drops its grade.
+    if (_state.profile.qualificationSystem !== prevSystem && 'qualificationSystem' in partial
+        && prevSystem != null) {
+      _state.profile.currentGrades = {};
+    } else if ('subjects' in partial && Array.isArray(partial.subjects)) {
+      _state.profile.currentGrades = Object.fromEntries(Object.entries(_state.profile.currentGrades || {})
+        .filter(([s]) => partial.subjects.includes(s)));
+    }
+    _commit();
+  }
+
+  /* ─── Profile details: current grades, test plans, notes ──────
+   * Each setter takes values from the controlled lists only and returns
+   * whether the change was made, so a caller can never store free text
+   * where a grade, test or status belongs.
+   * ───────────────────────────────────────────────────────────── */
+  // Set (or, with '' / null, clear) the current grade for one subject.
+  function setCurrentGrade(subject, grade) {
+    if (typeof subject !== 'string' || !subject) return false;
+    const map = { ...(_state.profile.currentGrades || {}) };
+    if (grade === '' || grade == null) delete map[subject];
+    else if (gradeOnScale(_state.profile.qualificationSystem, grade)) map[subject] = grade;
+    else return false;
+    _state.profile.currentGrades = map;
+    _commit();
+    return true;
+  }
+  function getTestPlans() { return _clone(_state.profile.testPlans || []); }
+  // Returns the new plan's id, or null when the test or status is not on its list.
+  function addTestPlan(plan) {
+    if (!plan || typeof plan !== 'object' || !_TEST_IDS.has(plan.test)) return null;
+    const list = _state.profile.testPlans || (_state.profile.testPlans = []);
+    if (list.length >= MAX_TEST_PLANS) return null;
+    const status = plan.status ?? 'considering';
+    const targetDate = plan.targetDate ?? '';
+    if (!_TEST_STATUS_IDS.has(status) || !(targetDate === '' || isIsoDate(targetDate))) return null;
+    const entry = { id: _newId('test_'), test: plan.test, status, targetDate };
+    list.push(entry);
+    _commit();
+    return entry.id;
+  }
+  // Change a plan's test, status or target date ('' clears the date).
+  function updateTestPlan(id, partial) {
+    const entry = (_state.profile.testPlans || []).find(x => x.id === id);
+    if (!entry || !partial || typeof partial !== 'object') return false;
+    const next = { ...entry };
+    if ('test' in partial) next.test = partial.test;
+    if ('status' in partial) next.status = partial.status;
+    if ('targetDate' in partial) next.targetDate = partial.targetDate ?? '';
+    if (!_TEST_IDS.has(next.test) || !_TEST_STATUS_IDS.has(next.status)
+        || !(next.targetDate === '' || isIsoDate(next.targetDate))) return false;
+    Object.assign(entry, next);
+    _commit();
+    return true;
+  }
+  function removeTestPlan(id) {
+    const list = _state.profile.testPlans || [];
+    const i = list.findIndex(x => x.id === id);
+    if (i === -1) return false;
+    list.splice(i, 1);
+    _commit();
+    return true;
+  }
+  // Notes are the student's own words: kept verbatim, cut at NOTES_MAX.
+  function setNotes(text) {
+    _state.profile.notes = (text == null ? '' : String(text)).slice(0, NOTES_MAX);
+    _commit();
+  }
+
+  /* ─── Targets ─────────────────────────────────────────────────
+   * A target is a course id: a reference to the course and its
+   * requirement record, never a copy. The order is the student's own.
+   * ───────────────────────────────────────────────────────────── */
+  function getTargetTags() { return { ..._state.targetTags }; }
+  // The student's label for a target; '' or null clears it.
+  function setTargetTag(courseId, tag) {
+    if (!_state.shortlist.includes(courseId)) return false;
+    if (tag === '' || tag == null) delete _state.targetTags[courseId];
+    else if (_TAG_IDS.has(tag)) _state.targetTags[courseId] = tag;
+    else return false;
+    _commit();
+    return true;
+  }
+  // Move a target up (-1) or down (+1) in the student's order.
+  function moveTarget(courseId, delta) {
+    const list = _state.shortlist;
+    const i = list.indexOf(courseId);
+    const j = i + (delta < 0 ? -1 : 1);
+    if (i === -1 || j < 0 || j >= list.length) return false;
+    [list[i], list[j]] = [list[j], list[i]];
+    _commit();
+    return true;
+  }
+  // Put the targets in a new order. Must name exactly the current ids.
+  function reorderTargets(ids) {
+    if (!Array.isArray(ids) || ids.length !== _state.shortlist.length
+        || new Set(ids).size !== ids.length || !ids.every(id => _state.shortlist.includes(id))) return false;
+    _state.shortlist = ids.slice();
+    _commit();
+    return true;
+  }
+
+  /* ─── The student's own deadlines ─────────────────────────────
+   * Dates the student adds (a school's internal deadline, an open day).
+   * Never mixed with the verified dates Altiora shows.
+   * ───────────────────────────────────────────────────────────── */
+  function getDeadlines() { return _clone(_state.deadlines); }
+  // Returns the new deadline's id, or null when the title or date is not valid.
+  function addDeadline(d) {
+    if (_state.deadlines.length >= MAX_DEADLINES) return null;
+    const clean = _cleanDeadline({ ...(d || {}), id: undefined, done: false });
+    if (!clean) return null;
+    _state.deadlines.push(clean);
+    _commit();
+    return clean.id;
+  }
+  function updateDeadline(id, partial) {
+    const entry = _state.deadlines.find(x => x.id === id);
+    if (!entry || !partial || typeof partial !== 'object') return false;
+    const clean = _cleanDeadline({ ...entry, ...partial, id: entry.id });
+    if (!clean) return false;
+    Object.assign(entry, clean);
+    _commit();
+    return true;
+  }
+  function removeDeadline(id) {
+    const i = _state.deadlines.findIndex(x => x.id === id);
+    if (i === -1) return false;
+    _state.deadlines.splice(i, 1);
+    _commit();
+    return true;
+  }
+
+  /* ─── An unreadable save ──────────────────────────────────────
+   * loadProblem() says whether the plan saved on this device could not be
+   * read; damagedSave() is its exact text, for the student to download;
+   * startAgain() replaces it with a fresh plan (the student's choice).
+   * ───────────────────────────────────────────────────────────── */
+  function loadProblem() { return _loadProblem ? { kind: _loadProblem.kind } : null; }
+  function damagedSave() { return _loadProblem ? _loadProblem.raw : null; }
+  function startAgain() {
+    if (!_loadProblem) return;
+    _loadProblem = null;
+    const now = new Date().toISOString();
+    _state = freshState();
+    _state.meta.firstVisit = now;
+    _state.meta.lastVisit = now;
     _commit();
   }
 
@@ -685,7 +1077,7 @@ const AltioraState = (() => {
   }
 
   function addToShortlist(courseId) {
-    if (courseId == null) return;
+    if (typeof courseId !== 'string' || !courseId) return;
     if (!_state.shortlist.includes(courseId)) {
       _state.shortlist.push(courseId);
       _commit();
@@ -696,8 +1088,25 @@ const AltioraState = (() => {
     const i = _state.shortlist.indexOf(courseId);
     if (i !== -1) {
       _state.shortlist.splice(i, 1);
+      delete _state.targetTags[courseId];
       _commit();
     }
+  }
+
+  // Remove several course ids from the saved plan in one change: the
+  // shortlist and any progress entry keyed by the id. Used for retired
+  // courses (the Shortlist notice's Dismiss). One commit, one notification.
+  function removeCourseIds(ids) {
+    const drop = new Set((Array.isArray(ids) ? ids : []).filter(id => typeof id === 'string'));
+    if (!drop.size) return;
+    const before = _state.shortlist.length;
+    _state.shortlist = _state.shortlist.filter(id => !drop.has(id));
+    let changed = _state.shortlist.length !== before;
+    drop.forEach(id => {
+      if (Object.prototype.hasOwnProperty.call(_state.progress, id)) { delete _state.progress[id]; changed = true; }
+      if (Object.prototype.hasOwnProperty.call(_state.targetTags, id)) { delete _state.targetTags[id]; changed = true; }
+    });
+    if (changed) _commit();
   }
 
   function isInShortlist(courseId) {
@@ -767,7 +1176,39 @@ const AltioraState = (() => {
     ACHIEVEMENT_TYPES,
     addToShortlist,
     removeFromShortlist,
+    removeCourseIds,
     isInShortlist,
+    // Targets: the shortlist's order and the student's own labels.
+    getTargetTags,
+    setTargetTag,
+    moveTarget,
+    reorderTargets,
+    TARGET_TAGS,
+    // Profile details.
+    setCurrentGrade,
+    getTestPlans,
+    addTestPlan,
+    updateTestPlan,
+    removeTestPlan,
+    setNotes,
+    GRADE_SCALES,
+    IB_TOTAL_MIN,
+    IB_TOTAL_MAX,
+    TESTS,
+    TEST_STATUSES,
+    NOTES_MAX,
+    DEADLINE_TITLE_MAX,
+    isIsoDate,
+    // The student's own deadlines.
+    getDeadlines,
+    addDeadline,
+    updateDeadline,
+    removeDeadline,
+    // An unreadable save: never overwritten until the student chooses.
+    loadProblem,
+    damagedSave,
+    startAgain,
+    planData,
     setProgress,
     setOnboarded,
     erasePlan,
