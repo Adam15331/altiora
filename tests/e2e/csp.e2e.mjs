@@ -131,7 +131,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   });
   await flow('interview practice', async () => {
     await p.click('#shortlistLink');
-    await p.locator('#panel-shortlist details').first().evaluate((/** @type {any} */ d) => { d.open = true; });
+    await p.locator('#panel-shortlist details.reqs').first().evaluate((/** @type {any} */ d) => { d.open = true; });
     await p.locator('#panel-shortlist [data-iv-practise]').first().click();
     await p.locator('#panel-interview h1').waitFor();
   });

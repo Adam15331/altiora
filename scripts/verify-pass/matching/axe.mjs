@@ -1,4 +1,4 @@
-/* global switchMode, axe */
+/* global switchMode, axe, openFieldOverview */
 // axe-core WCAG 2.0 A/AA over every view in VIEWS below; also overflow at 375px, minimum text size, and any
 // open menu, popover or dialog that hangs off the side of the viewport (at either width).
 //   node scripts/verify-pass/matching/axe.mjs <root> <port> build    every view at 375px, details open (per build)
@@ -81,6 +81,9 @@ const VIEWS = [
   ['Plan', '/app.html', st, 'plan', null, appView('plan')],
   ['Reverse', '/app.html', st, 'reverse', null, appView('reverse')],
   ['Strengths', '/app.html', st, 'strengths', null, appView('strengths')],
+  ['Strengths (field matches)', '/app.html', st, 'strengths', async (/** @type {any} */ p) => p.locator('#strengthsGrid [data-strength]').first().click(), `${appView('strengths')} && ${visible('#strengthsSuggestions [data-recommendation]')}`],
+  ['Field overview (in Altiora)', '/app.html', st, 'strengths', async (/** @type {any} */ p) => p.evaluate(() => openFieldOverview('engineering', { from: 'strengths' })), `${visible('#panel-field-overview')} && ${visible('#panel-field-overview [data-checked-subjects]')}`],
+  ['Plan (two fields)', '/app.html', with_({ candidateFields: ['engineering', 'cs'] }), 'plan', null, `${appView('plan')} && ${visible('#planCriticalPairs [data-recommendation]')}`],
   ['Counsellor summary', '/app.html', st, 'summary', null, appView('summary')],
   // Applying, other states
   ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying input.applying-task__box')}`],
@@ -90,6 +93,7 @@ const VIEWS = [
   ['Onboarding: year', '/app.html', null, null, onboardTo(1), visible('#yearSelect')],
   ['Onboarding: stage proposal', '/app.html', null, null, onboardTo(2), visible('#stageProposal')],
   ['Onboarding: subject picker', '/app.html', null, null, onboardTo(3), visible('#subjectOnboard')],
+  ['Onboarding: all four starting points', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(2)(p); await p.click('#stageProposalManual'); }, visible('#stageSelect')],
   ['New-school-year prompt', '/app.html', STALE_YEAR, null, null, `${visible('#yearSelect')} && /still your year group/.test(document.getElementById('yearSelectHeading').textContent)`],
   // On-demand surfaces (real clicks)
   ['Statement review panel', '/app.html', st, 'story', statementReview, visible('[data-stmt-review-out]')],
@@ -111,6 +115,7 @@ const VIEWS = [
   ['privacy', '/privacy.html', null, null, null, page()],
   ['terms', '/terms.html', null, null, null, page()],
   ['accessibility', '/accessibility.html', null, null, null, page()],
+  ['how-altiora-works', '/how-altiora-works.html', null, null, null, page()],
 ];
 
 const only = process.env.VIEWS ? new RegExp(process.env.VIEWS, 'i') : null;   // optional filter by view name

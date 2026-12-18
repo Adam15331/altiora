@@ -391,7 +391,7 @@ main     { flex: 1; padding: var(--pad); }
   color: var(--ce-ink);
 }
 .journey-bar__step--done    { color: var(--ce-status-strong); border-color: rgba(30,122,64,.45); }
-.journey-bar__step--skipped { color: var(--ce-ink-60); }
+.journey-bar__step--skipped { color: var(--ce-ink-60); border-style: dashed; }  /* skipped vs not started: shape, not colour */
 .journey-bar__step--todo    { color: var(--ce-ink-60); }
 .journey-bar__sep { color: var(--ce-ink-30); font-family: var(--ce-font-mono); font-size: var(--text-xs); }
 .journey-bar__num { display: none; }
@@ -5691,7 +5691,7 @@ button.plan-combo-tag--drop:focus-visible {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.reqs__link:hover { color: var(--accent-dark); }
+.reqs__link:hover { color: var(--accent-dark); opacity: 1; }   /* the global a:hover fade drops it below 4.5:1 */
 .reqs__badge {
   display: inline-flex;
   align-items: center;

@@ -278,7 +278,7 @@ test('an A-Level row shows grades and subjects as a definition list, with badge,
   assert.match(r, /<dt>Grades<\/dt><dd>A\*AA<\/dd>/);
   assert.match(r, /<dt>Required subjects<\/dt><dd>Chemistry, Biology<\/dd>/);
   assert.match(r, /<dt>Preferred subjects<\/dt><dd>Physics<\/dd>/);
-  assert.match(r, /reqs__badge--verified">Verified/);
+  assert.match(r, /reqs__badge--verified"[^>]*>Verified/);
   assert.match(r, /23 Jun 2026/);
   assert.match(r, /href="https:\/\/www\.medsci\.ox\.ac\.uk\/[^"]*"[^>]*>Official source<\/a>/);
 });
@@ -303,7 +303,7 @@ test('a missing score reads "Not recorded"; a withheld one reads "Not shown" wit
 test('a not-applicable row says so with its own badge, and is left out of the verified tally', () => {
   const html = panel(GRAD_ENTRY);
   assert.match(row(html, 'aLevel'), /Not an entry route for this course/);
-  assert.match(row(html, 'aLevel'), /reqs__badge--notApplicable">Not applicable/);
+  assert.match(row(html, 'aLevel'), /reqs__badge--notApplicable"[^>]*>Not applicable/);
   assert.match(row(html, 'aLevel'), /Graduate-entry programme/);
   assert.match(html, /0 of 0 verified/);
   assert.match(panel(MED_OX), /2 of 2 verified/);
@@ -311,7 +311,7 @@ test('a not-applicable row says so with its own badge, and is left out of the ve
 
 test('an A-Level / IB row with no data is "Not verified" and points at the official page', () => {
   const r = row(panel(cycle.courses['sg-law-nus']), 'aLevel');
-  assert.match(r, /reqs__badge--unverified">Not verified/);
+  assert.match(r, /reqs__badge--unverified"[^>]*>Not verified/);
   assert.match(r, /href="https:\/\/example\.ac\.uk\/course"/);
   assert.doesNotMatch(r, /reqs__facts/);
 });

@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <link rel="stylesheet" href="tokens.css?v=f5458981" />
-  <link rel="stylesheet" href="styles.css?v=7db6d1cb" />
+  <link rel="stylesheet" href="styles.css?v=c4420c46" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -165,6 +165,7 @@
       <section id="stageProposal" class="stage-select hidden" aria-labelledby="stageProposalHeading">
         <h1 id="stageProposalHeading" class="stage-select__heading">Here's where we'd start you</h1>
         <p id="stageProposalReason" class="stage-proposal__reason"><!-- rendered by JS --></p>
+        <div id="stageProposalAdvice"><!-- the recommendation label, rendered by JS --></div>
         <div class="stage-proposal__actions">
           <button id="stageProposalAccept" class="fo-btn fo-btn--primary" type="button">Sounds right →</button>
           <button id="stageProposalManual" class="fo-btn" type="button">See all four starting points</button>
@@ -580,7 +581,7 @@
   <footer>
     <p>Covers UK, US, Canada, Singapore, Hong Kong, Ireland &amp; Spain &middot; 327 courses &middot; <span data-requirements-cycle>Requirements for the current admissions cycle</span> &middot; Subject matching only &mdash; always verify with the university directly.</p>
     <p class="footer-meta">
-      <a href="mailto:support@usealtiora.com?subject=Altiora%20issue%20report">Report an issue</a><!-- info-links:start --> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a><!-- info-links:end -->
+      <a href="mailto:support@usealtiora.com?subject=Altiora%20issue%20report">Report an issue</a><!-- info-links:start --> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a> · <a href="how-altiora-works.html">How it works</a><!-- info-links:end -->
     </p>
   </footer>
 
@@ -599,23 +600,25 @@
 
   <!-- Data layer must be loaded before main.js -->
   <script src="data/qualificationMappings.js?v=e482c56a"></script>
-  <script src="data/courseRequirements.js?v=c3143158"></script>
+  <script src="data/courseRequirements.js?v=36058d38"></script>
   <script src="data/university-profiles.js?v=01ca2302"></script>
   <script src="data/admissionTestInfo.js?v=3ae287b9"></script>
   <script src="data/fieldProfiles.js?v=e2260406"></script>
   <!-- State layer — single source of truth for the journey/stage flow -->
   <!-- Admissions requirements: central config, the CURRENT cycle's data
        (npm run new-cycle rewrites this path), and the shared renderer. -->
-  <script src="data/requirements/config.js?v=9b9bdde9"></script>
+  <script src="data/requirements/config.js?v=f26b42ff"></script>
   <script src="data/requirements/2027.js?v=6cc2d940"></script>
   <script src="data/interviews.js?v=c68b3e5f"></script>
-  <script src="requirements-view.js?v=1f917e99"></script>
+  <script src="requirement-records.js?v=eed90989"></script>
+  <script src="trust-ui.js?v=02ad1526"></script>
+  <script src="requirements-view.js?v=41cd0ab5"></script>
   <script src="statement-review.js?v=55d7841d"></script>
   <script src="calendar-export.js?v=95d3d0c3"></script>
   <script src="interview-view.js?v=de513c41"></script>
   <script src="ib-hl.js?v=95670d41"></script>
   <script src="state.js?v=e33e8e43"></script>
   <script src="strengths-param.js?v=3b4c1333"></script>
-  <script src="main.js?v=e58ae749"></script>
+  <script src="main.js?v=5a50d4c6"></script>
 </body>
 </html>

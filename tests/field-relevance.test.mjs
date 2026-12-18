@@ -57,3 +57,14 @@ test('Glasgow Law: no "no subjects required" flag; the note gives the requiremen
   assert.deepEqual(quoted, ['Additional Requirement: A-level Humanities at A', 'Additional Requirement: GCSE English at B', 'Arts, Humanity or Modern Language (All considered Humanities subjects)']);
   for (const q of quoted) assert.ok(snippets.includes(q), `not in the source snippet: ${q}`);
 });
+
+test('the field-check lines are Altiora\'s own check, never what a field "expects"', () => {
+  const main = read('main.js');
+  const reasons = /const FIELD_CORE_REASON = \{([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
+  assert.doesNotMatch(reasons, /\bexpects?\b/i);
+  for (const line of reasons.split('\n').filter(l => /^\s+[a-z]+:/.test(l) && !/^\s+law:/.test(l))) {
+    assert.match(line, /Altiora's field check looks for /, line);
+  }
+  // Each line is shown with the recommendation label linking to how matching works.
+  assert.match(main, /<div data-advice="field-check">\$\{adviceLabelHtml\(MATCHING_BASIS\)\}<p class="card-field-core">/);
+});

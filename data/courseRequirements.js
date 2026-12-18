@@ -1235,12 +1235,15 @@ const courses = [
     requirements: { essential: [], preferred: [], useful: ["Economics","Philosophy"] },
     grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: null },
     admissionTests: ["LNAT"],
+    // Subject requirements the engine cannot match on, in Glasgow's own words
+    // (checked against the 2027 aLevel and ib rows by npm run validate).
+    subjectNote: { aLevels: "A-level Humanities at A", ib: "HL English at 6" },
     universityContext: {
       tier: "world-top-100",
       intlFriendly: true,
       notes: "One of Scotland's ancient universities; large international student community in a vibrant city.",
     },
-    notes: "AAB. LNAT required. No specific required subjects.",
+    notes: "AAA including an A-level Humanities subject at A, plus GCSE English at B. LNAT required.",
   },
   {
     id: "uk-economics-glasgow", name: "Economics MA",

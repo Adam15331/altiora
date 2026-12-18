@@ -69,6 +69,7 @@ export const INFO_PAGES = [
   { file: 'privacy.html', label: 'Privacy' },
   { file: 'terms.html', label: 'Terms' },
   { file: 'accessibility.html', label: 'Accessibility' },
+  { file: 'how-altiora-works.html', label: 'How it works' },
 ];
 export const SUPPORT_EMAIL = 'support@usealtiora.com';
 

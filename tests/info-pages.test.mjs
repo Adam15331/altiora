@@ -14,7 +14,7 @@ const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'u
 const env = { pieces: appPieces(), pagesCssV: 'test' };
 const built = Object.fromEntries(INFO_PAGE_CONTENT.map(p => [p.file, infoPageHtml(p, env)]));
 // Site code that runs in the browser (data files hold no behaviour).
-const SITE_CODE = ['main.js', 'state.js', 'requirements-view.js', 'statement-review.js', 'ib-hl.js', 'strengths-param.js', 'about-pill.js', 'app.html', 'index.html'];
+const SITE_CODE = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'ib-hl.js', 'strengths-param.js', 'about-pill.js', 'app.html', 'index.html'];
 
 test('the committed info pages are up to date with their source', () => {
   for (const p of INFO_PAGE_CONTENT) {
@@ -91,5 +91,5 @@ test('the information pages never use "app" as a word for Altiora in their visib
     const hits = [...text.matchAll(/.{0,40}\bapps?\b.{0,30}/gi)].map(m => m[0].trim());
     assert.deepEqual(hits, [], `${p.file} says "app": ${hits.join(' | ')}`);
   }
-  assert.deepEqual(INFO_PAGE_CONTENT.map(p => p.file), ['privacy.html', 'terms.html', 'accessibility.html']);
+  assert.deepEqual(INFO_PAGE_CONTENT.map(p => p.file), ['privacy.html', 'terms.html', 'accessibility.html', 'how-altiora-works.html']);
 });

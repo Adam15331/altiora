@@ -28,7 +28,7 @@ const list = items => `<ul class="cp-list">${items.map(i => `<li>${i}</li>`).joi
 const p = text => `<p class="fo-prose">${text}</p>`;
 
 /**
- * @typedef {{head: string, body: string}} Section
+ * @typedef {{head: string, body: string, id?: string}} Section
  * @typedef {{file: string, title: string, eyebrow: string, h1: string, intro: string, description: string, sections: Section[], updated?: {iso: string, text: string}}} InfoPage
  */
 
@@ -81,10 +81,28 @@ const privacy = {
         // reads it and removes it at once.
         p('If you open the Check my subjects page from the “Start from your strengths and interests” link, one temporary marker is set in <strong>session storage</strong> when the link is opened, to tell the page to open that view, and it is removed as the page starts. Session storage lasts only for that browser tab.') +
         p('The home page, the field guides and the course and university pages save nothing.') },
-    { head: 'Backups and downloads',
+    { head: 'What Altiora never sends', id: 'never-sent',
+      // Audit: no fetch/XHR/sendBeacon/WebSocket/form submission in the site's own code
+      // (tests/info-pages.test.mjs checks SITE_CODE); logEvent is console-only; the
+      // Cloudflare beacon is a separate script that reads no storage.
+      body: p('Nothing you enter in Altiora leaves your device unless you move it yourself. Altiora does not send any of these to us, to Cloudflare or to anyone else:') +
+        list([
+          'your subjects, current grades and predicted grades;',
+          'your test plans, notes, deadlines and checklist ticks;',
+          'your shortlist and targets, and the labels you give them;',
+          'your story bank and your personal statement drafts.',
+        ]) +
+        p('There are no accounts, no forms that send data, and no advertising or tracking of what you enter. The visit counter described below only learns which page was loaded, never what is on it.') },
+    { head: 'Backups and downloads', id: 'export',
       // Audit: main.js exportBackupFile (Blob download), FileReader import,
-      // shortlist CSV (Blob download). No upload anywhere.
-      body: p('“Save my plan to a file” saves your whole plan as a file on your device, and “Restore my plan from a file” reads a file you choose from your device. Downloading your shortlist as a spreadsheet also creates the file on your device. None of these files are uploaded anywhere.') },
+      // shortlist CSV and calendar .ics (Blob downloads). No upload anywhere.
+      body: p('Everything Altiora makes for you to keep is created on your own device and is never uploaded:') +
+        list([
+          '<strong>Save my plan to a file</strong> saves your whole plan (everything listed above except your visit times) as a file on your device. <strong>Restore my plan from a file</strong> reads a file you choose, in your browser.',
+          '<strong>Download your shortlist</strong> creates a spreadsheet (CSV) file on your device.',
+          '<strong>Add to calendar</strong> creates a calendar (.ics) file on your device for you to open in your own calendar.',
+        ]) +
+        p('Once a file is on your device, it is yours: anyone you give it to can read it, so keep it as private as you would your notes.') },
     { head: 'How to delete your information',
       // Audit: data is only in localStorage; the profile menu's "Erase my plan from this device"
       // removes every key the site owns (AltioraState.erasePlan).
@@ -188,7 +206,48 @@ const accessibility = {
   ],
 };
 
-export const INFO_PAGE_CONTENT = [privacy, terms, accessibility];
+/** @type {InfoPage} */
+const howItWorks = {
+  file: 'how-altiora-works.html',
+  title: 'How Altiora works · Altiora',
+  eyebrow: 'How it works',
+  h1: 'How Altiora works',
+  updated: { iso: '2026-12-18', text: '18 December 2026' },
+  intro: 'Where Altiora’s entry requirements come from, what the labels next to them mean, and how its own suggestions differ from a university’s requirements.',
+  description: 'Where Altiora’s requirements come from, what verified, partly verified and not verified mean, and how its suggestions differ from requirements.',
+  sections: [
+    { head: 'Where the requirements come from', id: 'sources',
+      // Audit: requirement-records.js (one record per course × category of the
+      // current cycle); npm run validate: checked records need a source URL and
+      // date; source hosts must be in data/requirements/source-hosts.json;
+      // config.snippetsRequiredFrom = 2026-10-19.
+      body: p('Every entry requirement Altiora shows is one record: one course, one kind of requirement (for example A-Level grades, an admissions test or English language) and one admissions year. A record that has been checked holds the address of the page it was checked on and the date it was read. Records checked since 19 October 2026 also hold a short quote from that page.') +
+        p('Altiora counts a page as an official source only if it belongs to the university itself (including its faculties and admissions office) or to an official admissions system. If a requirement has not been checked against an official source, Altiora shows <strong>Insufficient verified data</strong> instead of a value, and points you to the university’s page.') },
+    { head: 'What the labels mean', id: 'labels',
+      body: list([
+        '<strong>Verified:</strong> Altiora checked this against the university’s own page on the date shown, and every part of it matched.',
+        '<strong>Partly verified:</strong> it was checked against the university’s own page, but part of it could not be confirmed there. A note says which part.',
+        '<strong>Not verified:</strong> it has not been checked against an official source yet, so no requirement is shown.',
+        '<strong>Not applicable:</strong> the university’s page was checked and this qualification is not a way into the course.',
+      ]) +
+        p('Altiora never shows “Verified” without a link to the source and the date it was checked. Requirements change every year, so always confirm them on the university’s own page before you apply.') },
+    { head: 'How your subjects are compared', id: 'matching',
+      // Audit: main.js classify() (essential / preferred tags, the field-relevance
+      // guard for courses with no required subjects) and the grade comparison.
+      body: p('The Check my subjects page compares the subjects you take with the subjects each course requires or prefers, and your predicted grades with the grades the course asks for. Labels such as “Strong match” describe that comparison only.') +
+        p('For courses that name no required subjects, Altiora also looks for subjects it considers core to the field (for example Mathematics for Engineering). If you have none or only some of them, it holds the course back from “Strong match”. That is Altiora’s own check, not the university’s rule, and the card says so.') +
+        p('Altiora never tells you how likely you are to get an offer. Only universities make admissions decisions.') },
+    { head: 'Suggestions are not requirements', id: 'suggestions',
+      body: p('Some of what Altiora shows is its own guidance: next steps, subjects that may be useful, field guides, subject plans, timelines and feedback on your personal statement. Each of these is labelled <strong>Recommendation, not a requirement</strong>.') +
+        p('A suggestion is general guidance. Where it mentions a requirement, the requirement comes from the checked records above. A suggestion is never a university’s rule, and you can ignore it.') },
+    { head: 'Found a mistake?',
+      body: p(`If a requirement looks wrong or out of date, email ${mail} with the course and the page you checked. We check every report against the university’s own page.`) },
+    { head: 'Who runs Altiora',
+      body: p(`Altiora is run by ${OPERATOR}, in ${LOCATION}.`) },
+  ],
+};
+
+export const INFO_PAGE_CONTENT = [privacy, terms, accessibility, howItWorks];
 
 /**
  * @param {InfoPage} page
@@ -196,7 +255,7 @@ export const INFO_PAGE_CONTENT = [privacy, terms, accessibility];
  */
 export function infoPageHtml(page, env) {
   const sections = page.sections.map((s, i) =>
-    `      <section class="fo-section"><h2 class="fo-section__head ${ACCENTS[i % ACCENTS.length]}">${esc(s.head)}</h2>${s.body}</section>`).join('\n');
+    `      <section class="fo-section"${s.id ? ` id="${esc(s.id)}"` : ''}><h2 class="fo-section__head ${ACCENTS[i % ACCENTS.length]}">${esc(s.head)}</h2>${s.body}</section>`).join('\n');
   const body = `      <header class="fo__header">
         <span class="fo__eyebrow">${esc(page.eyebrow)}</span>
         <h1 class="fo__title">${esc(page.h1)}</h1>

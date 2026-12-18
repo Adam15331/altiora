@@ -2,7 +2,7 @@
 // Unit tests for the requirements validator — each rule against small fixtures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateEntry, validateCycle, validateConfig, isIsoDate } from '../scripts/lib/validate-requirements.mjs';
+import { validateEntry, validateCycle, validateConfig, isIsoDate, subjectNoteProblems } from '../scripts/lib/validate-requirements.mjs';
 
 const TODAY = '2026-10-19';
 const SRC = [{ url: 'https://www.example.ac.uk/course', label: 'Official source' }];
@@ -72,11 +72,11 @@ test('a stale verification date warns but does not fail', () => {
 const config = {
   currentCycle: '2027',
   cycles: { '2027': { label: '2027 entry', applicationPeriod: '2026–27 application cycle' } },
-  categories: [{ id: 'satAct', label: 'SAT / ACT' }, { id: 'admissionsTests', label: 'Admissions tests' }],
+  categories: [{ id: 'satAct', label: 'SAT / ACT', requirementType: /** @type {const} */ ('test-score') }, { id: 'admissionsTests', label: 'Admissions tests', requirementType: /** @type {const} */ ('admissions-test') }],
 };
 const courses = [
-  { id: 'a', admissionTests: ['UCAT'], requirements: { essential: [], preferred: [] } },
-  { id: 'b', admissionTests: [], requirements: { essential: [], preferred: [] } },
+  { id: 'a', name: 'Medicine', university: 'Example University', admissionTests: ['UCAT'], requirements: { essential: [], preferred: [] } },
+  { id: 'b', name: 'History', university: 'Example University', admissionTests: [], requirements: { essential: [], preferred: [] } },
 ];
 const good = () => ({
   cycle: '2027', label: '2027 entry',
@@ -118,4 +118,37 @@ test('a cycle not listed in config fails', () => {
 
 test('validateConfig catches a current cycle with no entry', () => {
   assert.match(validateConfig({ ...config, currentCycle: '2028' }).map(p => p.message).join(), /currentCycle "2028"/);
+});
+
+// ── subjectNote: the university's own words, quoted from a checked row ──
+const noteRec = {
+  aLevel: { status: 'partial', sourceSnippet: ['Summary', 'Additional Requirement: A-level Humanities at A'] },
+  ib: { status: 'unverified' },
+};
+
+test('a subjectNote quoted word for word from a checked row passes', () => {
+  assert.deepEqual(subjectNoteProblems({ aLevels: 'A-level Humanities at A' }, noteRec), []);
+  assert.deepEqual(subjectNoteProblems(undefined, noteRec), []);
+});
+
+test('a subjectNote not found in the row snippet fails', () => {
+  assert.match(subjectNoteProblems({ aLevels: 'A-level History at A' }, noteRec).join(), /word for word/);
+});
+
+test('a subjectNote quoted from an unverified or missing row fails', () => {
+  assert.match(subjectNoteProblems({ ib: 'HL English at 6' }, noteRec).join(), /checked ib row/);
+  assert.match(subjectNoteProblems({ ib: 'HL English at 6' }, {}).join(), /checked ib row/);
+});
+
+test('a malformed subjectNote fails', () => {
+  assert.match(subjectNoteProblems('A-level Humanities at A', noteRec).join(), /must be an object/);
+  assert.match(subjectNoteProblems({}, noteRec).join(), /must be an object/);
+  assert.match(subjectNoteProblems({ hkDse: 'x' }, noteRec).join(), /unknown key "hkDse"/);
+  assert.match(subjectNoteProblems({ aLevels: ' ' }, noteRec).join(), /non-empty string/);
+});
+
+test('validateCycle reports a bad subjectNote on the course', () => {
+  const noteCourses = [{ ...courses[0], subjectNote: { aLevels: 'Not in the snippet' } }, courses[1]];
+  const out = validateCycle(/** @type {any} */ (good()), { config, courses: noteCourses, today: TODAY }).filter(p => p.level === 'error');
+  assert.match(out.map(p => `${p.where}: ${p.message}`).join(), /a › subjectNote: aLevels "Not in the snippet"/);
 });

@@ -4837,3 +4837,18 @@ Format:
   because the browser no longer downloads notes it never renders. The Node
   tooling (`loadCycle`) merges the flags back in, and `writeCycle` extracts
   them again, so they cannot silently re-ship.
+
+## 2026-12-18 — 2027 entry — Glasgow Law: subject requirement shown on the card
+
+- `uk-law-glasgow` · course record (`data/courseRequirements.js`): new
+  display-only `subjectNote` `{ aLevels: "A-level Humanities at A", ib: "HL
+  English at 6" }`, quoted word for word from the checked 2027 `aLevel` and
+  `ib` rows' snippets (`npm run validate` now enforces that for any
+  `subjectNote`). The card shows it on every status in place of the generic
+  Law line. Source: https://www.gla.ac.uk/feeds/apex/ugEntryRequirements/253/M100
+- `uk-law-glasgow` · course `notes`: "AAB. LNAT required. No specific required
+  subjects." → "AAA including an A-level Humanities subject at A, plus GCSE
+  English at B. LNAT required.", matching the 2027 `aLevel` and
+  `subjectPrerequisites` rows (same source).
+- No row in `data/requirements/2027.js` changed. Matching: `checkStatusFor`
+  output is byte-identical in all five fixtures.

@@ -748,6 +748,7 @@ function renderCheckEmptyState() {
       <div class="check-empty-state__icon" aria-hidden="true">🎯</div>
       <p class="check-empty-state__heading">Select your subjects above to see matching courses</p>
       <p class="check-empty-state__sub">${subText}</p>
+      ${adviceLabelHtml()}
       <div class="check-empty-state__suggestions">
         ${suggestions.map(s =>
           `<button type="button" class="suggestion-btn" data-subjects="${esc(JSON.stringify(s.subjects))}">Try: ${esc(s.label)}</button>`
@@ -1163,18 +1164,21 @@ const CORE_FIELD_GROUPS = {
   architecture: [ [...MATHS_TAGS, 'Art_Design', 'Physics'] ],
 };
 
-// Field-tailored reason shown when a course is demoted for lacking core subjects.
+// Field-tailored reason shown when a course is demoted for lacking core
+// subjects. The core lists (FIELD_CORE_SUBJECTS) are Altiora's own check,
+// not something a university states, so each line says so and is shown
+// with the recommendation label (how-altiora-works.html#matching).
 const FIELD_CORE_REASON = {
-  mathematics:  'Maths degrees expect strong calculus preparation.',
-  engineering:  'Engineering expects calculus and physics.',
-  cs:           'Computer Science expects calculus and a computing or physics background.',
-  sciences:     'Science courses expect relevant sciences (e.g. biology, chemistry or physics).',
-  medicine:     'Medicine-track courses expect biology and chemistry.',
-  economics:    'Economics expects strong quantitative preparation (calculus or statistics).',
-  business:     'Business courses expect quantitative preparation (calculus or statistics).',
+  mathematics:  "Altiora's field check looks for calculus for Maths.",
+  engineering:  "Altiora's field check looks for calculus and physics for Engineering.",
+  cs:           "Altiora's field check looks for calculus and a computing or physics subject for Computer Science.",
+  sciences:     "Altiora's field check looks for a relevant science (such as biology, chemistry or physics) for science courses.",
+  medicine:     "Altiora's field check looks for biology and chemistry for Medicine-track courses.",
+  economics:    "Altiora's field check looks for calculus or statistics for Economics.",
+  business:     "Altiora's field check looks for calculus or statistics for Business.",
   law:          'Check whether this course prefers particular subjects.',
-  psychology:   'Psychology expects relevant science or quantitative subjects.',
-  architecture: 'Architecture expects maths and a design or art subject.',
+  psychology:   "Altiora's field check looks for a science or quantitative subject for Psychology.",
+  architecture: "Altiora's field check looks for maths and a design or art subject for Architecture.",
 };
 
 // Fields whose core list above is Altiora's own expectation, not something the
@@ -1655,6 +1659,7 @@ function showStageProposal() {
   const p = AltioraState.getProfile();
   const stage = yearImpliedStage(p.yearsUntilApplication) || DEFAULT_STAGE;
   $('stageProposalReason').innerHTML = stageProposalReason(p.yearGroup || 'your year', stage);
+  $('stageProposalAdvice').innerHTML = adviceLabelHtml();
   const accept = $('stageProposalAccept');
   accept.dataset.stage = stage;
   // The proposal only ever shows during onboarding — arm the follow-up
@@ -2111,12 +2116,15 @@ function renderJourneyBar(stageOverride) {
     else if (progress[s].done)      { cls = 'done'; mark = '✓ '; }
     else if (i < curIdx)            { cls = 'skipped'; }
     else                            { cls = 'todo'; }
+    // The step's state in words, so it never rests on colour or a glyph.
+    const stateWord = { current: 'current stage', done: 'done', skipped: 'skipped', todo: 'not started' }[cls];
     const nextChip = (showNext && s === next)
       ? `<button type="button" class="journey-bar__next" data-journey-next="${s}">Next →</button>` : '';
     return `<span class="journey-bar__slot">
       <button type="button" class="journey-bar__step journey-bar__step--${cls}"
               data-journey-stage="${s}"${i === curIdx ? ' aria-current="step"' : ''}
-              title="${esc(STAGES[s].name)}">
+              aria-label="${esc(`${JOURNEY_LABELS[s]}, ${stateWord}`)}"
+              title="${esc(`${STAGES[s].name} (${stateWord})`)}">
         <span class="journey-bar__num" aria-hidden="true">${i + 1}</span><span class="journey-bar__label">${mark}${esc(JOURNEY_LABELS[s])}</span>
       </button>${nextChip}</span>`;
   }).join('<span class="journey-bar__sep" aria-hidden="true">→</span>');
@@ -2546,6 +2554,7 @@ function applyingTasks(savedCourses, opts = {}) {
       whatItIs:    testWhatLine(members),
       consequence: testConsequenceLine(members),
       links:       testLinks(members),
+      checkedInfos: infos,
       liveEarly: true,   // registration opens before the application year
     });
   });
@@ -2566,6 +2575,7 @@ function applyingTasks(savedCourses, opts = {}) {
       whatItIs: testWhatLine(members),
       // The missed-deadline consequence belongs to registration, not sitting.
       links:    testLinks(members, { prepOnly: true }),
+      checkedInfos: infos,
     });
   });
 
@@ -2726,6 +2736,7 @@ function applyingTaskHtml(t, live) {
             ${t.whatItIs ? `<span class="applying-task__what">${esc(t.whatItIs)}</span>` : ''}
             ${t.needs ? `<span class="applying-task__needs">${esc(t.needs)}</span>` : ''}
             ${t.consequence ? `<span class="applying-task__consequence">${esc(t.consequence)}</span>` : ''}
+            ${t.checkedInfos ? testInfoCheckedHtml(t.checkedInfos) : ''}
             ${(t.links || []).length && live ? `<span class="applying-task__links">${
               t.links.map(l => `<a class="applying-task__link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} →</a>`).join('')
             }</span>` : ''}
@@ -2933,6 +2944,7 @@ function renderApplyingPanel() {
         </div>
         ${cal ? (cal.message ?? cal.extras) : ''}
         ${lead}
+        ${adviceLabelHtml()}
         <div id="applyingChecklist" class="applying-tasks${preview ? ' applying-tasks--preview' : ''}"></div>
         <p class="applying-tasks__foot">Windows are typical and shift year to year — always confirm on the official page.</p>
       </section>
@@ -3032,6 +3044,7 @@ function renderMonthPanel(now = new Date()) {
       ${calendarControlHtml(saved, now)}
       <section class="home-next" aria-label="Your next step">
         <span class="home-next__eyebrow">Your next step</span>
+        ${adviceLabelHtml()}
         <p class="home-next__text">${esc(next.text)}</p>
         <div class="home-next__actions">${nextBtns}</div>
       </section>
@@ -3101,7 +3114,8 @@ function buildCounselorSummaryHtml() {
   const gradeKey = SYSTEM_GRADE_KEY[p.qualificationSystem];
   const reqFor = c => {
     const raw = gradeKey ? c.grades?.[gradeKey] : null;
-    if (raw != null && raw !== '') return String(raw);
+    // A figure without a checked record says so, as the cards do.
+    if (raw != null && raw !== '') return gradeChecked(c, gradeKey) ? String(raw) : `${raw} (not verified)`;
     if (c.holisticAdmission) return 'holistic — no fixed offer';
     return 'not published';
   };
@@ -3126,7 +3140,7 @@ function buildCounselorSummaryHtml() {
     const bal = shortlistBalance(saved);
     shortlistHtml += `
       <p class="cs-counsel"><strong>${esc(bal.classified > 0 ? `Your list: ${bal.countsBits.join(' · ')}` : `Your list: ${saved.length} course${saved.length === 1 ? '' : 's'}, not compared`)}</strong>
-        ${esc(bal.advice)}</p>`;
+        ${esc(bal.advice)} ${adviceLabelHtml()}</p>`;
     if (saved.some(c => c.holisticAdmission)) {
       shortlistHtml += `<p class="cs-none">${esc(holisticNoSafetyNote(saved))}</p>`;
     }
@@ -3150,7 +3164,7 @@ function buildCounselorSummaryHtml() {
         const shown = testOptionalEverywhere(t) ? `${label} optional — can lower the offer` : label;
         return `<li>
           <span class="cs-list__main">${esc(shown)}${i?.fullName ? `<span class="cs-list__sub">${esc(i.fullName)}</span>` : ''}</span>
-          <span class="cs-list__side"> ${esc(i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}</span>
+          <span class="cs-list__side"> ${esc(i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}${i ? ` ${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}` : ''}</span>
         </li>`;
       }).join('')}</ul>
       <p class="cs-none">Typical windows — they shift year to year, so confirm on each test's official site.</p>`
@@ -3186,7 +3200,7 @@ function buildCounselorSummaryHtml() {
       // Only prefix when the sentence doesn't already name the field itself.
       const named = labels.some(l => text.includes(l));
       const prefix = named ? '' : `${labels.join(' & ')}: `;
-      return `<p class="cs-counsel">${esc(prefix + text)}</p>`;
+      return `<p class="cs-counsel">${esc(prefix + text)} ${adviceLabelHtml()}</p>`;
     }).join('');
     storyHtml = `
       <p class="cs-lead">${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} total${general ? `, ${general} untagged` : ''}.</p>
@@ -3505,7 +3519,7 @@ function storyCardHtml(a, opts = {}) {
 // they are from applying. No fabricated university claims, no scoring.
 function storyCounselHtml(label, entries, yrs, opts = {}) {
   const { text, tone } = storyCounsel(label, entries, yrs, opts);
-  return `<p class="story-counsel story-counsel--${tone}">${esc(text)}</p>`;
+  return `<p class="story-counsel story-counsel--${tone}">${esc(text)} ${adviceLabelHtml()}</p>`;
 }
 
 // What a thin story is worth doing about, given how far off applying is.
@@ -4051,6 +4065,8 @@ function statementSectionHtml() {
       <h2 class="stmt__head">Draft your statement</h2>
       <p class="stmt__format">Three questions, read as one statement — 4,000 characters across all
         three, at least 350 each. Only what you write counts.</p>
+      <p class="reqs__meta" data-record-trust="ucas-statement"><span class="reqs__item-label">Format</span>${AltioraTrustUI.lastCheckedHtml(UCAS_STATEMENT.checkedDate)}<span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml({ url: UCAS_STATEMENT.source, label: 'UCAS: how to write your personal statement' }, { short: true })}</span></p>
+      ${adviceLabelHtml()}
       <p class="stmt__total" data-stmt-total aria-live="polite"></p>
       <div data-stmt-empty class="hidden"></div>
       ${qs}
@@ -4807,10 +4823,72 @@ function renderShortlist() {
  * course and its requirement record; nothing is copied.
  * ═══════════════════════════════════════════════════════════════ */
 
-// One sentence, shown wherever the student's own data is edited.
+// One sentence, shown wherever the student's own data is edited, with a
+// link to the plain-language privacy page (what stays, what is never sent).
 const PRIVACY_NOTE = 'Your profile, targets and deadlines stay on this device. Altiora never sends them to a server.';
 const privacyNoteHtml = () =>
-  `<p class="plan-keep__text" data-privacy-note><span aria-hidden="true">🔒</span> ${esc(PRIVACY_NOTE)}</p>`;
+  `<p class="plan-keep__text" data-privacy-note><span aria-hidden="true">🔒</span> ${esc(PRIVACY_NOTE)} ${AltioraTrustUI.sourceLinkHtml({ url: 'privacy.html#never-sent', label: 'How Altiora handles your data' })}</p>`;
+
+// Altiora's own advice is always labelled "Recommendation, not a
+// requirement" (trust-ui.js), with a link to what it is based on: a
+// checked requirement's source where the advice comes from one, otherwise
+// the page that explains how Altiora makes suggestions.
+const ADVICE_BASIS = { url: 'how-altiora-works.html#suggestions', label: 'How Altiora suggests this' };
+const MATCHING_BASIS = { url: 'how-altiora-works.html#matching', label: 'How Altiora compares subjects' };
+// The basis for advice drawn from one checked requirement: that record's
+// own source. An unchecked record is no basis, so the general page is used.
+// A course whose subject-requirements record is checked (verified or
+// needs review). Planner counts include only these, so every "required by"
+// number comes from a requirement with a source and a last-checked date.
+function recordChecked(course, categoryId) {
+  const r = courseRequirementRecord(course, categoryId);
+  if (!r) return false;
+  const shown = AltioraRequirementRecords.displayStatus(r);
+  return shown === 'verified' || shown === 'needs-review';
+}
+const subjectsChecked = course => recordChecked(course, 'subjectPrerequisites');
+
+// What checked courses in a field require, as counts: "Mathematics:
+// required by 18 of 20 checked courses". Never a typical value: a field with
+// no checked subject records reads "Insufficient verified data".
+function checkedSubjectCountsHtml(list, sys, isQuant, top = 3) {
+  const checked = list.filter(subjectsChecked);
+  if (!checked.length) return AltioraTrustUI.insufficientDataHtml();
+  const counts = new Map();
+  for (const c of checked) {
+    new Set(requirementLabels(essentialOf(c), sys, isQuant)).forEach(l => counts.set(l, (counts.get(l) ?? 0) + 1));
+  }
+  const m = checked.length;
+  const of = `of ${m} checked course${m === 1 ? '' : 's'}`;
+  const rows = [...counts].sort((a, b) => b[1] - a[1]).slice(0, top);
+  if (!rows.length) return `No required subjects in the ${m} checked course${m === 1 ? '' : 's'}.`;
+  return rows.map(([l, n], i) => `${esc(l)}: required by ${n}${i === 0 ? ` ${of}` : ''}`).join('; ') + '.';
+}
+// The courses a Strengths field card describes (Physics is the physics
+// courses within Sciences).
+const strengthFieldCourses = (fieldId, f) => courses.filter(c => c.category === f.category
+  && (fieldId !== 'physics' || /-physics-/.test(c.id)));
+const essentialOf = c => c.requirements?.essential ?? [];
+const needsMaths = c => essentialOf(c).some(t => t === MATHS_STD || t === MATHS_ADV);
+// "required by N of M checked courses", or "Insufficient verified data".
+function checkedCountHtml(n, m, tail = '') {
+  return m ? `required by ${n} of ${m} checked course${m === 1 ? '' : 's'}${tail}` : AltioraTrustUI.insufficientDataHtml();
+}
+// "N of M checked courses need both" for a pair, from the
+// checked courses' own essentials; null when no checked course needs both.
+function pairCheckedHtml(pair, checked) {
+  const n = checked.filter(c => pair.every(t => essentialOf(c).includes(t))).length;
+  return n ? `${n} of ${checked.length} checked course${checked.length === 1 ? '' : 's'} need both` : null;
+}
+
+function recordBasis(course, categoryId) {
+  const r = courseRequirementRecord(course, categoryId);
+  const R = AltioraRequirementRecords;
+  if (!r || !r.sourceUrl || R.displayStatus(r) === 'unverified') return ADVICE_BASIS;
+  return r.sources[0];
+}
+const adviceLabelHtml = (basis = ADVICE_BASIS) =>
+  AltioraTrustUI.recommendationLabelHtml({ basis: basis ?? ADVICE_BASIS });
 
 // What the target's requirement record says about checking, for this
 // student's qualification (requirements-view.js targetCheck).
@@ -4819,19 +4897,51 @@ function targetCheckFor(course) {
     return { status: 'unverified', lastChecked: null, verdictAllowed: false, uncheckedRows: ['subjectPrerequisites'] };
   }
   const system = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile().qualificationSystem : null;
-  return AltioraRequirementsView.targetCheck(courseRequirementsRecord(course), system);
+  return AltioraRequirementsView.targetCheck(courseRequirementRecords(course), system);
 }
 
-// The inline check line: status badge and last-checked date, plus the flag
-// when the rows that decide a verdict are not yet checked.
+// The inline check line: status badge, last-checked date and a source
+// (trust-ui.js), plus the flag when the rows that decide a verdict are not
+// yet checked. The badge never says "verified" without a source link.
 function targetCheckLineHtml(course, check = targetCheckFor(course)) {
-  const RV = AltioraRequirementsView;
-  const when = check.lastChecked ? `Last checked ${RV.formatDate(check.lastChecked)}` : 'Not yet checked';
+  const UI = AltioraTrustUI;
   const labels = check.uncheckedRows
     .map(id => (requirementsConfig()?.categories ?? []).find(cat => cat.id === id)?.label ?? id);
   const flag = check.verdictAllowed ? '' : `
     <p class="card-unverified" data-target-unchecked><span aria-hidden="true">⚠</span> Not yet checked against the university’s page: ${esc(labels.join(' and '))}. Altiora shows no verdict for this course until they are.</p>`;
-  return `<p class="reqs__meta" data-target-check><span class="reqs__badge reqs__badge--${esc(check.status)}">${esc(RV.STATUS_LABEL[check.status] ?? check.status)}</span><span class="reqs__date">${esc(when)}</span></p>${flag}`;
+  const source = courseSourceLink(course);
+  return `<p class="reqs__meta" data-target-check>${UI.statusBadgeHtml(check.status, { hasSource: !!source })}${UI.lastCheckedHtml(check.lastChecked)}${source ? `<span class="reqs__sources">${UI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>${flag}`;
+}
+
+// The source a course-level status points at: the official course page when
+// it is live, else the first source of the course's checked records.
+function courseSourceLink(course) {
+  const official = courseOfficialUrl(course);
+  if (official) return { url: official, label: 'Official course page' };
+  const r = courseRequirementRecords(course).find(x => x.sourceUrl);
+  return r ? r.sources[0] : null;
+}
+
+// One requirement record as a trust line beside the fact it backs: what it
+// is, its verification badge, last-checked date and source (trust-ui.js).
+// No record (a qualification with no row of its own) reads "Not verified".
+function recordTrustHtml(record, label, course) {
+  const UI = AltioraTrustUI;
+  const R = AltioraRequirementRecords;
+  const shown = record ? R.ROW_FROM_STATUS[R.displayStatus(record)] : 'unverified';
+  const checked = shown !== 'unverified';
+  // One short link (the full list is in the Entry requirements panel).
+  const links = checked ? UI.sourceLinkHtml(record.sources[0], { short: true })
+    : (courseOfficialUrl(course) ? UI.sourceLinkHtml({ url: courseOfficialUrl(course), label: 'Check the official course page' }) : '');
+  return `<p class="reqs__meta" data-record-trust="${esc(record?.category ?? 'none')}"><span class="reqs__item-label">${esc(label)}</span>${UI.statusBadgeHtml(shown, { hasSource: !checked || !!record.sourceUrl })}${checked ? UI.lastCheckedHtml(record.lastChecked) : ''}${links ? `<span class="reqs__sources">${links}</span>` : ''}</p>`;
+}
+
+// The record behind the grades a card shows for the student's own system
+// (requirements-view.js drivingRows): A-Level, IB, or the other-qualifications
+// row for AP and HKDSE. Singapore A-Levels have no row of their own: null.
+function qualificationRecordFor(course, system = state.checkSystem) {
+  const own = AltioraRequirementsView.drivingRows(system).find(id => id !== 'subjectPrerequisites');
+  return own ? courseRequirementRecord(course, own) : null;
 }
 
 // Move a target up or down among the courses on Altiora. Retired or unknown
@@ -4902,7 +5012,7 @@ function targetsSectionHtml(saved) {
       <h2 id="targetsHead" class="plan-keep__head">Your targets, in your order</h2>
       ${privacyNoteHtml()}
       <p class="achv__note">Your label (dream, reach or likely) is your own. Altiora doesn’t predict offers.</p>
-      ${saved.length ? `<div role="list" aria-label="Your targets">${rows}</div>` : ''}
+      ${saved.length ? `<div role="list" aria-label="Your targets">${rows}</div>${AltioraTrustUI.whatThisMeansHtml()}` : ''}
       <label class="achv__label mt-8" for="targetSearch">Add a target course</label>
       <input id="targetSearch" class="search-input" type="search" autocomplete="off" maxlength="80"
         placeholder="Course or university, e.g. Durham Law" value="${esc(_targetQuery)}">
@@ -5314,9 +5424,21 @@ function buildBalanceVerdictHtml(saved) {
   return `
     <p class="shortlist-balance">
       ${countsLine}
+      ${adviceLabelHtml()}
       <span class="shortlist-balance__advice">${advice}</span>
       ${legend}
     </p>`;
+}
+
+// Admission-test facts (data/admissionTestInfo.js) carry their official
+// page and last-checked date beside them.
+function testInfoSourceHtml(info) {
+  const link = AltioraTrustUI.sourceLinkHtml({ url: info?.officialUrl, label: `${info?.name ?? 'Test'} official page` }, { short: true });
+  return link ? ` <span class="reqs__sources">${link}</span>` : '';
+}
+function testInfoCheckedHtml(infos) {
+  const dates = infos.map(i => i?.checkedDate).filter(d => typeof d === 'string' && d).sort();
+  return AltioraTrustUI.lastCheckedHtml(dates[0] ?? null);
 }
 
 // Live, factual insights computed from the saved courses.
@@ -5356,12 +5478,15 @@ function buildShortlistInsightsHtml(saved) {
     : '';
 
   // Registration windows for the tests on the list (static verified data).
-  const regBits = testEntries
+  // Each window carries its official source; the line ends with the
+  // oldest last-checked date among them.
+  const regInfos = testEntries
     .map(([t]) => (typeof admissionTestInfo !== 'undefined') ? admissionTestInfo[t] : null)
-    .filter(Boolean)
-    .map(i => `${esc(i.name)} ${esc(i.regShort)}`);
+    .filter(Boolean);
+  const regBits = regInfos
+    .map(i => `${esc(i.name)} ${esc(i.regShort)}${testInfoSourceHtml(i)}`);
   const regLine = regBits.length
-    ? `<li><span class="shortlist-insight-label">Registration windows:</span> <span class="shortlist-reg-windows">${regBits.join(' · ')}</span></li>`
+    ? `<li><span class="shortlist-insight-label">Registration windows:</span> <span class="shortlist-reg-windows">${regBits.join(' · ')}</span> ${testInfoCheckedHtml(regInfos)}</li>`
     : '';
 
   // What the saved courses ask for — in the STUDENT'S system, honestly.
@@ -5395,7 +5520,7 @@ function buildShortlistInsightsHtml(saved) {
         ? `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}`
         : others[0];
       countryNote = `<li class="shortlist-country-note">All your choices are in ${esc(COUNTRY_LABELS[only] ?? only)} —
-        if that's deliberate, great; if not, your subjects open courses in ${esc(otherTxt)} too.</li>`;
+        if that's deliberate, great; if not, your subjects open courses in ${esc(otherTxt)} too. ${adviceLabelHtml()}</li>`;
     }
   }
 
@@ -5421,6 +5546,11 @@ function buildShortlistInsightsHtml(saved) {
 // into the range — they get an honest counted note instead. Falls back to
 // the per-system rows only when nothing on the list is expressible in the
 // student's system.
+// The requirement record behind each grades key, so a grade range is built
+// only from figures with a source and a last-checked date.
+const GRADE_KEY_RECORD = { aLevels: 'aLevel', ib: 'ib', sgALevels: 'otherQualifications', hkDse: 'otherQualifications' };
+const gradeChecked = (course, key) => !!GRADE_KEY_RECORD[key] && recordChecked(course, GRADE_KEY_RECORD[key]);
+
 function shortlistRequirementsSummary(saved) {
   const system   = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile().qualificationSystem : null;
   const key      = SYSTEM_GRADE_KEY[system];
@@ -5429,16 +5559,22 @@ function shortlistRequirementsSummary(saved) {
   // Holistic-admission courses (all US, IE University) publish no fixed offer in any system.
   const holistic   = saved.filter(c => c.holisticAdmission && !(key && c.grades?.[key]));
   const rest       = saved.filter(c => !holistic.includes(c));
-  const withFigure = key ? rest.filter(c => c.grades?.[key] != null && c.grades[key] !== '') : [];
-  const noFigure   = rest.length - withFigure.length;
+  const withAny    = key ? rest.filter(c => c.grades?.[key] != null && c.grades[key] !== '') : [];
+  // The range uses checked figures only; unchecked ones are counted, not shown.
+  const withFigure = withAny.filter(c => gradeChecked(c, key));
+  const unchecked  = withAny.length - withFigure.length;
+  const noFigure   = rest.length - withAny.length;
 
   const notes = [];
   if (holistic.length) {
     const usOnly = holistic.every(c => c.country === 'US');
     notes.push(`${holistic.length} ${usOnly ? 'US ' : ''}course${holistic.length === 1 ? ' uses' : 's use'} holistic admissions — no fixed offer`);
   }
-  if (withFigure.length && noFigure > 0) {
+  if (withAny.length && noFigure > 0) {
     notes.push(`${noFigure} course${noFigure === 1 ? " doesn't" : " don't"} publish a ${sysLabel} figure`);
+  }
+  if (unchecked > 0) {
+    notes.push(`${unchecked} course${unchecked === 1 ? "'s" : "s'"} ${sysLabel} figure${unchecked === 1 ? ' is' : 's are'} not checked yet — see each card`);
   }
 
   let range = null;
@@ -5463,7 +5599,7 @@ function shortlistRequirementsSummary(saved) {
 
   // Only when the student's system yields nothing: show what other systems
   // publish (minus figures for the holistic courses, which have none anyway).
-  const fallbackRows = (!range && rest.length) ? shortlistGradeRange(rest) : [];
+  const fallbackRows = (!range && !unchecked && rest.length) ? shortlistGradeRange(rest) : [];
   return { range, notes, fallbackRows, sysLabel };
 }
 
@@ -5475,7 +5611,8 @@ function shortlistGradeRange(saved) {
   const rows = [];
 
   // IB — numeric points.
-  const ib = saved.map(c => c.grades?.ib).filter(v => typeof v === 'number' && !isNaN(v));
+  // Checked figures only (GRADE_KEY_RECORD).
+  const ib = saved.filter(c => gradeChecked(c, 'ib')).map(c => c.grades?.ib).filter(v => typeof v === 'number' && !isNaN(v));
   if (ib.length) {
     const lo = Math.min(...ib), hi = Math.max(...ib);
     rows.push({ label: 'IB', range: lo === hi ? `${lo} points` : `${lo}–${hi} points` });
@@ -5484,7 +5621,7 @@ function shortlistGradeRange(saved) {
   // Letter-grade offers (A-Level & Singapore A-Level share the same format),
   // ranked by offer strength.
   for (const [key, label] of [['aLevels', 'A-Level'], ['sgALevels', 'Singapore A-Level']]) {
-    const offers = saved.map(c => c.grades?.[key]).filter(Boolean);
+    const offers = saved.filter(c => gradeChecked(c, key)).map(c => c.grades?.[key]).filter(Boolean);
     if (offers.length) {
       // Strongest offer first, e.g. "A*AA–AAA".
       const ranked = offers.slice().sort((a, b) => aLevelOfferStrength(b) - aLevelOfferStrength(a));
@@ -5496,7 +5633,7 @@ function shortlistGradeRange(saved) {
   // HK DSE — list the distinct spread (no reliable cross-grade ranking).
   // (grades.ap removed from the schema; AP requirements live in apRequirement.)
   for (const [key, label] of [['hkDse', 'HK DSE']]) {
-    const vals = saved.map(c => c.grades?.[key]).filter(Boolean);
+    const vals = saved.filter(c => gradeChecked(c, key)).map(c => c.grades?.[key]).filter(Boolean);
     if (vals.length) {
       const uniq = [...new Set(vals)].sort();
       rows.push({ label, range: uniq.length === 1 ? uniq[0] : `${uniq[0]}–${uniq[uniq.length - 1]}` });
@@ -5778,7 +5915,8 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
     ${tests.length ? `
       <div class="card-admission-tests">
         ${tests.map(t => testTagHtml(course, t)).join('')}
-      </div>` : ''}
+      </div>
+      ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
     ${(check.verdictAllowed && courseVerificationStatus(course) !== 'verified')
       ? `<p class="card-unverified"><span aria-hidden="true">⚠</span> Requirements not yet verified — confirm with the university.</p>`
       : ''}
@@ -6086,6 +6224,7 @@ function renderWorkspaceHome() {
   const gradHtml = showGrad ? `
     <section class="home-next home-grad" aria-label="Stage complete — ready to move on">
       <span class="home-grad__eyebrow">${stage === 'building' ? 'Solid foundation ✓' : 'Stage complete ✓'}</span>
+      ${adviceLabelHtml()}
       <p class="home-next__text">${gradText}</p>
       <div class="home-next__actions">
         <button class="home-next__btn home-next__btn--primary" data-grad-accept="${esc(nextStage)}">Move to ${esc(STAGES[nextStage].name)} →</button>
@@ -6132,6 +6271,7 @@ function renderWorkspaceHome() {
       ${gradHtml || `
       <section class="home-next" aria-label="Your next step">
         <span class="home-next__eyebrow">Your next step</span>
+        ${adviceLabelHtml()}
         <p class="home-next__text">${esc(next.text)}</p>
         <div class="home-next__actions">${actionBtns}</div>
       </section>`}
@@ -6168,6 +6308,8 @@ function renderWorkspaceHome() {
       </div>
 
       <div id="homeExploreNudge"></div>
+
+      <div data-home-privacy>${privacyNoteHtml()}</div>
 
       <section class="home-quick" aria-label="Quick access">
         <span class="home-quick__label">Quick access</span>
@@ -6933,15 +7075,16 @@ function renderCheckResults() {
   updateCheckFraming(counts);
   renderSummaryBar(state.selectedSubjects.length, counts, total);
 
-  // Pills are icon+count; their tooltips/labels follow the same language rule.
-  const greyBadge = counts.grey ? `<span class="badge badge--grey" title="${esc(statusLabel('grey'))}">◯&thinsp;${counts.grey}</span>` : '';
-  const unconfirmedBadge = counts.unconfirmed ? `<span class="badge badge--grey" title="${esc(statusLabel('unconfirmed'))}">◔&thinsp;${counts.unconfirmed}</span>` : '';
+  // Pills are icon+count; their accessible names and tooltips follow the same
+  // language rule (a name, not the glyph, is what a screen reader reads).
+  const greyBadge = counts.grey ? `<span class="badge badge--grey" role="img" aria-label="${esc(statusLabel('grey'))}: ${counts.grey}" title="${esc(statusLabel('grey'))}">◯&thinsp;${counts.grey}</span>` : '';
+  const unconfirmedBadge = counts.unconfirmed ? `<span class="badge badge--grey" role="img" aria-label="${esc(statusLabel('unconfirmed'))}: ${counts.unconfirmed}" title="${esc(statusLabel('unconfirmed'))}">◔&thinsp;${counts.unconfirmed}</span>` : '';
   $('resultSummaryBadges').innerHTML = `
-    <span class="badge badge--success" title="${esc(statusLabel('green'))}">✓&thinsp;${counts.green}</span>
-    <span class="badge badge--warning" title="${esc(statusLabel('amber'))}">◑&thinsp;${counts.amber}</span>
+    <span class="badge badge--success" role="img" aria-label="${esc(statusLabel('green'))}: ${counts.green}" title="${esc(statusLabel('green'))}">✓&thinsp;${counts.green}</span>
+    <span class="badge badge--warning" role="img" aria-label="${esc(statusLabel('amber'))}: ${counts.amber}" title="${esc(statusLabel('amber'))}">◑&thinsp;${counts.amber}</span>
     ${greyBadge}
     ${unconfirmedBadge}
-    <span class="badge badge--error" title="${esc(statusLabel('red'))}">✗&thinsp;${counts.red}</span>
+    <span class="badge badge--error" role="img" aria-label="${esc(statusLabel('red'))}: ${counts.red}" title="${esc(statusLabel('red'))}">✗&thinsp;${counts.red}</span>
     <span class="badge badge--neutral">${total} shown</span>
   `;
 
@@ -7011,7 +7154,7 @@ function renderCheckResults() {
     if (container) {
       container.innerHTML = `
         <div class="empty-state">
-          <div class="empty-state__icon">⚠️</div>
+          <div class="empty-state__icon" aria-hidden="true">⚠️</div>
           <p>Something went wrong rendering your results.</p>
           <p class="mt-8">Try adjusting your subjects, grades, or country filter.</p>
         </div>`;
@@ -7094,16 +7237,27 @@ function currentRequirementsCycle() {
   const cfg = requirementsConfig();
   return cfg ? { id: cfg.currentCycle, label: cfg.cycles[cfg.currentCycle]?.label ?? `${cfg.currentCycle} entry` } : null;
 }
-function courseRequirementsRecord(course) {
+// The course's typed requirement records for the current cycle
+// (requirement-records.js): the one way the site reads requirement rows.
+// Cached per course: the data does not change while the page is open.
+const _courseRecordsCache = new Map();
+function courseRequirementRecords(course) {
   const cfg = requirementsConfig();
-  if (!cfg || typeof AltioraRequirementCycles === 'undefined' || typeof AltioraRequirementsView === 'undefined') return null;
-  return AltioraRequirementsView.recordFor(AltioraRequirementCycles, cfg.currentCycle, course.id);
+  if (!cfg || typeof AltioraRequirementCycles === 'undefined' || typeof AltioraRequirementRecords === 'undefined') return [];
+  if (!_courseRecordsCache.has(course.id)) {
+    _courseRecordsCache.set(course.id, AltioraRequirementRecords.recordsFor({ config: cfg, cycle: AltioraRequirementCycles[cfg.currentCycle], course }));
+  }
+  return _courseRecordsCache.get(course.id);
+}
+// One category's record for a course, or null.
+function courseRequirementRecord(course, categoryId) {
+  return courseRequirementRecords(course).find(r => r.category === categoryId) ?? null;
 }
 // 'verified' | 'partial' | 'unverified', from the current cycle's row
 // statuses (the same rule as the coverage copy; see requirements-view.js).
 function courseVerificationStatus(course) {
   if (typeof AltioraRequirementsView === 'undefined') return 'unverified';
-  return AltioraRequirementsView.courseVerificationStatus(courseRequirementsRecord(course));
+  return AltioraRequirementsView.courseVerificationStatus(courseRequirementRecords(course));
 }
 // The official course page an unverified row should send the student to —
 // only when the stored source is a live URL (link-health sweep: unswept = ok).
@@ -7119,7 +7273,7 @@ function cardRequirementsHtml(course) {
   const cycle = currentRequirementsCycle();
   if (!cfg || !cycle || typeof AltioraRequirementsView === 'undefined') return '';
   return AltioraRequirementsView.panelHtml({
-    record: courseRequirementsRecord(course),
+    records: courseRequirementRecords(course),
     categories: cfg.categories,
     cycleLabel: cycle.label,
     fallbackUrl: courseOfficialUrl(course),
@@ -7163,7 +7317,7 @@ function openInterviewPractice(courseId) {
 function ivFactList(label, items) {
   if (!items.length) return '';
   return `<div class="reqs__fact"><dt>${esc(label)}</dt><dd><ul class="reqs__items">${items.map(e =>
-    `<li>“${esc(e.sourceSnippet).split(' / ').join('<br>')}” <a class="reqs__link" href="${esc(e.source)}" target="_blank" rel="noopener noreferrer">Source</a></li>`).join('')}</ul></dd></div>`;
+    `<li>“${esc(e.sourceSnippet).split(' / ').join('<br>')}” <span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml({ url: e.source, label: `${label}: official page` }, { short: true })}</span> ${AltioraTrustUI.lastCheckedHtml(e.accessed ?? null, { prefix: 'Read' })}</li>`).join('')}</ul></dd></div>`;
 }
 
 function ivTimerPhases(v) {
@@ -7316,6 +7470,7 @@ function renderInterviewPanel() {
       </section>
       <section class="applying-section" aria-labelledby="ivPromptsHead">
         <h2 id="ivPromptsHead" class="applying-section__head">Practice prompts</h2>
+        ${adviceLabelHtml()}
         ${promptsHtml}
       </section>
     </div>`;
@@ -7348,7 +7503,7 @@ function wireInterviewPractice() {
 // One category as plain text (CSV export, copy-to-clipboard).
 function requirementText(course, categoryId) {
   if (typeof AltioraRequirementsView === 'undefined') return '';
-  return AltioraRequirementsView.entryText(courseRequirementsRecord(course)?.[categoryId]);
+  return AltioraRequirementsView.entryText(courseRequirementRecord(course, categoryId));
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -7365,6 +7520,14 @@ const CARD_EXTERNAL_ICON = `<svg aria-hidden="true" focusable="false" width="11"
 // mono line instead of a text-stuffed oval. Same content, presentation only.
 // (The dataset has a clean cliff: every grade string is <= 6 chars or >= 38,
 // so the 10-char threshold is unambiguous.)
+// The label of the trust line under a card's grades: the requirement row
+// those grades come from (Singapore A-Levels have none of their own).
+function qualificationTrustLabel(sys) {
+  const own = AltioraRequirementsView.drivingRows(sys).find(id => id !== 'subjectPrerequisites');
+  if (!own) return 'Grades';
+  return (requirementsConfig()?.categories ?? []).find(c => c.id === own)?.label ?? 'Grades';
+}
+
 function gradeLineHtml(gradeStr, sys) {
   const text = sys === 'IB' ? `${gradeStr} IB points` : String(gradeStr);
   const isShort = String(gradeStr).length <= 10;
@@ -7392,10 +7555,9 @@ function cardMoreHtml(course) {
       </p>`);
   }
 
-  // 2. Structural facts we already hold about THIS course (course.notes is
-  // the curated student-facing field — co-op structure, college applications,
-  // supplementary forms). Rendered only when present; never padded.
-  if (course.notes) sections.push(`<p class="card-more__notes">${esc(course.notes)}</p>`);
+  // 2. course.notes is not shown: it is free text with no source or check
+  // date, and some notes state requirements. Requirements come only from the
+  // typed records (the Entry requirements panel), as on the course pages.
 
   // 3. The generic US explainer — stated once here for those who want it.
   if (course.country === 'US' && course.usAdmissions) {
@@ -7502,17 +7664,27 @@ function buildCheckCard(course, result) {
       ? ` <span style="color:var(--text-faint);font-weight:400"> + ${missingPreferred.length - 1} more</span>`
       : '';
     footerHtml = `
-      <p class="card-tip">
-        <span class="card-tip__icon" aria-hidden="true">💡</span>
-        Add <strong>${esc(topSubject)}</strong> to open more doors${extras}
-      </p>`;
+      <div data-advice="card-tip">
+        ${adviceLabelHtml(recordBasis(course, 'subjectPrerequisites'))}
+        <p class="card-tip">
+          <span class="card-tip__icon" aria-hidden="true">💡</span>
+          Add <strong>${esc(topSubject)}</strong> to open more doors${extras}
+        </p>
+      </div>`;
   }
 
   // Field-relevance reason — why a holistic/no-requirement course was held
   // back from STRONG because the student lacks the field's core subjects.
+  // A subject requirement the engine can't match on (course.subjectNote, in
+  // the university's own words, quoted from its checked requirement row —
+  // npm run validate enforces that) replaces that generic line and shows on
+  // every status. Display only: no verdict reads it.
+  const subjectNote = gradeKey ? course.subjectNote?.[gradeKey] : null;
   let fieldCoreHtml = '';
-  if (result.fieldCore && FIELD_CORE_REASON[result.fieldCore.category]) {
-    fieldCoreHtml = `<p class="card-field-core">${esc(FIELD_CORE_REASON[result.fieldCore.category])}</p>`;
+  if (typeof subjectNote === 'string' && subjectNote) {
+    fieldCoreHtml = `<p class="card-field-core" data-subject-note>The university's page also asks for “${esc(subjectNote)}”. Altiora doesn't check this, so confirm it on the official page.</p>`;
+  } else if (result.fieldCore && FIELD_CORE_REASON[result.fieldCore.category]) {
+    fieldCoreHtml = `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="card-field-core">${esc(FIELD_CORE_REASON[result.fieldCore.category])}</p></div>`;
   }
 
   // ── AP requirement ───────────────────────────────────────────
@@ -7571,7 +7743,7 @@ function buildCheckCard(course, result) {
         parts.push(`Check HL requirements — ${subjects} need to be at Higher Level`);
       }
       parts.push(...msgWarnings.map(m => esc(m)));
-      ibHlHtml += `<p class="card-ib-hl-warn">⚠️ ${parts.join('. ')}</p>`;
+      ibHlHtml += `<p class="card-ib-hl-warn"><span aria-hidden="true">⚠️</span> ${parts.join('. ')}</p>`;
     }
   }
 
@@ -7628,15 +7800,17 @@ function buildCheckCard(course, result) {
       <span class="card-cat-badge">${esc(catLabel)}</span>
     </div>
     ${gradeStr ? gradeLineHtml(gradeStr, sys) : ''}
-    ${(status === 'grey' && result.gradeGap) ? `<p class="card-grade-gap">⚠️ ${esc(gradeGapText(result.gradeGap))}</p>` : ''}
-    ${status === 'unconfirmed' ? `<p class="card-grade-unconfirmed">◔ Your subjects fit, but this course doesn't publish a grade requirement we can compare with your predicted grade — so we can't confirm it's a match. Check the university's official page.</p>` : ''}
+    ${(status === 'grey' && result.gradeGap) ? `<p class="card-grade-gap"><span aria-hidden="true">⚠️</span> ${esc(gradeGapText(result.gradeGap))}</p>` : ''}
+    ${status === 'unconfirmed' ? `<p class="card-grade-unconfirmed"><span aria-hidden="true">◔</span> Your subjects fit, but this course doesn't publish a grade requirement we can compare with your predicted grade — so we can't confirm it's a match. Check the university's official page.</p>` : ''}
     ${fieldCoreHtml}
     ${ibHlHtml}
+    ${apNoteHtml}
+    ${(gradeStr || ibHlHtml || apNoteHtml) ? recordTrustHtml(qualificationRecordFor(course), qualificationTrustLabel(sys), course) : ''}
     ${tests.length ? `
       <div class="card-admission-tests">
         ${tests.map(t => testTagHtml(course, t)).join('')}
-      </div>` : ''}
-    ${apNoteHtml}
+      </div>
+      ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
     ${unverifiedHtml}
     ${footerHtml}
     ${cardRequirementsHtml(course)}
@@ -7729,11 +7903,21 @@ function buildReverseCard(course) {
     return requirementLabels(tags, sys, isQuant).map(l => `<span class="subject-tag">${esc(l)}</span>`).join('');
   };
 
+  // Required and Preferred mirror the checked subject row (npm run validate
+  // cross-checks them). "Useful" is Altiora's own suggestion, with no source:
+  // it sits apart, under the recommendation label.
   const rows = [
     { label:'Required', cls:'req-essential', tags: essential },
     ...(preferred.length ? [{ label:'Preferred', cls:'req-preferred', tags: preferred }] : []),
-    ...(useful.length    ? [{ label:'Useful',    cls:'req-useful',    tags: useful    }] : []),
   ];
+  const usefulHtml = useful.length ? `
+    <div class="reverse-reqs" data-advice="useful-subjects">
+      ${AltioraTrustUI.recommendationLabelHtml()}
+      <div class="req-row">
+        <span class="req-label req-useful">Useful</span>
+        <div class="req-tags">${tagPills(useful)}</div>
+      </div>
+    </div>` : '';
 
   const card = document.createElement('div');
   card.className = 'reverse-card';
@@ -7758,6 +7942,8 @@ function buildReverseCard(course) {
           <div class="req-tags">${tagPills(row.tags)}</div>
         </div>`).join('')}
     </div>
+    ${recordTrustHtml(courseRequirementRecord(course, 'subjectPrerequisites'), 'Subject prerequisites', course)}
+    ${usefulHtml}
     ${reverseCompareHtml(course)}
     ${cardRequirementsHtml(course)}
     ${cardMoreHtml(course)}
@@ -7880,6 +8066,10 @@ function buildRequirementsText(course) {
     ? ['', `Entry requirements (${reqCycle.label}):`,
        ...(requirementsConfig()?.categories ?? []).map(cat => `${cat.label}: ${requirementText(course, cat.id)}`)]
     : [];
+  // Where each checked value comes from: every source URL, once.
+  const sourceUrls = [...new Set(courseRequirementRecords(course)
+    .filter(r => AltioraRequirementRecords.displayStatus(r) !== 'unverified')
+    .flatMap(r => r.sources.map(x => x.url)))];
 
   const lines = [
     `${course.name}`,
@@ -7887,9 +8077,9 @@ function buildRequirementsText(course) {
     '',
     `${essentialLabel} ${essential.length ? fmt(essential) : 'None specified'}`,
     ...(preferred.length ? [`Preferred: ${fmt(preferred)}`] : []),
-    ...(useful.length    ? [`Useful:    ${fmt(useful)}`]    : []),
     ...reqLines,
-    ...(course.notes     ? ['', `Notes: ${course.notes}`]   : []),
+    ...(useful.length    ? ['', `Altiora's suggestion (recommendation, not a requirement): ${fmt(useful)} may be useful.`] : []),
+    ...(sourceUrls.length ? ['', 'Sources:', ...sourceUrls] : []),
   ];
 
   return lines.join('\n');
@@ -8277,7 +8467,9 @@ function comboLabelParts(combo, system, isQuant) {
   return parts;
 }
 
-// Subjects that must be taken TOGETHER for most of a field's courses.
+// Pairs of subjects to look for together in a field. Display only: a pair
+// is shown with the number of checked courses that require both (never
+// "most"), and not at all when no checked course does.
 const PLAN_PAIR_RULES = {
   medicine:     [['Chemistry', 'Biology']],
   engineering:  [['Mathematics_Advanced', 'Physics']],
@@ -8359,9 +8551,11 @@ function renderSingleFieldPlan(category) {
   // collapsed across levels), with system + quant-aware labels.
   const isQuant = isQuantitativeCategory(category);
   const ft = fieldSubjectTags(category);
+  // Counts come from checked requirement records only (subjectsChecked).
+  const checkedCourses = catCourses.filter(subjectsChecked);
   const essCount = {};
-  catCourses.forEach(c => new Set(c.requirements.essential ?? []).forEach(t => { essCount[t] = (essCount[t] ?? 0) + 1; }));
-  const mathsEssN = catCourses.filter(c => (c.requirements.essential ?? []).some(t => t === MATHS_STD || t === MATHS_ADV)).length;
+  checkedCourses.forEach(c => new Set(essentialOf(c)).forEach(t => { essCount[t] = (essCount[t] ?? 0) + 1; }));
+  const mathsEssN = checkedCourses.filter(needsMaths).length;
 
   if (ft.core.length === 0) {
     $('planEssentials').innerHTML = `
@@ -8385,7 +8579,7 @@ function renderSingleFieldPlan(category) {
       return `
       <div class="plan-subject-chip">
         <span class="plan-subject-chip__name">${esc(label)}${hlBadge}</span>
-        <span class="plan-subject-chip__count">required by ${count} course${count !== 1 ? 's' : ''}</span>
+        <span class="plan-subject-chip__count">${checkedCountHtml(count, checkedCourses.length)}</span>
       </div>`;
     }).join('');
     const note = ft.outliers
@@ -8393,27 +8587,33 @@ function renderSingleFieldPlan(category) {
       : '';
     $('planEssentials').innerHTML = `
       <h3 class="plan-section-head">Essential subjects</h3>
-      <p class="plan-section-sub">Subjects that a majority of ${esc(catLabel)} courses require.</p>
+      <p class="plan-section-sub">Subjects most often required by ${esc(catLabel)} courses on Altiora. Counts include only courses whose subject requirements are checked.</p>
+      ${adviceLabelHtml()}
       <div class="plan-essentials-grid">${chipsHtml}</div>
       ${note}
     `;
   }
 
   /* ── Section 1.5: Critical pairs ── */
+  // A pair shows only where checked courses require both subjects, with
+  // the count; PLAN_PAIR_RULES only says which pairs to look for.
   const tagPresence = new Set(sortedTags.map(([t]) => t));
   const validPairs = (PLAN_PAIR_RULES[category] ?? [])
-    .filter(pair => pair.every(t => tagPresence.has(t)));
+    .filter(pair => pair.every(t => tagPresence.has(t)))
+    .map(pair => ({ pair, countHtml: pairCheckedHtml(pair, checkedCourses) }))
+    .filter(p => p.countHtml);
 
   if (validPairs.length > 0) {
-    const pairsHtml = validPairs.map(pair =>
+    const pairsHtml = validPairs.map(({ pair, countHtml }) =>
       `<div class="plan-subject-chip">
          <span class="plan-subject-chip__name">${esc(comboLabels(pair, state.planSystem, isQuant).join(' + '))}</span>
-         <span class="plan-subject-chip__count">required together for most courses</span>
+         <span class="plan-subject-chip__count">${countHtml}</span>
        </div>`
     ).join('');
     $('planCriticalPairs').innerHTML = `
       <h3 class="plan-section-head" style="margin-top: var(--space-8);">Critical pairs</h3>
-      <p class="plan-section-sub">Most ${esc(catLabel)} courses require both subjects, not just one. Plan to take them together.</p>
+      <p class="plan-section-sub">Checked ${esc(catLabel)} courses that require both subjects, not just one. Plan to take them together.</p>
+      ${adviceLabelHtml()}
       <div class="plan-essentials-grid">${pairsHtml}</div>
     `;
   } else {
@@ -8425,7 +8625,8 @@ function renderSingleFieldPlan(category) {
   if (state.planSystem === 'US_AP') {
     $('planCombinations').innerHTML = `
       <h3 class="plan-section-head">Building a strong AP profile for ${esc(catLabel)}</h3>
-      <p class="plan-section-sub">AP admission isn't about a fixed set of subjects — it's about taking enough rigorous, field-aligned APs.</p>`;
+      <p class="plan-section-sub">AP admission isn't about a fixed set of subjects — it's about taking enough rigorous, field-aligned APs.</p>
+      ${adviceLabelHtml()}`;
     $('planResults').classList.remove('hidden');
     requestAnimationFrame(() =>
       $('planResults').scrollIntoView({ behavior: scrollMotion(), block: 'nearest' }));
@@ -8468,6 +8669,7 @@ function renderSingleFieldPlan(category) {
     $('planCombinations').innerHTML = `
       <h3 class="plan-section-head">${comboHead}</h3>
       <p class="plan-section-sub">${comboSub}</p>
+      ${adviceLabelHtml(MATCHING_BASIS)}
       ${planComboNoteHtml(top5, state.planSystem, isQuant)}
       <div class="plan-combo-list">${rowsHtml}</div>
     `;
@@ -8518,7 +8720,6 @@ function renderMultiFieldPlan(cats) {
   const allPhrase = nFields === 2 ? 'both' : `all ${nFields}`;
   const fieldNames = cats.map(c => CATEGORY_LABEL_MAP[c] ?? c);
   const allCourses = cats.flatMap(cat => courses.filter(c => c.category === cat));
-  const totalCourses = allCourses.length;
 
   /* ── Essential subjects: per-field cores, intersection-aware ── */
   // One entry per subject (maths collapsed across levels), knowing which
@@ -8542,10 +8743,10 @@ function renderMultiFieldPlan(cats) {
     allCourses.forEach(c => { if (c.country !== 'US') (c.grades?.ibHL ?? []).forEach(t => hlTags.add(t)); });
   }
 
-  const requiredBy = e => allCourses.filter(c => {
-    const ess = c.requirements?.essential ?? [];
-    return e.isMaths ? (ess.includes(MATHS_STD) || ess.includes(MATHS_ADV)) : ess.includes(e.key);
-  }).length;
+  // Counts from checked requirement records only (subjectsChecked).
+  const checkedAll = allCourses.filter(subjectsChecked);
+  const totalChecked = checkedAll.length;
+  const requiredBy = e => checkedAll.filter(c => e.isMaths ? needsMaths(c) : essentialOf(c).includes(e.key)).length;
 
   const entries = [...entryMap.values()]
     .map(e => ({ ...e, count: requiredBy(e) }))
@@ -8569,21 +8770,22 @@ function renderMultiFieldPlan(cats) {
       // Door-closing line: only where the closure is real and computed.
       // Planning years → urgent counsel (the decision is live). Retro years →
       // informational (the decision is made; no lectures about closed doors).
-      const closure = totalCourses && (e.count / totalCourses) >= 0.5
+      const closure = totalChecked && (e.count / totalChecked) >= 0.5
         ? (planIsRetro()
-            ? ` — <span class="plan-chip-closure plan-chip-closure--info">most courses across your fields need it</span>`
+            ? ` — <span class="plan-chip-closure plan-chip-closure--info">most of them</span>`
             : ` — <span class="plan-chip-closure">dropping it closes most doors</span>`)
         : '';
       return `
       <div class="plan-subject-chip plan-subject-chip--multi">
         <span class="plan-subject-chip__name">${esc(label)}${hlBadge}</span>
         <span class="plan-chip-covers${coversAll ? ' plan-chip-covers--all' : ''}">${esc(coverText)}</span>
-        <span class="plan-subject-chip__count">required by ${e.count} of ${totalCourses} courses across your fields${closure}</span>
+        <span class="plan-subject-chip__count">${checkedCountHtml(e.count, totalChecked, ` across your fields${closure}`)}</span>
       </div>`;
     }).join('');
     $('planEssentials').innerHTML = `
       <h3 class="plan-section-head">Essential subjects across your fields</h3>
-      <p class="plan-section-sub">What a majority of courses in each field require — subjects serving several of your fields are your anchor choices.</p>
+      <p class="plan-section-sub">Subjects most often required in each field — subjects serving several of your fields are your anchor choices. Counts include only courses whose subject requirements are checked.</p>
+      ${adviceLabelHtml()}
       <div class="plan-essentials-grid">${chipsHtml}</div>`;
   }
 
@@ -8592,18 +8794,22 @@ function renderMultiFieldPlan(cats) {
     const present = new Set();
     courses.filter(c => c.category === cat)
       .forEach(c => (c.requirements?.essential ?? []).forEach(t => present.add(t)));
+    const checkedCat = courses.filter(c => c.category === cat && subjectsChecked(c));
     return (PLAN_PAIR_RULES[cat] ?? [])
       .filter(pair => pair.every(t => present.has(t)))
-      .map(pair => `
+      .map(pair => ({ pair, countHtml: pairCheckedHtml(pair, checkedCat) }))
+      .filter(p => p.countHtml)
+      .map(({ pair, countHtml }) => `
         <div class="plan-subject-chip">
           <span class="plan-subject-chip__name">${esc(comboLabels(pair, sys, isQuant).join(' + '))}</span>
           <span class="plan-field-badge">${esc(planFieldShort(cat))}</span>
-          <span class="plan-subject-chip__count">required together for most courses</span>
+          <span class="plan-subject-chip__count">${countHtml}</span>
         </div>`);
   }).join('');
   $('planCriticalPairs').innerHTML = pairsHtml ? `
     <h3 class="plan-section-head" style="margin-top: var(--space-8);">Critical pairs</h3>
-    <p class="plan-section-sub">These subjects are needed together, not just one of them.</p>
+    <p class="plan-section-sub">Checked courses that require both subjects, not just one of them.</p>
+    ${adviceLabelHtml()}
     <div class="plan-essentials-grid">${pairsHtml}</div>` : '';
 
   /* ── AP: multi-field profile guidance (no "pick 3" model) ── */
@@ -8611,6 +8817,7 @@ function renderMultiFieldPlan(cats) {
     $('planCombinations').innerHTML = `
       <h3 class="plan-section-head">Building a strong AP profile for your fields</h3>
       <p class="plan-section-sub">AP admission isn't about a fixed set of subjects — build enough rigorous APs aligned with the fields you're considering.</p>
+      ${adviceLabelHtml()}
       ${cats.map(cat => `
         <div class="plan-ap-field">
           <span class="plan-field-badge">${esc(CATEGORY_LABEL_MAP[cat] ?? cat)}</span>
@@ -8659,14 +8866,13 @@ function renderMultiFieldPlan(cats) {
         `<span class="plan-combo-field${p.opened === 0 ? ' plan-combo-field--zero' : ''}">${esc(planFieldShort(p.cat))}: ${p.opened}${i === 0 ? ' courses' : ''}</span>`
       ).join('<span class="plan-combo-fieldsep" aria-hidden="true">·</span>');
       return `
-        <div class="plan-combo-row plan-combo-row--multi" tabindex="0" role="button"
-             aria-label="Apply this subject combination in Check Combination mode. Or activate a subject to see what dropping it would cost."
-             data-tags="${esc(JSON.stringify(combo))}">
+        <div class="plan-combo-row plan-combo-row--multi" data-tags="${esc(JSON.stringify(combo))}">
           <div class="plan-combo-main">
             ${tagsHtml}${free}
             <span class="plan-combo-arrow" aria-hidden="true">→</span>
             <div class="plan-combo-results plan-combo-fields">${fieldsHtml}</div>
           </div>
+          <button type="button" class="applying-task__link" data-combo-apply>Try this combination in Check Combination →</button>
           <div class="plan-combo-drop hidden" aria-live="polite"></div>
         </div>`;
     }).join('');
@@ -8675,16 +8881,17 @@ function renderMultiFieldPlan(cats) {
       <h3 class="plan-section-head">Combinations that keep your fields open</h3>
       <p class="plan-section-sub">Ranked by how many courses stay open across ${esc(fieldNames.join(', '))}.
       Click a row to try it in Check Combination — or click a subject to see what dropping it would cost.</p>
+      ${adviceLabelHtml(MATCHING_BASIS)}
       ${conflictHtml}
       ${planComboNoteHtml(combos, sys, isQuant)}
       <div class="plan-combo-list">${rowsHtml}</div>`;
 
     $$('#planCombinations .plan-combo-row').forEach(row => {
+      // The row is clickable with a mouse; from the keyboard its own button
+      // applies the combination (a row holding subject buttons cannot itself
+      // be a button: nested controls).
       const go = () => switchToPlanCombo(JSON.parse(row.dataset.tags), sys);
       row.addEventListener('click', go);
-      row.addEventListener('keydown', e => {
-        if ((e.key === 'Enter' || e.key === ' ') && e.target === row) { e.preventDefault(); go(); }
-      });
       const panel = row.querySelector('.plan-combo-drop');
       row.querySelectorAll('.plan-combo-tag--drop').forEach(btn => {
         btn.addEventListener('click', e => {
@@ -8964,7 +9171,7 @@ function renderStrengthsResults() {
   const studentTags = tagsFromProfile();
   const showCoverage = lateYear && studentTags.size > 0;
 
-  resultsDiv.innerHTML = `<div class="field-cards">${
+  resultsDiv.innerHTML = `${adviceLabelHtml()}<div class="field-cards">${
     fieldIds.map(id => buildFieldCardHtml(id, { showCoverage, studentTags })).join('')
   }</div>`;
   section.classList.remove('hidden');
@@ -9058,7 +9265,7 @@ function buildFieldCardHtml(fieldId, opts = {}) {
       <h3 class="field-card__name">${esc(f.name)}</h3>
       <p class="field-card__what">${esc(f.what)}</p>
       <p class="field-card__line"><span class="field-card__label">Where it leads</span>${esc(f.leads)}</p>
-      <p class="field-card__line"><span class="field-card__label">Typically needs</span>${esc(f.needs)}</p>
+      <p class="field-card__line" data-checked-subjects><span class="field-card__label">Checked requirements</span>${checkedSubjectCountsHtml(strengthFieldCourses(fieldId, f), AltioraState.getProfile().qualificationSystem || '', isQuantitativeCategory(f.category))}</p>
       ${coverageHtml}
       <div class="field-card__actions">
         <button class="field-card__btn" type="button" data-learn-field="${esc(fieldId)}">Learn more →</button>
@@ -9088,6 +9295,9 @@ const _fieldsVisited  = new Set();
 // The long-form profile body — the discovery read that now LEADS the
 // Field Overview, with admissions material following under its own break.
 function fieldProfileHtml(fp) {
+  return `${adviceLabelHtml()}${fieldProfileBodyHtml(fp)}`;
+}
+function fieldProfileBodyHtml(fp) {
   // Prose renderer with a light authoring convention for skimmability:
   // **a bold lead-in phrase** at the head of a micro-paragraph. Escaping
   // happens FIRST, so the markup can never inject anything.
@@ -9289,54 +9499,63 @@ function renderFieldOverview(fieldId) {
     : '';
 
   // ── What to expect: admission tests + grade range ───────────────
+  // Facts from checked requirement records only (a record with a source
+  // and a last-checked date). Ranges are full, never trimmed, and say how
+  // many checked courses they come from; none → "Insufficient verified data".
+  const testChecked = catCourses.filter(c => recordChecked(c, 'admissionsTests'));
   const testFreq = {};
-  catCourses.forEach(c => (c.admissionTests ?? []).forEach(t => { testFreq[t] = (testFreq[t] ?? 0) + 1; }));
-  const tests = Object.entries(testFreq).sort((a, b) => b[1] - a[1]).map(([t]) => t);
-  const testsLine = tests.length
-    ? `Top courses may require: ${tests.map(t => `<strong>${esc(t)}</strong>`).join(', ')}.`
-    : `Most courses in this field don't require an admission test.`;
+  testChecked.forEach(c => (c.admissionTests ?? []).forEach(t => { testFreq[t] = (testFreq[t] ?? 0) + 1; }));
+  const tests = Object.entries(testFreq).sort((a, b) => b[1] - a[1]);
+  const testOf = `of ${testChecked.length} checked course${testChecked.length === 1 ? '' : 's'}`;
+  const testsLine = !testChecked.length
+    ? `Admission tests: ${AltioraTrustUI.insufficientDataHtml()}`
+    : tests.length
+      ? `Admission tests named by checked courses: ${tests.map(([t, n], i) => `<strong>${esc(t)}</strong> (${n}${i === 0 ? ` ${testOf}` : ''})`).join(', ')}.`
+      : `None of the ${testChecked.length} checked course${testChecked.length === 1 ? '' : 's'} names an admission test.`;
 
   // ── Grade expectations, respecting the selected system (or none) ──
-  // Never assume A-Level. Only A-Level and IB have per-course grade data; for
-  // a selected system without data, or no system, we stay honest/multi-system.
+  // Never assume A-Level. Only A-Level and IB have per-course grade data.
   const sysLabel = sys ? (qualificationMappings[sys]?.systemLabel ?? sys) : null;
 
-  // A-Level letter range, strongest first, trimming the weakest outliers.
-  const alOffers = catCourses.map(c => c.grades?.aLevels).filter(Boolean);
+  // A-Level letter range across checked A-Level records, strongest first.
+  // Only offers that start with grade letters go in the range (the leading
+  // token, e.g. "AAA" of "AAA including …"); an offer stated in words is
+  // counted beside it, never ranked.
+  const GRADE_TOKEN = /^(?:A\*|[A-E]){3,4}/;
+  const alChecked = catCourses.filter(c => c.grades?.aLevels && recordChecked(c, 'aLevel'));
+  const alGraded = alChecked.map(c => GRADE_TOKEN.exec(String(c.grades.aLevels).trim())?.[0]).filter(Boolean);
+  const alWords = alChecked.length - alGraded.length;
   let alRange = null;
-  if (alOffers.length) {
-    const ranked = alOffers.slice().sort((a, b) => aLevelOfferStrength(a) - aLevelOfferStrength(b));
-    const weak = ranked[Math.floor(ranked.length * 0.15)] || ranked[0];
-    const strong = ranked[ranked.length - 1];
-    alRange = weak === strong ? strong : `${strong}–${weak}`;
+  if (alGraded.length) {
+    const ranked = alGraded.sort((a, b) => aLevelOfferStrength(a) - aLevelOfferStrength(b));
+    const weak = ranked[0], strong = ranked[ranked.length - 1];
+    const words = alWords ? `; ${alWords} more state${alWords === 1 ? 's' : ''} the offer in words` : '';
+    alRange = `${weak === strong ? strong : `${strong}–${weak}`} at A-Level (${alGraded.length} checked course${alGraded.length === 1 ? '' : 's'}${words})`;
   }
-  // IB points range (low → high).
-  const ibPts = catCourses.map(c => c.grades?.ib).filter(v => typeof v === 'number' && !isNaN(v));
+  // IB points range (low → high) across checked IB records.
+  const ibChecked = catCourses.filter(c => typeof c.grades?.ib === 'number' && !isNaN(c.grades.ib) && recordChecked(c, 'ib'));
   let ibRange = null;
-  if (ibPts.length) {
-    const sorted = ibPts.slice().sort((a, b) => a - b);
-    const lo = sorted[Math.floor(sorted.length * 0.15)] ?? sorted[0];
-    const hi = sorted[sorted.length - 1];
-    ibRange = lo === hi ? `${hi} points` : `${lo}–${hi} points`;
+  if (ibChecked.length) {
+    const sorted = ibChecked.map(c => c.grades.ib).sort((a, b) => a - b);
+    const lo = sorted[0], hi = sorted[sorted.length - 1];
+    ibRange = `${lo === hi ? `${hi} points` : `${lo}–${hi} points`} in the IB (${ibChecked.length} checked course${ibChecked.length === 1 ? '' : 's'})`;
   }
 
-  const neutralGrade = 'Strong courses are competitive and typically ask for high grades. Pick your qualification system in Check Combination to see the specific requirements for your system.';
+  const noData = `Grades: ${AltioraTrustUI.insufficientDataHtml()}`;
   let gradeLine;
   if (sys === 'UK_A_Level') {
-    gradeLine = alRange ? `Strong courses typically ask for around ${esc(alRange)} at A-Level.` : neutralGrade;
+    gradeLine = alRange ? `Checked courses ask for ${esc(alRange)}.` : noData;
   } else if (sys === 'IB') {
-    gradeLine = ibRange ? `Strong courses typically ask for around ${esc(ibRange)} (IB).` : neutralGrade;
+    gradeLine = ibRange ? `Checked courses ask for ${esc(ibRange)}.` : noData;
   } else if (sys) {
-    // AP / Singapore A-Level / HK DSE — no per-system grade data in the set yet.
-    gradeLine = `Strong courses are competitive and typically ask for high grades. Check individual courses for specific ${esc(sysLabel)} requirements.`;
+    // AP / Singapore A-Level / HK DSE — no per-system grade range here.
+    gradeLine = `${noData}. Check individual courses for ${esc(sysLabel)} requirements.`;
   } else {
     // No system selected — give a multi-system picture, never A-Level alone.
     const parts = [];
-    if (alRange) parts.push(`${esc(alRange)} (A-Level)`);
-    if (ibRange) parts.push(`${esc(ibRange)} (IB)`);
-    gradeLine = parts.length
-      ? `Strong courses typically ask for high grades — around ${parts.join(', ')}, or equivalent in other systems.`
-      : neutralGrade;
+    if (alRange) parts.push(esc(alRange));
+    if (ibRange) parts.push(esc(ibRange));
+    gradeLine = parts.length ? `Checked courses ask for ${parts.join('; ')}.` : noData;
   }
   const usShare = catCourses.length ? catCourses.filter(c => c.holisticAdmission).length / catCourses.length : 0;
   const holisticLine = usShare >= 0.3
@@ -9384,6 +9603,8 @@ function renderFieldOverview(fieldId) {
           </div>
         </div>
         ${outlierNote}
+        <p class="fo-expect" data-checked-subjects>Checked requirements: ${checkedSubjectCountsHtml(catCourses, sys, isQuant)}</p>
+        ${adviceLabelHtml()}
         ${sys ? '' : `<p class="fo-muted fo-muted--hint">Pick a qualification system in Check Combination to see these in your own subjects.</p>`}
       </section>
 
@@ -9391,6 +9612,7 @@ function renderFieldOverview(fieldId) {
         ${sys === 'US_AP'
           ? `<h2 class="fo-section__head fo-accent-coral">Building a strong AP profile</h2>`
           : `<h2 class="fo-section__head fo-accent-coral">Typical strong combinations</h2>
+        ${adviceLabelHtml(MATCHING_BASIS)}
         <div class="fo-combos">${combosHtml}</div>
         ${sys ? '' : `<p class="fo-muted fo-muted--hint">Example combinations shown in general terms — pick your qualification system in Check Combination to see them in your own subjects.</p>`}`}
       </section>
@@ -9603,7 +9825,7 @@ function init() {
       main.innerHTML = `
         <div class="data-error-banner" role="alert" aria-live="assertive">
           <p class="data-error-banner__msg">
-            ⚠️ Failed to load course data. Please check your internet connection and refresh the page.
+            <span aria-hidden="true">⚠️</span> Failed to load course data. Please check your internet connection and refresh the page.
             If the problem persists, <a href="mailto:support@usealtiora.com">contact support</a>.
           </p>
           <button type="button" class="data-error-banner__retry">↺ Retry</button>

@@ -1,0 +1,64 @@
+# Trust checklist
+
+Every screen of the Check my subjects page, checked for the trust principles:
+
+- Altiora's own advice is labelled "Recommendation, not a requirement", with a
+  link to what it is based on.
+- Every requirement fact carries a verification badge, a source link and a
+  last-checked date.
+- No value is invented. Where no checked value exists, the screen says
+  "Insufficient verified data".
+- Privacy is explained where the student's own data is edited.
+
+The components are in `trust-ui.js` (`AltioraTrustUI`) and the record model is
+in `requirement-records.js`. `tests/e2e/trust.e2e.mjs` checks the labels, the
+badges and the privacy links on the screens below.
+
+Audited 18 Dec 2026. Run the audit again at the end of Prompt 5, once all
+advice surfaces exist.
+
+## Components
+
+| Component | Function | Used for |
+| --- | --- | --- |
+| Verification badge | `statusBadgeHtml` | Icon and text (✓ Verified, ◐ Partly verified, ! Not verified), `role="img"` and an `aria-label`. With no source it shows "Not verified", so "Verified" never appears without one. |
+| Source link | `sourceLinkHtml` | Official pages, opening in a new tab, with an accessible name that says so. Secondary sources are marked. |
+| Last checked | `lastCheckedHtml` | `<time>` with the ISO date, or "Not yet checked". |
+| What this means | `whatThisMeansHtml` | A `<details>` explaining the three statuses. |
+| Recommendation label | `recommendationLabelHtml` | Chip plus a basis link: the record's source, or `how-altiora-works.html#suggestions` / `#matching`. |
+| Insufficient data | `insufficientDataHtml` | Shown in place of any value that has no checked record. |
+
+## Screens
+
+| Screen | Advice (labelled) | Facts (badge, source, date) | Privacy |
+| --- | --- | --- | --- |
+| Home (dashboard) | Your next step; stage-complete card | Shortlist count only | Note with a link to `privacy.html#never-sent` |
+| Check my subjects: cards | "Add X to open more doors" (basis: the subject record's source); Altiora's field check (basis: `#matching`); empty-state suggestions | Grade line, IB HL and AP lines, admission tests: badge, date, source. Entry requirements panel: every row, plus "What this means". Unverified rows: "Insufficient verified data" and the official course page. | n/a |
+| Subject planner | Essential subjects, critical pairs, combinations, AP guidance | Counts come only from courses whose subject record is checked ("required by N of M checked courses"); a pair shows only if checked courses need both | n/a |
+| Explore fields (Strengths) | Field matches | "Checked requirements" counts per field (replaces the authored "Typically needs") | n/a |
+| Field overview | Field guide prose; subject groupings; combinations | Subject counts, admission tests and grade ranges from checked records only, full range with the number of courses; otherwise "Insufficient verified data" | n/a |
+| Shortlist | Balance advice; one-country note | Grade summary from checked figures only (unchecked figures counted, not shown); test registration windows with the official page and last-checked date; targets: badge, date, source, "What this means" | Note with the link |
+| Applying / This month | Checklist; next step | Test windows: official links and last-checked date | n/a |
+| Your story | Counsel lines; statement prompts | UCAS statement format: source and last-checked date | Drafts stay on the device (existing note) |
+| Interview practice | Practice prompts | Format, stations, length, assessed and preparation quotes: source and date read | n/a |
+| Counselor summary | Balance advice; story counsel | Unverified grade figures marked "(not verified)"; test windows with date and source | Backup line (existing) |
+| Your profile | n/a | n/a | Note with the link |
+| Stage proposal | The proposed stage | n/a | n/a |
+| Course, field and university pages (generated) | n/a | Badge, source and date on every row (`scripts/lib/course-pages.mjs`) | Footer link to the privacy page |
+
+## Facts and recommendations kept apart
+
+- Requirement values come only from `requirement-records.js`. An unverified
+  record has no value (`valueOf` returns null).
+- Altiora's own rules (the field check, the pair list, field groupings) are
+  worded as Altiora's own, and shown with the label.
+- Grade comparisons ("Offer met") stay grade facts. "Reach" is only the
+  student's own label.
+
+## Not covered, and why
+
+- The journey bar's "Next →" button moves between stages. It is navigation, not advice.
+- University taglines and context notes on cards describe the university. They
+  make no requirement claims, so they are kept without a label.
+- The landing page's "No account. No tracking." copy, compared with the
+  Cloudflare visit counter, is an earlier open flag and is not changed here.

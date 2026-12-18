@@ -24,6 +24,10 @@ import { courseKey, distinctCourseCount } from './coverage-copy.mjs';
 const require = createRequire(import.meta.url);
 /** @type {typeof import('../../requirements-view.js')} */
 const view = require('../../requirements-view.js');
+/** @type {typeof import('../../requirement-records.js')} */
+const Records = require('../../requirement-records.js');
+/** @type {typeof import('../../trust-ui.js')} */
+const UI = require('../../trust-ui.js');
 
 const GENERATOR = 'scripts/build-course-pages.mjs';
 const SOURCE = 'data/courseRequirements.js and the current cycle file in data/requirements/';
@@ -37,9 +41,12 @@ export function universitySlug(name) {
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
-/** A course gets a page when at least one requirement has been checked. @param {Record<string, any> | null | undefined} record */
-export function hasPage(record) {
-  return !!record && Object.values(record).some(e => e?.status && e.status !== 'unverified');
+/**
+ * A course gets a page when at least one requirement record has been checked.
+ * @param {import('../../requirement-records.js').RequirementRecord[] | Record<string, any> | null | undefined} records
+ */
+export function hasPage(records) {
+  return view.asRecords(records).some(r => Records.displayStatus(r) !== 'unverified');
 }
 
 /** Same rule as the app's courseOfficialUrl(): only a live http(s) source. @param {any} course */
@@ -49,28 +56,34 @@ export function officialUrl(course) {
   return (typeof src === 'string' && /^https?:\/\//i.test(src) && ok) ? src : null;
 }
 
-/** Grades / points held on a qualification row, or null. @param {any} entry */
-function scoreOf(entry) {
-  if (!entry || entry.status === 'unverified' || entry.status === 'notApplicable') return null;
+/** @typedef {import('../../requirement-records.js').RequirementRecord} RequirementRecord */
+/** The row status a record is shown with. @param {RequirementRecord | null | undefined} r */
+const shown = r => Records.ROW_FROM_STATUS[Records.displayStatus(r)];
+
+/** Grades / points held on a checked qualification record, or null. @param {RequirementRecord | null | undefined} r */
+function scoreOf(r) {
+  const entry = r?.entry;
+  if (!entry || shown(r) === 'unverified' || shown(r) === 'notApplicable') return null;
   if (entry.typicalOffer) return String(entry.typicalOffer);
   if (entry.overallScore != null) return `${entry.overallScore} points`;
   return null;
 }
 
-/** A qualification row as a table cell: the value and its status, never a bare value. @param {any} entry */
-function scoreCell(entry) {
-  if (!entry || entry.status === 'unverified') return `<span class="cp-muted">${esc(view.STATUS_LABEL.unverified)}</span>`;
-  if (entry.status === 'notApplicable') return `<span class="cp-muted">${esc(view.NOT_APPLICABLE_TEXT)}</span>`;
-  const score = scoreOf(entry);
-  const withheld = (entry.withheld ?? []).some((/** @type {string} */ w) => w === 'typicalOffer' || w === 'overallScore');
+/** A qualification record as a table cell: the value and its status, never a bare value. @param {RequirementRecord | null | undefined} r */
+function scoreCell(r) {
+  const status = shown(r);
+  if (!r || status === 'unverified') return `<span class="cp-muted">${esc(view.STATUS_LABEL.unverified)}</span>`;
+  if (status === 'notApplicable') return `<span class="cp-muted">${esc(view.NOT_APPLICABLE_TEXT)}</span>`;
+  const score = scoreOf(r);
+  const withheld = (r.entry?.withheld ?? []).some((/** @type {string} */ w) => w === 'typicalOffer' || w === 'overallScore');
   const value = score ? esc(score) : `<span class="cp-muted">${esc(withheld ? view.WITHHELD_TEXT : view.NOT_RECORDED_TEXT)}</span>`;
-  return `${value} <span class="reqs__badge reqs__badge--${esc(entry.status)}">${esc(view.STATUS_LABEL[/** @type {'verified'|'partial'} */ (entry.status)] ?? entry.status)}</span>`;
+  return `${value} ${UI.statusBadgeHtml(status, { hasSource: !!r.sourceUrl })}`;
 }
 
-/** "5 of 8 verified" — the panel's own tally. @param {any} record @param {any[]} categories */
-function tally(record, categories) {
-  const verified = categories.filter(cat => record?.[cat.id]?.status === 'verified').length;
-  const applicable = categories.filter(cat => record?.[cat.id]?.status !== 'notApplicable').length;
+/** "5 of 8 verified" — the panel's own tally. @param {RequirementRecord[]} records */
+function tally(records) {
+  const verified = records.filter(r => shown(r) === 'verified').length;
+  const applicable = records.filter(r => shown(r) !== 'notApplicable').length;
   return `${verified} of ${applicable} verified`;
 }
 
@@ -78,7 +91,7 @@ function tally(record, categories) {
  * Everything the pages are built from, grouped and validated.
  * @param {object} d
  * @param {any[]} d.courses
- * @param {{courses: Record<string, any>}} d.cycle
+ * @param {{cycle: string, label: string, courses: Record<string, any>}} d.cycle
  * @param {import('../../data/requirements/config.js').RequirementsConfig} d.config
  * @param {Record<string, {name: string}>} d.fieldProfiles
  * @param {Record<string, any>} [d.universityProfiles]
@@ -108,7 +121,10 @@ export function buildModel({ courses, cycle, config, fieldProfiles, universityPr
     }
     uni.courses.push(course);
   }
-  const record = (/** @type {any} */ course) => cycle.courses[course.id];
+  /** The course's typed requirement records (requirement-records.js). @param {any} course */
+  const records = course => Records.recordsFor({ config, cycle, course });
+  /** One category's record. @param {any} course @param {string} id */
+  const recordOf = (course, id) => records(course).find(r => r.category === id) ?? null;
   // One course can be listed under two fields (two ids, same university,
   // name and degree). It gets one page, under the first id.
   /** @type {Map<string, any>} */
@@ -119,12 +135,12 @@ export function buildModel({ courses, cycle, config, fieldProfiles, universityPr
   }
   const primary = (/** @type {any} */ course) => firstListing.get(courseKey(course));
   /** The course whose page shows this course, or null when there is none. */
-  const pageOf = (/** @type {any} */ course) => (hasPage(record(primary(course))) ? primary(course) : null);
+  const pageOf = (/** @type {any} */ course) => (hasPage(records(primary(course))) ? primary(course) : null);
   const paged = courses.filter(c => pageOf(c) === c);
   // A university page needs at least one course page to link to.
   const pagedUniversities = [...universities.values()].filter(u => u.courses.some(c => pageOf(c)));
   return {
-    courses, paged, record, primary, pageOf, config, cycleLabel,
+    courses, paged, records, recordOf, primary, pageOf, config, cycleLabel,
     applicationPeriod: cycleInfo?.applicationPeriod ?? null,
     fieldProfiles, universities, pagedUniversities,
   };
@@ -148,11 +164,10 @@ export function courseTitle(model, course) {
  * @param {Model} model @param {any} course
  */
 export function courseDescription(model, course) {
-  const rec = model.record(course);
   const bits = [];
   for (const cat of model.config.categories.filter(c => c.kind === 'qualification')) {
-    const entry = rec[cat.id];
-    const score = entry?.status === 'verified' ? scoreOf(entry) : null;
+    const r = model.recordOf(course, cat.id);
+    const score = shown(r) === 'verified' ? scoreOf(r) : null;
     if (score) bits.push(`${cat.label.replace(/ requirements$/, '')} ${score}`);
   }
   return `Entry requirements for ${displayName(model, course)} at ${course.university}, ${model.cycleLabel}` +
@@ -178,7 +193,6 @@ const breadcrumbs = trail => ({
  * @param {{pieces: ReturnType<typeof import('./site-pages.mjs').appPieces>, pagesCssV: string}} env
  */
 export function coursePage(model, course, env) {
-  const rec = model.record(course);
   const uni = /** @type {NonNullable<ReturnType<Model['universities']['get']>>} */ (model.universities.get(course.university));
   const field = model.fieldProfiles[course.category];
   const name = displayName(model, course);
@@ -186,7 +200,7 @@ export function coursePage(model, course, env) {
   const url = `${SITE}/courses/${course.id}.html`;
   const official = officialUrl(course);
   // The app's panel, opened: a page reader should not have to expand it.
-  const panel = view.panelHtml({ record: rec, categories: model.config.categories, cycleLabel: model.cycleLabel, fallbackUrl: official })
+  const panel = view.panelHtml({ records: model.records(course), categories: model.config.categories, cycleLabel: model.cycleLabel, fallbackUrl: official })
     .replace('<details class="reqs">', '<details class="reqs" open>');
   const siblings = uni.courses.filter(c => c !== course && model.pageOf(c) === c);
   const sameField = model.paged.filter(c => c !== course && c.category === course.category && c.country === course.country && c.university !== course.university);
@@ -239,7 +253,7 @@ export function universityPage(model, uni, env) {
   const country = COUNTRY_NAMES[uni.country] ?? uni.country;
   const quals = model.config.categories.filter(c => c.kind === 'qualification');
   const rows = uni.courses.map(c => {
-    const rec = model.record(c);
+    const recs = model.records(c);
     const name = esc(displayName(model, c));
     const target = model.pageOf(c);
     if (!target) {
@@ -247,8 +261,8 @@ export function universityPage(model, uni, env) {
         `<td colspan="${quals.length + 1}"><span class="cp-muted">Not yet verified — check with the university.</span></td></tr>`;
     }
     return `<tr><th scope="row"><a href="${courseHref(target.id)}">${name}</a></th><td>${esc(model.fieldProfiles[c.category].name)}</td>` +
-      quals.map(q => `<td>${scoreCell(rec[q.id])}</td>`).join('') +
-      `<td class="cp-num">${esc(tally(rec, model.config.categories))}</td></tr>`;
+      quals.map(q => `<td>${scoreCell(recs.find(r => r.category === q.id))}</td>`).join('') +
+      `<td class="cp-num">${esc(tally(recs))}</td></tr>`;
   }).join('\n            ');
   const count = distinctCourseCount(uni.courses);   // a course listed under two fields counts once
 

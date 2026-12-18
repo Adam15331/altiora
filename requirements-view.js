@@ -1,4 +1,5 @@
 // @ts-check
+/* global require -- Node only: the browser loads the dependencies as globals */
 /* ═══════════════════════════════════════════════════════════════
  * Altiora — requirements-view.js
  *
@@ -11,74 +12,70 @@
  * out — no requirement value or category label lives here; they come
  * from data/requirements/config.js and the cycle data files.
  *
- * Browser: classic script, exposes `AltioraRequirementsView`.
- * Node (tests): module.exports.
+ * Every row is rendered from a typed requirement record
+ * (requirement-records.js): raw rows passed in are converted first, so
+ * the panel never shows a value the record model would not hold. The
+ * badge, date and source links are the shared trust components
+ * (trust-ui.js).
+ *
+ * Browser: classic script (after requirement-records.js and trust-ui.js),
+ * exposes `AltioraRequirementsView`. Node (tests): module.exports.
  * ═══════════════════════════════════════════════════════════════ */
 
 /** @typedef {import('./data/requirements/config.js').RequirementsConfig} RequirementsConfig */
 /** @typedef {import('./data/requirements/config.js').RequirementEntry} RequirementEntry */
 /** @typedef {import('./data/requirements/config.js').CourseRequirementRecord} CourseRequirementRecord */
 /** @typedef {import('./data/requirements/config.js').RequirementCategory} RequirementCategory */
+/** @typedef {import('./requirement-records.js').RequirementRecord} RequirementRecord */
 
 (function (/** @type {any} */ root) {
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  /** @type {typeof import('./requirement-records.js')} */
+  const Records = typeof module !== 'undefined' && module.exports ? require('./requirement-records.js') : root.AltioraRequirementRecords;
+  /** @type {typeof import('./trust-ui.js')} */
+  const UI = typeof module !== 'undefined' && module.exports ? require('./trust-ui.js') : root.AltioraTrustUI;
+  const { esc, formatDate, STATUS_LABEL } = UI;
 
-  /** @param {unknown} s */
-  function esc(s) {
-    return String(s)
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-
-  /** "2026-08-16" → "16 Aug 2026" (locale-independent, so output is stable). @param {string} iso */
-  function formatDate(iso) {
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-    return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : '';
-  }
-
-  const STATUS_LABEL = { verified: 'Verified', partial: 'Partly verified', unverified: 'Not verified', notApplicable: 'Not applicable' };
-  const NONE_TEXT = 'None listed on the official source';
+  const NONE_TEXT = Records.NONE_TEXT;
   const UNVERIFIED_TEXT = 'Not verified — check the official source';
-  const NOT_APPLICABLE_TEXT = 'Not an entry route for this course';
+  const NOT_APPLICABLE_TEXT = Records.NOT_APPLICABLE_TEXT;
   const NOT_RECORDED_TEXT = 'Not recorded';
   const WITHHELD_TEXT = 'Not shown — see note';
-
-  // Structured fields of a qualification entry, in display order.
-  /** @type {Array<[keyof RequirementEntry | string, string]>} */
-  const SUBJECT_FACTS = [
-    ['required', 'Required subjects'],
-    ['preferred', 'Preferred subjects'],
-    ['higherLevel', 'Higher Level'],
-    ['standardLevel', 'Standard Level'],
-    ['excluded', 'Not accepted'],
-  ];
-  /** @type {Array<[keyof RequirementEntry, string]>} */
-  const TEXT_FACTS = [
-    ['ucasTariff', 'UCAS points'],
-    ['detail', 'Details'],
-    ['practicalEndorsement', 'Practical endorsement'],
-    ['contextualOffer', 'Contextual offer'],
-    ['coreNote', 'TOK / EE / CAS'],
-    ['testsInterview', 'Tests / interview'],
-  ];
-
-  /** @param {RequirementEntry['status']} status */
-  function badgeHtml(status) {
-    return `<span class="reqs__badge reqs__badge--${esc(status)}">${esc(STATUS_LABEL[status] ?? status)}</span>`;
-  }
+  const { SUBJECT_FACTS, TEXT_FACTS } = Records;
 
   /** @param {string} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
 
-  /** @param {RequirementEntry} entry */
-  function sourcesHtml(entry) {
-    return (entry.sources ?? []).filter(s => isUrl(s.url)).map(s =>
-      `<a class="reqs__link" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.label || 'Source')}</a>`).join(' · ');
+  /** The row status a record is shown with (CSS modifier and label key). @param {RequirementRecord} r */
+  const shownStatus = r => Records.ROW_FROM_STATUS[Records.displayStatus(r)];
+
+  /**
+   * Anything callers pass — a typed record, a raw row, or nothing — as a
+   * typed record, so every render goes through the record model.
+   * @param {any} x  @param {RequirementCategory} [category]
+   * @returns {RequirementRecord}
+   */
+  function asRecord(x, category) {
+    if (x && typeof x === 'object' && 'verificationStatus' in x) return x;
+    const cat = category ?? { id: 'requirement', label: '', requirementType: 'interview-portfolio-other' };
+    return Records.toRecord({ cycle: '', cycleLabel: '', course: { id: '' }, category: /** @type {any} */ (cat), entry: x ?? null });
   }
 
-  /** Card footer: badge, date and sources for a checked entry. @param {RequirementEntry} entry */
-  function metaHtml(entry) {
-    const sources = sourcesHtml(entry);
-    return `<div class="reqs__meta">${badgeHtml(entry.status)}<span class="reqs__date">${esc(formatDate(entry.lastVerified ?? ''))}</span>${sources ? `<span class="reqs__sources">${sources}</span>` : ''}</div>`;
+  /**
+   * A course's records from either a records array or a raw cycle record.
+   * @param {RequirementRecord[] | Record<string, RequirementEntry> | null | undefined} x
+   * @param {RequirementCategory[]} [categories]
+   * @returns {RequirementRecord[]}
+   */
+  function asRecords(x, categories) {
+    if (Array.isArray(x)) return x;
+    if (categories) return categories.map(cat => asRecord(x?.[cat.id] ?? null, cat));
+    return Object.entries(x ?? {}).map(([id, e]) => asRecord(e, /** @type {any} */ ({ id, label: id })));
+  }
+
+  /** Card footer: badge, date and sources for a checked record. @param {RequirementRecord} r */
+  function metaHtml(r) {
+    const sources = UI.sourceLinksHtml(r.sources);
+    return `<div class="reqs__meta">${UI.statusBadgeHtml(shownStatus(r), { hasSource: !!r.sourceUrl })}${UI.lastCheckedHtml(r.lastChecked, { prefix: '' })}${sources ? `<span class="reqs__sources">${sources}</span>` : ''}</div>`;
   }
 
   /** Split on "; " outside parentheses, so "(min 720 RW; 650 M)" stays whole. @param {string} s */
@@ -146,33 +143,34 @@
   }
 
   /**
-   * One category row.
+   * One category row, from its record.
    * @param {RequirementCategory} category
-   * @param {RequirementEntry | undefined} entry
+   * @param {RequirementRecord} record
    * @param {string | null} fallbackUrl  official page to point unverified rows at
    */
-  function rowHtml(category, entry, fallbackUrl) {
-    const status = entry?.status ?? 'unverified';
-    const note = entry?.note ? `<p class="reqs__note">${esc(entry.note)}</p>` : '';
+  function rowHtml(category, record, fallbackUrl) {
+    const status = shownStatus(record);
+    const entry = /** @type {RequirementEntry} */ (record.entry);
+    const note = record.conditions ? `<p class="reqs__note">${esc(record.conditions)}</p>` : '';
     let content, footer;
-    if (!entry || status === 'unverified') {
+    if (status === 'unverified') {
       const check = fallbackUrl && isUrl(fallbackUrl)
-        ? `Check the <a class="reqs__link" href="${esc(fallbackUrl)}" target="_blank" rel="noopener noreferrer">official course page</a>.`
+        ? `Check the ${UI.sourceLinkHtml({ url: fallbackUrl, label: 'official course page' })}.`
         : 'Check with the university.';
       content = `
-          <p class="reqs__text reqs__text--muted">${check}</p>
-          ${entry?.recorded ? `<p class="reqs__recorded">Previously recorded, not verified: ${esc(entry.recorded)}</p>` : ''}`;
-      footer = `<div class="reqs__meta">${badgeHtml('unverified')}</div>`;
+          <p class="reqs__text reqs__text--muted">${UI.insufficientDataHtml()}. ${check}</p>
+          ${record.recorded ? `<p class="reqs__recorded">Previously recorded, not verified: ${esc(record.recorded)}</p>` : ''}`;
+      footer = `<div class="reqs__meta">${UI.statusBadgeHtml('unverified')}</div>`;
     } else if (status === 'notApplicable') {
       content = `<p class="reqs__text">${NOT_APPLICABLE_TEXT}</p>`;
-      footer = metaHtml(entry);
+      footer = metaHtml(record);
     } else {
       content = category.kind === 'qualification'
         ? qualificationFactsHtml(category, entry)
         : entry.none
           ? `<p class="reqs__text">${NONE_TEXT}</p>`
           : `<ul class="reqs__items">${(entry.items ?? []).map(itemHtml).join('')}</ul>`;
-      footer = metaHtml(entry);
+      footer = metaHtml(record);
     }
     return `
       <div class="reqs__row reqs__row--${esc(status)}" data-req-category="${esc(category.id)}">
@@ -188,18 +186,22 @@
   /**
    * The full panel.
    * @param {object} p
-   * @param {CourseRequirementRecord | null | undefined} p.record
+   * @param {RequirementRecord[] | null} [p.records]  the course's typed records
+   * @param {CourseRequirementRecord | null} [p.record]  or a raw cycle record (converted to records)
    * @param {RequirementCategory[]} p.categories
    * @param {string} p.cycleLabel        e.g. "2027 entry"
    * @param {string | null} [p.fallbackUrl]
    * @param {string} [p.extraRows]  further rows (already HTML), e.g. the
    *   Interview row; display only, never counted in the verified tally
    */
-  function panelHtml({ record, categories, cycleLabel, fallbackUrl = null, extraRows = '' }) {
-    const rows = categories.map(cat => rowHtml(cat, record?.[cat.id], fallbackUrl)).join('') + extraRows;
-    const verified = categories.filter(cat => record?.[cat.id]?.status === 'verified').length;
+  function panelHtml({ records = null, record = null, categories, cycleLabel, fallbackUrl = null, extraRows = '' }) {
+    const list = records ?? asRecords(record, categories);
+    const byCat = new Map(list.map(r => [r.category, r]));
+    const recs = categories.map(cat => byCat.get(cat.id) ?? asRecord(null, cat));
+    const rows = categories.map((cat, i) => rowHtml(cat, recs[i], fallbackUrl)).join('') + extraRows;
+    const verified = recs.filter(r => shownStatus(r) === 'verified').length;
     // A qualification that is not an entry route has nothing to verify.
-    const applicable = categories.filter(cat => record?.[cat.id]?.status !== 'notApplicable').length;
+    const applicable = recs.filter(r => shownStatus(r) !== 'notApplicable').length;
     return `
     <details class="reqs">
       <summary class="reqs__summary">
@@ -209,41 +211,29 @@
       </summary>
       <dl class="reqs__list">${rows}</dl>
       <p class="reqs__foot">Requirements change every year. Always confirm them on the university's official page before you apply.</p>
+      ${UI.whatThisMeansHtml()}
     </details>`;
   }
 
   /**
-   * The value of a checked entry as one line, without its status (shared
-   * by entryText and the new-cycle carry-forward).
+   * The value of a checked entry as one line, without its status (the
+   * new-cycle carry-forward). The record model's value; '' when none.
    * @param {RequirementEntry} entry
    */
   function entryValue(entry) {
-    if (entry.status === 'notApplicable') return `Not applicable — ${entry.note ?? NOT_APPLICABLE_TEXT}`;
-    if (entry.none) return NONE_TEXT;
-    if (entry.items) return entry.items.join('; ');
-    const parts = [];
-    if (entry.typicalOffer) parts.push(entry.typicalOffer);
-    if (entry.overallScore != null) parts.push(`${entry.overallScore} points`);
-    const subjects = /** @type {Record<string, Array<{name: string}>>} */ (entry.subjects ?? {});
-    for (const [group, label] of SUBJECT_FACTS) {
-      const list = subjects[/** @type {string} */ (group)];
-      if (list?.length) parts.push(`${label}: ${list.map(x => x.name).join(', ')}`);
-    }
-    for (const [key, label] of TEXT_FACTS) {
-      const v = entry[key];
-      if (typeof v === 'string' && v) parts.push(`${label}: ${v}`);
-    }
-    return parts.join('; ') || (entry.accepted === 'yes' ? 'Accepted' : '');
+    return Records.valueOf(entry && entry.status === 'unverified' ? { ...entry, status: 'verified' } : entry) ?? '';
   }
 
   /**
-   * One-line plain text for an entry (CSV export, copy-to-clipboard).
-   * @param {RequirementEntry | undefined} entry
+   * One-line plain text for a record (CSV export, copy-to-clipboard).
+   * @param {RequirementRecord | RequirementEntry | null | undefined} recordOrEntry
    */
-  function entryText(entry) {
-    if (!entry || entry.status === 'unverified') return UNVERIFIED_TEXT;
-    const status = entry.status === 'partial' ? 'partly verified' : entry.status === 'notApplicable' ? 'checked' : 'verified';
-    return `${entryValue(entry)} (${status} ${formatDate(entry.lastVerified ?? '')})`;
+  function entryText(recordOrEntry) {
+    const r = asRecord(recordOrEntry);
+    const status = shownStatus(r);
+    if (status === 'unverified' || r.value == null) return UNVERIFIED_TEXT;
+    const word = status === 'partial' ? 'partly verified' : status === 'notApplicable' ? 'checked' : 'verified';
+    return `${r.value} (${word} ${formatDate(r.lastChecked)})`;
   }
 
   /**
@@ -257,16 +247,16 @@
   }
 
   /**
-   * A course's verification status from its cycle record's row statuses:
-   * "verified" when no row is partial or unverified, "unverified" when no
-   * row has been checked at all (or there is no record), else "partial".
-   * @param {Record<string, RequirementEntry> | null | undefined} record
+   * A course's verification status from its records (requirement-records.js
+   * courseStatus): "verified" when no record is partly verified or
+   * unverified, "unverified" when none has been checked (or there are none),
+   * else "partial".
+   * @param {RequirementRecord[] | Record<string, RequirementEntry> | null | undefined} records
    * @returns {'verified' | 'partial' | 'unverified'}
    */
-  function courseVerificationStatus(record) {
-    const rows = record ? Object.values(record) : [];
-    if (rows.every(e => e?.status === 'unverified')) return 'unverified';
-    return rows.some(e => e?.status === 'partial' || e?.status === 'unverified') ? 'partial' : 'verified';
+  function courseVerificationStatus(records) {
+    const s = Records.courseStatus(asRecords(records));
+    return s === 'needs-review' ? 'partial' : s;
   }
 
   // The row for each qualification system's own grades. Singapore A-Levels
@@ -291,31 +281,26 @@
    * checked, and whether a verdict may be shown. No verdict when a row that
    * decides it (drivingRows) is missing or not verified: partly verified
    * counts as checked and carries its own badge.
-   * @param {Record<string, RequirementEntry> | null | undefined} record
+   * @param {RequirementRecord[] | Record<string, RequirementEntry> | null | undefined} records
    * @param {string | null | undefined} system
    * @returns {{status: 'verified' | 'partial' | 'unverified', lastChecked: string | null, verdictAllowed: boolean, uncheckedRows: string[]}}
    */
-  function targetCheck(record, system) {
+  function targetCheck(records, system) {
+    const recs = asRecords(records);
+    const byCat = new Map(recs.map(r => [r.category, r]));
     const uncheckedRows = drivingRows(system).filter(id => {
-      const row = record?.[id];
-      return !row || row.status === 'unverified';
+      const r = byCat.get(id);
+      return !r || shownStatus(r) === 'unverified';
     });
-    /** @type {string[]} */
-    const dates = [];
-    for (const e of record ? Object.values(record) : []) {
-      const d = e?.lastVerified;
-      if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) dates.push(d);
-    }
-    dates.sort();
     return {
-      status: courseVerificationStatus(record),
-      lastChecked: dates.length ? dates[dates.length - 1] : null,
+      status: courseVerificationStatus(recs),
+      lastChecked: Records.lastCheckedOf(recs),
       verdictAllowed: uncheckedRows.length === 0,
       uncheckedRows,
     };
   }
 
-  const api = { panelHtml, entryText, entryValue, recordFor, courseVerificationStatus, formatDate, drivingRows, targetCheck, STATUS_LABEL, NONE_TEXT, UNVERIFIED_TEXT, NOT_APPLICABLE_TEXT, NOT_RECORDED_TEXT, WITHHELD_TEXT };
+  const api = { panelHtml, entryText, entryValue, recordFor, asRecords, courseVerificationStatus, formatDate, drivingRows, targetCheck, STATUS_LABEL, NONE_TEXT, UNVERIFIED_TEXT, NOT_APPLICABLE_TEXT, NOT_RECORDED_TEXT, WITHHELD_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraRequirementsView = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

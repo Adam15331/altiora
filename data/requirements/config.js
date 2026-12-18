@@ -38,6 +38,9 @@
  * @typedef {object} RequirementSource
  * @property {string} url     Official university / programme / test-provider page.
  * @property {string} [label] Short human label for the link.
+ * @property {'official' | 'secondary'} [type]  Default 'official'. Every official host must be
+ *                            listed in data/requirements/source-hosts.json (npm run validate);
+ *                            a 'secondary' source alone can never make an entry verified.
  *
  * @typedef {object} SubjectRef
  * @property {string} name   Subject as the qualification names it (e.g. "Further Mathematics").
@@ -98,8 +101,13 @@
  * @property {string} [carriedFrom]  Cycle this file was started from, if any.
  * @property {Record<string, CourseRequirementRecord>} courses  keyed by course id
  *
+ * @typedef {'test-score' | 'language-test' | 'admissions-test' | 'subject-requirement'
+ *   | 'qualification-grade' | 'other-qualification' | 'interview-portfolio-other'} RequirementType
+ *   What kind of requirement a category holds (requirement-records.js).
+ *
  * @typedef {object} RequirementCategory
  * @property {string} id
+ * @property {RequirementType} requirementType
  * @property {string} label
  * @property {string} [hint]  What belongs in the category.
  * @property {'list' | 'qualification'} [kind]  Default 'list'.
@@ -137,14 +145,14 @@
     // must carry an entry for each of these — even if only
     // { status: 'unverified' }. A-Level and IB were added in Phase 2.
     categories: [
-      { id: 'satAct',               label: 'SAT / ACT',             hint: 'Standardised test policy and any required scores' },
-      { id: 'englishLanguage',      label: 'English language',      hint: 'IELTS, TOEFL, Duolingo or other proof of English' },
-      { id: 'admissionsTests',      label: 'Admissions tests',      hint: 'Course-specific tests such as UCAT, LNAT, TMUA, STEP' },
-      { id: 'subjectPrerequisites', label: 'Subject prerequisites', hint: 'Subjects the course requires or recommends' },
-      { id: 'aLevel',               label: 'A-Level requirements',  hint: 'UK GCE A-Level grades and subjects', kind: 'qualification', scoreLabel: 'Grades' },
-      { id: 'ib',                   label: 'IB requirements',       hint: 'IB Diploma points, Higher and Standard Level subjects', kind: 'qualification', scoreLabel: 'Overall score' },
-      { id: 'otherQualifications',  label: 'Other qualifications',  hint: 'Advanced Placement (AP), Hong Kong DSE' },
-      { id: 'otherRequirements',    label: 'Other requirements',    hint: 'Interviews, portfolios, auditions, written work' },
+      { id: 'satAct',               requirementType: 'test-score',                label: 'SAT / ACT',             hint: 'Standardised test policy and any required scores' },
+      { id: 'englishLanguage',      requirementType: 'language-test',             label: 'English language',      hint: 'IELTS, TOEFL, Duolingo or other proof of English' },
+      { id: 'admissionsTests',      requirementType: 'admissions-test',           label: 'Admissions tests',      hint: 'Course-specific tests such as UCAT, LNAT, TMUA, STEP' },
+      { id: 'subjectPrerequisites', requirementType: 'subject-requirement',       label: 'Subject prerequisites', hint: 'Subjects the course requires or recommends' },
+      { id: 'aLevel',               requirementType: 'qualification-grade',       label: 'A-Level requirements',  hint: 'UK GCE A-Level grades and subjects', kind: 'qualification', scoreLabel: 'Grades' },
+      { id: 'ib',                   requirementType: 'qualification-grade',       label: 'IB requirements',       hint: 'IB Diploma points, Higher and Standard Level subjects', kind: 'qualification', scoreLabel: 'Overall score' },
+      { id: 'otherQualifications',  requirementType: 'other-qualification',       label: 'Other qualifications',  hint: 'Advanced Placement (AP), Hong Kong DSE' },
+      { id: 'otherRequirements',    requirementType: 'interview-portfolio-other', label: 'Other requirements',    hint: 'Interviews, portfolios, auditions, written work' },
     ],
   };
 

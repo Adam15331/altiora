@@ -13,6 +13,8 @@ import { ROOT, loadCourses, loadConfig, loadCycle } from './requirements-io.mjs'
 const require = createRequire(import.meta.url);
 /** @type {typeof import('../../requirements-view.js')} */
 const view = require('../../requirements-view.js');
+/** @type {typeof import('../../requirement-records.js')} */
+const Records = require('../../requirement-records.js');
 
 // Display order and names: the country filter's order (main.js COUNTRY_LABELS).
 const COUNTRY_NAMES = /** @type {Record<string, string>} */ ({ UK: 'UK', US: 'US', CA: 'Canada', SG: 'Singapore', HK: 'Hong Kong', IE: 'Ireland', ES: 'Spain' });
@@ -25,13 +27,15 @@ const COUNTRY_NAMES = /** @type {Record<string, string>} */ ({ UK: 'UK', US: 'US
  */
 export function verificationFacts() {
   const config = loadConfig();
-  const records = Object.values(loadCycle(config.currentCycle).courses);
-  const has = (/** @type {any} */ r, /** @type {string} */ s) => Object.values(r).some(e => e.status === s);
+  const cycle = loadCycle(config.currentCycle);
+  // Each course's typed records (requirement-records.js), as the cards read them.
+  const perCourse = Object.keys(cycle.courses).map(id => Records.recordsFor({ config, cycle, course: { id } }));
+  const has = (/** @type {any[]} */ rs, /** @type {string} */ s) => rs.some(r => Records.displayStatus(r) === s);
   return {
     cycle: config.currentCycle,
-    fullyVerified: records.filter(r => view.courseVerificationStatus(r) === 'verified').length,
-    withPartial: records.filter(r => has(r, 'partial')).length,
-    withUnverified: records.filter(r => has(r, 'unverified')).length,
+    fullyVerified: perCourse.filter(rs => view.courseVerificationStatus(rs) === 'verified').length,
+    withPartial: perCourse.filter(rs => has(rs, 'needs-review')).length,
+    withUnverified: perCourse.filter(rs => has(rs, 'unverified')).length,
   };
 }
 
