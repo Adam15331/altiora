@@ -38,6 +38,8 @@
 
   /** @param {unknown} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
+  /** A page of this site, e.g. "how-altiora-works.html#suggestions" or "../privacy.html". @param {unknown} url */
+  const isSitePage = url => typeof url === 'string' && /^(\.\.\/)?[a-z0-9-]+\.html(#[a-z0-9-]+)?$/.test(url);
 
   // Status keys: the data's row statuses (CSS modifiers reqs__badge--<key>)
   // and the record model's names, which map onto them.
@@ -78,14 +80,15 @@
   }
 
   /**
-   * A source link. Only http(s) URLs render; anything else renders nothing.
+   * A source link. Only http(s) URLs and pages of this site (such as
+   * how-altiora-works.html#suggestions) render; anything else renders nothing.
    * `short`: the visible text is just "Source" (or "Secondary source"),
    * with the full title in the accessible name — for tight spaces.
    * @param {{url: string, label?: string, type?: string} | null | undefined} source
    * @param {{short?: boolean}} [opts]
    */
   function sourceLinkHtml(source, { short = false } = {}) {
-    if (!source || !isUrl(source.url)) return '';
+    if (!source || !(isUrl(source.url) || isSitePage(source.url))) return '';
     const label = source.label || 'Source';
     const secondary = source.type === 'secondary';
     const text = short ? (secondary ? 'Secondary source' : 'Source') : label;

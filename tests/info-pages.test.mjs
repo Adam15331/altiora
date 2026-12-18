@@ -91,5 +91,5 @@ test('the information pages never use "app" as a word for Altiora in their visib
     const hits = [...text.matchAll(/.{0,40}\bapps?\b.{0,30}/gi)].map(m => m[0].trim());
     assert.deepEqual(hits, [], `${p.file} says "app": ${hits.join(' | ')}`);
   }
-  assert.deepEqual(INFO_PAGE_CONTENT.map(p => p.file), ['privacy.html', 'terms.html', 'accessibility.html']);
+  assert.deepEqual(INFO_PAGE_CONTENT.map(p => p.file), ['privacy.html', 'terms.html', 'accessibility.html', 'how-altiora-works.html']);
 });
