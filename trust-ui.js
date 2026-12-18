@@ -79,18 +79,24 @@
 
   /**
    * A source link. Only http(s) URLs render; anything else renders nothing.
+   * `short`: the visible text is just "Source" (or "Secondary source"),
+   * with the full title in the accessible name — for tight spaces.
    * @param {{url: string, label?: string, type?: string} | null | undefined} source
+   * @param {{short?: boolean}} [opts]
    */
-  function sourceLinkHtml(source) {
+  function sourceLinkHtml(source, { short = false } = {}) {
     if (!source || !isUrl(source.url)) return '';
     const label = source.label || 'Source';
-    const how = source.type === 'secondary' ? 'secondary source, opens in a new tab' : 'opens in a new tab';
-    return `<a class="reqs__link" href="${esc(source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${label} (${how})`)}" data-source-link${source.type === 'secondary' ? ' data-source-type="secondary"' : ''}>${esc(label)}</a>`;
+    const secondary = source.type === 'secondary';
+    const text = short ? (secondary ? 'Secondary source' : 'Source') : label;
+    const name = short && label !== text ? `${text}: ${label}` : label;
+    const how = secondary && !short ? 'secondary source, opens in a new tab' : 'opens in a new tab';
+    return `<a class="reqs__link" href="${esc(source.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(`${name} (${how})`)}" data-source-link${secondary ? ' data-source-type="secondary"' : ''}>${esc(text)}</a>`;
   }
 
   /** Several source links, separated by a middle dot. @param {Array<{url: string, label?: string, type?: string}>} sources */
   function sourceLinksHtml(sources) {
-    return (sources ?? []).map(sourceLinkHtml).filter(Boolean).join(' · ');
+    return (sources ?? []).map(s => sourceLinkHtml(s)).filter(Boolean).join(' · ');
   }
 
   /**

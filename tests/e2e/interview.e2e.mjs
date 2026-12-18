@@ -38,7 +38,7 @@ test('Toronto Engineering: practice view titled with the university\'s term, nev
   await p.addInitScript((/** @type {string} */ s) => localStorage.setItem('altiora_state_v1', s), JSON.stringify(state));
   await p.goto(`${base}/app.html`);
   await p.click('#shortlistLink');
-  await p.locator('#panel-shortlist details').first().evaluate((/** @type {any} */ d) => { d.open = true; });
+  await p.locator('#panel-shortlist details.reqs').first().evaluate((/** @type {any} */ d) => { d.open = true; });
   await p.getByRole('button', { name: 'Practise for the Personal Profile' }).click();
   const title = (await p.locator('#panel-interview h1').innerText()).trim();
   assert.equal(title, 'Personal Profile practice');

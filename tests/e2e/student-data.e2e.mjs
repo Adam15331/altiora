@@ -144,7 +144,7 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
 
   // Inline verification status and last-checked date on every target.
   const ubc = targets.locator('[data-target-row="ca-engineering-ubc"]');
-  assert.match((await ubc.locator('[data-target-check]').innerText()).replace(/\s+/g, ' '), /^Partly verified Last checked \d{1,2} [A-Z][a-z]{2} \d{4}$/);
+  assert.match((await ubc.locator('[data-target-check]').innerText()).replace(/\s+/g, ' '), /^Partly verified Last checked \d{1,2} [A-Z][a-z]{2} \d{4} Source$/);
   // UBC's A-Level row is not verified: flagged, and no verdict on its card.
   assert.match(await ubc.locator('[data-target-unchecked]').innerText(), /Not yet checked against the university’s page: A-Level requirements\. Altiora shows no verdict/);
   const ubcCard = panel.locator('.course-card--saved', { hasText: 'University of British Columbia' });

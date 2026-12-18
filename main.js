@@ -4822,16 +4822,48 @@ function targetCheckFor(course) {
   return AltioraRequirementsView.targetCheck(courseRequirementRecords(course), system);
 }
 
-// The inline check line: status badge and last-checked date, plus the flag
-// when the rows that decide a verdict are not yet checked.
+// The inline check line: status badge, last-checked date and a source
+// (trust-ui.js), plus the flag when the rows that decide a verdict are not
+// yet checked. The badge never says "verified" without a source link.
 function targetCheckLineHtml(course, check = targetCheckFor(course)) {
-  const RV = AltioraRequirementsView;
-  const when = check.lastChecked ? `Last checked ${RV.formatDate(check.lastChecked)}` : 'Not yet checked';
+  const UI = AltioraTrustUI;
   const labels = check.uncheckedRows
     .map(id => (requirementsConfig()?.categories ?? []).find(cat => cat.id === id)?.label ?? id);
   const flag = check.verdictAllowed ? '' : `
     <p class="card-unverified" data-target-unchecked><span aria-hidden="true">⚠</span> Not yet checked against the university’s page: ${esc(labels.join(' and '))}. Altiora shows no verdict for this course until they are.</p>`;
-  return `<p class="reqs__meta" data-target-check><span class="reqs__badge reqs__badge--${esc(check.status)}">${esc(RV.STATUS_LABEL[check.status] ?? check.status)}</span><span class="reqs__date">${esc(when)}</span></p>${flag}`;
+  const source = courseSourceLink(course);
+  return `<p class="reqs__meta" data-target-check>${UI.statusBadgeHtml(check.status, { hasSource: !!source })}${UI.lastCheckedHtml(check.lastChecked)}${source ? `<span class="reqs__sources">${UI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>${flag}`;
+}
+
+// The source a course-level status points at: the official course page when
+// it is live, else the first source of the course's checked records.
+function courseSourceLink(course) {
+  const official = courseOfficialUrl(course);
+  if (official) return { url: official, label: 'Official course page' };
+  const r = courseRequirementRecords(course).find(x => x.sourceUrl);
+  return r ? r.sources[0] : null;
+}
+
+// One requirement record as a trust line beside the fact it backs: what it
+// is, its verification badge, last-checked date and source (trust-ui.js).
+// No record (a qualification with no row of its own) reads "Not verified".
+function recordTrustHtml(record, label, course) {
+  const UI = AltioraTrustUI;
+  const R = AltioraRequirementRecords;
+  const shown = record ? R.ROW_FROM_STATUS[R.displayStatus(record)] : 'unverified';
+  const checked = shown !== 'unverified';
+  // One short link (the full list is in the Entry requirements panel).
+  const links = checked ? UI.sourceLinkHtml(record.sources[0], { short: true })
+    : (courseOfficialUrl(course) ? UI.sourceLinkHtml({ url: courseOfficialUrl(course), label: 'Check the official course page' }) : '');
+  return `<p class="reqs__meta" data-record-trust="${esc(record?.category ?? 'none')}"><span class="reqs__item-label">${esc(label)}</span>${UI.statusBadgeHtml(shown, { hasSource: !checked || !!record.sourceUrl })}${checked ? UI.lastCheckedHtml(record.lastChecked) : ''}${links ? `<span class="reqs__sources">${links}</span>` : ''}</p>`;
+}
+
+// The record behind the grades a card shows for the student's own system
+// (requirements-view.js drivingRows): A-Level, IB, or the other-qualifications
+// row for AP and HKDSE. Singapore A-Levels have no row of their own: null.
+function qualificationRecordFor(course, system = state.checkSystem) {
+  const own = AltioraRequirementsView.drivingRows(system).find(id => id !== 'subjectPrerequisites');
+  return own ? courseRequirementRecord(course, own) : null;
 }
 
 // Move a target up or down among the courses on Altiora. Retired or unknown
@@ -4902,7 +4934,7 @@ function targetsSectionHtml(saved) {
       <h2 id="targetsHead" class="plan-keep__head">Your targets, in your order</h2>
       ${privacyNoteHtml()}
       <p class="achv__note">Your label (dream, reach or likely) is your own. Altiora doesn’t predict offers.</p>
-      ${saved.length ? `<div role="list" aria-label="Your targets">${rows}</div>` : ''}
+      ${saved.length ? `<div role="list" aria-label="Your targets">${rows}</div>${AltioraTrustUI.whatThisMeansHtml()}` : ''}
       <label class="achv__label mt-8" for="targetSearch">Add a target course</label>
       <input id="targetSearch" class="search-input" type="search" autocomplete="off" maxlength="80"
         placeholder="Course or university, e.g. Durham Law" value="${esc(_targetQuery)}">
@@ -5778,7 +5810,8 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
     ${tests.length ? `
       <div class="card-admission-tests">
         ${tests.map(t => testTagHtml(course, t)).join('')}
-      </div>` : ''}
+      </div>
+      ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
     ${(check.verdictAllowed && courseVerificationStatus(course) !== 'verified')
       ? `<p class="card-unverified"><span aria-hidden="true">⚠</span> Requirements not yet verified — confirm with the university.</p>`
       : ''}
@@ -7376,6 +7409,14 @@ const CARD_EXTERNAL_ICON = `<svg aria-hidden="true" focusable="false" width="11"
 // mono line instead of a text-stuffed oval. Same content, presentation only.
 // (The dataset has a clean cliff: every grade string is <= 6 chars or >= 38,
 // so the 10-char threshold is unambiguous.)
+// The label of the trust line under a card's grades: the requirement row
+// those grades come from (Singapore A-Levels have none of their own).
+function qualificationTrustLabel(sys) {
+  const own = AltioraRequirementsView.drivingRows(sys).find(id => id !== 'subjectPrerequisites');
+  if (!own) return 'Grades';
+  return (requirementsConfig()?.categories ?? []).find(c => c.id === own)?.label ?? 'Grades';
+}
+
 function gradeLineHtml(gradeStr, sys) {
   const text = sys === 'IB' ? `${gradeStr} IB points` : String(gradeStr);
   const isShort = String(gradeStr).length <= 10;
@@ -7403,10 +7444,9 @@ function cardMoreHtml(course) {
       </p>`);
   }
 
-  // 2. Structural facts we already hold about THIS course (course.notes is
-  // the curated student-facing field — co-op structure, college applications,
-  // supplementary forms). Rendered only when present; never padded.
-  if (course.notes) sections.push(`<p class="card-more__notes">${esc(course.notes)}</p>`);
+  // 2. course.notes is not shown: it is free text with no source or check
+  // date, and some notes state requirements. Requirements come only from the
+  // typed records (the Entry requirements panel), as on the course pages.
 
   // 3. The generic US explainer — stated once here for those who want it.
   if (course.country === 'US' && course.usAdmissions) {
@@ -7650,11 +7690,13 @@ function buildCheckCard(course, result) {
     ${status === 'unconfirmed' ? `<p class="card-grade-unconfirmed">◔ Your subjects fit, but this course doesn't publish a grade requirement we can compare with your predicted grade — so we can't confirm it's a match. Check the university's official page.</p>` : ''}
     ${fieldCoreHtml}
     ${ibHlHtml}
+    ${apNoteHtml}
+    ${(gradeStr || ibHlHtml || apNoteHtml) ? recordTrustHtml(qualificationRecordFor(course), qualificationTrustLabel(sys), course) : ''}
     ${tests.length ? `
       <div class="card-admission-tests">
         ${tests.map(t => testTagHtml(course, t)).join('')}
-      </div>` : ''}
-    ${apNoteHtml}
+      </div>
+      ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
     ${unverifiedHtml}
     ${footerHtml}
     ${cardRequirementsHtml(course)}
@@ -7747,11 +7789,21 @@ function buildReverseCard(course) {
     return requirementLabels(tags, sys, isQuant).map(l => `<span class="subject-tag">${esc(l)}</span>`).join('');
   };
 
+  // Required and Preferred mirror the checked subject row (npm run validate
+  // cross-checks them). "Useful" is Altiora's own suggestion, with no source:
+  // it sits apart, under the recommendation label.
   const rows = [
     { label:'Required', cls:'req-essential', tags: essential },
     ...(preferred.length ? [{ label:'Preferred', cls:'req-preferred', tags: preferred }] : []),
-    ...(useful.length    ? [{ label:'Useful',    cls:'req-useful',    tags: useful    }] : []),
   ];
+  const usefulHtml = useful.length ? `
+    <div class="reverse-reqs" data-advice="useful-subjects">
+      ${AltioraTrustUI.recommendationLabelHtml()}
+      <div class="req-row">
+        <span class="req-label req-useful">Useful</span>
+        <div class="req-tags">${tagPills(useful)}</div>
+      </div>
+    </div>` : '';
 
   const card = document.createElement('div');
   card.className = 'reverse-card';
@@ -7776,6 +7828,8 @@ function buildReverseCard(course) {
           <div class="req-tags">${tagPills(row.tags)}</div>
         </div>`).join('')}
     </div>
+    ${recordTrustHtml(courseRequirementRecord(course, 'subjectPrerequisites'), 'Subject prerequisites', course)}
+    ${usefulHtml}
     ${reverseCompareHtml(course)}
     ${cardRequirementsHtml(course)}
     ${cardMoreHtml(course)}
@@ -7898,6 +7952,10 @@ function buildRequirementsText(course) {
     ? ['', `Entry requirements (${reqCycle.label}):`,
        ...(requirementsConfig()?.categories ?? []).map(cat => `${cat.label}: ${requirementText(course, cat.id)}`)]
     : [];
+  // Where each checked value comes from: every source URL, once.
+  const sourceUrls = [...new Set(courseRequirementRecords(course)
+    .filter(r => AltioraRequirementRecords.displayStatus(r) !== 'unverified')
+    .flatMap(r => r.sources.map(x => x.url)))];
 
   const lines = [
     `${course.name}`,
@@ -7905,9 +7963,9 @@ function buildRequirementsText(course) {
     '',
     `${essentialLabel} ${essential.length ? fmt(essential) : 'None specified'}`,
     ...(preferred.length ? [`Preferred: ${fmt(preferred)}`] : []),
-    ...(useful.length    ? [`Useful:    ${fmt(useful)}`]    : []),
     ...reqLines,
-    ...(course.notes     ? ['', `Notes: ${course.notes}`]   : []),
+    ...(useful.length    ? ['', `Altiora's suggestion (recommendation, not a requirement): ${fmt(useful)} may be useful.`] : []),
+    ...(sourceUrls.length ? ['', 'Sources:', ...sourceUrls] : []),
   ];
 
   return lines.join('\n');
