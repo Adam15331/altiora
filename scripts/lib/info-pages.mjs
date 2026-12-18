@@ -237,6 +237,16 @@ const howItWorks = {
       body: p('The Check my subjects page compares the subjects you take with the subjects each course requires or prefers, and your predicted grades with the grades the course asks for. Labels such as “Strong match” describe that comparison only.') +
         p('For courses that name no required subjects, Altiora also looks for subjects it considers core to the field (for example Mathematics for Engineering). If you have none or only some of them, it holds the course back from “Strong match”. That is Altiora’s own check, not the university’s rule, and the card says so.') +
         p('Altiora never tells you how likely you are to get an offer. Only universities make admissions decisions.') },
+    { head: 'How your targets are compared', id: 'comparison',
+      // Audit: target-comparison.js (compareTarget) and grade-scales.js (RULES).
+      body: p('On your Shortlist, each target course shows your profile against that course’s <strong>verified</strong> requirements, one requirement at a time. Each line links to the requirement it refers to and to its source, and says one of four things:') +
+        list([
+          '<strong>Met:</strong> your profile meets this requirement.',
+          '<strong>Not met:</strong> your profile does not meet it, for example a required subject you have not chosen.',
+          '<strong>At risk:</strong> your predicted grades meet it but the current grades you entered do not, or you plan to sit a required admissions test that you have not taken yet.',
+          '<strong>Insufficient data:</strong> your profile does not hold what is needed to compare, for example no predicted grades, no plan for a test, or IB Higher Level grades.',
+        ]) +
+        p('A-Level grades are compared grade by grade, best against best. IB predictions are compared as a points total. A requirement that is not yet verified, or that is stated only in words, is listed without a comparison so you can read it on the source. The comparison is a fact about grades and subjects, never a prediction of an offer.') },
     { head: 'Suggestions are not requirements', id: 'suggestions',
       body: p('Some of what Altiora shows is its own guidance: next steps, subjects that may be useful, field guides, subject plans, timelines and feedback on your personal statement. Each of these is labelled <strong>Recommendation, not a requirement</strong>.') +
         p('A suggestion is general guidance. Where it mentions a requirement, the requirement comes from the checked records above. A suggestion is never a university’s rule, and you can ignore it.') },

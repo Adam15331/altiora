@@ -62,3 +62,13 @@ test('the recommendation label reads "Recommendation, not a requirement", with a
 test('insufficient data is said, never filled in', () => {
   assert.equal(UI.insufficientDataHtml(), '<span class="reqs__text--muted" data-insufficient-data>Insufficient verified data</span>');
 });
+
+test('checkStatusHtml: glyph and text for each comparison status, never colour alone', () => {
+  for (const [status, label] of [['met', 'Met'], ['not-met', 'Not met'], ['at-risk', 'At risk'], ['insufficient-data', 'Insufficient data']]) {
+    const html = UI.checkStatusHtml(status);
+    assert.match(html, new RegExp(`data-check-status="${status}"`));
+    assert.match(html, new RegExp(`aria-label="Your profile: ${label}"`));
+    assert.match(html, new RegExp(`<span aria-hidden="true">[^<]+</span> ${label}</span>$`));
+  }
+  assert.match(UI.checkStatusHtml('likely'), /data-check-status="insufficient-data"/);
+});

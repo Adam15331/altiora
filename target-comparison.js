@@ -1,0 +1,242 @@
+/* ═══════════════════════════════════════════════════════════════
+ * Altiora — target-comparison.js: a student's profile against one
+ * target's verified requirements.
+ *
+ * compareTarget({ profile, target, records, studentCodes, studentHLCodes })
+ * returns, for one target course:
+ *   checks      one entry per requirement part Altiora compares, each with
+ *               a status — met / not-met / at-risk / insufficient-data —
+ *               the requirement record's id, its source and its date
+ *   unverified  records that are not verified (needs review or not yet
+ *               checked): listed, never compared
+ *   notCompared verified requirements stated in words (English tests,
+ *               SAT/ACT, interviews, further conditions …): listed with
+ *               their source for the student to read, never compared
+ * Records about another route in (another curriculum's row; SAT/ACT for
+ * anyone but an AP student) are left out of all three.
+ *
+ * Rules:
+ *   - Only a record whose displayed status is "verified" (official source
+ *     and a last-checked date, requirement-records.js) gives a status.
+ *   - Missing student data gives "insufficient-data", never "not-met".
+ *   - Grades are compared by grade-scales.js (one rule per curriculum).
+ *   - Required subjects come from the curriculum's own record
+ *     (subjects.required; IB also subjects.higherLevel). A subject is
+ *     "not-met" only when the student has entered subjects and it is not
+ *     among them; with no subjects entered it is "insufficient-data".
+ *   - IB Higher Level grade conditions ("776 at HL") need per-subject HL
+ *     predicted grades, which the profile does not hold: always
+ *     "insufficient-data".
+ *   - Admissions tests named by the record: taken → met; considering,
+ *     planned or registered → at-risk (not yet taken); no plan for the
+ *     test → insufficient-data. A test the course marks optional (it can
+ *     lower the offer) is listed as not compared. A test is never
+ *     "not-met": the profile holds no test scores.
+ *   - At risk for grades: see grade-scales.js (predicted meets, current
+ *     does not).
+ *
+ * Deterministic and pure: no network, no clock, no randomness; the same
+ * inputs always give the same result. Display only: no matching verdict
+ * (checkStatusFor, classify, shortlistVerdict) reads it.
+ * Browser: classic script, exposes `AltioraTargetComparison`. Node: module.exports.
+ * ═══════════════════════════════════════════════════════════════ */
+
+/* global require -- Node only; the browser uses the globals */
+(function (/** @type {any} */ root) {
+  const node = typeof module !== 'undefined' && module.exports;
+  const Records = node ? require('./requirement-records.js') : root.AltioraRequirementRecords;
+  const Scales = node ? require('./grade-scales.js') : root.AltioraGradeScales;
+  const IbHl = node ? require('./ib-hl.js') : root.AltioraIbHl;
+
+  /**
+   * @typedef {'met' | 'not-met' | 'at-risk' | 'insufficient-data'} CheckStatus
+   * @typedef {{key: string, requirementId: string, category: string, label: string, status: CheckStatus,
+   *   required: string, yours: string, sourceUrl: string, sourceLabel: string, lastChecked: string}} Check
+   * @typedef {{requirementId: string, category: string, label: string, verificationStatus: string,
+   *   sourceUrl: string | null, sourceLabel: string | null, lastChecked: string | null}} Listed
+   * @typedef {Listed & {text: string}} NotCompared
+   * @typedef {{targetId: string, system: string | null, checks: Check[], unverified: Listed[], notCompared: NotCompared[],
+   *   counts: Record<CheckStatus, number>}} TargetResult
+   */
+
+  const STATUS_LABEL = /** @type {Record<CheckStatus, string>} */ ({
+    'met': 'Met', 'not-met': 'Not met', 'at-risk': 'At risk', 'insufficient-data': 'Insufficient data',
+  });
+  const STATUSES = /** @type {CheckStatus[]} */ (['met', 'not-met', 'at-risk', 'insufficient-data']);
+
+  // Records whose verified text is listed for the student to read: nothing
+  // in them is structured enough to compare.
+  const TEXT_ONLY = new Set(['satAct', 'englishLanguage', 'otherRequirements', 'otherQualifications', 'subjectPrerequisites']);
+
+  // Records about one route in: A-Level, IB, other qualifications (the
+  // record for Singapore A-Levels, HKDSE and AP) and SAT/ACT (with AP).
+  // Every other category applies to every student.
+  /** @type {Record<string, string[]>} */
+  const ROUTE = {
+    aLevel: ['UK_A_Level'], ib: ['IB'],
+    otherQualifications: ['SG_A_Level', 'HK_DSE', 'US_AP'], satAct: ['US_AP'],
+  };
+  /** With no curriculum chosen, every record is listed. @param {string} category @param {string | null} system */
+  const relevantTo = (category, system) => !system || !ROUTE[category] || ROUTE[category].includes(system);
+
+  /** @param {any} r */
+  const isVerified = r => Records.displayStatus(r) === 'verified';
+
+  /** @param {any} r @returns {Listed} */
+  const listed = r => ({
+    requirementId: r.id, category: r.category, label: r.categoryLabel,
+    verificationStatus: Records.displayStatus(r),
+    sourceUrl: r.sourceUrl ?? null, sourceLabel: r.sources?.[0]?.label ?? null, lastChecked: r.lastChecked ?? null,
+  });
+
+  /**
+   * One check, tied to its record (always verified: the caller ensures it).
+   * @param {any} r @param {string} part @param {string} label @param {CheckStatus} status
+   * @param {string} required @param {string} yours @returns {Check}
+   */
+  const check = (r, part, label, status, required, yours) => ({
+    key: `${r.id}#${part}`, requirementId: r.id, category: r.category, label, status, required, yours,
+    sourceUrl: r.sourceUrl, sourceLabel: r.sources?.[0]?.label ?? 'Source', lastChecked: r.lastChecked,
+  });
+
+  /** @param {string[]} list */
+  const joinAnd = list => list.length < 2 ? (list[0] ?? '') : `${list.slice(0, -1).join(', ')} and ${list[list.length - 1]}`;
+
+  /**
+   * The offer in the student's own curriculum record.
+   * @param {any} r @param {any} profile @param {string} system @param {Check[]} checks @param {NotCompared[]} notCompared
+   */
+  function compareOffer(r, profile, system, checks, notCompared) {
+    const rule = Scales.ruleFor(system);
+    const e = r.entry ?? {};
+    const subjects = Array.isArray(profile.subjects) ? profile.subjects : [];
+    if (e.accepted && e.accepted !== 'yes') {
+      notCompared.push({ ...listed(r), text: `Whether ${rule.label} is accepted: read the source.` });
+      return;
+    }
+    const raw = rule.offer?.kind === 'grades' ? e[rule.offer.field] : null;
+    const offer = rule.offer?.kind === 'grades' ? Scales.parseOffer(system, raw) : null;
+    if (rule.offer?.kind === 'grades' && !offer) {
+      if (typeof raw === 'string' && raw.trim()) notCompared.push({ ...listed(r), text: `Offer stated in words: ${raw.trim()}` });
+    } else if (offer) {
+      const offerText = offer.join('');
+      const predicted = Scales.gradesFor(system, profile.predictedGrades, subjects);
+      let status = Scales.compareGrades(system, predicted, offer);
+      let yours = predicted.length ? `Predicted ${predicted.join('')}` : 'No predicted grades entered';
+      if (status === 'insufficient-data' && predicted.length) yours += ` (${offer.length} needed)`;
+      if (status === 'met' && rule.current === 'per-subject') {
+        const current = Scales.gradesFor(system, profile.currentGrades, subjects);
+        if (Scales.compareGrades(system, current, offer) === 'not-met') {
+          status = 'at-risk';
+          yours += `; current ${current.join('')}`;
+        }
+      }
+      checks.push(check(r, 'offer', `${rule.label} offer`, status, offerText, yours));
+    } else if (rule.offer?.kind === 'points') {
+      const need = e[rule.offer.field];
+      if (typeof need !== 'number') return;
+      const pts = Scales.parsePoints(system, profile.predictedGrades);
+      checks.push(check(r, 'offer', `${rule.label} points`, Scales.comparePoints(pts, need), `${need} points`,
+        pts == null ? 'No predicted total entered' : `Predicted ${pts} points`));
+    }
+    // A further written condition: IB Higher Level grades cannot be checked
+    // (the profile holds one predicted total); anything else is listed.
+    if (typeof e.detail === 'string' && e.detail.trim()) {
+      if (system === 'IB' && /\bHL\b|Higher Level/i.test(e.detail)) {
+        checks.push(check(r, 'hl-grades', 'Higher Level grades', 'insufficient-data', e.detail.trim(),
+          'Altiora holds your IB prediction as one total, not your Higher Level grades'));
+      } else {
+        notCompared.push({ ...listed(r), text: `Further condition: ${e.detail.trim()}` });
+      }
+    }
+  }
+
+  /**
+   * Required subjects (and IB Higher Level subjects) from the same record.
+   * @param {any} r @param {any} profile @param {string} system @param {Set<string>} codes @param {Set<string>} hlCodes @param {Check[]} checks
+   */
+  function compareSubjects(r, profile, system, codes, hlCodes, checks) {
+    const subs = r.entry?.subjects ?? {};
+    const entered = Array.isArray(profile.subjects) && profile.subjects.length > 0;
+    const have = new Set(codes);
+    if (have.has('Mathematics_Advanced')) have.add('Mathematics_Standard');   // the same rule as the matching engine
+    for (const s of subs.required ?? []) {
+      if (!s?.code) continue;
+      const status = !entered ? 'insufficient-data' : have.has(s.code) ? 'met' : 'not-met';
+      checks.push(check(r, `subject:${s.code}`, `Subject: ${s.name}`, status, `${s.name} (required)`,
+        !entered ? 'No subjects entered' : have.has(s.code) ? 'In your subjects' : 'Not in your subjects'));
+    }
+    if (system === 'IB') {
+      const satisfied = IbHl.satisfiedHLTags(hlCodes);
+      for (const s of subs.higherLevel ?? []) {
+        if (!s?.code) continue;
+        const status = !entered ? 'insufficient-data' : satisfied.has(s.code) ? 'met' : 'not-met';
+        checks.push(check(r, `hl:${s.code}`, `Higher Level: ${s.name}`, status, `${s.name} at Higher Level`,
+          !entered ? 'No subjects entered' : satisfied.has(s.code) ? 'In your Higher Level subjects' : 'Not among your Higher Level subjects'));
+      }
+    }
+  }
+
+  /**
+   * Admissions tests the record names, against the student's test plans.
+   * @param {any} r @param {any} profile @param {any} target @param {Check[]} checks @param {NotCompared[]} notCompared
+   */
+  function compareTests(r, profile, target, checks, notCompared) {
+    const codes = Array.isArray(r.entry?.codes) ? r.entry.codes : [];
+    const plans = Array.isArray(profile.testPlans) ? profile.testPlans : [];
+    const optional = [];
+    for (const code of codes) {
+      if (target?.admissionTestRelations?.[code] === 'optional-lower-offer') { optional.push(code); continue; }
+      const plan = plans.find(p => p?.test === code);
+      const status = !plan ? 'insufficient-data' : plan.status === 'taken' ? 'met' : 'at-risk';
+      const yours = !plan ? `No plan for ${code} entered`
+        : plan.status === 'taken' ? 'Taken'
+        : `${PLAN_LABEL[plan.status] ?? 'Not yet taken'}${plan.targetDate ? `, ${plan.targetDate}` : ''}: not yet taken`;
+      checks.push(check(r, `test:${code}`, `Admissions test: ${code}`, status, `${code} (required)`, yours));
+    }
+    if (optional.length) notCompared.push({ ...listed(r), text: `${joinAnd(optional)}: optional, can lower the offer.` });
+  }
+  const PLAN_LABEL = /** @type {Record<string, string>} */ ({ considering: 'Thinking about it', planned: 'Planning to sit', registered: 'Registered' });
+
+  /**
+   * @param {object} p
+   * @param {{qualificationSystem?: string | null, subjects?: string[], predictedGrades?: any, currentGrades?: any, testPlans?: any[]}} p.profile
+   * @param {{id: string, admissionTestRelations?: Record<string, string>}} p.target
+   * @param {any[]} p.records             requirement-records.js records for the target
+   * @param {Iterable<string>} [p.studentCodes]    subject codes of the student's subjects
+   * @param {Iterable<string>} [p.studentHLCodes]  IB: subject codes taken at Higher Level
+   * @returns {TargetResult}
+   */
+  function compareTarget({ profile, target, records, studentCodes = [], studentHLCodes = [] }) {
+    const system = profile?.qualificationSystem ?? null;
+    const rule = system ? Scales.ruleFor(system) : null;
+    /** @type {Check[]} */ const checks = [];
+    /** @type {Listed[]} */ const unverified = [];
+    /** @type {NotCompared[]} */ const notCompared = [];
+    const codes = new Set(studentCodes);
+    const hlCodes = new Set(studentHLCodes);
+
+    for (const r of records ?? []) {
+      const shown = Records.displayStatus(r);
+      if (shown === 'not-applicable') continue;
+      // A qualification other than the student's is not theirs to compare or list.
+      if (!relevantTo(r.category, system)) continue;
+      if (!isVerified(r)) { unverified.push(listed(r)); continue; }
+      if (r.category === 'admissionsTests') {
+        compareTests(r, profile, target, checks, notCompared);
+      } else if (rule && r.category === rule.recordCategory && rule.offer) {
+        compareOffer(r, profile, /** @type {string} */ (system), checks, notCompared);
+        compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, checks);
+      } else if (TEXT_ONLY.has(r.category) || r.category === rule?.recordCategory) {
+        if (r.entry?.none) continue;   // the record states there is nothing to meet
+        notCompared.push({ ...listed(r), text: 'Stated in words: read it on the source.' });
+      }
+    }
+    const counts = /** @type {Record<CheckStatus, number>} */ (Object.fromEntries(STATUSES.map(s => [s, checks.filter(c => c.status === s).length])));
+    return { targetId: target.id, system, checks, unverified, notCompared, counts };
+  }
+
+  const api = { compareTarget, STATUS_LABEL, STATUSES };
+  if (node) module.exports = api;
+  else root.AltioraTargetComparison = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

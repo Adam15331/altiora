@@ -39,10 +39,12 @@ test('every course page embeds exactly the panel the app renders', () => {
   for (const c of model.paged) {
     const html = /** @type {string} */ (pages.courses.get(`${c.id}.html`));
     const panel = view.panelHtml({
-      record: data.cycle.courses[c.id], categories: config.categories, cycleLabel: model.cycleLabel,
+      // The typed records, as the app's cards use them (main.js cardRequirementsHtml): each row carries its requirement id.
+      records: model.records(c), categories: config.categories, cycleLabel: model.cycleLabel,
       fallbackUrl: /^https?:\/\//i.test(c.verification?.source ?? '') && (c.verification?.sourceStatus ?? 'ok') === 'ok' ? c.verification.source : null,
     }).replace('<details class="reqs">', '<details class="reqs" open>');
     assert.ok(html.includes(panel), c.id);
+    assert.match(panel, new RegExp(`data-requirement-id="2027:${c.id}:aLevel"`), c.id);
   }
 });
 
