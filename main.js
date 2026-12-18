@@ -7510,8 +7510,15 @@ function buildCheckCard(course, result) {
 
   // Field-relevance reason — why a holistic/no-requirement course was held
   // back from STRONG because the student lacks the field's core subjects.
+  // A subject requirement the engine can't match on (course.subjectNote, in
+  // the university's own words, quoted from its checked requirement row —
+  // npm run validate enforces that) replaces that generic line and shows on
+  // every status. Display only: no verdict reads it.
+  const subjectNote = gradeKey ? course.subjectNote?.[gradeKey] : null;
   let fieldCoreHtml = '';
-  if (result.fieldCore && FIELD_CORE_REASON[result.fieldCore.category]) {
+  if (typeof subjectNote === 'string' && subjectNote) {
+    fieldCoreHtml = `<p class="card-field-core" data-subject-note>The university's page also asks for “${esc(subjectNote)}”. Altiora doesn't check this, so confirm it on the official page.</p>`;
+  } else if (result.fieldCore && FIELD_CORE_REASON[result.fieldCore.category]) {
     fieldCoreHtml = `<p class="card-field-core">${esc(FIELD_CORE_REASON[result.fieldCore.category])}</p>`;
   }
 

@@ -285,6 +285,10 @@ export function validateCycle(cycle, { config, courses, today }) {
           && subj?.status === 'verified' && !!subj.sourceSnippet;
         if (!ok) err(at(cid, 'subjectPrerequisites'), 'noSubjectRequirements needs true, empty essential/preferred and a verified, quoted subjectPrerequisites row');
       }
+      // subjectNote: a subject requirement the engine cannot match on, shown
+      // on the card in the university's own words. Display only. Each value
+      // must appear word for word in that qualification's quoted row.
+      for (const m of subjectNoteProblems(course.subjectNote, rec)) err(at(cid, 'subjectNote'), m);
       // Other qualifications: where the engine holds an AP requirement it
       // matches AP students on, the checked row must still show it.
       const oq = rec.otherQualifications;
@@ -296,6 +300,37 @@ export function validateCycle(cycle, { config, courses, today }) {
         const e = rec[q];
         if (e && typeof e === 'object') for (const m of engineDisagreements(q, e, course)) err(at(cid, q), m);
       }
+    }
+  }
+  return out;
+}
+
+/** The requirement row each subjectNote key must be quoted from. */
+export const SUBJECT_NOTE_ROWS = /** @type {const} */ ({ aLevels: 'aLevel', ib: 'ib' });
+
+/**
+ * Problems with a course's optional subjectNote ({ aLevels?, ib? }): each
+ * value is a non-empty string found word for word in the sourceSnippet of
+ * that qualification's checked (not unverified) row in the record.
+ * @param {unknown} note
+ * @param {Record<string, any>} rec
+ * @returns {string[]}
+ */
+export function subjectNoteProblems(note, rec) {
+  if (note == null) return [];
+  if (typeof note !== 'object' || Array.isArray(note) || !Object.keys(note).length) {
+    return ['subjectNote must be an object keyed by aLevels and/or ib'];
+  }
+  /** @type {string[]} */
+  const out = [];
+  for (const [key, value] of Object.entries(note)) {
+    const rowId = /** @type {Record<string, string>} */ (SUBJECT_NOTE_ROWS)[key];
+    if (!rowId) { out.push(`unknown key ${JSON.stringify(key)} (allowed: ${Object.keys(SUBJECT_NOTE_ROWS).join(', ')})`); continue; }
+    if (typeof value !== 'string' || !value.trim()) { out.push(`${key} must be a non-empty string`); continue; }
+    const row = rec?.[rowId];
+    const snippets = row && row.status !== 'unverified' ? [row.sourceSnippet].flat().filter(s => typeof s === 'string') : [];
+    if (!snippets.some(s => s.includes(value))) {
+      out.push(`${key} ${JSON.stringify(value)} must appear word for word in the sourceSnippet of the checked ${rowId} row`);
     }
   }
   return out;
