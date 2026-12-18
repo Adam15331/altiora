@@ -432,7 +432,7 @@ test('the profile setters can store nothing outside the controlled lists', () =>
 /* ─── When a target may show a verdict ───────────────────────── */
 
 test('a target shows no verdict when a row that decides it is not verified', () => {
-  const row = (/** @type {string} */ status, /** @type {string} */ date = '2026-10-19') => (status === 'unverified' ? { status } : { status, lastVerified: date });
+  const row = (/** @type {string} */ status, /** @type {string} */ date = '2026-10-19') => (status === 'unverified' ? { status } : { status, lastVerified: date, sources: [{ url: 'https://example.ac.uk/x' }] });
   /** @type {any} */
   const rec = { subjectPrerequisites: row('verified', '2026-10-01'), aLevel: row('partial', '2026-11-02'), ib: row('unverified'),
     otherQualifications: row('unverified'), satAct: row('verified', '2026-09-01') };

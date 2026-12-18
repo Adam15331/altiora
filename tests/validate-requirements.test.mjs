@@ -72,11 +72,11 @@ test('a stale verification date warns but does not fail', () => {
 const config = {
   currentCycle: '2027',
   cycles: { '2027': { label: '2027 entry', applicationPeriod: '2026–27 application cycle' } },
-  categories: [{ id: 'satAct', label: 'SAT / ACT' }, { id: 'admissionsTests', label: 'Admissions tests' }],
+  categories: [{ id: 'satAct', label: 'SAT / ACT', requirementType: /** @type {const} */ ('test-score') }, { id: 'admissionsTests', label: 'Admissions tests', requirementType: /** @type {const} */ ('admissions-test') }],
 };
 const courses = [
-  { id: 'a', admissionTests: ['UCAT'], requirements: { essential: [], preferred: [] } },
-  { id: 'b', admissionTests: [], requirements: { essential: [], preferred: [] } },
+  { id: 'a', name: 'Medicine', university: 'Example University', admissionTests: ['UCAT'], requirements: { essential: [], preferred: [] } },
+  { id: 'b', name: 'History', university: 'Example University', admissionTests: [], requirements: { essential: [], preferred: [] } },
 ];
 const good = () => ({
   cycle: '2027', label: '2027 entry',

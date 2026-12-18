@@ -3,7 +3,11 @@
  * data in, returns problems out — shared by `npm run validate` and the
  * unit tests. */
 
+import { createRequire } from 'node:module';
 import { apItem } from './engine-values.mjs';
+
+/** @type {typeof import('../../requirement-records.js')} */
+const records = createRequire(import.meta.url)('../../requirement-records.js');
 
 /** @typedef {import('../../data/requirements/config.js').RequirementsConfig} RequirementsConfig */
 /** @typedef {import('../../data/requirements/config.js').RequirementCycle} RequirementCycle */
@@ -60,6 +64,7 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
   else e.sources.forEach((s, i) => {
     if (!s || typeof s.url !== 'string' || !/^https?:\/\/\S+$/i.test(s.url)) err(`sources[${i}].url must be an http(s) URL`);
     if (s && 'label' in s && (typeof s.label !== 'string' || !s.label.trim())) err(`sources[${i}].label must be a non-empty string`);
+    if (s && 'type' in s && s.type !== 'official' && s.type !== 'secondary') err(`sources[${i}].type must be "official" or "secondary"`);
   });
 
   if (!isIsoDate(e.lastVerified ?? '')) err('"lastVerified" must be a real date in YYYY-MM-DD form');
@@ -226,9 +231,11 @@ export function engineDisagreements(catId, e, course) {
  * @param {RequirementsConfig} ctx.config
  * @param {any[]} ctx.courses     the course dataset (data/courseRequirements.js)
  * @param {string} ctx.today      YYYY-MM-DD
+ * @param {Set<string>} [ctx.officialHosts]  data/requirements/source-hosts.json "official";
+ *   when given, every source host must be listed there or the source marked type "secondary".
  * @returns {Problem[]}
  */
-export function validateCycle(cycle, { config, courses, today }) {
+export function validateCycle(cycle, { config, courses, today, officialHosts }) {
   /** @type {Problem[]} */
   const out = [];
   const id = cycle?.cycle;
@@ -300,7 +307,39 @@ export function validateCycle(cycle, { config, courses, today }) {
         const e = rec[q];
         if (e && typeof e === 'object') for (const m of engineDisagreements(q, e, course)) err(at(cid, q), m);
       }
+      // The typed requirement records the site reads (requirement-records.js):
+      // every checked record needs a source URL, a status and a last-checked date.
+      for (const r of records.recordsFor({ config, cycle, course })) {
+        for (const m of records.recordProblems(r)) err(at(cid, r.category), `record ${r.id}: ${m}`);
+      }
     }
+    if (officialHosts) for (const [cat, e] of Object.entries(rec)) {
+      for (const m of sourceTypeProblems(e, officialHosts)) err(at(cid, cat), m);
+    }
+  }
+  return out;
+}
+
+/**
+ * Source types: a source counts as official only if its host is in the
+ * registry (data/requirements/source-hosts.json); anything else must be
+ * marked type "secondary", and a verified entry needs an official source.
+ * @param {any} e  @param {Set<string>} officialHosts
+ * @returns {string[]}
+ */
+export function sourceTypeProblems(e, officialHosts) {
+  /** @type {string[]} */
+  const out = [];
+  if (!e || !Array.isArray(e.sources)) return out;
+  e.sources.forEach((/** @type {any} */ s, /** @type {number} */ i) => {
+    let host;
+    try { host = new URL(s?.url).hostname; } catch { return; }
+    if (s.type !== 'secondary' && !officialHosts.has(host)) {
+      out.push(`sources[${i}] host ${host} is not in data/requirements/source-hosts.json — confirm it is the institution's own site and add it, or mark the source type: "secondary"`);
+    }
+  });
+  if (e.status === 'verified' && e.sources.length && e.sources.every((/** @type {any} */ s) => s?.type === 'secondary')) {
+    out.push('a verified entry needs at least one official source; with secondary sources only, mark it partial');
   }
   return out;
 }
@@ -356,6 +395,7 @@ export function validateConfig(config) {
   if (new Set(ids).size !== ids.length) err('duplicate category ids');
   for (const c of config.categories ?? []) if (!c.id || !c.label) err('every category needs id and label');
   for (const c of config.categories ?? []) if ('kind' in c && c.kind !== 'list' && c.kind !== 'qualification') err(`category ${c.id}: kind must be "list" or "qualification"`);
+  for (const c of config.categories ?? []) if (!records.REQUIREMENT_TYPES.includes(/** @type {any} */ (c).requirementType)) err(`category ${c.id}: requirementType must be one of ${records.REQUIREMENT_TYPES.join(', ')}`);
   // The matching engine reads A-Level and IB; the cross-check needs both.
   for (const [id, label] of [['aLevel', 'A-Level'], ['ib', 'IB']]) {
     const c = (config.categories ?? []).find(x => x.id === id);

@@ -24,7 +24,10 @@ test('universitySlug is a safe file name', () => {
 
 test('a course gets a page only when a requirement has been checked', () => {
   assert.equal(hasPage({ a: { status: 'unverified' }, b: { status: 'unverified' } }), false);
-  assert.equal(hasPage({ a: { status: 'unverified' }, b: { status: 'partial' } }), true);
+  const checked = { sources: [{ url: 'https://example.ac.uk/x' }], lastVerified: '2026-10-19' };
+  assert.equal(hasPage({ a: { status: 'unverified' }, b: { status: 'partial', ...checked } }), true);
+  // A checked row without its source does not count: it is shown as not verified.
+  assert.equal(hasPage({ a: { status: 'partial' } }), false);
   assert.equal(hasPage(null), false);
   for (const c of data.courses) {
     assert.equal(pages.courses.has(`${c.id}.html`), model.pageOf(c) === c, c.id);
@@ -48,7 +51,7 @@ test('the meta description quotes a grade only from a fully verified row', () =>
   const unverified = Object.fromEntries(config.categories.map(c => [c.id, { status: 'unverified' }]));
   /** @param {any} rows */
   const describe = rows => {
-    const m = buildModel({ ...data, courses: [course], cycle: { courses: { 'x-test': { ...unverified, ...rows } } } });
+    const m = buildModel({ ...data, courses: [course], cycle: { cycle: '2027', label: '2027 entry', courses: { 'x-test': { ...unverified, ...rows } } } });
     return courseDescription(m, course);
   };
   const src = { sources: [{ url: 'https://example.ac.uk', label: 'Official source' }], lastVerified: '2026-10-19' };
@@ -62,7 +65,7 @@ test('unsourced free text is never rendered', () => {
     notes: 'ZZ-COURSE-NOTE', universityContext: { notes: 'ZZ-UNI-NOTE' }, verification: { source: 'https://example.ac.uk/c', notes: 'ZZ-VERIFICATION-NOTE' } };
   const rec = Object.fromEntries(config.categories.map(c => [c.id, { status: 'unverified' }]));
   rec.satAct = /** @type {any} */ ({ status: 'verified', none: true, sources: [{ url: 'https://example.ac.uk', label: 'Official source' }], lastVerified: '2026-10-19' });
-  const m = buildModel({ ...data, courses: [course], cycle: { courses: { 'x-test': rec } } });
+  const m = buildModel({ ...data, courses: [course], cycle: { cycle: '2027', label: '2027 entry', courses: { 'x-test': rec } } });
   assert.doesNotMatch(coursePage(m, course, env), /ZZ-/);
 });
 

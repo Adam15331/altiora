@@ -18,6 +18,8 @@ import { validateInterviews } from './lib/validate-interviews.mjs';
 import { createRequire } from 'node:module';
 
 const config = loadConfig();
+// Hosts whose pages count as official requirement sources.
+const officialHosts = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'data/requirements/source-hosts.json'), 'utf8')).official);
 const courses = loadCourses();
 const todayIso = today();
 
@@ -28,7 +30,7 @@ for (const cycleId of Object.keys(config.cycles ?? {})) {
     problems.push({ level: 'error', where: cycleId, message: `config lists cycle ${cycleId} but data/requirements/${cycleId}.js does not exist` });
     continue;
   }
-  problems.push(...validateCycle(loadCycle(cycleId), { config, courses, today: todayIso }));
+  problems.push(...validateCycle(loadCycle(cycleId), { config, courses, today: todayIso, officialHosts }));
 }
 
 // Interview information (display only): same provenance rule as requirement rows.

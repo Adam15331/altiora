@@ -41,7 +41,7 @@ test('one row per configured category, in config order', () => {
 test('a verified row shows the value, the verified date and the source link', () => {
   const row = render().split('data-req-category="admissionsTests"')[1].split('reqs__row')[0];
   assert.match(row, /<li>UCAT — required<\/li>/);
-  assert.match(row, /reqs__badge--verified">Verified/);
+  assert.match(row, /reqs__badge--verified"[^>]*>Verified/);
   assert.match(row, /16 Aug 2026/);
   assert.match(row, /href="https:\/\/example\.ac\.uk\/med"[^>]*>Official source<\/a>/);
 });
@@ -86,7 +86,7 @@ test('entryText gives one honest line per entry', () => {
 test('each category is a status card: list items with label lead-ins, footer after the note', () => {
   /** @type {any} */
   const english = { status: 'verified', items: ['Required if English is not your first language', 'Minimum scores: IELTS 7.5; TOEFL iBT 102 (taken before Jan 2026; 5 after); Duolingo <135>'], sources: [{ url: 'https://example.edu/eng', label: 'English' }], lastVerified: '2026-10-19', note: 'Official results only.' };
-  const html = view.panelHtml({ record: { englishLanguage: english }, categories: [{ id: 'englishLanguage', label: 'English language' }], cycleLabel: '2027 entry' });
+  const html = view.panelHtml({ record: { englishLanguage: english }, categories: [{ id: 'englishLanguage', label: 'English language', requirementType: 'language-test' }], cycleLabel: '2027 entry' });
   assert.match(html, /class="reqs__row reqs__row--verified"/);
   assert.match(html, /<li>Required if English is not your first language<\/li>/);
   assert.match(html, /<span class="reqs__item-label">Minimum scores:<\/span><ul class="reqs__sublist">/);
@@ -95,17 +95,21 @@ test('each category is a status card: list items with label lead-ins, footer aft
   assert.deepEqual(subs, ['<li>IELTS 7.5</li>', '<li>TOEFL iBT 102 (taken before Jan 2026; 5 after)</li>', '<li>Duolingo &lt;135&gt;</li>']);
   // The note sits in the card body; badge, date and source are the card's footer.
   assert.ok(html.indexOf('reqs__note') < html.indexOf('class="reqs__meta"'));
-  assert.match(html, /<div class="reqs__meta"><span class="reqs__badge reqs__badge--verified">Verified<\/span><span class="reqs__date">19 Oct 2026<\/span>/);
+  assert.match(html, /<div class="reqs__meta"><span class="reqs__badge reqs__badge--verified"[^>]*>Verified<\/span><span class="reqs__date"[^>]*><time datetime="2026-10-19">19 Oct 2026<\/time><\/span>/);
   // The one-line text (CSV / copy) is unchanged by the card layout.
   assert.equal(view.entryText(/** @type {any} */ (english)), 'Required if English is not your first language; Minimum scores: IELTS 7.5; TOEFL iBT 102 (taken before Jan 2026; 5 after); Duolingo <135> (verified 19 Oct 2026)');
 });
 
 test('courseVerificationStatus: verified only when no row is partial or unverified', () => {
-  const v = { status: 'verified' }, p = { status: 'partial' }, u = { status: 'unverified' }, na = { status: 'notApplicable' };
+  const src = { sources: [{ url: 'https://example.ac.uk/x' }], lastVerified: '2026-10-19' };
+  const v = { status: 'verified', ...src }, p = { status: 'partial', ...src }, u = { status: 'unverified' }, na = { status: 'notApplicable', ...src };
   const s = (/** @type {any} */ r) => view.courseVerificationStatus(r);
   assert.equal(s({ a: v, b: na }), 'verified');
   assert.equal(s({ a: v, b: p }), 'partial');
   assert.equal(s({ a: v, b: u }), 'partial');
   assert.equal(s({ a: u, b: u }), 'unverified');
   assert.equal(s(null), 'unverified');
+  // Never "verified" without a source: a checked row that lost its source or date counts as unverified.
+  assert.equal(s({ a: { status: 'verified', lastVerified: '2026-10-19' } }), 'unverified');
+  assert.equal(s({ a: { status: 'verified', sources: [{ url: 'https://example.ac.uk/x' }] } }), 'unverified');
 });

@@ -17,13 +17,8 @@ import { buildModel } from './course-pages.mjs';
 import { INFO_PAGE_CONTENT, LAST_UPDATED } from './info-pages.mjs';
 
 const require = createRequire(import.meta.url);
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-
-/** The latest lastVerified in one requirements record, or null. @param {Record<string, any> | undefined} record */
-function latestCheck(record) {
-  const dates = Object.values(record ?? {}).map(e => e?.lastVerified).filter(d => typeof d === 'string' && ISO.test(d));
-  return dates.length ? dates.sort().at(-1) ?? null : null;
-}
+/** @type {typeof import('../../requirement-records.js')} */
+const Records = require('../../requirement-records.js');
 /** @param {Array<string | null>} dates */
 const latest = dates => dates.filter(Boolean).sort().at(-1) ?? null;
 
@@ -36,7 +31,7 @@ export function sitemapLastmod() {
   /** @type {Map<string, string>} */
   const out = new Map();
   const set = (/** @type {string} */ url, /** @type {string | null} */ d) => { if (d) out.set(url, d); };
-  const courseDate = (/** @type {any} */ c) => latestCheck(model.record(c));
+  const courseDate = (/** @type {any} */ c) => Records.lastCheckedOf(model.records(c));
   for (const c of model.paged) set(`${SITE}/courses/${c.id}.html`, courseDate(c));
   for (const u of model.pagedUniversities) set(`${SITE}/universities/${u.slug}.html`, latest(u.courses.map(courseDate)));
   const all = latest(model.paged.map(courseDate));

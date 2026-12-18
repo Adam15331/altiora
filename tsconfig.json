@@ -19,6 +19,8 @@
   "include": [
     "types/page-globals.d.ts",
     "data/requirements/config.js",
+    "requirement-records.js",
+    "trust-ui.js",
     "requirements-view.js",
     "statement-review.js",
     "calendar-export.js",

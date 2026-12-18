@@ -4819,7 +4819,7 @@ function targetCheckFor(course) {
     return { status: 'unverified', lastChecked: null, verdictAllowed: false, uncheckedRows: ['subjectPrerequisites'] };
   }
   const system = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile().qualificationSystem : null;
-  return AltioraRequirementsView.targetCheck(courseRequirementsRecord(course), system);
+  return AltioraRequirementsView.targetCheck(courseRequirementRecords(course), system);
 }
 
 // The inline check line: status badge and last-checked date, plus the flag
@@ -7094,16 +7094,27 @@ function currentRequirementsCycle() {
   const cfg = requirementsConfig();
   return cfg ? { id: cfg.currentCycle, label: cfg.cycles[cfg.currentCycle]?.label ?? `${cfg.currentCycle} entry` } : null;
 }
-function courseRequirementsRecord(course) {
+// The course's typed requirement records for the current cycle
+// (requirement-records.js): the one way the site reads requirement rows.
+// Cached per course: the data does not change while the page is open.
+const _courseRecordsCache = new Map();
+function courseRequirementRecords(course) {
   const cfg = requirementsConfig();
-  if (!cfg || typeof AltioraRequirementCycles === 'undefined' || typeof AltioraRequirementsView === 'undefined') return null;
-  return AltioraRequirementsView.recordFor(AltioraRequirementCycles, cfg.currentCycle, course.id);
+  if (!cfg || typeof AltioraRequirementCycles === 'undefined' || typeof AltioraRequirementRecords === 'undefined') return [];
+  if (!_courseRecordsCache.has(course.id)) {
+    _courseRecordsCache.set(course.id, AltioraRequirementRecords.recordsFor({ config: cfg, cycle: AltioraRequirementCycles[cfg.currentCycle], course }));
+  }
+  return _courseRecordsCache.get(course.id);
+}
+// One category's record for a course, or null.
+function courseRequirementRecord(course, categoryId) {
+  return courseRequirementRecords(course).find(r => r.category === categoryId) ?? null;
 }
 // 'verified' | 'partial' | 'unverified', from the current cycle's row
 // statuses (the same rule as the coverage copy; see requirements-view.js).
 function courseVerificationStatus(course) {
   if (typeof AltioraRequirementsView === 'undefined') return 'unverified';
-  return AltioraRequirementsView.courseVerificationStatus(courseRequirementsRecord(course));
+  return AltioraRequirementsView.courseVerificationStatus(courseRequirementRecords(course));
 }
 // The official course page an unverified row should send the student to —
 // only when the stored source is a live URL (link-health sweep: unswept = ok).
@@ -7119,7 +7130,7 @@ function cardRequirementsHtml(course) {
   const cycle = currentRequirementsCycle();
   if (!cfg || !cycle || typeof AltioraRequirementsView === 'undefined') return '';
   return AltioraRequirementsView.panelHtml({
-    record: courseRequirementsRecord(course),
+    records: courseRequirementRecords(course),
     categories: cfg.categories,
     cycleLabel: cycle.label,
     fallbackUrl: courseOfficialUrl(course),
@@ -7348,7 +7359,7 @@ function wireInterviewPractice() {
 // One category as plain text (CSV export, copy-to-clipboard).
 function requirementText(course, categoryId) {
   if (typeof AltioraRequirementsView === 'undefined') return '';
-  return AltioraRequirementsView.entryText(courseRequirementsRecord(course)?.[categoryId]);
+  return AltioraRequirementsView.entryText(courseRequirementRecord(course, categoryId));
 }
 
 /* ═══════════════════════════════════════════════════════════════
