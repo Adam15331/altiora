@@ -30,9 +30,9 @@
  * UNREACHABLE — that pattern means the sweep ran from a blocked network
  * (e.g. a sandbox proxy) and its results would be noise, not signal.
  *
- * NOT shipped to the client; this folder is tooling only. A ready-to-enable
- * monthly GitHub Action lives next to this file (link-health.yml) — move it
- * to .github/workflows/ to turn it on.
+ * NOT shipped to the client; this folder is tooling only. A monthly
+ * GitHub Action (.github/workflows/link-health.yml) runs the report-only
+ * sweep on the 1st of each month.
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';

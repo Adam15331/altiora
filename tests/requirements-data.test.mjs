@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-io.mjs';
+import { ROOT, loadConfig, loadCourses, loadCycle, cyclePath, reviewFlagsPath, extractReviewFlags, serializeCycle } from '../scripts/lib/requirements-io.mjs';
 import { validateCycle, validateConfig } from '../scripts/lib/validate-requirements.mjs';
 import { carryForward, cycleInfo } from '../scripts/lib/cycles.mjs';
 import { createRequire } from 'node:module';
@@ -27,6 +27,18 @@ test('the config is valid and names the current cycle', () => {
 test('the current cycle validates with no errors', () => {
   const errors = validateCycle(cycle, { config, courses, today: TODAY }).filter(p => p.level === 'error');
   assert.deepEqual(errors, []);
+});
+
+test('owner-only reviewFlags ship in the sidecar, not the downloaded cycle file', () => {
+  const shipped = fs.readFileSync(cyclePath(config.currentCycle), 'utf8');
+  assert.doesNotMatch(shipped, /"reviewFlag":/, 'reviewFlag leaked into the browser payload');
+  assert.ok(fs.existsSync(reviewFlagsPath(config.currentCycle)), 'review-flags sidecar exists');
+  // …but the Node tooling still sees them, merged back in by loadCycle.
+  const flags = extractReviewFlags(cycle);
+  assert.ok(Object.values(flags).reduce((n, cats) => n + Object.keys(cats).length, 0) > 0);
+  // And no writer can re-ship them: serialising strips them.
+  const serialised = serializeCycle(cycle, config.categories.map(c => c.id), 'header');
+  assert.doesNotMatch(serialised, /"reviewFlag":/);
 });
 
 test('every course has every category', () => {

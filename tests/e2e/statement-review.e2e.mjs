@@ -6,7 +6,6 @@
 // answers, and presses "Review my statement".
 //
 // Not part of `npm test` (it needs a browser). Run:
-//   npm i --no-save playwright-core
 //   npm run test:e2e
 // Env: ALTIORA_ROOT  site folder to serve (default: this checkout)
 //      CHROMIUM_PATH Chromium binary (default: /opt/pw-browsers/chromium)
@@ -40,7 +39,7 @@ before(async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', () => r(undefined)));
   const addr = server.address();
   base = `http://127.0.0.1:${typeof addr === 'object' && addr ? addr.port : 0}`;
-  const pkg = 'playwright-core';                      // installed with --no-save; not a dependency
+  const pkg = 'playwright-core';
   const { chromium } = await import(pkg);
   browser = await chromium.launch({ executablePath: CHROMIUM });
 });

@@ -6,7 +6,7 @@
 // This month. The page clock is fixed at 15 November 2026 so the expected
 // dates do not drift.
 //
-// Run: npm i --no-save playwright-core && npm run test:e2e
+// Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 // Env: ALTIORA_ROOT (site folder, default this checkout), CHROMIUM_PATH.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';

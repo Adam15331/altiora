@@ -4827,3 +4827,13 @@ Format:
 - `ca-law-mcgill` (Law BCL/LLB): https://www.mcgill.ca/law/bcl-jd/admissions-guide/eligibility, accessed 2026-11-18 — "Candidates from a French Baccalaureate program completed outside of Quebec, International Baccalaureate programs or who are finishing high school are not eligible to apply." The applicant-categories page admits school-stage applicants only through a Quebec CEGEP DCS or Quebec French Baccalaureate; others need 60 university credits. Retired, reason "not open to school leavers: needs CEGEP or university credits" (the programme is not graduate-entry, so the PART 1 wording would be inaccurate).
 - Both removed from `data/courseRequirements.js` and `data/requirements/2027.js` (the "graduate-entry, yet the matching engine holds school-qualification requirements" contradiction notes went with them) and added to `retiredCourses`. The interview records `mcgill-medicine` and `mcgill-law` are no longer generated (`scripts/build-interview-data.mjs` skips retired ids; the research file is unchanged).
 - Matching: every remaining course's `checkStatusFor` output is byte-identical in all five fixtures.
+
+## 2026-12-11 — 2027 entry — reviewFlag notes moved to a sidecar
+
+- All 690 owner-only `reviewFlag` notes moved unchanged from
+  `data/requirements/2027.js` to `data/requirements/2027.review-flags.json`.
+  No requirement value, status, source, date, snippet or note changed; the
+  review report is byte-identical. The shipped cycle file is ~214 KB smaller
+  because the browser no longer downloads notes it never renders. The Node
+  tooling (`loadCycle`) merges the flags back in, and `writeCycle` extracts
+  them again, so they cannot silently re-ship.

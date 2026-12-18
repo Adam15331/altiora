@@ -1,4 +1,11 @@
-# Altiora Data Quality Audit
+# Altiora Data Quality Audit — June 2026 (superseded)
+
+> **Superseded — historical record only.** This audit covered 295 courses in
+> June 2026; most issues it lists (IB grade types, BMAT/LNAT, NSAA/ENGAA,
+> tier values) have since been fixed, and the dataset has grown to 335
+> courses. It was moved here from the repo root on 11 December 2026 so it
+> is no longer served as a current-looking page. Do not act on it without
+> re-checking against the current data (`npm run validate`, `npm run report`).
 
 ## Summary
 - Total courses audited: 295

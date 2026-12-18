@@ -13,10 +13,10 @@
  * that is not canvas falls outside the central SAFE×SAFE square.
  *
  * Dev tooling only — run after changing favicon.svg:
- *   npm i --no-save playwright-core && node scripts/build-og-image.mjs
+ *   node scripts/build-og-image.mjs  (playwright-core is a devDependency)
  * CHROMIUM_PATH overrides the browser binary. After a change, bump
- * SOCIAL_IMAGE.version in scripts/lib/site-pages.mjs (and the two
- * hand-written copies in index.html and app.html) so apps fetch the new file.
+ * run `npm run build-pages` so the content-hash ?v= on og-image.png updates
+everywhere and apps fetch the new file.
  * ═══════════════════════════════════════════════════════════════ */
 /* global document, Image */
 import fs from 'node:fs';

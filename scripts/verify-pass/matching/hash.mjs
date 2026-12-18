@@ -2,7 +2,7 @@
 // Matching-hash baselines: node scripts/verify-pass/matching/hash.mjs <repo root> <port> [dump-prefix]
 // sha256 (first 8 hex) of [id, status, ibHLWarning, gradeGap] for every course, per fixture,
 // with the fixture seeded into localStorage altiora_state_v1. Needs playwright-core
-// (npm i --no-save playwright-core) and the pre-installed Chromium.
+// (a devDependency) and the pre-installed Chromium.
 import { chromium } from 'playwright-core'; import { serve } from './serve.mjs';
 const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const root = process.argv[2]; const port = Number(process.argv[3] ?? 8731); const dump = process.argv[4];

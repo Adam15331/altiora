@@ -13,7 +13,7 @@
  *                                and paints transparency black)
  *
  * Dev tooling only — run after changing favicon.svg:
- *   npm i --no-save playwright-core && node scripts/build-app-icons.mjs
+ *   node scripts/build-app-icons.mjs  (playwright-core is a devDependency)
  * CHROMIUM_PATH overrides the browser binary.
  * ═══════════════════════════════════════════════════════════════ */
 /* global document */

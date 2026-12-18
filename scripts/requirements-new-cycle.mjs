@@ -62,9 +62,10 @@ if (!makeCurrent) {
   fs.writeFileSync(CONFIG_PATH, configSrc);
   const appPath = path.join(ROOT, 'app.html');
   const app = fs.readFileSync(appPath, 'utf8');
-  const tag = /src="data\/requirements\/\d{4}\.js\?v=\d+"/;
+  const tag = /src="data\/requirements\/\d{4}\.js\?v=[^"]+"/;
   if (!tag.test(app)) die('Could not find the cycle <script> tag in app.html.');
-  fs.writeFileSync(appPath, app.replace(tag, `src="data/requirements/${year}.js?v=1"`));
+  // Placeholder version: `npm run sync-assets` replaces it with the content hash.
+  fs.writeFileSync(appPath, app.replace(tag, `src="data/requirements/${year}.js?v=sync-assets"`));
   fs.appendFileSync(changelog, `\n## ${today()} — site switched to ${config.cycles[year].label}\n\n- \`currentCycle\` ${prev} → ${year}; app.html now loads \`data/requirements/${year}.js\`. ${config.cycles[prev].label} data kept for reference.\n`);
   console.log(`Site now shows ${config.cycles[year].label}. Run \`npm run report\` and \`npm run check\`.`);
 }

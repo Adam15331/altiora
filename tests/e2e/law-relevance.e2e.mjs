@@ -3,7 +3,7 @@
 // End-to-end: a student with no humanities subject. A Law course that names no required subject is never
 // "not a match" because of Altiora's own idea of Law's core subjects, in any qualification system, and
 // its card asks the student to check instead of saying what Law expects.
-// Run: npm i --no-save playwright-core && npm run test:e2e
+// Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
