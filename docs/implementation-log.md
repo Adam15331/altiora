@@ -230,8 +230,8 @@ The old engine's counts came out the same.
 | Year 13, never says whether they applied, 10 months | 14 | 4 | 5 | 7, then 8 |
 
 The Year 13 count is no lower, and that is right. Two of the five are exam weeks, and
-three come after all that can be done without an answer. Before, the busy visits included
-three requests for a closing date that had already passed.
+three come after all that can be done without an answer. Before, five of the ten
+busy visits asked for a closing date that had already passed.
 
 ## Tests over time
 
