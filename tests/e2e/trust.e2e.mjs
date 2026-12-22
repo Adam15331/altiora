@@ -67,7 +67,9 @@ const ADVICE_SCREENS = ['home', 'check', 'plan', 'strengths', 'field-overview', 
 
 test('every advice screen labels Altiora\'s advice, each label with a basis link', async () => {
   for (const mode of ADVICE_SCREENS) {
-    const { ctx, p } = await open(mode);
+    // Check states facts (course-assessment.js). It gives advice only where a course lists no required subjects and the student takes none its field usually builds on.
+    const { ctx, p } = await open(mode, mode === 'check' ? { profile: { ...STATE.profile, subjects: ['History', 'English Literature', 'Politics'], predictedGrades: { History: 'B', 'English Literature': 'B', Politics: 'B' } } } : {});
+    if (mode === 'check') assert.deepEqual(await p.locator('#panel-check [data-advice]').evaluateAll((/** @type {Element[]} */ els) => els.filter(e => !e.querySelector('[data-recommendation]')).map(e => e.outerHTML.slice(0, 120))), [], 'advice without its label');
     // Strengths gives advice once a strength is picked.
     if (mode === 'strengths') await p.locator('#strengthsGrid [data-strength]').first().click();
     const labels = p.locator(`${panelOf(mode)} [data-recommendation]`);

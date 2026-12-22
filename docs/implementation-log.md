@@ -70,8 +70,8 @@ some students. Plan steps were created once and never revised.
 | `checkin.js` | The weekly review: what to keep, add, move and pause |
 | `guide-ui.js`, `guide-tasks.js`, `guide-progress.js` | Browser only: Home and My plan; steps and What if?; My progress and check-in |
 
-`priorities.js` still ranks gaps against verified requirements. `counsel.js`
-builds on it. `checkStatusFor` and the requirement data are not touched.
+`priorities.js` and `plan-templates.js` were retired later (see "One record,
+time and outcomes" below). `checkStatusFor` and the requirement data are not touched.
 
 ## Decisions
 
@@ -148,7 +148,6 @@ UK and US). The rules were changed, not the expectations.
 - Not tried with a screen reader, on a real iPhone or in Safari.
 - All requirements are for 2027 entry, so most Year 12 advice starts with a check.
 - Almost all official dates are for the UK and its tests. Most other countries show a check instead.
-- Offers and replies appear as a stage in the plan. There is no tracker for each offer.
 - Changes are noticed when the page is opened. There are no reminders except the calendar file.
 - The full `a11y:release` sweep of the older screens at desktop width was not re-run.
 
@@ -156,4 +155,168 @@ UK and US). The rules were changed, not the expectations.
 
 1. Run the five-student test and fix where they hesitate.
 2. Confirm 2028 requirements for the most-saved courses as pages publish them.
-3. Add an offers and replies tracker under Applications.
+3. Ask real students whether the questions on Home feel useful or like homework.
+
+# One record, time and outcomes (December 2026)
+
+## What changed
+
+- **One activity, one record.** A plan step is the only record of an activity. The
+  Applications checklist, Home, My plan, the check-in and shared copies read it.
+  Ticking a checklist line finishes the step, and finishing the step ticks the line.
+- **Facts that look alike stay apart.** A mock is not a working grade, a working grade is
+  not a prediction, a practice score is not an official one, and a page the student
+  checked is not a requirement Altiora verified.
+- **Time is an input.** `lifecycle.js` turns today's date and the entry year into a phase,
+  milestones, questions and a check-in date.
+- **Some steps end with an answer.** `outcomes.js` lists them. "Not sure" and "waiting"
+  keep the step open. It comes back later, less often each time.
+- **One engine.** `priorities.js` and `plan-templates.js` are gone. `counsel.js` is the only
+  place advice is ranked.
+
+## Saved data
+
+Version 6 goes to 7. New fields start empty and none is removed. Older saves and
+files load through the same steps. Rolling back has the same effect as before: keep `state.js`.
+
+## Decisions
+
+- A quiet week is a result. Home gives the reason, the next milestone and optional work.
+- Last year's date for a course can be quoted, always with its year. It is never a deadline.
+- At most two questions show at once, only about things a date can't answer.
+- Every rule for the simulated students is in `check()` in `tests/e2e/journeys.mjs`.
+
+## Every calendar, and one question at a time
+
+Reviewing the first version found these, all fixed:
+
+- **The UK calendar was applied to everyone.** `lifecycle.js` now has one table of usual
+  months for each qualification and one for each country. `docs/calendars.md` has the
+  official page behind each. A Singapore student sits exams before applying, a Hong Kong
+  student hears after results, and an Irish application has no reference to ask for.
+- **One missing answer held up everything.** Final exams, results and other routes are now
+  their own piece of work. They don't wait for "did you apply?".
+- **"Nothing to do" had one meaning.** It now has a reason: on track, waiting for something
+  outside, waiting for an answer, or set aside by the student. A fifth, no advice, is
+  a fault in Altiora. Home says so, and any simulated student who sees it fails the test.
+- **A year out was treated as a year of school.** Someone who starts a year later keeps
+  their exam year, isn't told to wait for predicted grades, and applies with results.
+- **Follow-ups came back too soon.** A look back "in 12 weeks" appeared at the next visit.
+- **A warning outlived its answer.** After the student checked a missing subject, Home
+  went on telling them to check it.
+
+From using the pages at phone size:
+
+- Answers sit side by side, so a question no longer pushes the first step off the screen.
+- Nothing is asked during final exams, except a reply that has its own date.
+- Exam dates are added inside the step. Before, it sent the student to Your profile.
+- "I'll apply for the year after" now says what it changed.
+- Advice stops naming a course that has turned the student down.
+
+## Before and after
+
+`scripts/verify-pass/journeys.mjs` runs the same three students on any version: the same
+start, visits and events, with the two earliest steps done each time. They answer nothing.
+Each event is checked after it runs.
+
+**Correction.** An earlier version of this table said the runs were identical. In the old
+Year 12 run, the rise from BBB to AAA had not been applied. The rerun applies it to both.
+The old engine's counts came out the same.
+
+| Student | Visits | Nothing to do, before | Nothing to do, after | Different first steps |
+| --- | --- | --- | --- | --- |
+| Year 11, adds little, 20 months | 22 | 16 | 2 | 6, then 11 |
+| Year 12, BBB rising to AAA, 14 months | 20 | 11 | 3 | 8, then 13 |
+| Year 13, never says whether they applied, 10 months | 14 | 4 | 5 | 7, then 8 |
+
+The Year 13 count is no lower, and that is right. Two of the five are exam weeks, and
+three come after all that can be done without an answer. Before, five of the ten
+busy visits asked for a closing date that had already passed.
+
+## Tests over time
+
+- `tests/e2e/longitudinal.e2e.mjs`: 17 students with A-Levels or the IB.
+- `tests/e2e/calendars.e2e.mjs`: 7 more, covering the other qualifications and countries
+  and a year out.
+- `tests/e2e/journeys.mjs`: the rules for every visit, used by both.
+
+A summary that stays the same for over 92 days still fails. So does advice that does:
+the steps, the questions, the phase and the next milestone are compared without their
+wording. `journey()` also checks which phase, milestone and steps appear between two dates.
+
+## Known limits
+
+- The simulated students are scripts. They show that advice is timely and consistent, not
+  that a real student finds it useful.
+- Most dates outside the UK are typical months, marked as not confirmed. Exam months for
+  A-Levels, the IB and Singapore, and US application months, have no official page behind
+  them yet. `docs/calendars.md` says which.
+- National service in Singapore isn’t covered.
+- (Fixed since: the first step now comes before the questions.) After a long absence, the first step was below the first screen
+  on a phone. The questions are on it.
+- After an offer, conditions are the student's own note. Altiora doesn't compare grades with them.
+
+---
+
+# One assessment of every course (Prompt 2, 22 December 2026)
+
+## The fault
+
+A Year 12 student predicted BBB in Maths, Further Maths and Physics saved Imperial
+Electrical & Electronic Engineering and Cambridge Engineering. Home called them
+ambitious. The Shortlist called both "Strong match". The two pages worked it out
+separately: the Shortlist badge read subjects only, and Home read the grades too.
+
+## What changed
+
+`course-assessment.js` reads each course once. It keeps four things apart: subjects,
+grades, what else is asked for, and how sure Altiora is and for which year. `main.js`
+calls it in one place. Results, search, the Shortlist, Applying, Home, What if, the
+printed summary, the CSV and shared copies all show its label and its sentences.
+
+Every course, for that student, in the old Shortlist and the new one:
+
+| Old label | New reading | Courses |
+| --- | --- | --- |
+| Strong match | Grades below the offer | 86 |
+| Strong match | No set grades: the whole application is read | 102 |
+| Strong match | Subjects and grades in line with the offer | 3 |
+
+Removed: "Strong match", "Possible", "Out of reach", "Grades a stretch", "No verdict",
+"Offer met / not met / above", and red for a course only because of Altiora's own idea of
+what its field needs. A course is red only when it requires a subject the student doesn't take.
+
+Green needs all of these: verified subjects and grades, no unread subject rule, and
+requirements for the student's own entry year.
+
+## Found while testing
+
+- **Subject rules in words.** 33 courses ask for "Chemistry plus one of…" or similar, which no
+  subject code can hold. 14 of them, Manchester and Trinity Medicine included, name no fixed
+  subject, so they looked as if they required none. They now say there is a rule to read. Both
+  lists are pinned in `tests/course-assessment.test.mjs`.
+- **89 US courses** have subject guidance Altiora doesn't compare. They say so.
+- **Levels.** A row not written for the student's qualification can ask for "advanced
+  mathematics". A student who takes the subject is told to ask, never that it is missing.
+- **HKDSE and AP grades** are compared where a course publishes them. A general entrance minimum
+  (332A33) is no longer read as a course's grades. Singapore figures are unchecked and some
+  describe past applicants, so none is used.
+- **11 rows** quote a page for 2026 entry. They now say so (`sourceEntryYear`).
+
+## The list as a whole
+
+`reviewList` names a list that is very ambitious, says to keep the choices, and asks for one or two
+more. `alternatives` finds courses in the same field with nearer grades, `ladder` counts what
+better grades would open, and `tradeoffs` compares two courses. Nothing is ever removed.
+
+## Carried over from the last round
+
+- Final exams the student dates count in any month, such as the IB's November sitting. Mocks don't.
+  Altiora names no results month it doesn't know.
+- Home shows the first step before its questions.
+
+## Known limits
+
+- With Singapore A-Levels, HKDSE or AP, most courses have no checked grades to compare, and say so.
+- Canadian universities mostly publish no comparable A-Level grades.
+- `checkStatusFor` and `shortlistVerdictRaw` are unchanged, and no page uses their result.

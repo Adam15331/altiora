@@ -34,7 +34,7 @@ test('a record carries every field of the model', () => {
   assert.deepEqual(
     { ...r, entry: undefined },
     {
-      id: '2027:x-test:admissionsTests', cycle: '2027', cycleLabel: '2027 entry', courseId: 'x-test',
+      id: '2027:x-test:admissionsTests', cycle: '2027', cycleLabel: '2027 entry', entryYear: 2027, courseId: 'x-test',
       institution: 'Example University', course: 'History BA', category: 'admissionsTests', categoryLabel: 'Admissions tests',
       requirementType: 'admissions-test', value: 'LNAT — required',
       sources: [{ url: SRC[0].url, label: SRC[0].label, type: 'official' }], sourceUrl: SRC[0].url, sourceType: 'official',

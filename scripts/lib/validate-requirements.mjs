@@ -21,7 +21,7 @@ const records = createRequire(import.meta.url)('../../requirement-records.js');
  */
 
 export const STATUSES = ['verified', 'partial', 'unverified', 'notApplicable'];
-const COMMON_KEYS = ['status', 'sources', 'lastVerified', 'note', 'recorded', 'sourceSnippet', 'reviewFlag'];
+const COMMON_KEYS = ['sourceEntryYear', 'status', 'sources', 'lastVerified', 'note', 'recorded', 'sourceSnippet', 'reviewFlag'];
 const LIST_KEYS = ['items', 'none', 'codes'];
 // Qualification categories (A-Level, IB): structured fields, no items.
 const QUAL_VALUE_KEYS = ['typicalOffer', 'ucasTariff', 'overallScore', 'subjects', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
@@ -164,6 +164,14 @@ export function validateEntry(e, where, todayIso, out, kind = 'list', opts = {})
     if (hasItems && !isNonEmptyStringArray(e.items)) err('"items" must be a non-empty array of strings');
     if (hasNone && e.none !== true) err('"none" must be true');
     if ('codes' in e && !(Array.isArray(e.codes) && e.codes.every(c => typeof c === 'string'))) err('"codes" must be an array of strings');
+  }
+
+  // A source written for an earlier entry year: say which, and never call it verified for this cycle.
+  if ('sourceEntryYear' in e) {
+    const y = /** @type {any} */ (e.sourceEntryYear);
+    if (!Number.isInteger(y) || y < 2020 || y > 2100) err('"sourceEntryYear" must be a year, e.g. 2026');
+    else if (e.status !== 'partial') err('an entry whose source is for another entry year must be partial');
+    else if (!String(e.note ?? '').includes(String(y))) err(`"note" must say the source is for ${y} entry`);
   }
 
   validateProvenance(e, where, todayIso, out, opts.snippetsRequiredFrom);

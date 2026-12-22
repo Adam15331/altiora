@@ -6,7 +6,7 @@ stores nothing on a server and sends nothing: the student moves each file.
 
 | Format | Direction | Schema |
 | --- | --- | --- |
-| `altiora-context` 1.0 | Student → someone they choose. Read-only | [`schemas/altiora-context-1.0.json`](../schemas/altiora-context-1.0.json) |
+| `altiora-context` 1.1 | Student → someone they choose. Read-only | [`schemas/altiora-context-1.1.json`](../schemas/altiora-context-1.1.json) |
 | `altiora-proposal` 1.0 | Back to the student, for review | [`schemas/altiora-proposal-1.0.json`](../schemas/altiora-proposal-1.0.json) |
 
 The schemas are JSON Schema draft 2020-12, published at `https://usealtiora.com/schemas/`.
@@ -18,6 +18,9 @@ which rewrites the schema files and the tables below.
 - `version` is `<major>.<minor>`. A new optional field raises the minor number.
   Anything else raises the major number.
 - A published schema file never changes. A new version is a new file.
+- Context 1.1 adds `journey` and `progress`, `priorities` now holds exactly what Home shows, and each `gapAnalysis` entry can carry `assessment`: the label every page shows for that course, with the entry year the requirements are for.
+  Because `priorities.status` has new values, a reader of 1.0 should check `version` first. The 1.0 file
+  stays published for copies already made.
 - Altiora reads proposals in the current version only, and says so otherwise.
 
 ## Required, optional and sensitive
@@ -34,15 +37,17 @@ Some parts repeat others, so they can't be ticked alone:
 | --- | --- |
 | `requirements` | `targets` |
 | `gaps` | `basics`, `grades`, `tests`, `targets`, `requirements` |
-| `priorities` | the same, and `deadlines` |
+| `journey` | `basics`, `tests`, `targets` |
+| `progress` | `targets` |
+| `priorities` | what `gaps` needs, and `deadlines` and `progress` |
 
 Without `targets`, plan steps and deadlines don't say which course they are for.
 Official dates need `targets` and `basics`, because they depend on the entry year.
 Plan steps and deadlines are text, and their wording can mention grades or courses. The
 page says so beside the box, and the preview shows it.
 
-The story bank, statement drafts, interests, checklist ticks and visit times are never
-offered.
+The story bank, statement drafts, interests, logged marks and scores, checklist ticks and
+visit times are never offered.
 
 ## Reading a shared copy
 
@@ -50,17 +55,22 @@ offered.
   `<entry year>:<course id>:<category>`. Each has its source and last-checked date.
   Requirements can change: confirm them on the source.
 - `gapAnalysis` compares two values. It says nothing about the chance of an offer.
-- `priorities` and `plan` are recommendations, not requirements.
+- `priorities` and `plan` are recommendations, not requirements. `priorities` is worked out by the
+  same rules as Home, on the day the copy is made (`createdAt`).
+- `journey.milestones` say how sure each date is: official, the student's own, or typical. A typical
+  one is not a deadline.
+- `progress` is what the student recorded. A page they checked themselves is their note, not a
+  requirement Altiora verified. Something in `unresolved` is not known: ask, don't assume.
 
 <!-- fields:context:start -->
 
 | Field | Value | Required | Sensitive | Included by | What it is |
 | --- | --- | --- | --- | --- | --- |
-| `$schema` | `https://usealtiora.com/schemas/altiora-context-1.0.json` | Optional |  |  | The address of this schema. |
+| `$schema` | `https://usealtiora.com/schemas/altiora-context-1.1.json` | Optional |  |  | The address of this schema. |
 | `format` | `altiora-context` | Required |  |  | Always "altiora-context". |
-| `version` | `1.0` | Required |  |  | The version of this format. |
+| `version` | `1.1` | Required |  |  | The version of this format. |
 | `createdAt` | date and time | Required |  |  | When the student made this copy (UTC). |
-| `included` | list of `basics`, `grades`, `tests`, `notes`, `targets`, `requirements`, `gaps`, `priorities`, `plan`, `deadlines` | Required |  |  | The parts the student chose. |
+| `included` | list of `basics`, `grades`, `tests`, `notes`, `targets`, `requirements`, `gaps`, `journey`, `progress`, `priorities`, `plan`, `deadlines` | Required |  |  | The parts the student chose. |
 | `about` | text | Required |  |  | How to read this file, in words. |
 | `proposals` | object | Required |  |  | How to suggest changes back. |
 | `proposals.format` | `altiora-proposal` | Required |  |  | The format to answer in. |
@@ -115,17 +125,60 @@ offered.
 | `gapAnalysis[].unverified[].requirementId` | text | Required | Sensitive | `gaps` | The requirement. |
 | `gapAnalysis[].unverified[].label` | text | Required | Sensitive | `gaps` | What it covers. |
 | `gapAnalysis[].unverified[].verificationStatus` | `needs-review`, `unverified`, `not-applicable` | Required | Sensitive | `gaps` | Its status. |
-| `priorities` | object | Optional | Sensitive | `priorities` | Altiora’s suggestions for what to do first. Recommendations, not requirements. |
-| `priorities.status` | `ranked`, `no-targets`, `insufficient`, `nothing-to-rank` | Required | Sensitive | `priorities` | Whether anything could be ranked. |
+| `gapAnalysis[].assessment` | object | Optional | Sensitive | `gaps` | How Altiora reads this course for the student, in the words every page uses. Facts about subjects and grades, never a chance of an offer. |
+| `gapAnalysis[].assessment.label` | text | Required | Sensitive | `gaps` | In a few words. No figure that is only partly checked is given. |
+| `gapAnalysis[].assessment.requirementsForEntryYear` | integer | Optional | Sensitive | `gaps` | The entry year the requirements are for. |
+| `gapAnalysis[].assessment.studentEntryYear` | integer | Optional | Sensitive | `gaps` | The entry year the student plans. |
+| `priorities` | object | Optional | Sensitive | `priorities` | Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements. |
+| `priorities.status` | `ranked`, `quiet` | Required | Sensitive | `priorities` | "quiet" means nothing needs doing now. |
+| `priorities.summary` | text | Optional | Sensitive | `priorities` | Where the student stands, as Home says it. |
+| `priorities.quietReason` | `on-track`, `external`, `information`, `set-aside`, `none` | Optional | Sensitive | `priorities` | When nothing needs doing: on-track, waiting for something external, waiting for information from the student, set aside by the student, or none (Altiora has no advice, which is a gap in Altiora). |
+| `priorities.why` | text | Optional | Sensitive | `priorities` | When nothing needs doing: the reason in words. |
 | `priorities.items` | list of objects | Required | Sensitive | `priorities` | At most three, most important first. |
 | `priorities.items[].key` | text | Required | Sensitive | `priorities` | Its key. |
 | `priorities.items[].type` | text | Required | Sensitive | `priorities` | Its type. |
 | `priorities.items[].title` | text | Required | Sensitive | `priorities` | What to focus on. |
 | `priorities.items[].rationale` | text | Required | Sensitive | `priorities` | Why. |
+| `priorities.items[].objective` | text | Optional | Sensitive | `priorities` | The longer aim it serves. |
+| `priorities.items[].nextMilestone` | object | Optional | Sensitive | `priorities` | The next milestone for that aim. |
+| `priorities.items[].nextMilestone.title` | text | Required | Sensitive | `priorities` | What it is. |
+| `priorities.items[].nextMilestone.from` | date | Required | Sensitive | `priorities` | First day of the period, or the day itself. |
+| `priorities.items[].nextMilestone.to` | date | Required | Sensitive | `priorities` | Last day. |
+| `priorities.items[].nextMilestone.when` | text | Required | Sensitive | `priorities` | The same, in words. |
+| `priorities.items[].nextMilestone.certainty` | `official`, `student`, `typical` | Required | Sensitive | `priorities` | "official": read on an official page. "student": the student added it. "typical": usual months for planning, never a deadline. |
 | `priorities.items[].requirementIds` | list of text | Required | Sensitive | `priorities` | Ids of the requirement records this refers to. |
 | `priorities.items[].targetIds` | list of text | Required | Sensitive | `priorities` | Course ids this is for. |
 | `priorities.items[].nextActions` | list of text | Required | Sensitive | `priorities` | Suggested next steps. |
-| `plan` | list of objects | Optional | Sensitive | `plan` | The student’s 30/90-day plan steps. |
+| `journey` | object | Optional | Sensitive | `journey` | Where the student is on the way to university, and what is ahead. |
+| `journey.phase` | text | Required | Sensitive | `journey` | The main job now. |
+| `journey.term` | text | Optional | Sensitive | `journey` | The part of the school year. |
+| `journey.entryYear` | integer | Optional | Sensitive | `journey` | The year the student plans to start. |
+| `journey.objectives` | list of objects | Required | Sensitive | `journey` | What the student is working towards now. |
+| `journey.objectives[].area` | text | Required | Sensitive | `journey` | The piece of work. |
+| `journey.objectives[].objective` | text | Required | Sensitive | `journey` | Its aim. |
+| `journey.milestones` | list of objects | Required | Sensitive | `journey` | Still ahead, in date order. |
+| `journey.milestones[].title` | text | Required | Sensitive | `journey` | What it is. |
+| `journey.milestones[].from` | date | Required | Sensitive | `journey` | First day of the period, or the day itself. |
+| `journey.milestones[].to` | date | Required | Sensitive | `journey` | Last day. |
+| `journey.milestones[].when` | text | Required | Sensitive | `journey` | The same, in words. |
+| `journey.milestones[].certainty` | `official`, `student`, `typical` | Required | Sensitive | `journey` | "official": read on an official page. "student": the student added it. "typical": usual months for planning, never a deadline. |
+| `journey.nextCheckIn` | date | Required | Sensitive | `journey` | When Altiora suggests looking again. |
+| `progress` | object | Optional | Sensitive | `progress` | What has happened, as the student recorded it. Nothing is assumed from time passing. |
+| `progress.finished` | list of objects | Required | Sensitive | `progress` | Recently finished steps, newest first. |
+| `progress.finished[].text` | text | Required | Sensitive | `progress` | The step. |
+| `progress.finished[].finishedOn` | date | Required | Sensitive | `progress` | When. |
+| `progress.finished[].outcome` | text | Optional | Sensitive | `progress` | What came of it. |
+| `progress.applications` | list of objects | Required | Sensitive | `progress` | Applications with something recorded. |
+| `progress.applications[].courseId` | text | Required | Sensitive | `progress` | The course. |
+| `progress.applications[].status` | `submitted`, `not-applying` | Required | Sensitive | `progress` | Whether it was sent. |
+| `progress.applications[].on` | date | Optional | Sensitive | `progress` | When. |
+| `progress.applications[].decision` | `offer`, `conditional`, `rejected`, `waitlist` | Optional | Sensitive | `progress` | The university’s answer. |
+| `progress.applications[].reply` | `accepted`, `declined` | Optional | Sensitive | `progress` | The student’s reply. |
+| `progress.unresolved` | list of objects | Required | Sensitive | `progress` | What isn’t known yet: questions Altiora is asking, and steps left waiting or unclear. |
+| `progress.unresolved[].text` | text | Required | Sensitive | `progress` | What it is. |
+| `progress.unresolved[].state` | text | Optional | Sensitive | `progress` | The last answer. |
+| `progress.unresolved[].askAgainOn` | date | Optional | Sensitive | `progress` | When it comes back. |
+| `plan` | list of objects | Optional | Sensitive | `plan` | The student’s plan steps. |
 | `plan[].id` | text | Required | Sensitive | `plan` | Use this id to suggest a change to it. |
 | `plan[].text` | text | Required | Sensitive | `plan` | The step. |
 | `plan[].for` | text | Optional | Sensitive | `plan` | The priority or suggestion it came from. |

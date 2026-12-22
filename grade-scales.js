@@ -43,7 +43,7 @@
 
 (function (/** @type {any} */ root) {
   /**
-   * @typedef {{kind: 'grades', field: string, min: number, max: number} | {kind: 'points', field: string, min: number, max: number}} OfferRule
+   * @typedef {{kind: 'grades', field: string, min: number, max: number, from?: 'course'} | {kind: 'points', field: string, min: number, max: number}} OfferRule
    * @typedef {{label: string, scale: string[], recordCategory: string, offer: OfferRule | null, predicted: 'per-subject' | 'total', current: 'per-subject' | null}} CurriculumRule
    * @typedef {'met' | 'not-met' | 'insufficient-data'} Outcome
    */
@@ -66,11 +66,14 @@
       predicted: 'total',
       current: null,
     },
-    // No structured offer is recorded for these: their requirements are
-    // text in the other-qualifications record, so nothing is compared.
+    // Singapore A-Level figures are not checked against a source, and some are
+    // past applicants' results, not offers: nothing is compared. HKDSE and AP
+    // offers sit in the course itself (`from: 'course'`), backed by the
+    // other-qualifications record; only a plain list of grades is compared,
+    // so a general entrance minimum such as "332A33" never is.
     SG_A_Level: { label: 'Singapore A-Level', scale: ['A', 'B', 'C', 'D', 'E', 'S', 'U'], recordCategory: 'otherQualifications', offer: null, predicted: 'per-subject', current: null },
-    HK_DSE:     { label: 'HKDSE', scale: ['5**', '5*', '5', '4', '3', '2', '1'], recordCategory: 'otherQualifications', offer: null, predicted: 'per-subject', current: null },
-    US_AP:      { label: 'AP', scale: ['5', '4', '3', '2', '1'], recordCategory: 'otherQualifications', offer: null, predicted: 'per-subject', current: null },
+    HK_DSE:     { label: 'HKDSE', scale: ['5**', '5*', '5', '4', '3', '2', '1'], recordCategory: 'otherQualifications', offer: { kind: 'grades', field: 'hkDse', from: 'course', min: 4, max: 7 }, predicted: 'per-subject', current: null },
+    US_AP:      { label: 'AP', scale: ['5', '4', '3', '2', '1'], recordCategory: 'otherQualifications', offer: { kind: 'grades', field: 'ap', from: 'course', min: 2, max: 7 }, predicted: 'per-subject', current: null },
   };
 
   /** @param {string} system */

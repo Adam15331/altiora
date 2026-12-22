@@ -55,6 +55,8 @@
  * @property {string} id              `<cycle>:<courseId>:<category>` — stable.
  * @property {string} cycle           e.g. "2027"
  * @property {string} cycleLabel      e.g. "2027 entry"
+ * @property {number | null} entryYear The entry year the source states: the cycle's, or an
+ *                                    earlier one when the row says so (`sourceEntryYear`).
  * @property {string} courseId
  * @property {string} institution     The university, as the course record names it.
  * @property {string} course          The course name.
@@ -159,6 +161,7 @@
       id: `${cycle}:${course.id}:${category.id}`,
       cycle,
       cycleLabel,
+      entryYear: Number(row?.sourceEntryYear ?? cycle) || null,
       courseId: course.id,
       institution: course.university ?? '',
       course: course.name ?? '',

@@ -241,7 +241,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#planDialog[open]').waitFor();
     await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
     await p.locator('#reasonSelect:not(.hidden)').waitFor();
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 6);
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 7);
   });
   await flow('/app.html?mode=strengths', async () => {
     await p.goto(`${base}/app.html?mode=strengths`);
@@ -505,13 +505,14 @@ const planObj = async (p) => JSON.parse(await plan(p));
 const heading = (p) => p.evaluate(() => (Array.from(document.querySelectorAll('#systemSelect h1, #yearSelect h1')).find(e => e.getClientRects().length && !e.closest('.hidden'))?.textContent ?? '').trim());
 
 // Three saved plans that are asked one question before the workspace opens.
+// Home then saves the entry year it plans for, so the plan doesn't roll over each September.
 const PROMPTED = /** @type {Array<{name: string, change: (s: any) => void, question: string, heading: string, answer: string, answered: string[]}>} */ ([
   { name: 'year to confirm (set before this school year)', change: s => { s.profile.yearSetAt = '2020-06-01T00:00:00.000Z'; },
-    question: 'yearSelect', heading: 'Is this still your year group?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt'] },
+    question: 'yearSelect', heading: 'Is this still your year group?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt', 'entryYear'] },
   { name: 'old save with no qualification', change: s => { s.profile.qualificationSystem = null; },
-    question: 'systemSelect', heading: 'Which qualification are you studying?', answer: 'UK A-Levels', answered: ['qualificationSystem'] },
+    question: 'systemSelect', heading: 'Which qualification are you studying?', answer: 'UK A-Levels', answered: ['qualificationSystem', 'entryYear'] },
   { name: 'old save with no year', change: s => { s.profile.yearGroup = null; s.profile.yearsUntilApplication = null; s.profile.yearSetAt = null; },
-    question: 'yearSelect', heading: 'What year are you in?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt'] },
+    question: 'yearSelect', heading: 'What year are you in?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt', 'entryYear'] },
 ]);
 const promptedState = (/** @type {(s: any) => void} */ change) => {
   const s = RETURNING();

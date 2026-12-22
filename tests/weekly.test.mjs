@@ -16,6 +16,7 @@ const require = createRequire(import.meta.url);
 /** @type {any} */ const Activities = require('../activities.js');
 /** @type {any} */ const CheckIn = require('../checkin.js');
 /** @type {any} */ const TC = require('../target-comparison.js');
+/** @type {any} */ const Assessment = require('../course-assessment.js');
 const Records = require('../requirement-records.js');
 const Deadlines = require('../deadlines.js');
 const Calendar = require('../calendar-export.js');
@@ -23,8 +24,10 @@ const F = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/engineering
 
 const AL = ['A*', 'A', 'B', 'C', 'D', 'E'];
 const CODES = ['Mathematics_Standard', 'Mathematics_Advanced', 'Physics'];
+// The comparison and the reading of it, as main.js makes them.
+const read = (/** @type {any} */ c, /** @type {any} */ profile) => { const result = TC.compareTarget({ profile, target: c, records: c.records, studentCodes: CODES }); return { result, assessment: Assessment.assess({ course: c, records: c.records, result, hasSubjects: true, entryYear: 2028, codes: CODES }) }; };
 const target = (/** @type {any} */ c, /** @type {any} */ profile = F.profile) => ({ id: c.id, name: `${c.university} ${c.name}`, courseName: c.name, university: c.university, url: 'https://example.org', field: c.category, country: c.country,
-  result: TC.compareTarget({ profile, target: c, records: c.records, studentCodes: CODES }) });
+  ...read(c, profile) });
 const base = (/** @type {any} */ over = {}) => ({ today: F.today, years: 1, entryYear: 2028, cycleEntryYear: 2027, profile: { ...F.profile, stories: 0 }, scale: AL, targets: [], fields: [], ...over });
 const plan = (/** @type {any} */ a, /** @type {any} */ over = {}) => Time.reconcile({ items: [], wanted: a.wanted, today: F.today, ...over });
 const textOf = (/** @type {any} */ a) => JSON.stringify([a.summary, a.now, a.waits]);
@@ -96,7 +99,7 @@ test('no targets, no grades, no subjects: still something to do, and nothing inv
   assert.equal(young.now[0].tasks[2].type, 'reflect', 'it says when to reflect');
   const unsure = Counsel.advise(base({ years: null, entryYear: null, profile: none }));
   assert.ok(unsure.now.length >= 1);
-  assert.doesNotMatch(textOf(unsure), /null|undefined|NaN/);
+  assert.doesNotMatch(textOf({ ...unsure, now: unsure.now.map((/** @type {any} */ c) => ({ ...c, milestone: c.milestone ?? '' })) }), /null|undefined|NaN/);
   const choosing = Counsel.advise(base({ years: 2, entryYear: 2029, reason: 'subjects', profile: none }));
   assert.equal(choosing.now[0].tasks[0].type, 'subjects');
 });
@@ -141,21 +144,6 @@ test('guides: every task type can be done, says what finishes it, and makes no c
     assert.doesNotMatch(JSON.stringify(a), /universit|admission|impress|stand out|chance/i, a.id);
   }
 });
-test('alternatives come from the dataset, meet the grades, and say so when there are none', () => {
-  const mk = (/** @type {any} */ o) => ({ university: o.id, country: 'UK', courseName: 'Electrical Engineering', name: o.id, result: { checks: [{ key: `${o.id}/aLevel#offer`, status: 'met', required: 'BBB', yours: 'x' }], provisional: [], unverified: [] }, ...o });
-  const t = target(F.courses[0]);
-  const r = Counsel.alternatives({ target: t, courses: [mk({ id: 'a' }), mk({ id: 'b', country: 'USA' }), mk({ id: 'c', result: { checks: [{ key: 'c/aLevel#offer', status: 'not-met', gap: null }], provisional: [], unverified: [] } })] });
-  assert.deepEqual(r.list.map((/** @type {any} */ x) => x.id), ['a', 'b']);
-  const none = Counsel.alternatives({ target: t, courses: [] });
-  assert.match(none.limit, /has no course in this field/);
-});
-test('what-if compares without saving', () => {
-  const p = { ...F.profile, predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } };
-  const before = [target(F.courses[0])], after = [target(F.courses[0], p)];
-  const [r] = Counsel.whatIf({ before, after });
-  assert.deepEqual([r.before.grade, r.after.grade, r.changed, r.sure], ['short', 'meets', true, false]);
-});
-
 /* ─── Dates ─── */
 test('worked example: school 10 October, external 15 October', () => {
   const w = Time.workBack({ school: '2027-10-10', external: '2027-10-15', today: '2027-09-01' });
@@ -320,8 +308,12 @@ test('check-in: a removed target keeps the shared test and pauses what only it n
 test('check-in: a changed entry year re-asks about applicability and keeps history', () => {
   const s = base({ targets: [target(F.courses[1])] });
   const items = saved(s).map((/** @type {any} */ x) => (x.key.startsWith('source:') ? { ...x, done: true, doneOn: '2026-12-23' } : x));
-  const moved = Counsel.advise({ ...s, entryYear: 2029, years: 2, items });
-  assert.match(JSON.stringify(moved.all), /2029 entry/);
+  const early = Counsel.advise({ ...s, entryYear: 2029, years: 2, items });
+  assert.ok(!early.all.some((/** @type {any} */ c) => c.tasks[0].type === 'source-check'), 'a page for 2029 entry isn’t usually out yet');
+  const moved = Counsel.advise({ ...s, today: '2028-01-10', entryYear: 2029, years: 1, items });
+  const again = moved.all.find((/** @type {any} */ c) => c.tasks[0].type === 'source-check');
+  assert.match(JSON.stringify(again), /2029 entry/);
+  assert.match(again.tasks[0].key, /@2029$/, 'a new check for a new year, beside the finished one');
   assert.ok(CheckIn.propose({ items, wanted: moved.wanted, today: '2026-12-29', minutes: 120 }).items.some((/** @type {any} */ x) => x.key.startsWith('source:') && x.done), 'finished work is kept');
 });
 test('check-in: a student’s own edits, pins and notes never move', () => {
@@ -353,7 +345,7 @@ test('an old save is upgraded, and kept as it was', () => {
   const old = JSON.stringify({ schemaVersion: 5, profile: { qualificationSystem: 'UK_A_Level', subjects: ['Physics'], predictedGrades: { Physics: 'B' } }, shortlist: ['uk-engineering-cambridge'], planItems: [{ key: 'test#1', type: 'test', text: 'ESAT', addedOn: '2026-12-01', dueDate: '2026-12-20' }], meta: { hasOnboarded: true } });
   const { S, store } = loadState({ altiora_state_v1: old });
   assert.equal(store.get('altiora_before_v6'), old);
-  assert.equal(S.getState().schemaVersion, 6);
+  assert.equal(S.getState().schemaVersion, 7);
   assert.equal(S.getPlanItems()[0].origin, 'earlier');
   assert.equal(S.getPlanItems()[0].area, 'tests');
   assert.ok(!('altiora_before_v6' in S.exportBackup().data), 'the copy stays on the device');

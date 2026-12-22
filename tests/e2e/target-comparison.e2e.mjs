@@ -74,7 +74,7 @@ test('breakdown: met, not met, at risk and insufficient data, each tied to a ver
   const notts = card(panel, NOTTINGHAM);
   const breakdown = notts.locator(`[data-target-breakdown="${NOTTINGHAM}"]`);
   assert.match((await breakdown.locator('summary').innerText()).replace(/\s+/g, ' '),
-    /Your profile against the verified requirements: 1 met · 1 not met · 1 at risk · 1 insufficient data/);
+    /Your profile against each requirement: 1 met · 1 not met · 1 at risk · 1 insufficient data/);
   await breakdown.locator('summary').click();
 
   const status = async (/** @type {string} */ label) => {

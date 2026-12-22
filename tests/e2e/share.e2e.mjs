@@ -1,5 +1,5 @@
 // @ts-check
-/* global localStorage, sessionStorage, document, innerWidth -- used only inside page.evaluate / addInitScript (run in the browser) */
+/* global AltioraGuide, localStorage, sessionStorage, document, innerWidth -- used only inside page.evaluate / addInitScript (run in the browser) */
 // End-to-end: sharing a copy and reviewing suggestions (Your profile → Share or review suggestions), at 375px.
 // - Nothing is ticked to start with. The preview is exactly what is downloaded and copied, and no request is made.
 // - A suggestions file is reviewed change by change; only accepted changes are saved; the gap analysis and
@@ -72,7 +72,7 @@ const noOverflow = async (/** @type {any} */ p) => assert.ok(await p.evaluate(()
 
 test('share: nothing is ticked, and the preview is exactly what is saved and copied', async () => {
   const { ctx, p, share, errors, requests } = await open();
-  assert.equal(await share.locator('[data-share-section]').count(), 10);
+  assert.equal(await share.locator('[data-share-section]').count(), 12);
   assert.equal(await share.locator('[data-share-section]:checked').count(), 0);
   await p.click('[data-share-make]');
   assert.equal(await share.locator('[data-share-preview]').count(), 0);
@@ -111,13 +111,16 @@ test('share: nothing is ticked, and the preview is exactly what is saved and cop
 
 test('share: everything ticked is valid; unticking a part unticks what repeats it', async () => {
   const { ctx, p, share, errors } = await open();
-  for (const id of ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'plan', 'deadlines', 'priorities']) await p.check(`#share-${id}`);
+  for (const id of ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'plan', 'deadlines', 'journey', 'progress', 'priorities']) await p.check(`#share-${id}`);
   await p.click('[data-share-make]');
   const shown = await share.locator('[data-share-text]').textContent();
   const data = JSON.parse(shown);
   assert.deepEqual(Schemas.validate(Schemas.CONTEXT, data), []);
   assert.ok(data.gapAnalysis[0].checks.some((/** @type {any} */ c) => c.requirementId === `2027:${OXFORD_CS}:aLevel` && c.status === 'not-met'));
   assert.ok(data.requirements.length && data.priorities.items.length);
+  // The assessment that is shared is the one on Home, and what isn't settled says so.
+  const home = await p.evaluate(() => { const g = AltioraGuide.position(); return { titles: g.advice.now.map((/** @type {any} */ c) => c.title), summary: g.advice.summary, phase: g.life.phase.label, checkIn: g.life.checkIn }; });
+  assert.deepEqual({ titles: data.priorities.items.map((/** @type {any} */ i) => i.title), summary: data.priorities.summary, phase: data.journey.phase, checkIn: data.journey.nextCheckIn }, home);
   assert.match(shown, /PRIVATE-NOTE/);
   assert.doesNotMatch(shown, /PRIVATE-DRAFT/);
   await p.uncheck('#share-grades');

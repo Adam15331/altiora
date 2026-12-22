@@ -52,7 +52,7 @@ test('the plan file is named altiora-plan-YYYY-MM-DD.json and carries a format v
   const env = S.exportBackup();
   assert.equal(env.app, 'altiora');
   assert.equal(env.kind, 'plan');
-  assert.equal(env.schemaVersion, 6);
+  assert.equal(env.schemaVersion, 7);
   assert.equal(env.checksum.algorithm, 'SHA-256');
   assert.equal(env.checksum.value, crypto.createHash('sha256').update(env.data.altiora_state_v1, 'utf8').digest('hex'));
 });
@@ -184,7 +184,7 @@ test('describePlan counts what the file will restore', () => {
   assert.deepEqual(plain(S.describePlan(S.getState())), {
     qualificationSystem: 'UK_A_Level', yearGroup: 'Year 12', stage: 'building', subjects: 3, grades: 3,
     fields: 1, shortlist: 2, shortlistIds: ['uk-maths-durham', 'uk-maths-oxford'], story: 1, draftWords: 6, checklistTicks: 1,
-    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0, gradeLog: 0, attempts: 0, projects: 0, checkIns: 0,
+    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0, gradeLog: 0, attempts: 0, projects: 0, checkIns: 0, applications: 0,
   });
 });
 
@@ -270,7 +270,7 @@ test('the manifest names Altiora, uses token colours and points at real icons', 
 });
 
 test('there is no service worker and no caching of pages or data', () => {
-  const files = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'timeline.js', 'progress.js', 'activities.js', 'counsel.js', 'checkin.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'index.html', 'app.html', 'manifest.webmanifest'];
+  const files = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'timeline.js', 'progress.js', 'activities.js', 'counsel.js', 'checkin.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'index.html', 'app.html', 'manifest.webmanifest'];
   for (const f of files) assert.doesNotMatch(read(f), /serviceWorker|caches\.|CacheStorage|applicationCache|\bsw\.js\b/, f);
   for (const f of fs.readdirSync(ROOT)) assert.doesNotMatch(f, /^(sw|service-worker)\.js$/);
 });

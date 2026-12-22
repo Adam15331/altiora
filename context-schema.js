@@ -21,6 +21,9 @@
  * Versions: "1.0" is <major>.<minor>. Adding an optional field raises the
  * minor number; anything else raises the major one. A published schema file
  * never changes: a new version is a new file.
+ *   1.1 adds "journey" (phase, objectives, milestones, next check-in) and
+ *       "progress" (what was finished and what came of it, applications, open
+ *       questions). "priorities" are now the same suggestions Home shows.
  *
  * validate() supports only the keywords used here, and throws on any other,
  * so a schema can never be half-checked. It never runs text as code (the Content
@@ -31,10 +34,11 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 (function (/** @type {any} */ root) {
-  const VERSION = '1.0';
+  const VERSION = '1.1';            // the shared context
+  const PROPOSAL_VERSION = '1.0';   // suggestions: unchanged
   const BASE = 'https://usealtiora.com/schemas/';
   const CONTEXT_URL = `${BASE}altiora-context-${VERSION}.json`;
-  const PROPOSAL_URL = `${BASE}altiora-proposal-${VERSION}.json`;
+  const PROPOSAL_URL = `${BASE}altiora-proposal-${PROPOSAL_VERSION}.json`;
   const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
 
   // Kept in step with state.js by tests/context-schema.test.mjs.
@@ -63,6 +67,12 @@
   /** @param {string} description */
   const gradeMap = description => ({ type: 'object', description, additionalProperties: { type: 'string', pattern: GRADE } });
 
+  const SURE = { enum: ['official', 'student', 'typical'] };
+  const milestone = (/** @type {string} */ text) => obj(text, ['title', 'from', 'to', 'when', 'certainty'], {
+    title: str('What it is.'), from: day('First day of the period, or the day itself.'), to: day('Last day.'), when: str('The same, in words.'),
+    certainty: str('"official": read on an official page. "student": the student added it. "typical": usual months for planning, never a deadline.', SURE),
+  });
+
   const CONTEXT = {
     $schema: DRAFT,
     $id: CONTEXT_URL,
@@ -72,11 +82,11 @@
       format: str('Always "altiora-context".', { const: 'altiora-context' }),
       version: str('The version of this format.', { const: VERSION }),
       createdAt: str('When the student made this copy (UTC).', { format: 'date-time' }),
-      included: list('The parts the student chose.', { type: 'string', enum: ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'priorities', 'plan', 'deadlines'] }, { minItems: 1 }),
+      included: list('The parts the student chose.', { type: 'string', enum: ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'journey', 'progress', 'priorities', 'plan', 'deadlines'] }, { minItems: 1 }),
       about: str('How to read this file, in words.'),
       proposals: obj('How to suggest changes back.', ['format', 'version', 'schema'], {
         format: str('The format to answer in.', { const: 'altiora-proposal' }),
-        version: str('Its version.', { const: VERSION }),
+        version: str('Its version.', { const: PROPOSAL_VERSION }),
         schema: str('The address of its schema.', { const: PROPOSAL_URL }),
       }),
       profile: obj('The student’s own details. Only the chosen parts are present.', [], {
@@ -132,15 +142,39 @@
         unverified: list('Requirements Altiora has not fully verified. No value is given.', obj('One requirement.', ['requirementId', 'label', 'verificationStatus'], {
           requirementId: str('The requirement.'), label: str('What it covers.'), verificationStatus: str('Its status.', { enum: ['needs-review', 'unverified', 'not-applicable'] }),
         })),
+        assessment: obj('How Altiora reads this course for the student, in the words every page uses. Facts about subjects and grades, never a chance of an offer.', ['label'], {
+          label: str('In a few words. No figure that is only partly checked is given.', PERSONAL),
+          requirementsForEntryYear: { type: 'integer', description: 'The entry year the requirements are for.' }, studentEntryYear: { type: 'integer', description: 'The entry year the student plans.' },
+        }),
       }), { ...PERSONAL, ...section('gaps') }),
-      priorities: obj('Altiora’s suggestions for what to do first. Recommendations, not requirements.', ['status', 'items'], {
-        status: str('Whether anything could be ranked.', { enum: ['ranked', 'no-targets', 'insufficient', 'nothing-to-rank'] }),
+      priorities: obj('Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements.', ['status', 'items'], {
+        status: str('"quiet" means nothing needs doing now.', { enum: ['ranked', 'quiet'] }),
+        summary: str('Where the student stands, as Home says it.'),
+        quietReason: str('When nothing needs doing: on-track, waiting for something external, waiting for information from the student, set aside by the student, or none (Altiora has no advice, which is a gap in Altiora).', { enum: ['on-track', 'external', 'information', 'set-aside', 'none'] }),
+        why: str('When nothing needs doing: the reason in words.'),
         items: list('At most three, most important first.', obj('One priority.', ['key', 'type', 'title', 'rationale', 'requirementIds', 'targetIds', 'nextActions'], {
           key: str('Its key.'), type: str('Its type.'), title: str('What to focus on.'), rationale: str('Why.'),
+          objective: str('The longer aim it serves.'), nextMilestone: milestone('The next milestone for that aim.'),
           requirementIds, targetIds, nextActions: list('Suggested next steps.', { type: 'string' }),
         }), { maxItems: 3 }),
       }, { ...PERSONAL, ...section('priorities') }),
-      plan: list('The student’s 30/90-day plan steps.', obj('One step.', ['id', 'text', 'dueDate', 'done'], {
+      journey: obj('Where the student is on the way to university, and what is ahead.', ['phase', 'objectives', 'milestones', 'nextCheckIn'], {
+        phase: str('The main job now.'),
+        term: str('The part of the school year.'),
+        entryYear: { type: 'integer', minimum: 2000, maximum: 2100, description: 'The year the student plans to start.' },
+        objectives: list('What the student is working towards now.', obj('One aim.', ['area', 'objective'], { area: str('The piece of work.'), objective: str('Its aim.') })),
+        milestones: list('Still ahead, in date order.', milestone('One milestone.')),
+        nextCheckIn: day('When Altiora suggests looking again.'),
+      }, { ...PERSONAL, ...section('journey') }),
+      progress: obj('What has happened, as the student recorded it. Nothing is assumed from time passing.', ['finished', 'applications', 'unresolved'], {
+        finished: list('Recently finished steps, newest first.', obj('One step.', ['text', 'finishedOn'], { text: str('The step.'), finishedOn: day('When.'), outcome: str('What came of it.') })),
+        applications: list('Applications with something recorded.', obj('One application.', ['courseId', 'status'], {
+          courseId: str('The course.'), status: str('Whether it was sent.', { enum: ['submitted', 'not-applying'] }), on: day('When.'),
+          decision: str('The university’s answer.', { enum: ['offer', 'conditional', 'rejected', 'waitlist'] }), reply: str('The student’s reply.', { enum: ['accepted', 'declined'] }),
+        })),
+        unresolved: list('What isn’t known yet: questions Altiora is asking, and steps left waiting or unclear.', obj('One of them.', ['text'], { text: str('What it is.'), state: str('The last answer.'), askAgainOn: day('When it comes back.') })),
+      }, { ...PERSONAL, ...section('progress') }),
+      plan: list('The student’s plan steps.', obj('One step.', ['id', 'text', 'dueDate', 'done'], {
         id: str('Use this id to suggest a change to it.'),
         text: str('The step.'),
         for: str('The priority or suggestion it came from.'),
@@ -191,7 +225,7 @@
     ...obj('Changes suggested to a student’s own profile and plan. Nothing is applied until the student accepts it, change by change. Requirements, official dates and courses can’t be changed.', ['format', 'version', 'createdAt', 'source', 'changes'], {
       $schema: str('The address of this schema.', { const: PROPOSAL_URL }),
       format: str('Always "altiora-proposal".', { const: 'altiora-proposal' }),
-      version: str('The version of this format.', { const: VERSION }),
+      version: str('The version of this format.', { const: PROPOSAL_VERSION }),
       createdAt: str('When the proposal was made.', { format: 'date-time' }),
       source: obj('Who or what is suggesting this. Shown to the student.', ['name'], {
         name: str('A name the student will recognise.', { minLength: 1, maxLength: 80 }),
@@ -296,7 +330,7 @@
     return errors;
   }
 
-  const api = { VERSION, CONTEXT, PROPOSAL, CONTEXT_URL, PROPOSAL_URL, SYSTEMS, TESTS, TEST_STATUSES, TAGS, GRADE, TEXT_MAX, TITLE_MAX, validate, isDate };
+  const api = { VERSION, PROPOSAL_VERSION, CONTEXT, PROPOSAL, CONTEXT_URL, PROPOSAL_URL, SYSTEMS, TESTS, TEST_STATUSES, TAGS, GRADE, TEXT_MAX, TITLE_MAX, validate, isDate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraSchemas = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

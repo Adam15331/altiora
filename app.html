@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <link rel="stylesheet" href="tokens.css?v=f5458981" />
-  <link rel="stylesheet" href="styles.css?v=f8c26f63" />
+  <link rel="stylesheet" href="styles.css?v=09fcea09" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -224,8 +224,8 @@
         </div>
 
         <p id="checkIntro" class="panel-intro">
-          Pick your subjects and instantly see which courses are open, possible, or out of reach.
-          Your qualification system is set from your profile — change it anytime in Your profile.
+          Pick some subjects to see which courses they suit.
+          Your qualification system is set from your profile. You can change it at any time in Your profile.
         </p>
 
         <!-- Grade input — shown after system is chosen, above subject picker -->
@@ -309,7 +309,7 @@
           <!-- Persistent disclaimer -->
           <div class="disclaimer-banner" role="note">
             <span class="disclaimer-banner__icon" aria-hidden="true">ⓘ</span>
-            <p>Subject match only — grades, admission tests, and interviews matter equally. Always check the university's admissions page for full requirements.</p>
+            <p>Meeting a course’s requirements isn’t the same as an offer. Always check the university’s own page.</p>
           </div>
 
           <!-- Summary bar -->
@@ -509,7 +509,7 @@
 
   <!-- ── Footer ──────────────────────────────────────────────── -->
   <footer>
-    <p>Covers UK, US, Canada, Singapore, Hong Kong, Ireland &amp; Spain &middot; 327 courses &middot; <span data-requirements-cycle>Requirements for the current admissions cycle</span> &middot; Subject matching only &mdash; always verify with the university directly.</p>
+    <p>Covers UK, US, Canada, Singapore, Hong Kong, Ireland &amp; Spain &middot; 327 courses &middot; <span data-requirements-cycle>Requirements for the current admissions cycle</span> &middot; Always check with the university directly.</p>
     <p class="footer-meta">
       <a href="mailto:support@usealtiora.com?subject=Altiora%20issue%20report">Report an issue</a><!-- info-links:start --> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a> · <a href="how-altiora-works.html">How it works</a><!-- info-links:end -->
     </p>
@@ -537,39 +537,41 @@
   <!-- State layer — single source of truth for the journey/stage flow -->
   <!-- Admissions requirements: central config, the CURRENT cycle's data
        (npm run new-cycle rewrites this path), and the shared renderer. -->
-  <script src="data/requirements/config.js?v=f26b42ff"></script>
-  <script src="data/requirements/2027.js?v=6cc2d940"></script>
+  <script src="data/requirements/config.js?v=c87bfaed"></script>
+  <script src="data/requirements/2027.js?v=917ae0a4"></script>
   <!-- Official dates for the entry year (UCAS, admission tests), each with its source -->
   <script src="data/deadlines/2027.js?v=271a843b"></script>
   <script src="data/interviews.js?v=c68b3e5f"></script>
-  <script src="requirement-records.js?v=eed90989"></script>
+  <script src="requirement-records.js?v=855f2960"></script>
   <script src="trust-ui.js?v=a42dd3d9"></script>
-  <script src="requirements-view.js?v=c91708ac"></script>
+  <script src="requirements-view.js?v=3f52ae8e"></script>
   <script src="statement-review.js?v=55d7841d"></script>
   <script src="deadlines.js?v=b9d3af01"></script>
   <script src="calendar-export.js?v=e306b7d0"></script>
   <script src="interview-view.js?v=de513c41"></script>
   <script src="ib-hl.js?v=95670d41"></script>
-  <script src="grade-scales.js?v=ad4f2bd9"></script>
-  <script src="target-comparison.js?v=9711c342"></script>
-  <script src="plan-templates.js?v=a51ef092"></script>
-  <script src="priorities.js?v=197fff3b"></script>
+  <script src="grade-scales.js?v=af2fc865"></script>
+  <script src="target-comparison.js?v=ac49c4af"></script>
+  <script src="course-assessment.js?v=9f38571f"></script>
+  <!-- Where the student is on the way to university, and what an answer changes -->
+  <script src="lifecycle.js?v=380179aa"></script>
+  <script src="outcomes.js?v=ecfa123a"></script>
   <!-- Open file formats: sharing a copy, and suggested changes (docs/context-schema.md) -->
-  <script src="context-schema.js?v=c4bbc937"></script>
-  <script src="shared-context.js?v=12a4aa38"></script>
-  <script src="proposals.js?v=b50ce6b0"></script>
+  <script src="context-schema.js?v=e049fdb2"></script>
+  <script src="shared-context.js?v=b789bdb0"></script>
+  <script src="proposals.js?v=f78bd679"></script>
   <script src="feature-flags.js?v=938fc347"></script>
-  <script src="state.js?v=399cc386"></script>
+  <script src="state.js?v=3b5d6a2c"></script>
   <!-- The weekly plan: pure modules, then the pages that show them -->
-  <script src="timeline.js?v=7e184ee5"></script>
+  <script src="timeline.js?v=7999c0cb"></script>
   <script src="progress.js?v=a435d5d1"></script>
   <script src="activities.js?v=81439cb9"></script>
-  <script src="counsel.js?v=82f1e8f6"></script>
+  <script src="counsel.js?v=4cfb3b4a"></script>
   <script src="checkin.js?v=08d2f71a"></script>
   <script src="strengths-param.js?v=3b4c1333"></script>
-  <script src="guide-ui.js?v=67f23d83"></script>
-  <script src="guide-tasks.js?v=d8505ee3"></script>
-  <script src="guide-progress.js?v=be8920a6"></script>
-  <script src="main.js?v=39d9a822"></script>
+  <script src="guide-ui.js?v=4ab2b755"></script>
+  <script src="guide-tasks.js?v=0ef360ce"></script>
+  <script src="guide-progress.js?v=63de1c75"></script>
+  <script src="main.js?v=b763fdc3"></script>
 </body>
 </html>

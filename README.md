@@ -37,13 +37,11 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
 - The student data layer is `state.js`: one localStorage entry (`altiora_state_v1`) holding the profile
   (year, curriculum, subjects with current and predicted grades, test plans, notes), the targets (course
   ids in the student's order, with an optional dream / reach / likely label of their own), the
-  student's own deadlines and their 30/90-day plan steps. The saved state carries the same `schemaVersion` as the plan file (5);
+  student's own deadlines and their 30/90-day plan steps. The saved state carries the same `schemaVersion` as the plan file (7);
   `MIGRATIONS` in `state.js` turns each older version into the next. Grades, tests, statuses and labels
   come only from the lists in `state.js` (`GRADE_SCALES`, `TESTS`, `TEST_STATUSES`, `TARGET_TAGS`). A save
   that can't be read is never overwritten: the page offers to download it, restore a file or start
-  again (`loadProblem` / `startAgain`). A target shows no verdict while the rows that decide it are
-  not verified (`targetCheck` in `requirements-view.js`), and nothing anywhere states a chance of an
-  offer. Tests: `tests/student-data.test.mjs` and `tests/e2e/student-data.e2e.mjs`.
+  again (`loadProblem` / `startAgain`). Nothing anywhere states a chance of an offer. Tests: `tests/student-data.test.mjs` and `tests/e2e/student-data.e2e.mjs`.
 - Deadlines have two sources, never mixed: official dates in `data/deadlines/<entry year>.js` (each with
   its official URL, a verbatim quote stating the day, month and year, and the day it was read;
   `npm run validate` fails otherwise), and the student's own, saved in `state.js`. `deadlines.js` merges
@@ -72,12 +70,20 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   date, "What this means", "Recommendation, not a requirement", "Insufficient verified data") are in
   `trust-ui.js`. `docs/trust-checklist.md` lists every screen's advice and facts;
   `tests/e2e/trust.e2e.mjs` checks them.
+- One assessment of each course: `course-assessment.js` (`AltioraAssessment.assess`) reads a comparison and says,
+  separately, whether the subjects fit, how the predicted grades compare, what else the course asks for and how
+  sure Altiora is (checked or not, and for which entry year). Its label and explanation are what every page shows:
+  results, search, Shortlist, Applying, Home, What if, the printed summary, the CSV and shared copies.
+  `main.js` calls it in one place, `assessorFor(profile)`; a page that needs a verdict asks `assessmentFor(course)`
+  and never works one out. `reviewList`, `alternatives`, `ladder` and `tradeoffs` give the Shortlist its advice.
+  `checkStatusFor` and `shortlistVerdictRaw` are the older engine: unchanged, and no page shows their result.
+  Tests: `tests/course-assessment.test.mjs` and `tests/e2e/assessment.e2e.mjs`.
 - Target comparison: `target-comparison.js` (`AltioraTargetComparison.compareTarget`) compares the
   student's profile with one target's verified records and returns one check per requirement part
   (met / not met / at risk / insufficient data), each with its requirement id, source and date.
-  Unverified and words-only requirements are listed separately, never compared. The grade rules for
-  each curriculum are in `grade-scales.js` (`RULES`). Both are pure and deterministic, and no matching
-  verdict reads them. The Shortlist shows the breakdown on each target. Tests:
+  Partly checked figures are compared in a separate list, marked as such. Unverified and words-only
+  requirements are listed without a comparison. The grade rules for each curriculum are in
+  `grade-scales.js` (`RULES`). Both are pure and deterministic, and `course-assessment.js` reads them. The Shortlist shows the breakdown on each target. Tests:
   `tests/target-comparison.test.mjs` and `tests/e2e/target-comparison.e2e.mjs`.
 - The weekly plan: `counsel.js` (`AltioraCounsel.advise`) turns the target comparisons, the profile, saved
   marks and dates into at most three things to do now, what can wait, and every step behind them, each with
@@ -89,9 +95,17 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   fully checked, or is for another entry year, leads to a check, never to a verdict. The screens are in
   `guide-ui.js`, `guide-tasks.js` and `guide-progress.js`. Tests: `tests/weekly.test.mjs` and
   `tests/e2e/weekly.e2e.mjs`. How it was built and what is left: `docs/implementation-log.md`.
-- Shared copies still list priorities from `priorities.js` (`AltioraPriorities.rankPriorities`, impact ×
-  urgency × confidence, documented at the top of the file) and `plan-templates.js`. If a window in
-  `data/admissionTestInfo.js` changes, update `TEST_WINDOW_END` in `priorities.js`; a test keeps them in step.
+- Time and outcomes: `lifecycle.js` (`AltioraLifecycle.build`) works out the student's phase, term, milestones,
+  the questions time has raised and when to come back, from today's date and their entry year. `outcomes.js` says
+  which steps finish with an answer, what each answer changes, and which plan step each line of the Applications
+  checklist stands for. `counsel.js` reads both, and is the only place advice is ranked: Home, the check-in, the
+  Applications page and shared copies all show its result. If a window in `data/admissionTestInfo.js` changes,
+  update `TEST_WINDOW_END` in `lifecycle.js`; a test keeps them in step. Usual exam, results and application months
+  are in `SYSTEMS` and `COUNTRIES` there, with the official page for each in `docs/calendars.md`. A new country or
+  qualification needs a line in both. Tests: `tests/lifecycle.test.mjs`, then `tests/e2e/longitudinal.e2e.mjs`
+  (A-Levels and the IB) and `tests/e2e/calendars.e2e.mjs` (the rest), which run 24 simulated students over months and
+  years in a browser with a controlled clock (`REPORT=2` prints every visit; `ONLY="weekly"` runs one). Run both
+  after any change to advice.
 - Interview information (`data/interviews.js`, display only) is generated by `node scripts/build-interview-data.mjs`
   from `research/interviews-proposed.json`, leaving out every excluded source. `npm run validate` checks that each
   value has an official source, a read date and a verbatim snippet. `interview-view.js` renders it on course cards

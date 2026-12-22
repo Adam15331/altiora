@@ -60,35 +60,36 @@ async function glasgowLaw(s) {
   // @ts-ignore -- browser globals
   const status = await p.evaluate(() => checkStatusFor(courses.find((/** @type {any} */ c) => c.id === 'uk-law-glasgow')).status);
   const lines = (await card.locator('.card-field-core').allInnerTexts()).map(t => t.trim());
-  const notes = await card.locator('[data-subject-note]').count();
+  const text = await card.locator('[data-assessment-text]').innerText();
   const label = (await card.locator('.card-status').innerText()).trim();
   await ctx.close();
-  return { status, lines, notes, label };
+  return { status, lines, text, label };
 }
 
-const ukLine = 'The university\'s page also asks for “A-level Humanities at A”. Altiora doesn\'t check this, so confirm it on the official page.';
+const ukLine = 'The university’s page also asks for “A-level Humanities at A”. Altiora can’t check this for you.';
 
 test('no humanities subject: the card quotes Glasgow\'s requirement instead of the generic Law line', async () => {
   const r = await glasgowLaw(STUDENTS.ukSciences);
-  assert.equal(r.status, 'amber', 'the verdict does not move');
-  assert.deepEqual(r.lines, [ukLine]);
-  assert.equal(r.notes, 1);
+  assert.equal(r.status, 'amber', 'the old engine does not move');
+  assert.deepEqual(r.lines, [], 'not the generic Law line too');
+  assert.ok(r.text.includes(ukLine), r.text);
+  assert.match(r.label, /one subject rule to check/i);
 });
 
-test('History at B: a Strong match card still shows the requirement', async () => {
+test('History at B: the requirement shows, and the card is not called a match', async () => {
   const r = await glasgowLaw(STUDENTS.ukHistoryB);
-  assert.equal(r.status, 'green', 'the verdict does not move');
-  assert.match(r.label, /strong match/i);
-  assert.deepEqual(r.lines, [ukLine]);
+  assert.equal(r.status, 'green', 'the old engine does not move, and no page shows it');
+  assert.doesNotMatch(r.label, /strong match|^subjects and grades fit$/i);
+  assert.ok(r.text.includes(ukLine), r.text);
 });
 
 test('IB: the card quotes the IB requirement', async () => {
   const r = await glasgowLaw(STUDENTS.ib);
-  assert.deepEqual(r.lines, ['The university\'s page also asks for “HL English at 6”. Altiora doesn\'t check this, so confirm it on the official page.']);
+  assert.ok(r.text.includes('The university’s page also asks for “HL English at 6”. Altiora can’t check this for you.'), r.text);
 });
 
 test('a system with no subjectNote keeps the existing card', async () => {
   const r = await glasgowLaw(STUDENTS.sg);
-  assert.equal(r.notes, 0);
+  assert.doesNotMatch(r.text, /also asks for “/);
   assert.ok(r.lines.every(t => t === 'Check whether this course prefers particular subjects.'), JSON.stringify(r.lines));
 });

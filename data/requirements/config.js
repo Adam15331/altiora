@@ -61,6 +61,8 @@
  * @property {RequirementSource[]} [sources]  Required for verified/partial.
  * @property {string} [lastVerified]     ISO date (YYYY-MM-DD); required for verified/partial.
  * @property {string} [note]             Caveat; required for partial.
+ * @property {number} [sourceEntryYear]  Partial only: the source states an earlier entry year than
+ *                                       the cycle's (e.g. 2026). Shown to students; the note says so too.
  * @property {string} [recorded]         Unverified only: a value previously held WITHOUT a source,
  *                                       kept so a reviewer can confirm or correct it.
  * @property {string | string[]} [sourceSnippet]  Verbatim quote (1–2 sentences) from the source
