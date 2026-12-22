@@ -13,6 +13,7 @@ import { ROOT, loadConfig, loadCourses, loadCycle } from '../scripts/lib/require
 const require = createRequire(import.meta.url);
 /** @type {any} */ const P = require('../priorities.js');
 /** @type {any} */ const Plans = require('../plan-templates.js');
+const Counsel = require('../counsel.js');
 /** @type {any} */ const T = require('../target-comparison.js');
 /** @type {any} */ const Scales = require('../grade-scales.js');
 /** @type {any} */ const R = require('../requirement-records.js');
@@ -232,7 +233,7 @@ test('templates: no university, number, chance or requirement claim; unique step
   /** @type {any} */ const ctx = { window: { localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }, TextEncoder, console };
   vm.createContext(ctx);
   vm.runInContext(`${fs.readFileSync(path.join(ROOT, 'state.js'), 'utf8')}\nthis.S = AltioraState;`, ctx);
-  assert.deepEqual([...ctx.S.PLAN_TYPES].sort(), [...Plans.TYPES, 'suggested'].sort(), 'the templates, plus steps accepted from a proposal');
+  assert.deepEqual([...new Set(ctx.S.PLAN_TYPES)].sort(), [...new Set([...Plans.TYPES, 'suggested', 'own', ...Object.keys(Counsel.GUIDES)])].sort(), 'the templates, the task guides, accepted proposals and the student’s own');
 });
 
 test('grade shortfalls use the comparison’s own rule', () => {

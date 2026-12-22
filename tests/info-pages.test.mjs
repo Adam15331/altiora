@@ -48,7 +48,8 @@ test('privacy facts: the site code sends nothing off the device itself', () => {
 test('privacy facts: the storage keys the policy names are the only ones', () => {
   const state = read('state.js');
   assert.match(state, /const STORAGE_KEY = 'altiora_state_v1';/);
-  assert.match(state, /const OWNED_KEYS = \[STORAGE_KEY\];/);
+  assert.match(state, /const OWNED_KEYS = \[STORAGE_KEY, RECOVERY_KEY\];/);
+  assert.match(built['privacy.html'], /altiora_before_v6/);
   assert.match(built['privacy.html'], /altiora_state_v1/);
   const sessionKeys = new Set();
   for (const f of SITE_CODE) for (const m of read(f).matchAll(/sessionStorage\.setItem\('([^']+)'/g)) sessionKeys.add(m[1]);

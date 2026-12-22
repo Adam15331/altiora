@@ -1,0 +1,899 @@
+{
+ "about": "Frozen on 22 December 2026 from data/requirements/2027.js for the two engineering regressions (docs/Altiora_Claude_Code_UX_and_Timeline.md). Do not update when the live data changes.",
+ "today": "2026-12-22",
+ "profile": {
+  "qualificationSystem": "UK_A_Level",
+  "yearGroup": "Year 12",
+  "yearsUntilApplication": 1,
+  "subjects": [
+   "Mathematics",
+   "Further Mathematics",
+   "Physics"
+  ],
+  "predictedGrades": {
+   "Mathematics": "B",
+   "Further Mathematics": "B",
+   "Physics": "B"
+  },
+  "currentGrades": {},
+  "testPlans": [],
+  "candidateFields": [
+   "engineering"
+  ]
+ },
+ "entryYear": 2028,
+ "cycleEntryYear": 2027,
+ "courses": [
+  {
+   "id": "uk-electrical-imperial",
+   "name": "Electrical & Electronic Engineering MEng",
+   "university": "Imperial College London",
+   "country": "UK",
+   "category": "engineering",
+   "records": [
+    {
+     "id": "2027:uk-electrical-imperial:satAct",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "satAct",
+     "categoryLabel": "SAT / ACT",
+     "requirementType": "test-score",
+     "value": "For applicants with a US high-school diploma, on the three-AP route: SAT 1480 or ACT 33, plus APs at 5, 5, 5 including Calculus BC and Physics C (Mechanics) or Physics C (Electricity and Magnetism); The alternative five-AP route lists no SAT/ACT score",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Imperial states these as a minimum entry standard, under Advanced Placement in the course’s international qualifications list. Not re-checked automatically. Confirm this on the university’s page.",
+     "quotes": [
+      "5, 5, 5 to include Calculus BC, Physics C (Mechanics) or Physics C (Electricity and Magnetism) Award of acceptable school leaving qualification (e.g., US High School Diploma) Either 1480 in SAT or 33 in ACT."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "items": [
+       "For applicants with a US high-school diploma, on the three-AP route: SAT 1480 or ACT 33, plus APs at 5, 5, 5 including Calculus BC and Physics C (Mechanics) or Physics C (Electricity and Magnetism)",
+       "The alternative five-AP route lists no SAT/ACT score"
+      ],
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "5, 5, 5 to include Calculus BC, Physics C (Mechanics) or Physics C (Electricity and Magnetism) Award of acceptable school leaving qualification (e.g., US High School Diploma) Either 1480 in SAT or 33 in ACT.",
+      "note": "Imperial states these as a minimum entry standard, under Advanced Placement in the course’s international qualifications list. Not re-checked automatically. Confirm this on the university’s page.",
+      "reviewFlag": "Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    },
+    {
+     "id": "2027:uk-electrical-imperial:englishLanguage",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "englishLanguage",
+     "categoryLabel": "English language",
+     "requirementType": "language-test",
+     "value": "Higher level English language requirement; IELTS Academic: 7.0 overall (minimum 6.5 in all elements), in a single test sitting; TOEFL iBT: 100 overall (minimum 22 in all elements); tests taken from 21 January 2026 on the 1–6 scale: 5.0 (minimum 5.0 in all elements); PTE Academic: 69 overall (minimum 62 in all elements); Duolingo English Test, LanguageCert Academic, Oxford Test of English, OET, Trinity ISE and some school qualifications are also accepted, or an exemption",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      },
+      {
+       "url": "https://www.imperial.ac.uk/study/apply/english-language/",
+       "label": "Imperial: English language requirements",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Imperial also lists a US High School Diploma (Year 12 English at grade B, studied in a majority English-speaking country) and AP English Language and Composition (grade 4) as meeting both levels. Test scores are valid for 2 years before the course start date. Not re-checked automatically. Confirm this on the university’s page.",
+     "quotes": [
+      "For admission to this course, you must achieve the higher university requirement in the appropriate English language qualification.",
+      "IELTS – Academic (Test-Centre/UKVI SELT/Online) Standard Higher 6.5 overall (minimum 6.0 in all elements) 7.0 overall (minimum 6.5 in all elements) … 92 overall (minimum 20 in all elements) 100 overall (minimum 22 in all elements) 4.5 (minimum 4.5 in all elements) 5.0 (minimum 5.0 in all elements) … 62 overall (minimum 56 in all elements) 69 overall (minimum 62 in all elements)"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "items": [
+       "Higher level English language requirement",
+       "IELTS Academic: 7.0 overall (minimum 6.5 in all elements), in a single test sitting",
+       "TOEFL iBT: 100 overall (minimum 22 in all elements); tests taken from 21 January 2026 on the 1–6 scale: 5.0 (minimum 5.0 in all elements)",
+       "PTE Academic: 69 overall (minimum 62 in all elements)",
+       "Duolingo English Test, LanguageCert Academic, Oxford Test of English, OET, Trinity ISE and some school qualifications are also accepted, or an exemption"
+      ],
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       },
+       {
+        "url": "https://www.imperial.ac.uk/study/apply/english-language/",
+        "label": "Imperial: English language requirements"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": [
+       "For admission to this course, you must achieve the higher university requirement in the appropriate English language qualification.",
+       "IELTS – Academic (Test-Centre/UKVI SELT/Online) Standard Higher 6.5 overall (minimum 6.0 in all elements) 7.0 overall (minimum 6.5 in all elements) … 92 overall (minimum 20 in all elements) 100 overall (minimum 22 in all elements) 4.5 (minimum 4.5 in all elements) 5.0 (minimum 5.0 in all elements) … 62 overall (minimum 56 in all elements) 69 overall (minimum 62 in all elements)"
+      ],
+      "note": "Imperial also lists a US High School Diploma (Year 12 English at grade B, studied in a majority English-speaking country) and AP English Language and Composition (grade 4) as meeting both levels. Test scores are valid for 2 years before the course start date. Not re-checked automatically. Confirm this on the university’s page.",
+      "reviewFlag": "Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    },
+    {
+     "id": "2027:uk-electrical-imperial:admissionsTests",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "admissionsTests",
+     "categoryLabel": "Admissions tests",
+     "requirementType": "admissions-test",
+     "value": "ESAT — required (modules: Mathematics 1, Mathematics 2, Physics)",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Not re-checked automatically. Confirm this on the university’s page.",
+     "quotes": [
+      "You must sit the Engineering and Science Admissions Test (ESAT) as part of the application process for this course. … To be eligible for selection for this course, you will need to sit three ESAT modules: Mathematics 1 Mathematics 2 Physics"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "items": [
+       "ESAT — required (modules: Mathematics 1, Mathematics 2, Physics)"
+      ],
+      "codes": [
+       "ESAT"
+      ],
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "You must sit the Engineering and Science Admissions Test (ESAT) as part of the application process for this course. … To be eligible for selection for this course, you will need to sit three ESAT modules: Mathematics 1 Mathematics 2 Physics",
+      "note": "Not re-checked automatically. Confirm this on the university’s page.",
+      "reviewFlag": "Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    },
+    {
+     "id": "2027:uk-electrical-imperial:subjectPrerequisites",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "subjectPrerequisites",
+     "categoryLabel": "Subject prerequisites",
+     "requirementType": "subject-requirement",
+     "value": "Required: Mathematics (A*), Physics; Preferred: Further Mathematics (strongly encouraged but not essential)",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Also recommended: Chemistry, Computer Science/Computing, Design and Technology, Electronics. Not re-checked automatically. Confirm this on the university’s page.",
+     "quotes": [
+      "A* in Mathematics A*/A in Physics … Recommended subjects: Further Mathematics (strongly encouraged but not essential) Chemistry Computer Science /Computing Design and Technology Electronics"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "items": [
+       "Required: Mathematics (A*), Physics",
+       "Preferred: Further Mathematics (strongly encouraged but not essential)"
+      ],
+      "codes": [
+       "Mathematics_Standard",
+       "Physics",
+       "Mathematics_Advanced"
+      ],
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "A* in Mathematics A*/A in Physics … Recommended subjects: Further Mathematics (strongly encouraged but not essential) Chemistry Computer Science /Computing Design and Technology Electronics",
+      "note": "Also recommended: Chemistry, Computer Science/Computing, Design and Technology, Electronics. Not re-checked automatically. Confirm this on the university’s page.",
+      "reviewFlag": "Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    },
+    {
+     "id": "2027:uk-electrical-imperial:aLevel",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "aLevel",
+     "categoryLabel": "A-Level requirements",
+     "requirementType": "qualification-grade",
+     "value": "A*A*A; Required subjects: Mathematics, Physics; Preferred subjects: Further Mathematics; Not accepted: General Studies, Critical Thinking; Practical endorsement: Science Practical Endorsement: a pass is required in all science subjects that form part of an offer",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Minimum entry standard and typical offer: A*A*A (three A-levels) or A*AAA (four A-levels), with A* in Mathematics and A* in Physics with three A-levels (at least A with four). Further Mathematics is strongly encouraged but not essential. Not re-checked automatically. Confirm this on the university’s page.",
+     "quotes": [
+      "A* in Mathematics A*/A in Physics (A* is required if applying with three A-levels. At least an A is required if applying with four A-levels) … Typical offer A*A*A (applicants studying three A-levels) A*AAA (applicants studying four A-levels)"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "accepted": "yes",
+      "typicalOffer": "A*A*A",
+      "subjects": {
+       "required": [
+        {
+         "name": "Mathematics",
+         "code": "Mathematics_Standard"
+        },
+        {
+         "name": "Physics",
+         "code": "Physics"
+        }
+       ],
+       "preferred": [
+        {
+         "name": "Further Mathematics",
+         "code": "Mathematics_Advanced"
+        }
+       ],
+       "excluded": [
+        {
+         "name": "General Studies",
+         "code": "Other"
+        },
+        {
+         "name": "Critical Thinking",
+         "code": "Other"
+        }
+       ]
+      },
+      "practicalEndorsement": "Science Practical Endorsement: a pass is required in all science subjects that form part of an offer",
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "A* in Mathematics A*/A in Physics (A* is required if applying with three A-levels. At least an A is required if applying with four A-levels) … Typical offer A*A*A (applicants studying three A-levels) A*AAA (applicants studying four A-levels)",
+      "note": "Minimum entry standard and typical offer: A*A*A (three A-levels) or A*AAA (four A-levels), with A* in Mathematics and A* in Physics with three A-levels (at least A with four). Further Mathematics is strongly encouraged but not essential. Not re-checked automatically. Confirm this on the university’s page.",
+      "reviewFlag": "Excluded subjects and the practical endorsement are display-only; the matcher does not apply them. Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    },
+    {
+     "id": "2027:uk-electrical-imperial:ib",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "ib",
+     "categoryLabel": "IB requirements",
+     "requirementType": "qualification-grade",
+     "value": "41 points; Required subjects: Mathematics, Physics; Preferred subjects: Mathematics at Higher Level; Higher Level: Mathematics (Analysis and Approaches preferred; Applications and Interpretation accepted), Physics; Details: 7 in HL Mathematics; 7 in HL Physics",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Typical offer 41 points; minimum entry standard 40 points including 7 in Mathematics and 7 in Physics at higher level. Unconfirmed: the snippet gives the HL grades only for the minimum entry standard.",
+     "quotes": [
+      "40 points To include: 7 in Mathematics at higher level 7 in Physics at higher level … Typical offer 41 points"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "accepted": "yes",
+      "overallScore": 41,
+      "subjects": {
+       "required": [
+        {
+         "name": "Mathematics",
+         "code": "Mathematics_Standard"
+        },
+        {
+         "name": "Physics",
+         "code": "Physics"
+        }
+       ],
+       "preferred": [
+        {
+         "name": "Mathematics at Higher Level",
+         "code": "Mathematics_Advanced"
+        }
+       ],
+       "higherLevel": [
+        {
+         "name": "Mathematics (Analysis and Approaches preferred; Applications and Interpretation accepted)",
+         "code": "Mathematics_Advanced"
+        },
+        {
+         "name": "Physics",
+         "code": "Physics"
+        }
+       ]
+      },
+      "detail": "7 in HL Mathematics; 7 in HL Physics",
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "40 points To include: 7 in Mathematics at higher level 7 in Physics at higher level … Typical offer 41 points",
+      "note": "Typical offer 41 points; minimum entry standard 40 points including 7 in Mathematics and 7 in Physics at higher level. Unconfirmed: the snippet gives the HL grades only for the minimum entry standard.",
+      "reviewFlag": "Confirm the HL grades for the typical offer (41 points). Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    },
+    {
+     "id": "2027:uk-electrical-imperial:otherQualifications",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "otherQualifications",
+     "categoryLabel": "Other qualifications",
+     "requirementType": "other-qualification",
+     "value": "Advanced Placement — either 5, 5, 5, 5, 5 overall, including Calculus BC, Physics C (Mechanics), Physics C (Electricity and Magnetism) and two further relevant subjects; Or 5, 5, 5 including Calculus BC and Physics C (Mechanics) or Physics C (Electricity and Magnetism), with a US High School Diploma and SAT 1480 or ACT 33",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Stated as Imperial’s minimum entry standard for Advanced Placement. Not re-checked automatically. Confirm this on the university’s page.",
+     "quotes": [
+      "EITHER 5, 5, 5, 5, 5 overall, to include Calculus BC, Physics C (Mechanics) and Physics C (Electricity and Magnetism) and two further relevant subjects OR 5, 5, 5 to include Calculus BC, Physics C (Mechanics) or Physics C (Electricity and Magnetism)"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "items": [
+       "Advanced Placement — either 5, 5, 5, 5, 5 overall, including Calculus BC, Physics C (Mechanics), Physics C (Electricity and Magnetism) and two further relevant subjects",
+       "Or 5, 5, 5 including Calculus BC and Physics C (Mechanics) or Physics C (Electricity and Magnetism), with a US High School Diploma and SAT 1480 or ACT 33"
+      ],
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "EITHER 5, 5, 5, 5, 5 overall, to include Calculus BC, Physics C (Mechanics) and Physics C (Electricity and Magnetism) and two further relevant subjects OR 5, 5, 5 to include Calculus BC, Physics C (Mechanics) or Physics C (Electricity and Magnetism)",
+      "note": "Stated as Imperial’s minimum entry standard for Advanced Placement. Not re-checked automatically. Confirm this on the university’s page.",
+      "reviewFlag": "Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    },
+    {
+     "id": "2027:uk-electrical-imperial:otherRequirements",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-electrical-imperial",
+     "institution": "Imperial College London",
+     "course": "Electrical & Electronic Engineering MEng",
+     "category": "otherRequirements",
+     "categoryLabel": "Other requirements",
+     "requirementType": "interview-portfolio-other",
+     "value": "Online interview (25–30 minutes with a member of academic staff) for applicants who are likely to meet the requirements, show clear interest in the subject and perform well in the ESAT; Personal statement and reference are assessed for motivation and commitment",
+     "sources": [
+      {
+       "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+       "label": "Imperial: Electrical and Electronic Engineering MEng",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Not re-checked automatically. Confirm this on the university’s page.",
+     "quotes": [
+      "If your UCAS application indicates that you are likely to satisfy our requirements, your personal statement shows a clear interest in the subject, and you perform well in the admissions test, you may be invited for an online interview. The interview will be 25-30 minutes with a member of academic staff."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "items": [
+       "Online interview (25–30 minutes with a member of academic staff) for applicants who are likely to meet the requirements, show clear interest in the subject and perform well in the ESAT",
+       "Personal statement and reference are assessed for motivation and commitment"
+      ],
+      "sources": [
+       {
+        "url": "https://www.imperial.ac.uk/study/courses/undergraduate/electrical-electronic-engineering-meng/",
+        "label": "Imperial: Electrical and Electronic Engineering MEng"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "If your UCAS application indicates that you are likely to satisfy our requirements, your personal statement shows a clear interest in the subject, and you perform well in the admissions test, you may be invited for an online interview. The interview will be 25-30 minutes with a member of academic staff.",
+      "note": "Not re-checked automatically. Confirm this on the university’s page.",
+      "reviewFlag": "Bypass audit 2026-10-21 (research/user-agent-audit.md): the official page cited here refuses automated requests (HTTP 403), and this value was read through a browser User-Agent header or the r.jina.ai reader. Status lowered to partial; the value awaits a manual browser check (research/manual-check.md)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "uk-engineering-cambridge",
+   "name": "Engineering BA/MEng",
+   "university": "University of Cambridge",
+   "country": "UK",
+   "category": "engineering",
+   "records": [
+    {
+     "id": "2027:uk-engineering-cambridge:satAct",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "satAct",
+     "categoryLabel": "SAT / ACT",
+     "requirementType": "test-score",
+     "value": "For applicants with a US High School Diploma: the diploma alone is not considered suitable preparation — typically AP tests plus the SAT and/or ACT; With APs: SAT at least 1500 (Mathematics 750+), or ACT composite 33 out of 36 with an ACT Science score of at least 33",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/international-students/international-entry-requirements",
+       "label": "Cambridge: International entry requirements",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/international-students/international-entry-requirements",
+     "sourceType": "official",
+     "verificationStatus": "verified",
+     "lastChecked": "2026-10-19",
+     "conditions": null,
+     "quotes": [
+      "Completion of a US High School Diploma alone is not considered suitable preparation for entry. Typically, students from the United States will demonstrate suitable preparation with a combination of AP tests and the SAT and/or ACT. … If you have taken Advanced Placement examinations or equivalent qualifications alongside the SAT, you will need to have a minimum combined score of 1,500 (Mathematics 750+) for the following courses: most Science courses (Chemical Engineering, Computer Science, Engineering, Mathematics, Medicine, Natural Sciences, Psychological and Behavioural Sciences and Veterinary Medicine) Economics … If you have taken Advanced Placement examinations or equivalent qualifications alongside ACTs, you will need to have an ACT composite score of 33 out of 36 for the following courses: most Science courses (Chemical Engineering, Computer Science, Engineering, Mathematics, Medicine, Natural Sciences, Psychological and Behavioural Sciences and Veterinary Medicine) Economics … Students applying for Science courses should also achieve an ACT Science Score of at least 33."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "verified",
+      "items": [
+       "For applicants with a US High School Diploma: the diploma alone is not considered suitable preparation — typically AP tests plus the SAT and/or ACT",
+       "With APs: SAT at least 1500 (Mathematics 750+), or ACT composite 33 out of 36 with an ACT Science score of at least 33"
+      ],
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/international-students/international-entry-requirements",
+        "label": "Cambridge: International entry requirements"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "Completion of a US High School Diploma alone is not considered suitable preparation for entry. Typically, students from the United States will demonstrate suitable preparation with a combination of AP tests and the SAT and/or ACT. … If you have taken Advanced Placement examinations or equivalent qualifications alongside the SAT, you will need to have a minimum combined score of 1,500 (Mathematics 750+) for the following courses: most Science courses (Chemical Engineering, Computer Science, Engineering, Mathematics, Medicine, Natural Sciences, Psychological and Behavioural Sciences and Veterinary Medicine) Economics … If you have taken Advanced Placement examinations or equivalent qualifications alongside ACTs, you will need to have an ACT composite score of 33 out of 36 for the following courses: most Science courses (Chemical Engineering, Computer Science, Engineering, Mathematics, Medicine, Natural Sciences, Psychological and Behavioural Sciences and Veterinary Medicine) Economics … Students applying for Science courses should also achieve an ACT Science Score of at least 33."
+     }
+    },
+    {
+     "id": "2027:uk-engineering-cambridge:englishLanguage",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "englishLanguage",
+     "categoryLabel": "English language",
+     "requirementType": "language-test",
+     "value": "Required if you are not from a majority English-speaking country (UK Home Office definition); Minimum for admission: IELTS Academic normally 7.5 overall, usually with 7.0 or above in each element; or Cambridge C2 Proficiency 200 (no element below 185); or C1 Advanced 193 (no element below 185) with other evidence; For interview, Cambridge recommends at least IELTS Academic 6.5 overall (no element below 6.0) at the point of application; The College making the offer sets the exact English condition",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/apply/before/entry-requirements",
+       "label": "Cambridge: Entry requirements",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/apply/before/entry-requirements",
+     "sourceType": "official",
+     "verificationStatus": "verified",
+     "lastChecked": "2026-10-19",
+     "conditions": "No TOEFL or PTE score is listed on this page. The same requirement applies to every Cambridge course.",
+     "quotes": [
+      "To take part in an interview, we recommend that, at the point of application, your English language ability is equivalent to at least IELTS Academic 6.5 overall, with no element below 6.0. … IELTS Academic – normally a minimum overall grade of 7.5, usually with 7.0 or above in each element … C2 Proficiency – accepted with a minimum overall score of 200, with no element lower than 185 C1 Advanced – accepted with a minimum overall score of 193, with no element lower than 185, alongside other evidence of competence in English"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "verified",
+      "items": [
+       "Required if you are not from a majority English-speaking country (UK Home Office definition)",
+       "Minimum for admission: IELTS Academic normally 7.5 overall, usually with 7.0 or above in each element; or Cambridge C2 Proficiency 200 (no element below 185); or C1 Advanced 193 (no element below 185) with other evidence",
+       "For interview, Cambridge recommends at least IELTS Academic 6.5 overall (no element below 6.0) at the point of application",
+       "The College making the offer sets the exact English condition"
+      ],
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/apply/before/entry-requirements",
+        "label": "Cambridge: Entry requirements"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "To take part in an interview, we recommend that, at the point of application, your English language ability is equivalent to at least IELTS Academic 6.5 overall, with no element below 6.0. … IELTS Academic – normally a minimum overall grade of 7.5, usually with 7.0 or above in each element … C2 Proficiency – accepted with a minimum overall score of 200, with no element lower than 185 C1 Advanced – accepted with a minimum overall score of 193, with no element lower than 185, alongside other evidence of competence in English",
+      "note": "No TOEFL or PTE score is listed on this page. The same requirement applies to every Cambridge course."
+     }
+    },
+    {
+     "id": "2027:uk-engineering-cambridge:admissionsTests",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "admissionsTests",
+     "categoryLabel": "Admissions tests",
+     "requirementType": "admissions-test",
+     "value": "ESAT (Engineering and Science Admissions Test) — required; modules Mathematics 1, Mathematics 2 and Physics; Peterhouse may also ask for grade 2 in STEP II as part of an offer",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+       "label": "Cambridge: Engineering",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+     "sourceType": "official",
+     "verificationStatus": "verified",
+     "lastChecked": "2026-10-19",
+     "conditions": null,
+     "quotes": [
+      "All applicants for Engineering are required to take the Engineering and Science Admissions Test (ESAT). You will need to complete Mathematics 1, Mathematics 2 and Physics. … If you apply to Peterhouse, you may also be asked for grade 2 in STEP II."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "verified",
+      "items": [
+       "ESAT (Engineering and Science Admissions Test) — required; modules Mathematics 1, Mathematics 2 and Physics",
+       "Peterhouse may also ask for grade 2 in STEP II as part of an offer"
+      ],
+      "codes": [
+       "ESAT"
+      ],
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+        "label": "Cambridge: Engineering"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "All applicants for Engineering are required to take the Engineering and Science Admissions Test (ESAT). You will need to complete Mathematics 1, Mathematics 2 and Physics. … If you apply to Peterhouse, you may also be asked for grade 2 in STEP II."
+     }
+    },
+    {
+     "id": "2027:uk-engineering-cambridge:subjectPrerequisites",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "subjectPrerequisites",
+     "categoryLabel": "Subject prerequisites",
+     "requirementType": "subject-requirement",
+     "value": "Required: Mathematics and Physics; Further Mathematics (AS or A level): required if your school offers it",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+       "label": "Cambridge: Engineering",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Official (2027 entry): Further Mathematics is required where available, not just preferred.",
+     "quotes": [
+      "To apply to any of our Colleges for Engineering, you will need A levels/IB Higher Levels (or the equivalent) in: Mathematics Physics Further Mathematics to AS or A level if your school offers it. … If you are not able to take Further Mathematics because it's not available at your school, contact your shortlisted College(s) before you apply."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "items": [
+       "Required: Mathematics and Physics",
+       "Further Mathematics (AS or A level): required if your school offers it"
+      ],
+      "codes": [
+       "Mathematics_Standard",
+       "Physics",
+       "Mathematics_Advanced"
+      ],
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+        "label": "Cambridge: Engineering"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "To apply to any of our Colleges for Engineering, you will need A levels/IB Higher Levels (or the equivalent) in: Mathematics Physics Further Mathematics to AS or A level if your school offers it. … If you are not able to take Further Mathematics because it's not available at your school, contact your shortlisted College(s) before you apply.",
+      "note": "Official (2027 entry): Further Mathematics is required where available, not just preferred.",
+      "reviewFlag": "Further Mathematics is required (where offered) on the official page; data/courseRequirements.js holds it as preferred. Owner decision."
+     }
+    },
+    {
+     "id": "2027:uk-engineering-cambridge:aLevel",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "aLevel",
+     "categoryLabel": "A-Level requirements",
+     "requirementType": "qualification-grade",
+     "value": "A*A*A; Required subjects: Mathematics, Physics; Preferred subjects: Further Mathematics",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+       "label": "Cambridge: Engineering",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+     "sourceType": "official",
+     "verificationStatus": "needs-review",
+     "lastChecked": "2026-10-19",
+     "conditions": "Official (2027 entry): A*A*A; Mathematics and Physics required, and Further Mathematics to AS or A level required if the school offers it. Colleges usually require A* in Mathematics and/or Further Mathematics and often A*/7 in Physics or another science. Minimum offer level for 2027 entry; Colleges may set higher or more specific offers (e.g. an A* in a named subject).",
+     "quotes": [
+      "The entry requirements listed are for entry in 2027 or deferred entry in 2028. … A level: A*A*A … To apply to any of our Colleges for Engineering, you will need A levels/IB Higher Levels (or the equivalent) in: Mathematics Physics Further Mathematics to AS or A level if your school offers it."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "partial",
+      "accepted": "yes",
+      "typicalOffer": "A*A*A",
+      "subjects": {
+       "required": [
+        {
+         "name": "Mathematics",
+         "code": "Mathematics_Standard"
+        },
+        {
+         "name": "Physics",
+         "code": "Physics"
+        }
+       ],
+       "preferred": [
+        {
+         "name": "Further Mathematics",
+         "code": "Mathematics_Advanced"
+        }
+       ]
+      },
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+        "label": "Cambridge: Engineering"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "The entry requirements listed are for entry in 2027 or deferred entry in 2028. … A level: A*A*A … To apply to any of our Colleges for Engineering, you will need A levels/IB Higher Levels (or the equivalent) in: Mathematics Physics Further Mathematics to AS or A level if your school offers it.",
+      "note": "Official (2027 entry): A*A*A; Mathematics and Physics required, and Further Mathematics to AS or A level required if the school offers it. Colleges usually require A* in Mathematics and/or Further Mathematics and often A*/7 in Physics or another science. Minimum offer level for 2027 entry; Colleges may set higher or more specific offers (e.g. an A* in a named subject).",
+      "reviewFlag": "Official page requires Further Mathematics (AS or A level) where the school offers it; data/courseRequirements.js holds it as preferred only. Owner decision."
+     }
+    },
+    {
+     "id": "2027:uk-engineering-cambridge:ib",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "ib",
+     "categoryLabel": "IB requirements",
+     "requirementType": "qualification-grade",
+     "value": "41 points; Required subjects: Mathematics, Physics; Preferred subjects: Mathematics at Higher Level; Higher Level: Mathematics: Analysis and Approaches HL, Physics; Details: 776 at HL",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+       "label": "Cambridge: Engineering",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+     "sourceType": "official",
+     "verificationStatus": "verified",
+     "lastChecked": "2026-10-19",
+     "conditions": "Cambridge publishes a minimum of 41–42 points with 776 at HL (the exact figure is set by the College); 41 is the lower end. Some Colleges (e.g. Churchill, Corpus Christi, Selwyn) usually make IB offers above the minimum.",
+     "quotes": [
+      "IB: 41-42 points, with 776 at Higher Level … A level: A*A*A … To apply to any of our Colleges for Engineering, you will need A levels/IB Higher Levels (or the equivalent) in: Mathematics Physics Further Mathematics to AS or A level if your school offers it. … If you’re studying IB, we ask for Analysis and Approaches for this course."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "verified",
+      "accepted": "yes",
+      "overallScore": 41,
+      "detail": "776 at HL",
+      "subjects": {
+       "required": [
+        {
+         "name": "Mathematics",
+         "code": "Mathematics_Standard"
+        },
+        {
+         "name": "Physics",
+         "code": "Physics"
+        }
+       ],
+       "preferred": [
+        {
+         "name": "Mathematics at Higher Level",
+         "code": "Mathematics_Advanced"
+        }
+       ],
+       "higherLevel": [
+        {
+         "name": "Mathematics: Analysis and Approaches HL",
+         "code": "Mathematics_Advanced"
+        },
+        {
+         "name": "Physics",
+         "code": "Physics"
+        }
+       ]
+      },
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+        "label": "Cambridge: Engineering"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "IB: 41-42 points, with 776 at Higher Level … A level: A*A*A … To apply to any of our Colleges for Engineering, you will need A levels/IB Higher Levels (or the equivalent) in: Mathematics Physics Further Mathematics to AS or A level if your school offers it. … If you’re studying IB, we ask for Analysis and Approaches for this course.",
+      "note": "Cambridge publishes a minimum of 41–42 points with 776 at HL (the exact figure is set by the College); 41 is the lower end. Some Colleges (e.g. Churchill, Corpus Christi, Selwyn) usually make IB offers above the minimum."
+     }
+    },
+    {
+     "id": "2027:uk-engineering-cambridge:otherQualifications",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "otherQualifications",
+     "categoryLabel": "Other qualifications",
+     "requirementType": "other-qualification",
+     "value": "For applicants with a US High School Diploma: a minimum of five AP scores at grade 5 in subjects related to the course, plus a high SAT or ACT score and a high overall GPA; For courses asking for A-level Mathematics and Further Mathematics, AP Calculus BC is strongly preferred; for courses asking for A-level Physics, the two Physics C tests are preferred",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/international-students/international-entry-requirements",
+       "label": "Cambridge: International entry requirements",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/international-students/international-entry-requirements",
+     "sourceType": "official",
+     "verificationStatus": "verified",
+     "lastChecked": "2026-10-19",
+     "conditions": null,
+     "quotes": [
+      "a minimum of 5 Advanced Placement (AP) Scores at grade 5 in subjects related to the course applied for and a high score on the SAT or ACT and a high overall GPA in your US High School Diploma … For Cambridge courses that ask for Mathematics and Further Mathematics A level, we strongly prefer you to take AP Calculus BC. For courses that ask for Physics A level, we prefer you to take the 2 Physics C Tests"
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "verified",
+      "items": [
+       "For applicants with a US High School Diploma: a minimum of five AP scores at grade 5 in subjects related to the course, plus a high SAT or ACT score and a high overall GPA",
+       "For courses asking for A-level Mathematics and Further Mathematics, AP Calculus BC is strongly preferred; for courses asking for A-level Physics, the two Physics C tests are preferred"
+      ],
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/international-students/international-entry-requirements",
+        "label": "Cambridge: International entry requirements"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": "a minimum of 5 Advanced Placement (AP) Scores at grade 5 in subjects related to the course applied for and a high score on the SAT or ACT and a high overall GPA in your US High School Diploma … For Cambridge courses that ask for Mathematics and Further Mathematics A level, we strongly prefer you to take AP Calculus BC. For courses that ask for Physics A level, we prefer you to take the 2 Physics C Tests"
+     }
+    },
+    {
+     "id": "2027:uk-engineering-cambridge:otherRequirements",
+     "cycle": "2027",
+     "cycleLabel": "2027 entry",
+     "courseId": "uk-engineering-cambridge",
+     "institution": "University of Cambridge",
+     "course": "Engineering BA/MEng",
+     "category": "otherRequirements",
+     "categoryLabel": "Other requirements",
+     "requirementType": "interview-portfolio-other",
+     "value": "Interviews: every applicant made an offer has been interviewed; main interview period 7–18 December 2026; format and number vary by College; Written work not usually required",
+     "sources": [
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/apply/after/cambridge-interviews",
+       "label": "Cambridge: What to expect at your Cambridge interview",
+       "type": "official"
+      },
+      {
+       "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+       "label": "Cambridge: Engineering",
+       "type": "official"
+      }
+     ],
+     "sourceUrl": "https://www.undergraduate.study.cam.ac.uk/apply/after/cambridge-interviews",
+     "sourceType": "official",
+     "verificationStatus": "verified",
+     "lastChecked": "2026-10-19",
+     "conditions": null,
+     "quotes": [
+      "We invite many applicants to interview. Not everyone interviewed will be offered a place, but everyone who is made an offer will have been interviewed. … Main interview period: 7 December to 18 December 2026",
+      "You won't usually be asked to submit examples of written work."
+     ],
+     "recorded": null,
+     "entry": {
+      "status": "verified",
+      "items": [
+       "Interviews: every applicant made an offer has been interviewed; main interview period 7–18 December 2026; format and number vary by College",
+       "Written work not usually required"
+      ],
+      "sources": [
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/apply/after/cambridge-interviews",
+        "label": "Cambridge: What to expect at your Cambridge interview"
+       },
+       {
+        "url": "https://www.undergraduate.study.cam.ac.uk/courses/engineering-ba-hons-meng",
+        "label": "Cambridge: Engineering"
+       }
+      ],
+      "lastVerified": "2026-10-19",
+      "sourceSnippet": [
+       "We invite many applicants to interview. Not everyone interviewed will be offered a place, but everyone who is made an offer will have been interviewed. … Main interview period: 7 December to 18 December 2026",
+       "You won't usually be asked to submit examples of written work."
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

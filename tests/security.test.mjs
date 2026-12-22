@@ -117,7 +117,8 @@ test('erase my plan: the wipe removes every key the site owns and the session ma
   S.setProfile({ qualificationSystem: 'UK_A_Level', subjects: ['Mathematics'], yearGroup: 'Year 12' });
   S.addToShortlist('uk-maths-durham');
   S.setStatementDraft('q1', 'A draft.');
-  assert.deepEqual([...S.OWNED_KEYS], ['altiora_state_v1']);
+  assert.deepEqual([...S.OWNED_KEYS], ['altiora_state_v1', 'altiora_before_v6']);
+  local.m.set(S.RECOVERY_KEY, '{}');   // written only when an old save is upgraded
   assert.equal(S.SESSION_MARKER, 'openStrengthsMode');
   for (const k of S.OWNED_KEYS) assert.ok(local.m.has(k), `${k} saved before the wipe`);
 

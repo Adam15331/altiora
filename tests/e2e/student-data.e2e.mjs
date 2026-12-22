@@ -211,7 +211,7 @@ test('an unreadable save: a banner, the data left untouched, download it, then s
   await banner.getByRole('button', { name: 'Start again' }).click();
   await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
   const fresh = await savedState(p);
-  assert.equal(fresh.schemaVersion, 5);
+  assert.equal(fresh.schemaVersion, 6);
   assert.deepEqual(fresh.shortlist, []);
   assert.equal(await p.locator('[data-load-problem]').count(), 0);
   assert.deepEqual(errors, []);

@@ -39,7 +39,7 @@ const require = createRequire(import.meta.url);
 /** @type {any} */ const Schemas = require('../../context-schema.js');
 const OXFORD_CS = 'uk-cs-oxford';   // A-Level A*AA verified
 const seed = (/** @type {any} */ profile = {}) => JSON.stringify({
-  schemaVersion: 5,
+  schemaVersion: 6,
   profile: {
     stage: 'building', qualificationSystem: 'UK_A_Level', subjects: ['Mathematics', 'Physics', 'Chemistry'],
     predictedGrades: { Mathematics: 'A*', Physics: 'B', Chemistry: 'A' }, currentGrades: { Physics: 'C' },

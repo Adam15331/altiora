@@ -52,7 +52,7 @@ test('the plan file is named altiora-plan-YYYY-MM-DD.json and carries a format v
   const env = S.exportBackup();
   assert.equal(env.app, 'altiora');
   assert.equal(env.kind, 'plan');
-  assert.equal(env.schemaVersion, 5);
+  assert.equal(env.schemaVersion, 6);
   assert.equal(env.checksum.algorithm, 'SHA-256');
   assert.equal(env.checksum.value, crypto.createHash('sha256').update(env.data.altiora_state_v1, 'utf8').digest('hex'));
 });
@@ -184,7 +184,7 @@ test('describePlan counts what the file will restore', () => {
   assert.deepEqual(plain(S.describePlan(S.getState())), {
     qualificationSystem: 'UK_A_Level', yearGroup: 'Year 12', stage: 'building', subjects: 3, grades: 3,
     fields: 1, shortlist: 2, shortlistIds: ['uk-maths-durham', 'uk-maths-oxford'], story: 1, draftWords: 6, checklistTicks: 1,
-    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0,
+    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0, gradeLog: 0, attempts: 0, projects: 0, checkIns: 0,
   });
 });
 
