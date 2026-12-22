@@ -13,7 +13,7 @@
  * Classic script, browser only. Loaded after guide-ui.js.
  * ═══════════════════════════════════════════════════════════════ */
 
-/* global $, esc, state, switchMode, courses, savedCourses, courseShortLabel, courseOfficialUrl, courseRequirementRecords, currentRequirementsCycle,
+/* global $, AltioraTestSittings, esc, state, switchMode, courses, savedCourses, courseShortLabel, courseOfficialUrl, courseRequirementRecords, currentRequirementsCycle,
    toggleShortlist, showToast, isoToday, profileOptions, suggestedCourses, compareBoxHtml,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraActivities, AltioraTrustUI, AltioraOutcomes, AltioraGuide */
 (() => {
@@ -30,6 +30,9 @@
   const targetsOf = it => it.targetIds.map(id => courses.find(c => c.id === id)).filter(Boolean);
   const official = (url, label) => (url ? `<p class="reqs__meta"><span class="reqs__sources">${UI.sourceLinkHtml({ url, label })}</span></p>` : '');
   const testSource = id => { const t = AltioraProgress.TESTS[id]; return t ? `<p class="reqs__meta"><span class="reqs__sources">${UI.sourceLinksHtml([t.source, t.practice])}</span>${UI.lastCheckedHtml(t.checked)}</p>` : `<p class="card-uni-note">Use the ${esc(id)}’s own official site for practice and dates.</p>`; };
+
+  // Someone who chose the SAT or ACT for reasons of their own can stop as easily.
+  const pauseTest = it => { const t = it.params.test; return AltioraTestSittings.SOURCES[t] && !G.position().targets.some(x => x.satAct) ? `<div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-pause-test" data-id="${esc(t)}">I don’t need the ${esc(t)}</button></div><p class="card-uni-note">Your scores stay saved. You can plan it again from Your profile.</p>` : ''; };
 
   /* ─── Bodies by kind ─── */
   const agendaText = it => [`Meeting about: ${it.params.subjects || 'my subjects'}`, '', `1. Last piece of work: ${it.data.piece1 || ''}`, `2. The one before: ${it.data.piece2 || ''}`, `What went wrong in both: ${it.data.pattern || ''}`, `Question 1: ${it.data.q1 || ''}`, `Question 2: ${it.data.q2 || ''}`].join('\n');
@@ -89,9 +92,9 @@
       <label class="applying-task"><input type="checkbox" class="applying-task__box" id="t-consent"><span class="applying-task__body"><span class="applying-task__label">Also save this to my story bank</span><span class="applying-task__detail">Only if you want to use it later. You can edit or delete it there.</span></span></label>`,
     'test-sections': it => { const a = AltioraState.getProfile().attempts.find(x => x.id === it.params.attempt); return a ? G.attemptForm(a) : G.attemptForm({ test: it.params.test }); },
     'test-timed': it => `<p class="card-uni-note">Saving an attempt finishes this step.</p>${testSource(it.params.test)}${G.attemptForm({ test: it.params.test })}`,
-    'test-try': it => `${testSource(it.params.test)}<div class="achv__form">${line(it, 'weak', 'Your weakest topic')}${area(it, 'note', 'What to practise next')}</div>`,
+    'test-try': it => `${testSource(it.params.test)}<div class="achv__form">${line(it, 'weak', 'Your weakest topic')}${area(it, 'note', 'What to practise next')}</div>${pauseTest(it)}`,
     'test-check': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${testSource(it.params.test)}<div class="achv__form">${area(it, 'note', 'Does your entry year need it?')}${followUp(it)}</div>`,
-    'test-book': it => `${testSource(it.params.test)}<div class="achv__form">${line(it, 'sitting', 'Your test date', { type: 'date' })}<p class="card-uni-note">Registering, booking, sitting and getting results are separate dates. Add each one you find in My plan.</p></div>`,
+    'test-book': it => `${testSource(it.params.test)}${G.sittingsHtml(it.params.test, true)}<div class="achv__form">${line(it, 'sitting', 'Your test date', { type: 'date' })}<p class="card-uni-note">Registering, booking, sitting and getting results are separate dates. Add each one you find in My plan.</p></div>`,
     'test-review': it => `${testSource(it.params.test)}<div class="achv__form">${area(it, 'note', 'Your biggest group of mistakes', { rows: 3 })}</div>`,
     'test-reason': it => `<div class="achv__form">${area(it, 'note', 'Any other reason to keep it?')}</div><div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-pause-test" data-id="${esc(it.params.test)}">Pause my ${esc(it.params.test)} steps</button></div><p class="card-uni-note">Your scores stay saved. You can bring the steps back.</p>`,
     'ask-school': () => `${G.ownDateForm('task', G.position(), 'Add your school’s date', 'It goes in your plan next to the university’s date. Altiora plans from whichever is earlier.')}`,
@@ -233,6 +236,8 @@
     't-project': () => { const it = G.item(_id), a = Acts.FIELDS[it.params.field].activities.find(x => x.id === it.params.activity); AltioraState.addRecord('projects', { title: a.title, field: it.params.field, stage: 'try', startedOn: isoToday() }); renderTask(); },
     't-pause-test': id => {
       G.quiet(() => AltioraState.getPlanItems().filter(i => Time.isOpen(i) && i.params.test === id && i.id !== _id).forEach(i => AltioraState.updatePlanItem(i.id, { status: 'paused' })));
+      const { entryYear } = G.position();
+      if (AltioraTestSittings.SOURCES[id] && entryYear) G.quiet(() => { AltioraState.setTestPlan(id, 'considering', ''); AltioraState.setAnswer(`sat:${id}:${entryYear}`, 'drop', ''); });
       G.finish(_id, '');
       showToast(`${id} steps paused. Your scores are kept.`);
     },

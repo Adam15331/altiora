@@ -4,7 +4,7 @@
 country (`COUNTRIES`). This page says where each came from. All pages were read on
 22 December 2026 with plain requests.
 
-These months are for planning only. Home shows them as "usually" and "not confirmed", and
+These months are for planning only. Home and My plan call them "Expected window, not official", and
 they never go into a calendar file. When Altiora has an official date (`data/deadlines/`)
 or the student adds their own, that date is used instead.
 
@@ -34,6 +34,33 @@ qualification has no calendar, or isn't listed here.
 | `ES` | In rounds | Each round | [IE University](https://www.ie.edu/university/admission/admission-process/), "undergraduate admissions are organized into different admission rounds, each with its own application deadline." Every Spanish course in Altiora is at IE University. |
 
 A course in a country that isn't listed gets a neutral calendar that names no country.
+
+## Admissions tests
+
+`TEST_SIT_FROM` and `TEST_WINDOW_END` hold the first and last month each test is usually sat, from
+`data/admissionTestInfo.js`. Courses at Oxford and Cambridge need the October sitting, so a list with one of them uses
+`TEST_EARLY`. A test with an official date for the student's year uses that date instead.
+
+### SAT and ACT
+
+These run several times a year, so the student chooses. `data/deadlines/sat-act.js` holds each sitting, read on
+22 December 2026:
+
+| Test | Page | Where it applies | Published | Listed but not final |
+| --- | --- | --- | --- | --- |
+| SAT | [College Board](https://satsuite.collegeboard.org/sat/dates-deadlines) | "all students—U.S. and international" | October 2026 to June 2027 | "Anticipated" dates to June 2028 |
+| ACT | [ACT, outside the US](https://global.act.org/content/global/en/products-and-services/the-act-non-us/registration.html) | "all countries outside of the US, US territories, and Puerto Rico" | September 2026 to July 2027 | "Projected" dates to July 2028 |
+
+- **Published** sittings carry a registration deadline, a late deadline and a score date. Once a student picks one, its
+  dates join their other official dates, on My plan and in the calendar file, whatever their entry year.
+- **Listed but not final** sittings can be planned for. They show as "Expected, not official", never go in the
+  calendar file, and have no registration date.
+- **Nothing published** (sittings after July 2028): a planning window, March to June of the year before starting.
+- With no date chosen, Altiora suggests the first sitting at least 150 days away. It must also be 60 days before US
+  applications usually close, which follows ACT's advice to test "at least two months ahead of the application deadlines".
+- A student who chooses either test gets the same plan with no course that asks for it.
+- ACT has separate dates inside the US. Altiora doesn't hold them, and says so.
+- Check both pages each summer. When an expected sitting is published, keep its id and change its status.
 
 ## Not covered
 

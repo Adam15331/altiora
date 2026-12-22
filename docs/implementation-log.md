@@ -371,3 +371,78 @@ New baseline, from `hash.mjs` (a student starting in 2027). Later changes compar
 For the same students before these refinements, no course turned from green or amber to red. Three or four courses
 went from red to amber because their subject requirement is only partly verified. St Andrews Medicine left red because
 its data was wrong. Two Trinity Dublin courses turned green because their rule can now be read.
+
+# One roadmap to enrolment (Prompt 3, December 2026)
+
+## What was already there
+
+Prompt 1B had milestones in the right order, one list for dates and steps, and work planned back from a deadline.
+The enrolment view the brief describes, with enrolment listed before applying, was the older version. A test now guards the order.
+
+What was missing: steps between this month and the milestones, a school-year view, what each step depends on, any plan for the
+SAT or ACT, the October sitting for Cambridge, moving steps out of a holiday added later, and a heading that matched the view.
+
+## What changed
+
+- `roadmap.js` is new and pure. It adds no ranking and no second list: `counsel.js` calls it, `timeline.js` holds the result.
+- Six views, all ranges of one list. A step belongs to one school year. The whole journey is grouped by term, with the
+  milestones readable without opening anything.
+- Four kinds of date, named the same way on Home, My plan and in the calendar file.
+- Too little time left steps out without saying so. Replaced below: see “Test dates, and planning back from them”.
+- A date to check becomes a step with its own time, 150 days before a usual closing date or 30 days before booking usually opens.
+- Weeks off: free steps are proposed new days inside the student's weekly time, with the reason. Nothing moves until the student agrees.
+- Dates at risk: up to three, with what is left and the time there is. It is a sum, never a prediction.
+- Steps towards one piece of work share a row in the longer views.
+- Every step has a time estimate. A saved one without its own shows 30 minutes.
+- Calendar titles say "(official date)", "added by you" or "Suggested:". Event identifiers didn't change, so a new file updates the old events.
+
+## Found while testing
+
+- Adding a school's own application date hid the usual application windows for every country, because it was read as
+  the closing date. Now it comes before them.
+- A step set aside from the longer views came back, because it was looked up under the wrong key.
+
+## Known limits
+
+- The lead times are Altiora's suggestions (`RULES` in `roadmap.js`). They are not from any university.
+- Altiora doesn't know when a school holds exams, so it asks for the dates and names no month.
+- Deleting something from the plan doesn't remove it from a calendar that already has it. The student deletes that event.
+
+# Test dates, and planning back from them (Prompt 3 follow-up)
+
+## What was wrong
+
+- Altiora had no SAT or ACT dates, and planned for them only when a saved US course required one. A student who
+  chose the SAT for their own reasons was asked whether they still needed it.
+- The roadmap's test steps were worked back from the sitting, but the steps already saved in the plan were not. They
+  were placed a few weeks from today, so changing the test date didn't move them.
+- When a step's usual time had passed, optional steps disappeared with no explanation. Some that matter went too:
+  practising for a test, choosing portfolio work, adding final exam dates and finding out how housing works.
+- One practice SAT was read as having sat it, which hid the rest of the journey.
+
+## What changed
+
+- `data/deadlines/sat-act.js`: 28 sittings from College Board and ACT, with where they apply. Published dates are
+  official. Dates the makers call "anticipated" or "projected" are shown as expected, never as official.
+- The SAT and ACT now go through the same path as every other test (`lifecycle.js` `testTiming`). Their separate
+  block in `roadmap.js` is gone.
+- Choosing a sitting is one tap, in Your profile, on the registration step, or from a warning.
+- One rule, `Road.fit`, dates every run of steps back from its anchor. With less time than usual, all of them close up
+  in proportion. `counsel.js` uses it for the saved steps too, so both move together. Nothing moves until the student agrees.
+- A step is left out only when too few days are left for it to help. With under six clear weeks before a test,
+  Altiora says how much time there is and gives options: a later sitting, a shorter plan, or going without it.
+  Weeks the student has blocked don't count as time.
+- Steps are marked "Needed" when a date depends on them, or "Helpful, your choice".
+
+## Found while testing
+
+- The shared copy's published format has three words for how sure a date is, and none for a suggestion. A published
+  format never changes, so a suggested sitting is shared as "typical" and its text says Altiora suggested it.
+- After a missed sitting, "No, I missed it" used to stop the plan. With later sittings ahead, it now plans for the next.
+
+## Known limits
+
+- ACT's dates inside the US are different and aren't held.
+- Altiora doesn't know which test centres run which date, and says so.
+- Lead times, the six-week line and the 150 days are Altiora's own (`RULES` in `roadmap.js`, `PREP_DAYS` in `lifecycle.js`).
+- A student who sat the SAT but never recorded it is asked once the usual time has passed.

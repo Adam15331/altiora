@@ -20,7 +20,7 @@
 
   /**
    * All-day events: date and end are YYYYMMDD, end exclusive.
-   * @typedef {{ uid: string, date: string, end: string, summary: string, description: string }} CalEvent
+   * @typedef {{ uid: string, date: string, end: string, summary: string, description: string, category?: string }} CalEvent
    */
 
   /** RFC 5545 TEXT escaping. @param {string} s */
@@ -66,6 +66,7 @@
         `DTEND;VALUE=DATE:${e.end}`,
         `SUMMARY:${escapeText(e.summary)}`,
         `DESCRIPTION:${escapeText(e.description)}`,
+        ...(e.category ? [`CATEGORIES:${escapeText(e.category)}`] : []),
         'TRANSP:TRANSPARENT',
         'BEGIN:VALARM',
         'ACTION:DISPLAY',

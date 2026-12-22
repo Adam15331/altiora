@@ -123,7 +123,8 @@
         };
       });
     }
-    const milestone = (/** @type {any} */ m) => ({ title: m.title, from: m.from, to: m.to, when: m.when, certainty: m.sure });
+    // The format's three words stay as published: a sitting Altiora suggests is for planning, and its text says whose idea it is.
+    const milestone = (/** @type {any} */ m) => ({ title: m.title, from: m.from, to: m.to, when: m.sure === 'suggested' ? `${m.when} (suggested by Altiora)` : m.when, certainty: m.sure === 'suggested' ? 'typical' : m.sure });
     if (has('journey') && advice) {
       const l = advice.life;
       out.journey = { ...tidy({ phase: l.phase.label, term: l.term.label, entryYear: advice.entryYear ?? undefined }),

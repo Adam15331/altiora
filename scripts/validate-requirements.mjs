@@ -16,7 +16,7 @@ import { ROOT, loadConfig, loadCourses, loadCycle, loadRetiredCourses, cyclePath
 import { buildReport, REPORT_PATH } from './requirements-report.mjs';
 import { validateConfig, validateCycle, validateRetired } from './lib/validate-requirements.mjs';
 import { validateInterviews } from './lib/validate-interviews.mjs';
-import { validateDeadlines } from './lib/validate-deadlines.mjs';
+import { validateDeadlines, validateSittings } from './lib/validate-deadlines.mjs';
 import { createRequire } from 'node:module';
 
 const config = loadConfig();
@@ -58,6 +58,8 @@ for (const f of deadlineFiles) {
     cycle: fs.existsSync(cyclePath(year)) ? /** @type {any} */ (loadCycle(year)).courses : {},
   }));
 }
+const sittings = createRequire(import.meta.url)(path.join(ROOT, 'data/deadlines/sat-act.js'));
+problems.push(...validateSittings(sittings, { officialHosts, today: todayIso }));
 if (!deadlineFiles.some(f => appHtml.includes(`src="data/deadlines/${f}`))) {
   problems.push({ level: 'error', where: 'app.html', message: 'does not load an official dates file from data/deadlines/' });
 }
@@ -81,4 +83,4 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(`✓ Requirements data valid — cycle(s) ${cycles}, ${courses.length} courses × ${config.categories.length} categories, `
-  + `${Object.keys(interviewData.records).length} interview records, ${officialDates} official dates, ${retired.length} retired course ids, ${warnings.length} warning(s).`);
+  + `${Object.keys(interviewData.records).length} interview records, ${officialDates} official dates, ${sittings.records.length} SAT and ACT sittings, ${retired.length} retired course ids, ${warnings.length} warning(s).`);

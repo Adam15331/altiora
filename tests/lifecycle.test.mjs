@@ -73,6 +73,11 @@ test('old grades raise a question, never an assumption', () => {
   assert.deepEqual(asks(old), ['grades:2026-t2']);
   assert.doesNotMatch(old.questions[0].why, /2026/, 'no date is claimed that Altiora doesn’t have');
 });
+test('a school’s own date never replaces the university’s: both are ahead', () => {
+  const school = { records: [{ id: 's', kind: 'own', owner: 'school', title: 'School application date', date: '2027-09-13', sourceType: 'student', targets: [], done: false }] };
+  const ids = life('2026-12-22', { deadlines: school }).ahead.map((/** @type {any} */ m) => m.id);
+  assert.ok(ids.includes('date:s') && ids.some((/** @type {string} */ x) => x.startsWith('apply')), ids.join());
+});
 test('coming back when Altiora suggested isn’t being away', () => {
   for (const d of ['2025-12-22', '2026-12-22', '2027-10-10']) { const l = life(d); assert.ok(l.awayAfter > Math.min(28, Life.daysBetween(d, l.checkIn)) - 1 && l.awayAfter >= 28, d); }
 });

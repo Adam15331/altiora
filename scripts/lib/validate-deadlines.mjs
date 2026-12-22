@@ -106,3 +106,49 @@ export function validateDeadlines(data, { entryYear, courses, cycle, officialHos
   }
   return out;
 }
+
+/**
+ * Validates data/deadlines/sat-act.js. A published sitting needs its
+ * registration dates; an expected one must not have any.
+ * @param {any} data
+ * @param {{ officialHosts: Set<string>, today: string }} ctx
+ * @returns {Array<{level: 'error' | 'warning', where: string, message: string}>}
+ */
+export function validateSittings(data, { officialHosts, today }) {
+  /** @type {Array<{level: 'error' | 'warning', where: string, message: string}>} */
+  const out = [];
+  const err = (/** @type {string} */ id, /** @type {string} */ message) => out.push({ level: 'error', where: `data/deadlines/sat-act.js ${id}`, message });
+  for (const [test, s] of Object.entries(data?.SOURCES ?? {})) for (const src of [s, ...(s.scores ? [s.scores] : [])]) {
+    let host = '';
+    try { host = new URL(src.url).protocol === 'https:' ? new URL(src.url).hostname : ''; } catch { /* reported below */ }
+    if (!host || !officialHosts.has(host)) err(test, `source host ${host || '(none)'} is not in data/requirements/source-hosts.json`);
+    if (!src.label) err(test, 'source has no label');
+    if (!isDate(s.lastVerified) || s.lastVerified > today) err(test, 'needs a lastVerified date that is not in the future');
+    if (!s.where || !s.whereQuote) err(test, 'must say where its dates apply, with the quote');
+  }
+  // "12-13 February" states its first day too.
+  const states = (/** @type {string} */ quote, /** @type {string} */ iso) => {
+    const d = Number(iso.slice(8, 10)), month = MONTHS[Number(iso.slice(5, 7)) - 1];
+    return new RegExp(`(?:\\b${d}(?:-\\d{1,2})?\\s+${month}\\b|\\b${month}\\s+${d}\\b)`).test(quote);
+  };
+  const days = (/** @type {string} */ a, /** @type {string} */ b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+  const seen = new Set();
+  for (const r of data?.records ?? []) {
+    const id = r.id ?? '(no id)', cells = String(r.quote ?? '').split(' | ');
+    if (seen.has(id)) err(id, 'duplicate id');
+    seen.add(id);
+    if (!data.SOURCES[r.test]) err(id, 'has no source for its test');
+    if (id !== `${String(r.test).toLowerCase()}-${r.date}`) err(id, 'id must be the test and its first day');
+    if (!['published', 'expected'].includes(r.status)) err(id, 'status must be published or expected');
+    if (!isDate(r.date) || !states(cells[0], r.date) || !cells[0].includes(r.date.slice(0, 4))) err(id, 'the quote does not state the test date with its year');
+    if (r.endDate && (!isDate(r.endDate) || r.endDate <= r.date || !states(cells[0], r.endDate))) err(id, 'the quote does not state endDate');
+    if (r.status === 'expected') { for (const k of ['register', 'late', 'scores']) if (r[k]) err(id, `an expected sitting has no ${k} date yet`); continue; }
+    for (const [k, cell] of /** @type {Array<[string, string]>} */ ([['register', cells[1]], ['late', cells[2]], ...(r.test === 'ACT' ? [['scores', cells[4]]] : [])])) {
+      if (!isDate(r[k]) || !states(cell ?? '', r[k])) err(id, `the quote does not state ${k}`);
+      else if (/\b\d{4}\b/.test(cell) && !cell.includes(r[k].slice(0, 4))) err(id, `the quote gives another year for ${k}`);
+    }
+    if (!(r.register <= r.late && r.late < r.date && days(r.register, r.date) <= 60)) err(id, 'registration must close shortly before the test');
+    if (r.scores && !(r.scores > r.date && days(r.date, r.scores) <= 60)) err(id, 'scores must come out shortly after the test');
+  }
+  return out;
+}

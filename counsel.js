@@ -49,6 +49,8 @@
   const Activities = node ? require('./activities.js') : root.AltioraActivities;
   /** @type {typeof import('./lifecycle.js')} */
   const Life = node ? require('./lifecycle.js') : root.AltioraLifecycle;
+  /** @type {typeof import('./roadmap.js')} */
+  const Road = node ? require('./roadmap.js') : root.AltioraRoadmap;
   /** @type {typeof import('./course-assessment.js')} */
   const Assessment = node ? require('./course-assessment.js') : root.AltioraAssessment;
 
@@ -168,6 +170,7 @@
    * @param {any[]} [s.items]                  saved plan steps
    * @param {any} [s.availability]
    * @param {Record<string, any>} [s.testInfo]
+   * @param {any} [s.sittings]                 data/deadlines/sat-act.js
    * @param {{target?: any, list: any[], limit: string | null}} [s.alternatives]
    * @param {number} [s.startMonth]            first month of the school year
    * @param {any} [s.earlier]                  { entryYear, records }: official dates of another entry year
@@ -188,11 +191,22 @@
     const plans = profile.testPlans ?? [], attempts = profile.attempts ?? [];
     /** @type {Map<string, Array<{t: any, c: any}>>} */ const tests = new Map();
     for (const t of targets) for (const c of t.tests) { const id = c.key.split('#test:')[1]; tests.set(id, [...(tests.get(id) ?? []), { t, c }]); }
+    // The SAT or ACT, where a saved course's checked record requires one. Either will do, so a plan for one of them stands for both.
+    const SITTINGS = Object.keys(s.sittings?.SOURCES ?? {}), planned = plans.find((/** @type {any} */ p) => SITTINGS.includes(p.test))?.test;
+    const wantSat = SITTINGS.length ? targets.filter(t => t.satAct && !['submitted', 'not-applying'].includes(s.journey?.applications?.[t.id]?.status)) : [];
+    const satTaken = plans.some((/** @type {any} */ p) => SITTINGS.includes(p.test) && p.status === 'taken') || attempts.some((/** @type {any} */ a) => SITTINGS.includes(a.test) && a.official);
+    const satId = planned ?? attempts.find((/** @type {any} */ a) => SITTINGS.includes(a.test))?.test ?? 'SAT';
+    if (wantSat.length && !satTaken) tests.set(satId, wantSat.map(t => ({ t, c: { key: `${t.id}#test:${satId}`, sure: true } })));
+    /** @type {Record<string, string>} */ const testNames = wantSat.length && !satTaken && !planned && !attempts.some((/** @type {any} */ a) => SITTINGS.includes(a.test)) ? { [satId]: 'SAT or ACT' } : {};
+    // A student may choose the SAT or ACT for reasons of their own. Thinking about it is enough to plan for.
+    const isChosen = (/** @type {any} */ p) => p.status !== 'considering' || (SITTINGS.includes(p.test) && ![`registered:${p.test}:${entryYear}`, `sat:${p.test}:${entryYear}`].some(k => s.journey?.answers?.[k]?.value));
     const testIds = uniq([...tests.keys(), ...plans.map((/** @type {any} */ p) => p.test), ...attempts.map((/** @type {any} */ a) => a.test)]);
     // Confirmed for this entry year: by a checked record, or by what the student found on the page.
     const needOf = (/** @type {string} */ id) => { const own = Life.testNeed(items, id, E), uses = tests.get(id) ?? []; return own || (uses.length && E != null && E === cycleEntryYear && uses.every(u => u.c.sure) ? 'required' : ''); };
-    const life = Life.build({ today, startMonth: s.startMonth ?? 9, years, entryYear, profile, targets, items, deadlines: s.deadlines, earlier: s.earlier, testInfo,
-      tests: testIds.filter(id => tests.has(id) || plans.some((/** @type {any} */ p) => p.test === id && p.status !== 'considering')), asked: [...tests.keys()], required: testIds.filter(id => needOf(id) === 'required'), interviews: s.interviews ?? [], journey: s.journey });
+    // Oxford and Cambridge need the first sitting, so a list with one of them plans for it.
+    const earlyFor = (/** @type {string} */ id) => (tests.get(id) ?? []).some(u => Life.EARLY_UNIVERSITIES.includes(u.t.university));
+    const life = Life.build({ today, startMonth: s.startMonth ?? 9, years, entryYear, profile, targets, items, deadlines: s.deadlines, earlier: s.earlier, testInfo, sittings: s.sittings, names: testNames, known: testIds,
+      tests: testIds.filter(id => tests.has(id) || plans.some((/** @type {any} */ p) => p.test === id && isChosen(p))), asked: [...tests.keys()], early: testIds.filter(earlyFor), required: testIds.filter(id => needOf(id) === 'required'), interviews: s.interviews ?? [], journey: s.journey });
     const { sent, unsent, offers, accepted, result, examsOn, examsDone, resultsFirst } = life.facts, { apply, finals, calendars, chosenBy: CB } = life, m = life.months, term = life.term, answers = s.journey?.answers ?? {};
     // Between two points before starting, counted in months. Without an entry year, the years until applying decide.
     const within = (/** @type {number} */ from, /** @type {number} */ to) => m != null && m <= from && m > to;
@@ -346,6 +360,7 @@
     }
 
     /* ─── Tests ─── */
+    /** @type {any[]} */ const dated = [];   // steps worked back from a sitting, whether or not they are due yet
     for (const id of testIds) {
       const uses = tests.get(id) ?? [];
       const plan = plans.find((/** @type {any} */ p) => p.test === id);
@@ -354,13 +369,13 @@
       const ids = uniq(uses.map(u => u.t.id)), links = uses.map(u => link(u.t, u.c));
       const sum = Progress.testSummary(attempts, id);
       const wait = exams ? { week: afterExams } : {};
-      if (!uses.length && ['SAT', 'ACT'].includes(id) && targets.length && !targets.some(t => ['US', 'USA'].includes(t.country))) {
-        add({ key: `test-reason:${id}`, area: 'tests', title: `Decide whether you still need the ${id}`, why: `No course you’ve saved is in the USA. Your ${id} ${sum ? 'scores stay' : 'plan stays'} saved either way.`,
-          claim: { kind: 'student', text: 'From your saved courses. You may have another reason.' }, either: 'It could free time for something else.', change: 'Saving a US course.', consequence: 2, time: 2,
-          tasks: [{ key: `test-reason:${id}`, type: 'test-reason', text: `Decide whether to keep the ${id}`, minutes: 10, params: { test: id } }] });
-        continue;
-      }
-      const T = Life.testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines: s.deadlines, today });
+      const T = life.timings[id], name = testNames[id] ?? id, chosen = !!plan && !!T?.sittings && isChosen(plan);
+      // The steps before a sitting the student has a date for are worked back from it, and move when it does.
+      const own = plan?.targetDate && plan.targetDate >= today ? plan.targetDate : '', left = (/** @type {string} */ k) => !items.some(i => i.key === k && i.done);
+      const W = Road.fit({ anchor: own || T?.sitFrom || today, today, blocks: availability.blocks ?? [], list: Road.PREP.filter(x => (x.id !== 'try' || left(`test-try:${id}`)) && x.id !== 'look') });
+      const tie = (/** @type {string} */ step, /** @type {any} */ t) => (own && W.at[step] ? { ...t, date: [Time.addDays(today, 1), W.at[step].from].sort()[1], until: W.at[step].to, anchorId: `sit:${id}`, anchorDate: own } : t);
+      const mineOnly = T?.sittings && !uses.length ? `${targets.length ? 'None of your saved courses asks for it' : 'No saved course asks for it yet'}, so this is your own choice. ` : '';
+      const planFor = T?.sitting && !own ? ` Altiora suggests ${T.when}, which leaves time to prepare. Choose another if it suits you better.` : '';
       if (T?.afterOffers && E != null && !offers.length && need !== 'required') continue;   // only some offers ask for it, so it waits for one
       if (sum && !(T && T.sitEnd < today)) {
         const last = sum.last;
@@ -371,15 +386,17 @@
           change: 'Your section scores, or your next attempt.', consequence: 2, time: exams ? 1 : Time.daysBetween(last.date, today) <= RULES.followUpDays ? 3 : 2, unlocks: 0,
           tasks: [...(sum.missing.length ? [{ key: `test-sections:${last.id}`, type: 'test-sections', text: `Add your ${id} section scores`, minutes: 5, params: { test: id, attempt: last.id }, ...wait }] : []),
             { key: `test-review:${last.id}`, type: 'test-review', text: `Review your ${id} mistakes by topic`, minutes: 40, params: { test: id }, ...(sum.missing.length ? { after: `test-sections:${last.id}` } : wait) },
-            { key: `test-next:${last.id}`, type: 'test-timed', text: `Do one timed ${id} paper`, minutes: 120, after: `test-review:${last.id}`, week: afterExams + 3, params: { test: id } }] });
-        continue;
+            { key: `test-next:${last.id}`, type: 'test-timed', text: `Do one timed ${id} paper`, minutes: 120, after: `test-review:${last.id}`, params: { test: id }, ...(own && !exams ? { date: [[Time.addDays(today, 21), Time.addDays(own, -7)].sort()[0], Time.addDays(today, 1)].sort()[1], anchorId: `sit:${id}`, anchorDate: own } : { week: afterExams + 3 }) }] });
+        // Registering has a date, so practice results don’t hide it.
+        if (!(T?.sittings && plan && plan.status !== 'registered' && T.closes >= today && Time.daysBetween(today, T.closes) <= 45)) continue;
       }
       const sure = uses.length > 0 && uses.every(u => u.c.sure);
-      const booked = plan?.status === 'registered', wanted = need === 'required' || booked || plan?.status === 'planned';
+      const booked = plan?.status === 'registered', wanted = need === 'required' || booked || plan?.status === 'planned' || chosen;
       const missedIt = answers[`registered:${id}:${E}`]?.value === 'no' || answers[`sat:${id}:${E}`]?.value === 'no' || items.some(i => i.type === 'test-book' && i.params?.test === id && i.params?.year === y && i.outcome === 'missed');
-      const dropped = [`registered:${id}:${E}`, `sat:${id}:${E}`].some(k => answers[k]?.value === 'drop');
+      const dropped = [`registered:${id}:${E}`, `sat:${id}:${E}`].some(k => answers[k]?.value === 'drop') && (!plan || plan.status === 'considering');
       const p = { test: id, year: y };
       if (dropped) continue;
+      if (wanted && own) dated.push(tie('try', { key: `test-try:${id}`, type: 'test-try', params: { test: id } }), tie('timed', { key: `test-timed:${id}@${y}`, type: 'test-timed', params: p }));
       if (missedIt) {
         const lateKey = `test-late:${id}@${y}`, over = byKey.get(lateKey)?.done && byKey.get(lateKey).outcome === 'closed';
         if (over) add({ key: `without:${id}@${y}`, area: 'universities', stream: 'shortlist', title: `Look for a course that doesn’t need the ${id}`, why: `It’s too late for the ${id} this year. Other courses in your subject may not ask for it.`, claim: { kind: 'student', text: 'From what you found out.' }, either: 'It keeps this year open.', targetIds: ids, change: 'Saving another course.', consequence: 3, time: 3,
@@ -390,23 +407,23 @@
         /* registration has closed: lifecycle.js asks what happened first */
       } else if (wanted && T && today >= Time.addDays(T.opens, -30) && today <= T.sitEnd) {
         const closeIn = Time.daysBetween(today, T.closes);
-        add({ key: `test:${id}`, area: 'tests', title: booked ? `Get ready for the ${id}` : `Register for the ${id}`, why: booked ? `You’re registered${plan.targetDate ? ` for ${niceDate(plan.targetDate)}` : ''}. Practice with a clock is what helps now.` : `${uses.length ? `${names(uses.map(u => u.t))} ${ids.length === 1 ? 'asks' : 'ask'} for it. ` : ''}${T.closesSure ? `Registration closes on ${niceDate(T.closes)}.` : `Registration usually opens in ${Life.month(T.opens)} and closes by ${Life.month(T.closes)}.`}`,
+        add({ key: `test:${id}`, area: 'tests', title: booked ? `Get ready for the ${id}` : `Register for the ${name}`, why: booked ? `You’re registered${plan.targetDate ? ` for ${niceDate(plan.targetDate)}` : ''}. Practice with a clock is what helps now.` : `${uses.length ? `${names(uses.map(u => u.t))} ${ids.length === 1 ? 'asks' : 'ask'} for it. ` : mineOnly}${T.late ? `The usual date has gone. Late registration closes on ${niceDate(T.late)}, and costs extra.` : T.closesSure ? `Registration closes on ${niceDate(T.closes)}.${planFor}` : T.sittings ? `${T.note}${planFor}` : `Registration usually opens in ${Life.month(T.opens)} and closes by ${Life.month(T.closes)}.`}`,
           claim: T.closesSure ? { kind: 'official', text: 'The closing date is official.' } : sure && !earlier ? { kind: 'typical', text: 'Your courses’ requirement is checked. The months are the usual ones: confirm the date.' } : { kind: 'typical', text: 'Usual months, not a confirmed date.' }, either: 'You can’t apply to a course that requires it without sitting it.', targetIds: ids, links, change: 'Removing the course, or sitting the test.', consequence: 3, time: closeIn <= 21 ? 4 : 3, unlocks: 1,
-          tasks: [...(booked ? [] : [{ key: `test-book:${id}@${y}`, type: 'test-book', text: `Check ${id} booking and book a sitting`, minutes: 20, params: { ...p, until: T.closes } }]),
-            { key: `test-try:${id}`, type: 'test-try', text: `Try one short official ${id} set`, minutes: 45, params: { test: id } },
-            { key: `test-timed:${id}@${y}`, type: 'test-timed', text: `Do one timed ${id} paper`, minutes: 120, after: `test-try:${id}`, params: p }] });
-      } else if (wanted && T && within(17, 11)) {
-        add({ key: `test-prep:${id}`, area: 'tests', stream: 'test-prep', title: `Find your starting level for the ${id}`, why: `Registration usually opens in ${Life.month(T.opens)}. A short set now tells you how much practice you need before then.`, claim: { kind: 'typical', text: 'Usual months, not a confirmed date.' }, either: 'You can stop if your list changes.', targetIds: ids, links, change: 'Removing the course.', consequence: 2, time: 2,
-          tasks: [{ key: `test-try:${id}`, type: 'test-try', text: `Try one short official ${id} set, no clock`, minutes: 45, params: { test: id } }, { key: `test-timed:${id}@${y}`, type: 'test-timed', text: `Do one timed ${id} paper`, minutes: 120, after: `test-try:${id}`, week: 5, params: p }] });
+          tasks: [...(booked ? [] : [{ key: `test-book:${id}@${y}`, type: 'test-book', text: T.sittings ? `Choose a sitting and register for the ${name}` : `Check ${id} booking and book a sitting`, minutes: 20, params: { ...p, until: T.closes }, ...(T.sitting && own ? { date: [Time.addDays(T.closes, -21), Time.addDays(today, 1)].sort()[1], anchorId: `register:${id}`, anchorDate: T.closes } : {}) }]),
+            ...(sum ? [] : [tie('try', { key: `test-try:${id}`, type: 'test-try', text: `Try one short official ${name} set`, minutes: 45, params: { test: id } }),
+            tie('timed', { key: `test-timed:${id}@${y}`, type: 'test-timed', text: `Do one timed ${name} paper`, minutes: 120, after: `test-try:${id}`, params: p })])] });
+      } else if (wanted && T && (own || T.sittings ? today >= Time.addDays(own || T.sitFrom, -Road.RULES.test.try[0] - 21) : within(17, 11))) {
+        add({ key: `test-prep:${id}`, area: 'tests', stream: 'test-prep', title: `Find your starting level for the ${name}`, why: `${mineOnly}${T.sitting || own ? `${own ? `You’re planning for ${niceDate(own)}.` : planFor.trim()} A short set now tells you how much practice you need before then.` : T.sittings ? 'No dates are published this far ahead. A short set now tells you how much practice you need.' : `Registration usually opens in ${Life.month(T.opens)}. A short set now tells you how much practice you need before then.`}`, claim: own ? { kind: 'student', text: T.sitSure ? 'Your choice of date. The test’s own site lists it.' : 'The date you’re planning for.' } : T.sittings ? { kind: 'altiora', text: 'The sitting is Altiora’s suggestion.' } : { kind: 'typical', text: 'Usual months, not a confirmed date.' }, either: 'You can stop if your list changes.', targetIds: ids, links, change: uses.length ? 'Removing the course.' : 'Deciding you don’t need it.', consequence: 2, time: 2,
+          tasks: [tie('try', { key: `test-try:${id}`, type: 'test-try', text: `Try one short official ${name} set, no clock`, minutes: 45, params: { test: id } }), tie('timed', { key: `test-timed:${id}@${y}`, type: 'test-timed', text: `Do one timed ${name} paper`, minutes: 120, after: `test-try:${id}`, week: 5, params: p })] });
       } else if (upTo(Life.RULES.checkRequirements) && !(T && T.sitEnd < today) && !wanted) {
         const inAYear = years === 1, soon = !!T && today >= Time.addDays(T.opens, -45);
         const ck = checkKey(`test-check:${id}`);
-        add({ key: ck, area: 'tests', title: `Check whether ${forYear} needs the ${id}`,
-          why: uses.length ? `${names(uses.map(u => u.t))} asked for the ${id} for ${cycleEntryYear} entry. ${earlier ? `Nothing here confirms it for ${entryYear}.` : 'That detail still needs checking.'}` : `You’re planning to sit the ${id}.`,
+        add({ key: ck, area: 'tests', title: `Check whether ${forYear} needs the ${name}`,
+          why: uses.length ? `${names(uses.map(u => u.t))} asked for the ${name} for ${cycleEntryYear} entry. ${earlier ? `Nothing here confirms it for ${entryYear}.` : 'That detail still needs checking.'}` : `You’re planning to sit the ${id}.`,
           claim: uses.length ? claimOf(sure, uses.map(u => u.t)) : { kind: 'student', text: 'From your test plan.' }, either: 'One look can save weeks of preparation you may not need.', targetIds: ids, links,
           change: `The official page confirming the test for ${forYear}.`, consequence: soon ? 3 : 2, time: soon ? 3 : 1,
-          tasks: [{ key: ck, type: 'test-check', text: `Check whether ${forYear} needs the ${id}`, minutes: 10, params: p, week: exams ? afterExams : soon ? 0 : 1 },
-            ...(inAYear ? [{ key: `test-try:${id}`, type: 'test-try', text: `Try one short official ${id} set, no clock`, minutes: 45, after: ck, week: 6, params: { test: id } }] : [])] });
+          tasks: [{ key: ck, type: 'test-check', text: `Check whether ${forYear} needs the ${name}`, minutes: 10, params: p, week: exams ? afterExams : soon ? 0 : 1 },
+            ...(inAYear ? [{ key: `test-try:${id}`, type: 'test-try', text: `Try one short official ${name} set, no clock`, minutes: 45, after: ck, week: 6, params: { test: id } }] : [])] });
       }
     }
 
@@ -575,7 +592,15 @@
     const waits = rest.map(c => ({ key: c.key, title: c.title, why: waitWhy(c) }));
     const waiting = items.filter(i => parked(i.key) && (unsent.length || !['date-check', 'ask-school', 'reference'].includes(i.type))).map(i => ({ id: i.id, key: i.key, text: i.text, outcome: i.outcome, type: i.type, on: i.dueDate })).sort((a, b) => a.on.localeCompare(b.on));
     const wanted = [...now, ...rest].slice(0, RULES.planned).flatMap(c => c.tasks.map(t => ({ ...t, origin: 'altiora', status: 'open', priorityKey: c.key, priorityTitle: c.title })));
-    return { now, waits, all, wanted: dedupe(wanted), valid: new Set([...all.flatMap(c => c.tasks.map(t => t.key)), ...waiting.map(i => i.key)]), areas: areas(), summary: summary(), exams, life, waiting, quiet: now.length ? null : quietly() };
+    return { now, waits, all, wanted: dedupe(wanted), roadmap: roadmap(), known: [...dated, ...all.flatMap(c => c.tasks)], valid: new Set([...dated.map(t => t.key), ...all.flatMap(c => c.tasks.map(t => t.key)), ...waiting.map(i => i.key)]), areas: areas(), summary: summary(), exams, life, waiting, quiet: now.length ? null : quietly() };
+
+    // The same facts, further ahead: the steps between now and starting, and the dates the plan may not be ready for.
+    function roadmap() {
+      const about = testIds.map(id => ({ id, name: testNames[id], need: needOf(id), timing: life.timings[id], targetIds: uniq((tests.get(id) ?? []).map(u => u.t.id)) }))
+        .filter(t => tests.has(t.id) || plans.some((/** @type {any} */ p) => p.test === t.id && isChosen(p)));
+      const r = Road.build({ today, startMonth: s.startMonth ?? 9, entryYear: E, profile, targets: inPlay, fields: s.fields, items, life, tests: about, deadlines: s.deadlines, earlier: s.earlier, interviews: s.interviews ?? [], focus: gapSubjects });
+      return { ...r, risks: Road.risks({ today, entryYear: E, deadlines: s.deadlines, items, availability, life, profile, tight: r.tight }) };
+    }
 
     // The key of a check that belongs to one entry year. Finished for another year, it is asked again under a new key.
     /** @param {string} base */
@@ -647,7 +672,7 @@
       const start = sure ? `They start on ${niceDate(finals.from)}.` : `They usually start in ${Life.month(finals.from)}.`;
       const depends = hold.length ? 'Your offer depends on them.' : resultsFirst ? 'You apply with these results.' : 'They count wherever you go next.';
       if (to > 0 && to <= 130) add({ key: `exams:${x}`, area: 'academics', stream: 'finals', title: 'Plan your final exams', why: `${start} ${depends}`, claim: typical, either: 'A plan made now is lighter than one made in the last month.', targetIds, change: 'Your timetable.', consequence: 3, time: to <= 75 ? 3 : 2,
-        tasks: [{ key: `exams:${x}:plan`, type: 'exam-plan', text: 'Plan my revision, paper by paper', minutes: 40, params: { until: finals.from } }, { key: `exams:${x}:paper`, type: 'practice', text: 'Do one past paper on my weakest topic', minutes: 90, after: `exams:${x}:plan`, week: 3, params: { until: finals.to } }] });
+        tasks: [{ key: `exams:${x}:plan`, type: 'exam-plan', text: 'Plan my revision, paper by paper', minutes: 40, params: { until: finals.from } }, ...(inReview || all.some(c => c.key === rv) ? [] : [{ key: `exams:${x}:paper`, type: 'practice', text: 'Do one past paper on my weakest topic', minutes: 90, after: `exams:${x}:plan`, week: 3, params: { until: finals.to } }])] });
       if (to > 0 && to <= 90 && !sure) add({ key: `exams:${x}:dates`, area: 'applications', stream: 'finals', title: 'Put your exam dates in the plan', why: 'Altiora only knows the usual months. With your own dates, it keeps those weeks clear.', claim: typical, either: 'Nothing will be suggested on top of an exam.', targetIds, change: 'Adding the dates.', consequence: 2, time: to <= 60 ? 3 : 2, tasks: [{ key: `exams:${x}:dates`, type: 'exam-dates', text: 'Add my exam dates', minutes: 5, params: { until: finals.from } }] });
       if (to > 7 && to <= 60) add({ key: `exams:${x}:check`, area: 'academics', stream: 'finals', title: 'Check that your revision plan is working', why: `There are about ${Math.round(to / 7)} weeks until your exams${sure ? '' : ' usually'} start. It’s still early enough to change the plan.`, claim: typical, either: 'A plan you don’t follow is worth changing, not feeling bad about.', targetIds, change: 'Your answer.', consequence: 3, time: 3, unlocks: 1,
         tasks: [{ key: `exams:${x}:check`, type: 'exam-check', text: 'Check whether my revision plan is working', minutes: 10, params: { until: finals.from } }] });
