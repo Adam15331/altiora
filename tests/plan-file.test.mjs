@@ -52,7 +52,7 @@ test('the plan file is named altiora-plan-YYYY-MM-DD.json and carries a format v
   const env = S.exportBackup();
   assert.equal(env.app, 'altiora');
   assert.equal(env.kind, 'plan');
-  assert.equal(env.schemaVersion, 4);
+  assert.equal(env.schemaVersion, 5);
   assert.equal(env.checksum.algorithm, 'SHA-256');
   assert.equal(env.checksum.value, crypto.createHash('sha256').update(env.data.altiora_state_v1, 'utf8').digest('hex'));
 });
@@ -270,7 +270,7 @@ test('the manifest names Altiora, uses token colours and points at real icons', 
 });
 
 test('there is no service worker and no caching of pages or data', () => {
-  const files = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'calendar-export.js', 'index.html', 'app.html', 'manifest.webmanifest'];
+  const files = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'index.html', 'app.html', 'manifest.webmanifest'];
   for (const f of files) assert.doesNotMatch(read(f), /serviceWorker|caches\.|CacheStorage|applicationCache|\bsw\.js\b/, f);
   for (const f of fs.readdirSync(ROOT)) assert.doesNotMatch(f, /^(sw|service-worker)\.js$/);
 });

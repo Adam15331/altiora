@@ -1,4 +1,4 @@
-/* global switchMode, axe, openFieldOverview */
+/* global switchMode, axe, openFieldOverview, AltioraState */
 // axe-core WCAG 2.0 A/AA over every view in VIEWS below; also overflow at 375px, minimum text size, and any
 // open menu, popover or dialog that hangs off the side of the viewport (at either width).
 //   node scripts/verify-pass/matching/axe.mjs <root> <port> build    every view at 375px, details open (per build)
@@ -67,6 +67,21 @@ const restoreDialog = async (p) => {
   await p.locator('#planDialog[open]').waitFor();
 };
 
+/** @param {any} p */
+const shareAll = async p => {
+  for (const id of ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'plan', 'deadlines', 'priorities']) await p.check(`#share-${id}`);
+  await p.click('[data-share-make]');
+};
+/** @param {any} p */
+const openSuggestions = async p => {
+  const subject = await p.evaluate(() => AltioraState.getProfile().subjects[0]);
+  await p.fill('#proposalText', JSON.stringify({ format: 'altiora-proposal', version: '1.0', createdAt: '2026-12-22T09:00:00Z', source: { name: 'Study helper', note: 'From our chat.' }, changes: [
+    { id: '1', field: 'plan', action: 'add', value: { text: 'Do one timed paper.', dueDate: '2099-01-15' }, reason: 'You asked for practice.' },
+    { id: '2', field: 'profile.currentGrades', action: 'set', subject, from: 'E', to: 'D' },
+    { id: '3', field: 'profile.currentGrades', action: 'set', subject: 'Latin', to: 'A' }] }));
+  await p.click('[data-proposal-read]');
+};
+
 // [name, url, state (null = fresh browser), app mode, setup, guard]
 const VIEWS = [
   ['Landing', '/index.html', null, null, null, page()],
@@ -88,6 +103,10 @@ const VIEWS = [
     `${visible('#panel-shortlist [data-target-check-row]')} && ${visible('#panel-shortlist [data-target-unverified]')}`],
   ['Shortlist (target search results)', '/app.html', PROFILE_FILLED, 'shortlist', async (/** @type {any} */ p) => p.fill('#targetSearch', 'durham'), visible('#targetSearchResults [data-target-add]')],
   ['Your profile', '/app.html', PROFILE_FILLED, 'profile', null, `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
+  ['Share a copy (everything ticked, preview open)', '/app.html', PROFILE_FILLED, 'share', shareAll, `${appView('share')} && ${visible('#panel-share [data-share-text]')}`],
+  ['Review suggestions (each kind of change)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => openSuggestions(p), `${visible('#panel-share [data-proposal-state="ready"]')} && ${visible('#panel-share [data-proposal-state="blocked"]')}`],
+  ['Review suggestions (after applying)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await openSuggestions(p); await p.locator('[data-proposal-choice][value="accept"]').first().check(); await p.click('[data-proposal-apply]'); }, visible('#panel-share [data-proposal-result]')],
+  ['Review suggestions (refused file)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await p.fill('#proposalText', '{"format":'); await p.click('[data-proposal-read]'); }, visible('#proposalErrors')],
   ['Unreadable saved plan', '/app.html', st, null, async (/** @type {any} */ p) => { await p.evaluate(() => localStorage.setItem('altiora_state_v1', '{"profile":')); await p.reload(); }, visible('[data-load-problem]')],
   ['This month', '/app.html', st, 'month', null, appView('month')],
   ['Story', '/app.html', st, 'story', null, appView('story')],

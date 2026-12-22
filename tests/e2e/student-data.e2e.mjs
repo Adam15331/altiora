@@ -211,7 +211,7 @@ test('an unreadable save: a banner, the data left untouched, download it, then s
   await banner.getByRole('button', { name: 'Start again' }).click();
   await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
   const fresh = await savedState(p);
-  assert.equal(fresh.schemaVersion, 4);
+  assert.equal(fresh.schemaVersion, 5);
   assert.deepEqual(fresh.shortlist, []);
   assert.equal(await p.locator('[data-load-problem]').count(), 0);
   assert.deepEqual(errors, []);
@@ -266,7 +266,7 @@ test('restore: the preview lists the new parts and replaces only on confirm; a f
   // A file from a newer version: refused, nothing changed.
   const env = JSON.parse(file);
   const futurePath = join(dir, 'future.json');
-  await writeFile(futurePath, JSON.stringify({ ...env, schemaVersion: 5 }));
+  await writeFile(futurePath, JSON.stringify({ ...env, schemaVersion: 99 }));
   const beforeFuture = await saved(other.p);
   await other.p.setInputFiles('#backupImportFile', futurePath);
   await other.p.locator('#planDialog[open]').waitFor();

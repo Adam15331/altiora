@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <link rel="stylesheet" href="tokens.css?v=f5458981" />
-  <link rel="stylesheet" href="styles.css?v=5905020b" />
+  <link rel="stylesheet" href="styles.css?v=43b9e8a3" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -559,6 +559,13 @@
       </div><!-- /panel-profile -->
 
       <!-- ═══════════════════════════════════════════════════════
+           Panel — Share a copy, or review suggestions (from Your profile)
+           ═══════════════════════════════════════════════════════ -->
+      <div id="panel-share" class="panel hidden" role="tabpanel" aria-label="Share a copy, or review suggestions">
+        <!-- rendered by JS (renderSharePanel) -->
+      </div><!-- /panel-share -->
+
+      <!-- ═══════════════════════════════════════════════════════
            Panel — Your story (the story bank; reachable cross-stage)
            ═══════════════════════════════════════════════════════ -->
       <div id="panel-story" class="panel hidden" role="tabpanel" aria-label="Your story">
@@ -624,8 +631,13 @@
   <script src="target-comparison.js?v=cf9d6d06"></script>
   <script src="plan-templates.js?v=a51ef092"></script>
   <script src="priorities.js?v=197fff3b"></script>
-  <script src="state.js?v=0b0b3555"></script>
+  <!-- Open file formats: sharing a copy, and suggested changes (docs/context-schema.md) -->
+  <script src="context-schema.js?v=c4bbc937"></script>
+  <script src="shared-context.js?v=e355c59d"></script>
+  <script src="proposals.js?v=b50ce6b0"></script>
+  <script src="feature-flags.js?v=938fc347"></script>
+  <script src="state.js?v=188715e0"></script>
   <script src="strengths-param.js?v=3b4c1333"></script>
-  <script src="main.js?v=c06a1a6a"></script>
+  <script src="main.js?v=c0b96c28"></script>
 </body>
 </html>

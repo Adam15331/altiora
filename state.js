@@ -36,8 +36,9 @@ const AltioraState = (() => {
   //      notes, target labels and the student's own deadlines; the file
   //      leaves out the visit times (device-only, not part of the plan)
   //   4  adds planItems: the student's 30/90-day plan steps
+  //   5  plan steps can be of type 'suggested' (accepted from a proposal)
   // A HIGHER number was written by a newer build and is refused.
-  const SCHEMA_VERSION = 4;
+  const SCHEMA_VERSION = 5;
   // A plan file is a few KB to a few hundred KB; anything far larger is not one.
   const MAX_PLAN_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -94,8 +95,9 @@ const AltioraState = (() => {
   const DEADLINE_TITLE_MAX = 120;
   const MAX_TEST_PLANS = 20;
   const MAX_DEADLINES = 100;
-  // The kinds of plan step (plan-templates.js TEMPLATES; tests keep them in step).
-  const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check'];
+  // The kinds of plan step: plan-templates.js TEMPLATES (tests keep them in step),
+  // plus 'suggested' for a step the student accepted from a proposal (proposals.js).
+  const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested'];
   const PLAN_TEXT_MAX = 400;
   const MAX_PLAN_ITEMS = 100;
   const _TEST_IDS = new Set(TESTS.map(t => t.id));
@@ -200,6 +202,8 @@ const AltioraState = (() => {
     2: s => ({ ...s, schemaVersion: 3 }),
     // 3 → 4: no plan steps yet.
     3: s => ({ ...s, schemaVersion: 4 }),
+    // 4 → 5: nothing to change; an older build must not read the new step type.
+    4: s => ({ ...s, schemaVersion: 5 }),
   };
   function stateVersion(parsed) {
     return (parsed && Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) ? parsed.schemaVersion : 2;
@@ -927,6 +931,39 @@ const AltioraState = (() => {
     return true;
   }
 
+  /* ─── Accepted suggestions ────────────────────────────────────
+   * Store the result of the changes a student accepted (proposals.js
+   * applyAccepted), in one write. These five parts are the only ones a
+   * proposal can reach: any other key is ignored. All or nothing: if
+   * cleaning would drop or cut any entry, nothing is stored.
+   * ───────────────────────────────────────────────────────────── */
+  function applyReviewed(next) {
+    if (!next || typeof next !== 'object') return false;
+    const p = _state.profile;
+    const sys = p.qualificationSystem;
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const out = {};
+    if ('predictedGrades' in next) {
+      out.predictedGrades = _cleanPredicted(sys, next.predictedGrades);
+      if (!same(out.predictedGrades, next.predictedGrades)) return false;
+    }
+    if ('currentGrades' in next) {
+      out.currentGrades = _cleanGradeMap(sys, next.currentGrades);
+      if (!same(out.currentGrades, next.currentGrades)) return false;
+    }
+    const lists = { testPlans: [_cleanTestPlan, MAX_TEST_PLANS], deadlines: [_cleanDeadline, MAX_DEADLINES], planItems: [_cleanPlanItem, MAX_PLAN_ITEMS] };
+    for (const [key, [clean, max]] of Object.entries(lists)) {
+      if (!(key in next)) continue;
+      if (!Array.isArray(next[key]) || next[key].length > max) return false;
+      out[key] = next[key].map(clean);
+      if (out[key].some(x => !x)) return false;
+    }
+    ['predictedGrades', 'currentGrades', 'testPlans'].forEach(k => { if (k in out) p[k] = out[k]; });
+    ['deadlines', 'planItems'].forEach(k => { if (k in out) _state[k] = out[k]; });
+    _commit();
+    return true;
+  }
+
   /* ─── An unreadable save ──────────────────────────────────────
    * loadProblem() says whether the plan saved on this device could not be
    * read; damagedSave() is its exact text, for the student to download;
@@ -1292,6 +1329,11 @@ const AltioraState = (() => {
     removePlanItem,
     PLAN_TYPES: PLAN_TYPES.slice(),
     PLAN_TEXT_MAX,
+    MAX_TEST_PLANS,
+    MAX_DEADLINES,
+    MAX_PLAN_ITEMS,
+    // Changes the student accepted from a proposal.
+    applyReviewed,
     // An unreadable save: never overwritten until the student chooses.
     loadProblem,
     damagedSave,

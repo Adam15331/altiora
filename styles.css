@@ -6007,3 +6007,30 @@ button, input, select, textarea { font-family: inherit; }
   flex-shrink: 1;
 }
 .category-chip__icon { font-size: var(--text-base); }
+
+/* ═══════════════════════════════════════════════════════════════
+ * SHARE A COPY, AND REVIEW SUGGESTIONS
+ * ═══════════════════════════════════════════════════════════════ */
+.share-fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.share-fieldset > legend { padding: 0; }
+.applying-section > .share-fieldset { margin-top: var(--space-5); }
+[data-share-preview], [data-proposal-review], [data-proposal-result] { margin-top: var(--space-6); }
+[data-proposal-review] > .home-list-plain, .applying-section > .achv__label[for="proposalText"] { margin-top: var(--space-4); }
+[data-share-preview] > .card-uni-note { margin-top: var(--space-4); }
+.share-text {
+  max-height: 320px;
+  overflow: auto;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-4);
+  border: var(--ce-hairline);
+  border-radius: var(--ce-radius);
+  background: var(--ce-surface);
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.share-choice { display: flex; flex-wrap: wrap; column-gap: var(--space-6); margin-top: var(--space-2); }
+.home-list-plain .share-choice .applying-task { padding: var(--space-2) 0; }
+.home-list-plain > .achv-card > .share-fieldset { flex: 1 1 auto; }

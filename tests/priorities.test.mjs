@@ -232,7 +232,7 @@ test('templates: no university, number, chance or requirement claim; unique step
   /** @type {any} */ const ctx = { window: { localStorage: { getItem: () => null, setItem() {}, removeItem() {} } }, TextEncoder, console };
   vm.createContext(ctx);
   vm.runInContext(`${fs.readFileSync(path.join(ROOT, 'state.js'), 'utf8')}\nthis.S = AltioraState;`, ctx);
-  assert.deepEqual([...ctx.S.PLAN_TYPES].sort(), [...Plans.TYPES].sort());
+  assert.deepEqual([...ctx.S.PLAN_TYPES].sort(), [...Plans.TYPES, 'suggested'].sort(), 'the templates, plus steps accepted from a proposal');
 });
 
 test('grade shortfalls use the comparison’s own rule', () => {

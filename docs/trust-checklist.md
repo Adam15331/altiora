@@ -26,6 +26,9 @@ Found and fixed in this audit:
 - The calendar file held typical windows. It now holds only verified official
   dates and the student's own.
 
+Added 22 Dec 2026, after that audit: the Share a copy, or review suggestions screen,
+checked against the same four principles.
+
 ## Components
 
 | Component | Function | Used for |
@@ -54,6 +57,7 @@ Found and fixed in this audit:
 | Interview practice | Practice prompts | Format, stations, length, assessed and preparation quotes: source and date read | n/a |
 | Counselor summary | Balance advice; story counsel | Unverified grade figures marked "(not verified)"; test windows with date and source | Backup line (existing) |
 | Your profile | n/a | The student's own deadlines: "Added by you", "Not verified" | Note with the link |
+| Share a copy, or review suggestions | Your top priorities after changes are applied (labelled, basis: `#priorities`) | The preview is the exact text shared; requirements in it are verified only, each with id, source and date. Suggested changes say "Altiora hasn't checked who wrote this, or whether it is right". A changed requirement status links to its requirement id | Note with a link to `privacy.html#sharing`; personal parts marked; what happens to a shared copy |
 | Stage proposal | The proposed stage | n/a | n/a |
 | Course, field and university pages (generated) | n/a | Badge, source and date on every row (`scripts/lib/course-pages.mjs`) | Footer link to the privacy page |
 

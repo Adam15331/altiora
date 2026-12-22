@@ -37,7 +37,7 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
 - The student data layer is `state.js`: one localStorage entry (`altiora_state_v1`) holding the profile
   (year, curriculum, subjects with current and predicted grades, test plans, notes), the targets (course
   ids in the student's order, with an optional dream / reach / likely label of their own), the
-  student's own deadlines and their 30/90-day plan steps. The saved state carries the same `schemaVersion` as the plan file (4);
+  student's own deadlines and their 30/90-day plan steps. The saved state carries the same `schemaVersion` as the plan file (5);
   `MIGRATIONS` in `state.js` turns each older version into the next. Grades, tests, statuses and labels
   come only from the lists in `state.js` (`GRADE_SCALES`, `TESTS`, `TEST_STATUSES`, `TARGET_TAGS`). A save
   that can't be read is never overwritten: the page offers to download it, restore a file or start
@@ -52,6 +52,17 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   2028-entry dates are published, add `data/deadlines/2028.js` and load it in `app.html`. Tests:
   `tests/deadlines.test.mjs`, `tests/calendar-export.test.mjs` (read back with `ical.js`) and
   `tests/e2e/calendar.e2e.mjs`.
+- Sharing and suggestions (Your profile → Share or review suggestions) use two open, versioned JSON formats that
+  name no assistant. `context-schema.js` is their source and holds the small validator (no `eval`);
+  `node scripts/build-schemas.mjs` writes `schemas/*.json` and the field tables in `docs/context-schema.md`, and a
+  test fails if they are stale. `shared-context.js` builds a copy from only the parts the student ticks.
+  `proposals.js` reads suggested changes, shows each against the current value, and applies the accepted ones
+  through `AltioraState.applyReviewed`, which can store five parts only: predicted grades, current grades,
+  test plans, the student's own deadlines and plan steps. A published schema file never changes: a new version is a
+  new file. Tests: `tests/context-schema.test.mjs` (against Ajv), `tests/shared-context.test.mjs`,
+  `tests/proposals.test.mjs` and `tests/e2e/share.e2e.mjs`.
+- `feature-flags.js` holds switches for unfinished work, all off. `accountSync` is an empty Stage 3 scaffold; the
+  design is in `docs/stage-3-sync.md`.
 - Requirements are read through one typed model, `requirement-records.js` (`AltioraRequirementRecords`):
   each record has its course, institution, requirement type, value, sources (official or secondary),
   verification status (verified / needs-review / unverified), last-checked date and conditions. An

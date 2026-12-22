@@ -68,7 +68,7 @@ const privacy = {
           'your interests and the fields you’ve kept;',
           'the courses on your shortlist, in your order, with any label you give them;',
           'deadlines you add yourself;',
-          'your 30/90-day plan: each step’s text, dates, whether you ticked it, and the priority, requirements and courses it is for;',
+          'your 30/90-day plan: each step’s text, dates, whether you ticked it, and the priority, requirements and courses it is for (or who suggested it);',
           'your story bank entries and application checklist ticks;',
           'your personal statement drafts;',
           'the date and time of your first and most recent visit.',
@@ -105,6 +105,17 @@ const privacy = {
           '<strong>Google Calendar links</strong> are the one exception. If you open one, that event’s title, date and details (including the course names, and your own wording if it is a deadline you added) go to Google. Nothing is sent unless you open the link.',
         ]) +
         p('Once a file is on your device, it is yours: anyone you give it to can read it, so keep it as private as you would your notes.') },
+    { head: 'Sharing a copy, and suggestions', id: 'sharing',
+      // Audit: main.js renderSharePanel / applyProposal, shared-context.js (buildContext), proposals.js. The copy is a
+      // Blob download or a clipboard write; the suggestions file is read with File.text(). No request is made.
+      body: p('On Your profile you can make a copy of parts of your plan to give to someone, such as a counselor or an AI assistant. Altiora sends it to nobody:') +
+        list([
+          'You tick what to include. Nothing is ticked for you, and personal parts are marked.',
+          'You see the full text before you download or copy it. It holds nothing else.',
+          'Your story bank, statement drafts, interests, checklist ticks and visit times can’t be included.',
+          'You decide who gets it. Whoever you give it to can read and keep it, and Altiora can’t take it back. If you put it into an AI assistant or another website, that company’s privacy policy applies.',
+        ]) +
+        p('If someone sends you suggestions back, the file is read in your browser and is not uploaded. Nothing changes until you accept a change. If you accept a new plan step, the name given in the file is saved with it.') },
     { head: 'How to delete your information',
       // Audit: data is only in localStorage; the profile menu's "Erase my plan from this device"
       // removes every key the site owns (AltioraState.erasePlan).
@@ -273,6 +284,16 @@ const howItWorks = {
     { head: 'Suggestions are not requirements', id: 'suggestions',
       body: p('Some of what Altiora shows is its own guidance: next steps, priorities and plans, subjects that may be useful, field guides, subject plans, timelines and feedback on your personal statement. Each of these is labelled <strong>Recommendation, not a requirement</strong>.') +
         p('A suggestion is general guidance. Where it mentions a requirement, the requirement comes from the checked records above. A suggestion is never a university’s rule, and you can ignore it.') },
+    { head: 'Sharing a copy, and suggested changes', id: 'sharing',
+      // Audit: context-schema.js (CONTEXT, PROPOSAL), shared-context.js, proposals.js, main.js applyProposal.
+      body: p('From Your profile you can make a copy of parts of your plan, and review changes someone suggests. Both use open file formats that any person or tool can read and write. Altiora is not connected to any AI assistant.') +
+        list([
+          '<strong>The copy</strong> is read-only. It holds only the parts you tick. Requirements in it are the verified ones, each with its id, source and the date it was checked.',
+          '<strong>Suggestions</strong> can change your grades, test plans, own deadlines and plan steps. They can’t change requirements, official dates or your courses.',
+          'You see each change next to what you have now, and accept or reject it. Altiora doesn’t check who wrote it or whether it is right.',
+          'When you apply changes, Altiora compares your targets again and works out your priorities from the new details.',
+        ]) +
+        p('For developers: the formats are published as JSON Schema, for <a href="schemas/altiora-context-1.0.json">the shared copy</a> and for <a href="schemas/altiora-proposal-1.0.json">suggestions</a>.') },
     { head: 'Found a mistake?',
       body: p(`If a requirement looks wrong or out of date, email ${mail} with the course and the page you checked. We check every report against the university’s own page.`) },
     { head: 'Who runs Altiora',
