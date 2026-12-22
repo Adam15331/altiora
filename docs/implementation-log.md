@@ -9,12 +9,14 @@ Nothing here is pushed or deployed unless Hosam asks.
 | Prompt | State |
 |---|---|
 | 1 Audit and baseline | Done |
-| 2 Flow and navigation | Not started |
-| 3 Timeline | Not started |
-| 4 Counselling logic | Not started |
-| 5 Learning and progress | Not started |
-| 6 Weekly check-in | Not started |
-| 7 Verify and hand over | Not started |
+| 2 Flow and navigation | Done |
+| 3 Timeline | Done |
+| 4 Counselling logic | Done |
+| 5 Learning and progress | Done |
+| 6 Weekly check-in | Done |
+| 7 Verify and hand over | Done with automated checks. No real student, screen reader or physical phone has tested it |
+
+Nothing is pushed or deployed.
 
 ## Audit (22 December 2026, before any change)
 
@@ -50,8 +52,8 @@ some students. Plan steps were created once and never revised.
 | Destination | Modes (`switchMode`) |
 |---|---|
 | Home | `home` |
-| My plan | `timeline` (`month` now opens it), `task` |
-| Explore | `strengths`, `plan` (Subject Planner), `field-overview` |
+| My plan | `timeline` (`month` now opens it), `task`, `checkin` |
+| Explore | `strengths`, `plan` (Subject Planner), `whatif`, `field-overview` |
 | Universities | `check`, `reverse`, `shortlist` |
 | My progress | `progress`, `story` |
 | Applications | `applying`, `interview`, `summary` |
@@ -66,7 +68,7 @@ some students. Plan steps were created once and never revised.
 | `progress.js` | Grade and test histories, trends, diagnostics |
 | `activities.js` | Low-cost activities for six fields |
 | `checkin.js` | The weekly review: what to keep, add, move and pause |
-| `guide-ui.js` | Browser only: Home, My plan, tasks, My progress, check-in |
+| `guide-ui.js`, `guide-tasks.js`, `guide-progress.js` | Browser only: Home and My plan; steps and What if?; My progress and check-in |
 
 `priorities.js` still ranks gaps against verified requirements. `counsel.js`
 builds on it. `checkStatusFor` and the requirement data are not touched.
@@ -79,3 +81,79 @@ builds on it. `checkStatusFor` and the requirement data are not touched.
 - Requirements are for 2027 entry. For any other entry year every one of them
   is "from an earlier year", and the first step is to check it still applies.
 - Suggestions keep the date they were first given. They don't roll forward.
+- New steps are added at once, with a note and Undo. Moving or removing a step
+  is only ever proposed; the student accepts or keeps things as they were.
+- Preparation steps are keyed by entry year, not by the date they lead to, so a
+  school date added later moves the same steps instead of adding a second set.
+- A mark or practice test from the last 14 days, with a stated cause, outranks
+  the general advice. A rising mark does not. Predictions never change by themselves.
+- During exams Home shows one thing at most. A fixed date within 14 days leads.
+
+## Before and after: the two engineering cases
+
+Year 12, A-Levels, predicted BBB, 22 December 2026.
+
+| | Before (`4b72a6b`) | After |
+|---|---|---|
+| Imperial EEE | "Not enough verified data to rank priorities yet." Empty plan | 1 Prepare my teacher meeting (15 min). 2 Compare Imperial with another course (20 min). 3 Check Imperial for 2028 entry (10 min) |
+| Plus Cambridge Engineering | One priority, the ESAT. The whole plan was ESAT steps | The same three, now naming both courses. The ESAT is one shared 10-minute check. No booking or timed paper |
+| 2027 dates | Could read as the student's own | "Not confirmed for 2028 entry", undated |
+
+## The eight students
+
+Synthetic, clock fixed to 22 December 2026, no agent. Time is from opening the
+page to a usable first action on a local server, phone width. The same journeys
+run at 390px and 1440px in `tests/e2e/weekly.e2e.mjs`.
+
+| Student | Expected | First actions shown | Time | Result |
+|---|---|---|---|---|
+| 14, undecided | An exercise, and when to reflect | Build a paper bridge (40 min); compare two subject combinations. Finishing adds a dated reflection | 4 choices, 2.4 s | Pass |
+| Choosing A-Levels | Options at risk before saving | Compare two combinations. What if? names the courses that list a dropped subject and saves nothing | 0.8 s | Pass |
+| BBB, Imperial then Cambridge | Both regressions | As above | 0.9 s | Pass |
+| US, 1240 SAT practice | A targeted diagnostic, no invented target | "Review your SAT mistakes by topic" is third; names the lower section | 1.5 s | Pass |
+| Strong grades, no experience | A subject activity | The activity is second | 0.8 s | Pass |
+| No shortlist or predictions | Useful without fake inputs | Compare combinations; an activity; find one course | 0.6 s | Pass |
+| Overloaded in mocks | A smaller week, with trade-offs | One item, "When your exams finish"; five others say "After your exams" | 0.7 s | Pass |
+| UK and US | Distinct dates, uncertainty visible | "Ask for your reference" leads; official and school dates look different; MIT's date is a check | 0.7 s | Pass |
+
+The first run of this table failed four of the eight (US, no experience, mocks,
+UK and US). The rules were changed, not the expectations.
+
+## Checks
+
+| Command | Result |
+|---|---|
+| `npm run check` (lint, types, data, unit) | Pass, 343 unit tests |
+| `npm run test:e2e` | Pass, 68 browser tests in 12 files |
+| `npm run a11y` | 72 views, 0 violations at 375px |
+| Desktop accessibility, new screens | 0 violations in 84 runs (1280px and 375px, folds closed and open) |
+| Matching output, five fixtures | Identical to `4b72a6b`: `d1ecdc94` `8995950e` `00e9a1be` `65491294` `a790cf6f` |
+| Widths 360, 390, 768, 1440; 200% zoom; 200% text | No sideways scroll |
+| Keyboard only: menu, plan, a step, a check-in | Pass at 390px and 1280px; focus always visible |
+| Internal links | 11,714 on 412 pages, none broken |
+
+## Migration and rollback
+
+- Saved data goes from version 5 to 6. Every new field is added, none is removed.
+  Before the first upgrade the old save is kept, unchanged, as `altiora_before_v6`.
+  Old backup files restore through the same steps.
+- To roll back, revert these commits. The older site refuses a version 6 save
+  rather than overwriting it, so a student would see the "couldn't read your
+  plan" notice. To avoid that, keep `state.js` when rolling back the screens.
+- New marks, feedback, availability, projects and notes are left out of shared copies.
+
+## Known limits
+
+- No real student has used it. The brief's five-student test is the next evidence.
+- Not tried with a screen reader, on a real iPhone or in Safari.
+- All requirements are for 2027 entry, so most Year 12 advice starts with a check.
+- Almost all official dates are for the UK and its tests. Most other countries show a check instead.
+- Offers and replies appear as a stage in the plan. There is no tracker for each offer.
+- Changes are noticed when the page is opened. There are no reminders except the calendar file.
+- The full `a11y:release` sweep of the older screens at desktop width was not re-run.
+
+## Next three improvements
+
+1. Run the five-student test and fix where they hesitate.
+2. Confirm 2028 requirements for the most-saved courses as pages publish them.
+3. Add an offers and replies tracker under Applications.

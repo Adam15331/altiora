@@ -406,6 +406,28 @@ test('a recent mark with a stated cause leads; an older or rising one does not',
   assert.equal(top([mark('m1', day(-40), 'C')]), 'review');
   assert.equal(top([mark('m1', day(-40), 'C'), mark('m2', day(-7), 'B')]), 'review');
 });
+test('during exams: one thing at most, and the rest says it waits', () => {
+  const b = base({ targets: [target(F.courses[0])] });
+  const a = Counsel.advise({ ...b, availability: { minutes: 60, blocks: [{ from: b.today, to: Time.addDays(b.today, 20), kind: 'exams' }] } });
+  assert.equal(a.now.length, 1);
+  assert.ok(a.waits.length >= 2 && a.waits.every((/** @type {any} */ w) => w.why === 'After your exams.'));
+});
+test('grades in place and nothing tried yet: a small activity is in the week', () => {
+  const strong = { ...F.profile, predictedGrades: Object.fromEntries(F.profile.subjects.map((/** @type {string} */ x) => [x, 'A*'])) };
+  assert.ok(Counsel.advise(base({ targets: [target(F.courses[0], strong)], fields: ['engineering'], profile: { ...strong, stories: 0 } })).now.some((/** @type {any} */ c) => c.key.startsWith('activity:')));
+});
+test('SAT practice with a US course: the lowest section, not whether to keep the test', () => {
+  const t = { ...target(F.courses[0]), country: 'US', tests: [] };
+  const b = base({ targets: [t] });
+  const attempts = [{ id: 'a2', test: 'SAT', date: '2026-12-12', official: false, total: 1240, sections: { rw: 560, math: 680 } }];
+  const keys = Counsel.advise({ ...b, profile: { ...b.profile, attempts } }).all.map((/** @type {any} */ c) => c.key);
+  assert.ok(keys.includes('test-review:SAT:a2') && !keys.includes('test-reason:SAT'));
+});
+test('a school date two weeks away leads', () => {
+  const t = target(F.courses[0]), b = base({ targets: [t], years: 0 });
+  const deadlines = Deadlines.buildDeadlines({ official: null, targets: [], student: [{ id: 's', title: 'School date', date: Time.addDays(b.today, 14), courseId: null, done: false, owner: 'school' }], applicationYear: 2027, today: b.today });
+  assert.match(Counsel.advise({ ...b, deadlines }).now[0].key, /^apply:/);
+});
 test('a shared copy leaves out paused and dismissed steps, and what was written in a step', () => {
   const step = (/** @type {any} */ o) => ({ id: o.key, text: `Step ${o.key}`, dueDate: '2026-12-24', done: false, status: 'open', requirementIds: [], targetIds: [], data: { note: 'PRIVATE' }, blocker: 'PRIVATE', ...o });
   const out = require('../shared-context.js').buildContext({ include: ['plan'], createdAt: '2026-12-22T09:00:00Z', profile: { ...F.profile, gradeLog: [{ feedback: 'PRIVATE' }] }, targets: [],

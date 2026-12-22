@@ -37,7 +37,7 @@ checked against the same four principles.
 | Source link | `sourceLinkHtml` | Official pages, opening in a new tab, with an accessible name that says so. Secondary sources are marked. |
 | Last checked | `lastCheckedHtml` | `<time>` with the ISO date, or "Not yet checked". |
 | What this means | `whatThisMeansHtml` | A `<details>` explaining the three statuses. |
-| Deadline row | `deadlineHtml` (`main.js`) | "Official date" with badge, source and last-checked date, or "Added by you" with "Not verified", a dashed border and no check date. |
+| Deadline row | `dateRow` (`guide-ui.js`) | "Official date" with badge, source and last-checked date, or who set it ("School date, added by you") with "Not verified", a dashed border and no check date. |
 | Recommendation label | `recommendationLabelHtml` | Chip plus a basis link: the record's source, or `how-altiora-works.html#suggestions` / `#matching`. |
 | Insufficient data | `insufficientDataHtml` | Shown in place of any value that has no checked record. |
 
@@ -45,20 +45,22 @@ checked against the same four principles.
 
 | Screen | Advice (labelled) | Facts (badge, source, date) | Privacy |
 | --- | --- | --- | --- |
-| Home (dashboard) | Top priorities (each labelled, basis: `#priorities`); 30/90-day plan; your next step (only when nothing is ranked); stage-complete card | Each priority's linked requirements: badge, date, source and requirement id. The student's own deadlines are marked "Your own deadline". Upcoming deadlines: every official date has a badge, source and last-checked date; the student's own say "Added by you" and "Not verified". Courses with no verified application deadline are named. With nothing to rank, the reason is given | Note with a link to `privacy.html#never-sent` |
+| Home | One to three steps for this week, labelled once at the top (basis: `#weekly-plan`); each step's "Why this, and how sure?" gives its reason, its basis (official, earlier year, partly checked, your entry, Altiora's suggestion, not known) and what would change it | Linked requirements in the same fold: badge, date, source. Close and coming dates: official ones have a badge, source and last-checked date; the student's own say who set them, "Not verified" and "Altiora hasn’t checked this date" | Note with a link to `privacy.html#never-sent` |
+| My plan, and each step | Suggested dates and steps, labelled once at the top (same basis) | Dates as on Home. A date from another entry year is listed under "Dates still to confirm", with its source and no countdown | What is written in a step stays on the device (stated on the step) |
+| My progress | Trends compare like with like only; no prediction | The student's own marks and scores, marked as theirs | Stays on the device |
+| Check-in | Proposed changes, applied only when accepted | Fixed dates never move | Answers stay on the device |
+| What if? | Comparison only, nothing saved | Counts from subject records | n/a |
 | Check my subjects: cards | "Add X to open more doors" (basis: the subject record's source); Altiora's field check (basis: `#matching`); empty-state suggestions | Grade line, IB HL and AP lines, admission tests: badge, date, source. Entry requirements panel: every row, plus "What this means". Unverified rows: "Insufficient verified data" and the official course page. | n/a |
 | Subject planner | Essential subjects, critical pairs, combinations, AP guidance | Counts come only from courses whose subject record is checked ("required by N of M checked courses"); a pair shows only if checked courses need both | n/a |
 | Explore fields (Strengths) | Field matches | "Checked requirements" counts per field (replaces the authored "Typically needs") | n/a |
 | Field overview | Field guide prose; subject groupings; combinations | Subject counts, admission tests and grade ranges from checked records only, full range with the number of courses; otherwise "Insufficient verified data" | n/a |
 | Shortlist | Balance advice; one-country note | Grade summary from checked figures only (unchecked figures counted, not shown); test registration windows with the official page and last-checked date; targets: badge, date, source, "What this means"; per-target breakdown (`target-comparison.js`): each check shows its status chip with the verified record's badge, date, source and requirement id; unverified and words-only requirements listed without a verdict | Note with the link |
 | Applying | Balance advice; checklist | Test windows: official page and last-checked date on every row. The calendar file holds only the dates listed under Upcoming deadlines | Google Calendar links say what they send |
-| This month | Next step | Upcoming deadlines, as on Home; test windows as in Applying | Google Calendar links say what they send |
 | Your story | Counsel lines; statement prompts | UCAS statement format: source and last-checked date | Drafts stay on the device (existing note) |
 | Interview practice | Practice prompts | Format, stations, length, assessed and preparation quotes: source and date read | n/a |
 | Counselor summary | Balance advice; story counsel | Unverified grade figures marked "(not verified)"; test windows with date and source | Backup line (existing) |
 | Your profile | n/a | The student's own deadlines: "Added by you", "Not verified" | Note with the link |
-| Share a copy, or review suggestions | Your top priorities after changes are applied (labelled, basis: `#priorities`) | The preview is the exact text shared; requirements in it are verified only, each with id, source and date. Suggested changes say "Altiora hasn't checked who wrote this, or whether it is right". A changed requirement status links to its requirement id | Note with a link to `privacy.html#sharing`; personal parts marked; what happens to a shared copy |
-| Stage proposal | The proposed stage | n/a | n/a |
+| Share a copy, or review suggestions | Your top priorities after changes are applied (labelled, basis: `#weekly-plan`) | The preview is the exact text shared; requirements in it are verified only, each with id, source and date. Suggested changes say "Altiora hasn't checked who wrote this, or whether it is right". A changed requirement status links to its requirement id | Note with a link to `privacy.html#sharing`; personal parts marked; what happens to a shared copy |
 | Course, field and university pages (generated) | n/a | Badge, source and date on every row (`scripts/lib/course-pages.mjs`) | Footer link to the privacy page |
 
 ## Facts and recommendations kept apart

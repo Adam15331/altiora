@@ -248,7 +248,7 @@
       const ids = uniq(uses.map(u => u.t.id)), links = uses.map(u => link(u.t, u.c));
       const sum = Progress.testSummary(attempts, id);
       const wait = exams ? { week: afterExams } : {};
-      if (!uses.length && ['SAT', 'ACT'].includes(id) && targets.length && !targets.some(t => t.country === 'USA')) {
+      if (!uses.length && ['SAT', 'ACT'].includes(id) && targets.length && !targets.some(t => ['US', 'USA'].includes(t.country))) {
         add({ key: `test-reason:${id}`, area: 'tests', title: `Decide whether you still need the ${id}`, why: `No course you’ve saved is in the USA. Your ${id} ${sum ? 'scores stay' : 'plan stays'} saved either way.`,
           claim: { kind: 'student', text: 'From your saved courses. You may have another reason.' }, either: 'It could free time for something else.', change: 'Saving a US course.', consequence: 2, time: 2,
           tasks: [{ key: `test-reason:${id}`, type: 'test-reason', text: `Decide whether to keep the ${id}`, minutes: 10, params: { test: id } }] });
@@ -260,7 +260,7 @@
         add({ key: `test-review:${id}:${last.id}`, area: 'tests', title: `Learn from your last ${id} before another timed paper`,
           why: `${last.total != null ? `Your last ${id} was ${last.total}.` : `You logged an ${id} attempt.`}${moved}${sum.missing.length ? ` Add ${joinAnd(sum.missing.map(m => (m === 'each section' ? m : m)))} to see where the marks are.` : sum.weakest ? ` ${sum.weakest} is your lowest section.` : ''}${exams ? ' Your exams come first, so this waits until after them.' : ''}`,
           claim: { kind: 'student', text: 'From the attempts you logged.' }, either: 'Reviewing mistakes finds what another full paper would only repeat.', targetIds: ids, links,
-          change: 'Your section scores, or your next attempt.', consequence: 2, time: exams ? 1 : 2, unlocks: 0,
+          change: 'Your section scores, or your next attempt.', consequence: 2, time: exams ? 1 : Time.daysBetween(last.date, today) <= RULES.followUpDays ? 3 : 2, unlocks: 0,
           tasks: [...(sum.missing.length ? [{ key: `test-sections:${last.id}`, type: 'test-sections', text: `Add your ${id} section scores`, minutes: 5, params: { test: id, attempt: last.id }, ...wait }] : []),
             { key: `test-review:${last.id}`, type: 'test-review', text: `Review your ${id} mistakes by topic`, minutes: 40, params: { test: id }, ...(sum.missing.length ? { after: `test-sections:${last.id}` } : wait) },
             { key: `test-next:${last.id}`, type: 'test-timed', text: `Do one timed ${id} paper`, minutes: 120, after: `test-review:${last.id}`, week: afterExams + 3, params: { test: id } }] });
@@ -309,10 +309,12 @@
     } else if (!(profile.stories > 0) || years == null || years >= 1) {
       const f = [...fields, ...targets.map(t => t.field)].find(x => Activities.next(x, did));
       const a = f ? Activities.next(f, did) : null;
+      // Grades already in place and nothing tried yet: this is where the time does most.
+      const room = !(profile.stories > 0) && targets.length > 0 && targets.every(t => t.grade === 'meets');
       if (a && f) add({ key: `activity:${a.id}`, area: 'projects', title: `Try something small in ${Activities.FIELDS[f].label.toLowerCase()}`,
-        why: profile.stories > 0 ? 'You have some experience saved. Something you make yourself shows you whether you enjoy the work.' : 'You haven’t saved any experience yet. A small first attempt tells you whether you enjoy the work, and gives you something true to write about.',
+        why: room ? 'Your grades meet what Altiora can compare, and you haven’t saved any experience yet. A small first attempt tells you whether you enjoy the work.' : profile.stories > 0 ? 'You have some experience saved. Something you make yourself shows you whether you enjoy the work.' : 'You haven’t saved any experience yet. A small first attempt tells you whether you enjoy the work, and gives you something true to write about.',
         claim: { kind: 'altiora', text: 'No university requires it.' }, either: 'It costs little and you keep what you make.', targetIds: targets.filter(t => t.field === f).map(t => t.id).slice(0, 1), change: 'Adding work you’ve already done.',
-        consequence: profile.stories > 0 ? 1 : 2, time: 1,
+        consequence: profile.stories > 0 ? 1 : 2, time: room ? 2 : 1,
         tasks: [{ key: `activity:${a.id}`, type: 'activity', text: a.title, minutes: a.minutes, params: { activity: a.id, field: f }, ...(exams ? { week: afterExams } : { week: 1 }) },
           { key: `activity:${a.id}:story`, type: 'story', text: 'Save what you learned to your story bank', minutes: 15, after: `activity:${a.id}` }] });
     }
@@ -355,7 +357,7 @@
         const late = wb.compressed ? ' Some usual steps are already behind you, so the rest are closer together.' : '';
         add({ key: `apply:${entryYear ?? 'any'}`, area: 'applications', title: `Get ready for ${anchor.title}`, why: `${anchor.owner === 'school' ? 'Your school’s date' : 'The date'} is ${niceDate(wb.binding)}.${anchor.owner === 'school' ? ' It comes before the university’s, so it’s the one to plan from.' : ''}${late}${wb.feasible ? '' : ' There may not be room for every step. Tell whoever handles applications at your school today.'}`,
           claim: { kind: anchor.sourceType === 'official' ? 'official' : 'student', text: anchor.sourceType === 'official' ? `Official date, checked ${anchor.lastChecked}.` : 'You entered this date.' }, either: 'References and drafts take longer than they look.',
-          targetIds: anchor.targets.map((/** @type {any} */ t) => t.id), change: 'The date changing.', consequence: 3, time: Time.daysBetween(today, wb.binding) <= 42 ? 3 : 2, unlocks: 1,
+          targetIds: anchor.targets.map((/** @type {any} */ t) => t.id), change: 'The date changing.', consequence: 3, time: Time.daysBetween(today, wb.binding) <= 14 ? 4 : Time.daysBetween(today, wb.binding) <= 42 ? 3 : 2, unlocks: 1,
           tasks: wb.steps.map(x => ({ key: `apply:${entryYear ?? 'any'}:${x.id}`, type: x.id, text: x.text, minutes: x.minutes, date: x.date, anchorId: anchor.id, anchorDate: wb.binding, params: { ideal: x.ideal, missed: x.missed ? 'yes' : '' } })) });
       }
       if (!external && targets.length) add({ key: 'date-check', area: 'applications', title: 'Find the university’s closing date', why: `Altiora has no confirmed date for ${names(targets.slice(0, 2))}.${school ? ' Your school’s date stays in the plan.' : ''}`,
@@ -387,14 +389,16 @@
     const order = AREAS.map(a => a.id);
     all.sort((a, b) => b.score - a.score || order.indexOf(a.area) - order.indexOf(b.area) || (a.key < b.key ? -1 : 1));
     /** @type {Candidate[]} */ const now = [];
+    const inExams = !!exams && exams.from <= today;
+    const max = inExams ? 1 : RULES.max;   // during exams, one thing at most
     for (const c of all) {
-      if (now.length === RULES.max) break;
+      if (now.length === max) break;
       const same = now.find(x => x.area === c.area);
       const other = all.find(x => !now.includes(x) && !now.some(n => n.area === x.area));
       if (same && other && c.score - other.score < RULES.dominates) continue;
       now.push(c);
     }
-    for (const c of all) if (now.length < RULES.max && !now.includes(c) && !now.some(n => n.area === c.area)) now.push(c);
+    for (const c of all) if (now.length < max && !now.includes(c) && !now.some(n => n.area === c.area)) now.push(c);
     now.sort((a, b) => all.indexOf(a) - all.indexOf(b));
     const rest = all.filter(c => !now.includes(c));
     const waits = rest.map(c => ({ key: c.key, title: c.title, why: waitWhy(c) }));
@@ -403,9 +407,9 @@
 
     /** @param {Candidate} c */
     function waitWhy(c) {
-      if (exams && ['tests', 'projects'].includes(c.area)) return 'After your exams.';
-      if (c.area === 'tests') return `Nothing to book yet for ${forYear}.`;
-      if (c.area === 'applications') return 'You apply next year.';
+      if (exams && (exams.from <= today || ['tests', 'projects'].includes(c.area))) return 'After your exams.';
+      if (c.area === 'tests' && years !== 0) return `Nothing to book yet for ${forYear}.`;
+      if (c.area === 'applications' && years === 1) return 'You apply next year.';
       return now.some(n => n.area === c.area) ? 'One thing at a time in this area.' : 'Useful, but the others help more this week.';
     }
     /** @param {boolean} sure @param {any[]} list */

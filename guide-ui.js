@@ -287,7 +287,7 @@ const AltioraGuide = (() => {
       const when = it ? whenText(it, p.today).replace(/^./, x => x.toUpperCase()) : '';
       const H = i ? 'h3' : 'h2';
       return `<${i ? 'li' : 'section'} class="${i ? 'home-card' : 'home-next'} week-card" data-advice="${esc(c.key)}"${i ? '' : ' aria-labelledby="homeNow"'}>
-        ${i ? '' : '<span class="home-next__eyebrow">Do this first</span>'}
+        ${i ? '' : `<span class="home-next__eyebrow">${it && a.exams && a.exams.from <= p.today && it.dueDate > a.exams.to ? 'When your exams finish' : 'Do this first'}</span>`}
         <${H} class="${i ? 'home-card__title' : 'home-next__text'}"${i ? '' : ' id="homeNow"'}>${esc(c.title)}</${H}>
         <p class="week-card__why">${esc(c.why)}</p>
         <div class="home-next__actions"><button type="button" class="home-next__btn${i ? '' : ' home-next__btn--primary'}" data-g="advice" data-id="${esc(c.key)}">${esc(it?.text ?? t.text)}${it?.minutes ?? t.minutes ? ` · ${mins(it?.minutes ?? t.minutes)}` : ''}</button></div>
@@ -389,7 +389,8 @@ const AltioraGuide = (() => {
   }
 
   function loadHtml(p) {
-    const l = p.load;
+    const l = p.load, ex = p.advice.exams;
+    if (!l.planned && !l.available && ex && ex.from <= p.today) return `<div class="home-card" data-load><p><strong>Exams first.</strong> Nothing is planned until they finish on ${esc(fmt(ex.to))}. The longer views show what starts then.</p></div>`;
     return `<div class="home-card" data-load><p><strong>${l.planned ? mins(l.planned) : 'Nothing'} planned this week.</strong> ${l.assumed ? `Altiora assumes you have about ${mins(l.available)}. Set your own time below.` : `You have ${l.available ? mins(l.available) : 'no time'}.`}</p>
       ${l.over ? `<p>That’s ${mins(l.over)} too much.${l.defer.length ? ` These could wait: ${esc(l.defer.map(t => t.text).join('; '))}.` : ''}${l.stillOver ? ' What’s left is tied to a fixed date. Tell the teacher or adviser it’s for, before the date.' : ''}</p>
         ${l.defer.length ? `<div class="home-next__actions">${btn('defer', `Move ${l.defer.length === 1 ? 'it' : 'them'} to next week`)}</div>` : ''}` : ''}</div>`;

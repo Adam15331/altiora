@@ -5846,7 +5846,7 @@ function syncProfileFromCheck() {
   });
 }
 
-const PRIORITIES_BASIS = { url: 'how-altiora-works.html#priorities', label: 'How Altiora ranks priorities' };
+const PRIORITIES_BASIS = { url: 'how-altiora-works.html#weekly-plan', label: 'How Altiora ranks priorities' };
 const isoToday = (now = new Date()) => localYmd(now).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3');
 
 // The years and dates everything plans from. A year group that needs

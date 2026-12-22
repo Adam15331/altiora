@@ -115,8 +115,10 @@
     };
     for (const t of items) if (isOpen(t) && t.dueDate) take(t, t.dueDate); else if (t.done) placedOn.set(t.key, t.doneOn ?? t.dueDate);
     /** @type {Task[]} */ const placed = [], waiting = [];
+    // Steps tied to a date go in first, so the rest is planned around them.
+    for (const t of tasks) if (t.date) { take(t, t.date); placed.push({ ...t, dueDate: t.date }); }
     for (const t of tasks) {
-      if (t.date) { take(t, t.date); placed.push({ ...t, dueDate: t.date }); continue; }
+      if (t.date) continue;
       const follows = t.after ? placedOn.get(t.after) : null;
       if (t.after && !follows) { waiting.push({ ...t, reason: 'order' }); continue; }
       let w = Math.max(t.week ?? 0, follows ? weekOf(follows) + (follows < today ? 0 : 1) : 0);

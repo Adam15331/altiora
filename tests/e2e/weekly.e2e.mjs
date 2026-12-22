@@ -132,7 +132,8 @@ for (const size of SIZES) {
       { id: 'a1', test: 'SAT', date: '2026-10-10', official: false, total: 990, sections: { rw: 480, math: 510 } }, { id: 'a2', test: 'SAT', date: '2026-12-12', official: false, total: 1240, sections: { rw: 560, math: 680 } }] }, { schemaVersion: 6, shortlist: ['us-cs-mit'] }), size);
     await home.locator('[data-advice]').first().waitFor();
     const all = await text(home);
-    assert.match(all, /SAT/);
+    assert.ok((await advice(p)).some(x => /Review your SAT mistakes by topic/.test(x)), 'a targeted review is in the top three');
+    assert.match(all, /1240/);
     assert.doesNotMatch(all, /\b(1[3-6]\d\d)\b/, 'no score the student didn’t enter');
     await go(p, 'progress');
     const log = await text(p.locator('[data-test-log]'));
@@ -146,6 +147,7 @@ for (const size of SIZES) {
     const s = await saved(p);
     const act = s.planItems.find((/** @type {any} */ i) => i.type === 'activity');
     assert.ok(act && act.minutes <= 60, 'an activity of an hour or less');
+    assert.ok((await advice(p)).some(x => /paper bridge/i.test(x)), 'and it is in the top three');
     assert.doesNotMatch(await text(home), NEVER);
     await close();
   });

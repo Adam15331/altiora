@@ -5855,3 +5855,6 @@ button.week-cal__day[aria-pressed="true"] { border-color: var(--ce-ink); }
 @media print { .change-note { display: none !important; } }
 /* On the week's cards a source fold sits on the card's own surface, so its badges keep full contrast. */
 .week .card-uni-info__body { background: var(--ce-surface); }
+/* Text-style buttons keep a comfortable touch height. */
+.applying-task__link, .stmt__copy, .card-more__guide-link, .cs-backup-link { display: inline-flex; align-items: center; min-height: 28px; }
+.section-nav .stage-tool { white-space: normal; max-width: 100%; }
