@@ -32,12 +32,12 @@ advice surfaces exist.
 
 | Screen | Advice (labelled) | Facts (badge, source, date) | Privacy |
 | --- | --- | --- | --- |
-| Home (dashboard) | Your next step; stage-complete card | Shortlist count only | Note with a link to `privacy.html#never-sent` |
+| Home (dashboard) | Top priorities (each labelled, basis: `#priorities`); 30/90-day plan; your next step (only when nothing is ranked); stage-complete card | Each priority's linked requirements: badge, date, source and requirement id. The student's own deadlines are marked "Your own deadline". With nothing to rank, the reason is given | Note with a link to `privacy.html#never-sent` |
 | Check my subjects: cards | "Add X to open more doors" (basis: the subject record's source); Altiora's field check (basis: `#matching`); empty-state suggestions | Grade line, IB HL and AP lines, admission tests: badge, date, source. Entry requirements panel: every row, plus "What this means". Unverified rows: "Insufficient verified data" and the official course page. | n/a |
 | Subject planner | Essential subjects, critical pairs, combinations, AP guidance | Counts come only from courses whose subject record is checked ("required by N of M checked courses"); a pair shows only if checked courses need both | n/a |
 | Explore fields (Strengths) | Field matches | "Checked requirements" counts per field (replaces the authored "Typically needs") | n/a |
 | Field overview | Field guide prose; subject groupings; combinations | Subject counts, admission tests and grade ranges from checked records only, full range with the number of courses; otherwise "Insufficient verified data" | n/a |
-| Shortlist | Balance advice; one-country note | Grade summary from checked figures only (unchecked figures counted, not shown); test registration windows with the official page and last-checked date; targets: badge, date, source, "What this means" | Note with the link |
+| Shortlist | Balance advice; one-country note | Grade summary from checked figures only (unchecked figures counted, not shown); test registration windows with the official page and last-checked date; targets: badge, date, source, "What this means"; per-target breakdown (`target-comparison.js`): each check shows its status chip with the verified record's badge, date, source and requirement id; unverified and words-only requirements listed without a verdict | Note with the link |
 | Applying / This month | Checklist; next step | Test windows: official links and last-checked date | n/a |
 | Your story | Counsel lines; statement prompts | UCAS statement format: source and last-checked date | Drafts stay on the device (existing note) |
 | Interview practice | Practice prompts | Format, stations, length, assessed and preparation quotes: source and date read | n/a |

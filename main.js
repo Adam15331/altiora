@@ -1857,6 +1857,7 @@ function planSummaryRows(d) {
     ['Shortlist', shortlistSummary(d.shortlistIds ?? [])],
     ['Your labels on targets', d.targetTags ? n(d.targetTags, 'label', 'labels') : 'None'],
     ['Your deadlines', d.deadlines ? n(d.deadlines, 'deadline', 'deadlines') : 'None'],
+    ['30/90-day plan', d.planItems ? n(d.planItems, 'step', 'steps') : 'None'],
     ['Story', d.story ? n(d.story, 'entry', 'entries') : 'Empty'],
     ['Statement drafts', d.draftWords ? n(d.draftWords, 'word', 'words') : 'Empty'],
     ['Checklist', d.checklistTicks ? n(d.checklistTicks, 'item ticked', 'items ticked') : 'Nothing ticked'],
@@ -1942,7 +1943,7 @@ function askPlanErase() {
     mode: 'confirm',
     title: 'Erase your plan from this device?',
     confirmLabel: 'Erase everything',
-    html: '<p class="plan-dialog__text">This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.</p>',
+    html: '<p class="plan-dialog__text">This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, plan steps, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.</p>',
   });
 }
 function confirmPlanErase() {
@@ -4913,6 +4914,115 @@ function targetCheckLineHtml(course, check = targetCheckFor(course)) {
   return `<p class="reqs__meta" data-target-check>${UI.statusBadgeHtml(check.status, { hasSource: !!source })}${UI.lastCheckedHtml(check.lastChecked)}${source ? `<span class="reqs__sources">${UI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>${flag}`;
 }
 
+// ── Target comparison (target-comparison.js) ─────────────────────────
+// The student's own profile against one target's VERIFIED requirement
+// records: one check per requirement part, each met / not met / at risk /
+// insufficient data, tied to the record's id, source and date. Display
+// only: no matching verdict (checkStatusFor, classify, shortlistVerdict)
+// reads it.
+function hlTagsFromProfile() {
+  const tags = new Set();
+  if (typeof AltioraState === 'undefined') return tags;
+  const p = AltioraState.getProfile();
+  if (p.qualificationSystem !== 'IB') return tags;
+  const forward = qualificationMappings.IB?.subjects ?? {};
+  (Array.isArray(p.subjects) ? p.subjects : []).forEach(name => {
+    // The same Higher Level rule as deriveTagsFromSubjects.
+    if (forward[name] && (name.includes(' HL') || name.includes('Higher Level'))) tags.add(forward[name]);
+  });
+  return tags;
+}
+function targetComparisonFor(course) {
+  if (typeof AltioraTargetComparison === 'undefined' || typeof AltioraState === 'undefined') return null;
+  return AltioraTargetComparison.compareTarget({
+    profile: AltioraState.getProfile(),
+    target: course,
+    records: courseRequirementRecords(course),
+    studentCodes: tagsFromProfile(),
+    studentHLCodes: hlTagsFromProfile(),
+  });
+}
+
+// One check: its status chip beside the verified requirement it refers to
+// (a button to that requirement's row on this card, by requirement id), the
+// requirement and the student's own value, the badge, date and source. A
+// check whose source does not render is not shown: no verdict without a
+// linked verified requirement.
+function targetCheckRowHtml(c) {
+  const UI = AltioraTrustUI;
+  const source = UI.sourceLinkHtml({ url: c.sourceUrl, label: c.sourceLabel }, { short: true });
+  if (!source) return '';
+  return `
+    <div class="reqs__row" role="listitem" data-target-check-row data-requirement-id="${esc(c.requirementId)}">
+      <p class="reqs__label">${esc(c.label)}</p>
+      <div class="reqs__body">
+        <p class="reqs__text">${UI.checkStatusHtml(c.status)}</p>
+        <dl class="reqs__facts mt-8">
+          <div class="reqs__fact"><dt>Requirement</dt><dd>${esc(c.required)}</dd></div>
+          <div class="reqs__fact"><dt>Yours</dt><dd>${esc(c.yours)}</dd></div>
+        </dl>
+      </div>
+      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(c.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="applying-task__link" data-goto-requirement="${esc(c.requirementId)}" aria-label="Show requirement ${esc(c.requirementId)} in this course’s entry requirements">Requirement ${esc(c.requirementId)}</button></div>
+    </div>`;
+}
+
+// A requirement listed without a verdict: not yet verified, or verified but
+// stated in words. Its badge, date and source (or the official course page).
+function targetListedHtml(item, course) {
+  const UI = AltioraTrustUI;
+  const shown = item.verificationStatus === 'verified' && item.sourceUrl ? 'verified'
+    : item.verificationStatus === 'needs-review' && item.sourceUrl ? 'partial' : 'unverified';
+  const link = item.sourceUrl ? UI.sourceLinkHtml({ url: item.sourceUrl, label: item.sourceLabel ?? 'Source' }, { short: true })
+    : (courseOfficialUrl(course) ? UI.sourceLinkHtml({ url: courseOfficialUrl(course), label: 'Check the official course page' }) : '');
+  return `<li data-target-listed data-requirement-id="${esc(item.requirementId)}"><span class="reqs__item-label">${esc(item.label)}</span>${item.text ? `: ${esc(item.text)}` : ''}
+    <span class="reqs__meta-inline"> ${UI.statusBadgeHtml(shown, { hasSource: !!item.sourceUrl })}</span>${item.lastChecked && shown !== 'unverified' ? ` ${UI.lastCheckedHtml(item.lastChecked)}` : ''}${link ? ` <span class="reqs__sources">${link}</span>` : ''}</li>`;
+}
+
+function targetBreakdownHtml(course, result = targetComparisonFor(course)) {
+  if (!result) return '';
+  const T = AltioraTargetComparison;
+  const rows = result.checks.map(targetCheckRowHtml).filter(Boolean);
+  const shownCounts = T.STATUSES.map(st => [st, result.checks.filter(c => c.status === st && targetCheckRowHtml(c)).length])
+    .filter(([, n]) => n).map(([st, n]) => `${n} ${T.STATUS_LABEL[st].toLowerCase()}`);
+  const summary = rows.length ? shownCounts.join(' · ') : 'no verified requirement to compare';
+  const noSystem = !result.system
+    ? `<p class="card-uni-note">Choose your curriculum in Your profile to compare grades.</p>` : '';
+  const unverified = result.unverified.length ? `
+      <p class="reqs__label mt-8">Not compared: not fully verified</p>
+      <ul class="reqs__items" data-target-unverified>${result.unverified.map(x => targetListedHtml(x, course)).join('')}</ul>` : '';
+  const words = result.notCompared.length ? `
+      <p class="reqs__label mt-8">Not compared: read these on the source</p>
+      <ul class="reqs__items" data-target-not-compared>${result.notCompared.map(x => targetListedHtml(x, course)).join('')}</ul>` : '';
+  return `
+    <details class="card-uni-info" data-target-breakdown="${esc(course.id)}">
+      <summary>Your profile against the verified requirements: ${esc(summary)} ${CARD_CHEVRON_ICON}</summary>
+      <div>
+        <p class="card-uni-note">Grade and subject facts from your profile, compared with this course’s verified requirements only. Not a prediction of an offer.</p>
+        ${noSystem}
+        ${rows.length ? `<div class="reqs__list" role="list" aria-label="Requirement checks for ${esc(course.name)}, ${esc(course.university)}">${rows.join('')}</div>` : `<p class="card-uni-note">${AltioraTrustUI.insufficientDataHtml()}: no verified requirement for your curriculum to compare.</p>`}
+        ${unverified}${words}
+        <p class="card-uni-note mt-8"><a class="reqs__link" href="how-altiora-works.html#comparison">How Altiora compares your profile</a></p>
+      </div>
+    </details>`;
+}
+
+// "Requirement <id>": open this card's Entry requirements panel at that row.
+function wireTargetBreakdown(card) {
+  card.querySelectorAll('[data-goto-requirement]').forEach(btn => btn.addEventListener('click', e => {
+    e.stopPropagation();
+    focusRequirementRow(card, btn.dataset.gotoRequirement);
+  }));
+}
+function focusRequirementRow(card, id) {
+  const row = card.querySelector(`.reqs [data-requirement-id="${CSS.escape(id)}"]`);
+  if (!row) return;
+  const panel = row.closest('details.reqs');
+  if (panel) panel.open = true;
+  row.setAttribute('tabindex', '-1');
+  row.focus();
+  row.scrollIntoView?.({ block: 'nearest' });
+}
+
 // The source a course-level status points at: the official course page when
 // it is live, else the first source of the course's checked records.
 function courseSourceLink(course) {
@@ -5192,7 +5302,7 @@ function renderProfilePanel() {
       </section>
       <section class="applying-section" aria-labelledby="pfGradesHead">
         <h2 id="pfGradesHead" class="plan-keep__head">Subjects and grades</h2>
-        <p class="achv__note">Current grades are for your own record. Course comparisons use your predicted grades only.</p>
+        <p class="achv__note">Course matching uses your predicted grades only. On your Shortlist, a target shows “At risk” where your predicted grades meet its offer but these current grades do not.</p>
         ${profileGradesHtml(p)}
       </section>
       <section class="applying-section" aria-labelledby="pfTestsHead">
@@ -5657,15 +5767,6 @@ function aLevelOfferStrength(str) {
  * honest answer whenever the signal is thin — never force a bucket.
  * ═══════════════════════════════════════════════════════════════ */
 
-// Grade FACTS, never a chance: how the student's predicted grades compare
-// with the course's published offer. ("Reach" is only ever the student's own
-// label for a target; see AltioraState.TARGET_TAGS.)
-const VERDICT_META = {
-  reach:  { label: 'Offer not met',   cls: 'reach'  },
-  match:  { label: 'Offer met',       cls: 'match'  },
-  safety: { label: 'Above the offer', cls: 'safety' },
-};
-
 // A grade only counts as "set" when it is present AND valid in the
 // student's CURRENT system — a stale value left over from a previous
 // system (e.g. IB points after switching to A-Level) must never feed a
@@ -5847,52 +5948,31 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
   const tierLabel = course.universityContext?.tier ? (TIER_LABELS[course.universityContext.tier] ?? null) : null;
   const tests     = Array.isArray(course.admissionTests) ? course.admissionTests : [];
 
-  // Reach/match/safety against the student's predicted grades. UNKNOWN
-  // renders nothing — an honest absence, never a forced bucket.
-  const profile = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile() : {};
   const check = targetCheckFor(course);
-  const verdict = (profile.qualificationSystem && check.verdictAllowed)
-    ? shortlistVerdict(course, profile.qualificationSystem, profile.predictedGrades || null, profile)
-    : 'unknown';
-  const vMeta = VERDICT_META[verdict];
-
-  // The two labels sit on different axes (subject match vs grade level) and
-  // can legitimately point opposite ways — e.g. a subject mismatch on a
-  // course whose grades are comfortably below yours. When both are present
-  // AND pull in different directions, qualify each with its axis; when they
-  // agree (or only one shows), skip the qualifier — no noise.
   const status = (hasSubjects && check.verdictAllowed) ? classify(course, studentTags).status : null;
-  const POLARITY = { green: 'pos', amber: 'mid', grey: 'mid', red: 'neg', safety: 'pos', match: 'mid', reach: 'neg' };
-  const qualify = !!(status && vMeta && POLARITY[status] !== POLARITY[verdict]);
-  const axis = label => `<span class="card-axis">${label}:</span> `;
 
   let badgeHtml;
   if (!check.verdictAllowed) {
     badgeHtml = `<div class="card-status card-status--none">No verdict: requirements not yet checked</div>`;
   } else if (status) {
     const cfg = STATUS[status];
-    badgeHtml = `<div class="card-status card-status--${status}">${cfg.icon} ${qualify ? axis('Subjects') : ''}${esc(statusLabel(status))}</div>`;
+    badgeHtml = `<div class="card-status card-status--${status}">${cfg.icon} ${esc(statusLabel(status))}</div>`;
   } else {
     badgeHtml = `<div class="card-status card-status--none">Pick your subjects to see your match</div>`;
   }
-  const verdictHtml = vMeta
-    ? `<span class="shortlist-verdict shortlist-verdict--${vMeta.cls}">${axis('Predicted grades')}${esc(vMeta.label)}</span>`
-    : '';
-  // Explain the absence, not just the cap: on any US course showing a
-  // verdict, say why "Safety" is never one of the options. (The cap in
-  // shortlistVerdict is the structural guarantee; this is the sentence that
-  // tells the student what it means.)
-  const usCapNote = (course.holisticAdmission && vMeta)
-    ? `<p class="card-us-nosafety">${esc(holisticNoSafetyNote([course]))}</p>` : '';
+  // Every saved course is a target: its grade comparison is the per-target
+  // breakdown below (target-comparison.js, verified records only), which
+  // replaces the engine's "Predicted grades" line here. The engine's verdict
+  // still feeds the shortlist balance and the counselor summary.
 
   const card = document.createElement('div');
   card.className = 'course-card course-card--saved';
   card.setAttribute('role', 'listitem');
   card.dataset.category = course.category ?? '';
   card.innerHTML = `
-    <div class="card-status-row">${badgeHtml}${verdictHtml}</div>
-    ${usCapNote}
+    <div class="card-status-row">${badgeHtml}</div>
     ${targetCheckLineHtml(course, check)}
+    ${targetBreakdownHtml(course)}
     <div class="card-header">
       <div class="card-title-group">
         <span class="card-flag" aria-hidden="true">${flag}</span>
@@ -5928,6 +6008,7 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
     toggleShortlist(course.id);   // course is saved → this removes it
   });
   wireCardMore(card);
+  wireTargetBreakdown(card);
   return card;
 }
 
@@ -6183,6 +6264,292 @@ function computeNextStep(stage, profile, shortlistCount, progress) {
   return base;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+ * PRIORITIES AND THE 30/90-DAY PLAN (Home)
+ * priorities.js ranks and plan-templates.js writes the steps; both are
+ * pure. This only gathers their input and renders what they return.
+ * ═══════════════════════════════════════════════════════════════ */
+const PRIORITIES_BASIS = { url: 'how-altiora-works.html#priorities', label: 'How Altiora ranks priorities' };
+const isoToday = (now = new Date()) => localYmd(now).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3');
+
+// The year and dates every ranking and plan uses. A year group that needs
+// confirming counts as not set, as in Applying's calendar.
+function planningContext(now = new Date()) {
+  const profile = AltioraState.getProfile();
+  const years = profile.yearsUntilApplication != null && !yearNeedsConfirm(profile, now) ? studentYears() : null;
+  return { profile, years, today: isoToday(now), applicationYear: years == null ? null : calendarApplicationYear(profile, years, now) };
+}
+
+function homePriorities(ctx = planningContext()) {
+  if (typeof AltioraPriorities === 'undefined') return null;
+  const saved = savedCourses();
+  const targets = saved.map(c => ({ id: c.id, name: courseShortLabel(c), result: targetComparisonFor(c) }));
+  const deadlines = AltioraState.getState().deadlines;
+  const result = AltioraPriorities.rankPriorities({ ...ctx, targets, deadlines, testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {} });
+  return { ...result, deadlineCheck: AltioraPriorities.deadlineCheck({ ...ctx, targets, deadlines }) };
+}
+
+// One linked requirement: the target, what it asks for, the student's own
+// value, and the verified record behind it (badge, date, source, id).
+function priorityLinkHtml(l) {
+  const UI = AltioraTrustUI;
+  const source = UI.sourceLinkHtml({ url: l.sourceUrl, label: l.sourceLabel }, { short: true });
+  if (!source) return '';
+  return `
+    <div class="reqs__row" role="listitem" data-priority-link data-requirement-id="${esc(l.requirementId)}">
+      <p class="reqs__label">${esc(l.targetName)}</p>
+      <div class="reqs__body">
+        <p class="reqs__text">${esc(l.label)}</p>
+        <dl class="reqs__facts mt-8">
+          <div class="reqs__fact"><dt>Requirement</dt><dd>${esc(l.required)}</dd></div>
+          <div class="reqs__fact"><dt>Yours</dt><dd>${esc(l.yours)}</dd></div>
+        </dl>
+      </div>
+      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(l.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="applying-task__link" data-home-requirement="${esc(l.requirementId)}" data-home-target="${esc(l.targetId)}" aria-label="Show requirement ${esc(l.requirementId)} on your Shortlist">Requirement ${esc(l.requirementId)}</button></div>
+    </div>`;
+}
+
+const PRIORITY_LINKS_SHOWN = 1;   // the rest are one click away
+function priorityHtml(p, i) {
+  const links = p.links.map(priorityLinkHtml).filter(Boolean);
+  if (p.type !== 'deadline' && !links.length) return '';   // nothing is ranked in front of the student without its source
+  const list = rows => `<div class="reqs__list" role="list" aria-label="Requirements linked to priority ${i + 1}">${rows.join('')}</div>`;
+  const more = links.slice(PRIORITY_LINKS_SHOWN);
+  const k = p.ranking;
+  const evidence = p.type === 'deadline'
+    ? `<p class="card-uni-note" data-own-deadline><strong>Your own deadline</strong>, not a checked requirement. Confirm the date on the official page.</p>
+       <button type="button" class="applying-task__link" data-go-tool="profile">Open Your profile</button>`
+    : `${list(links.slice(0, PRIORITY_LINKS_SHOWN))}
+       ${more.length ? `<details class="card-uni-info"><summary>${more.length} more linked requirement${more.length === 1 ? '' : 's'} ${CARD_CHEVRON_ICON}</summary>${list(more)}</details>` : ''}`;
+  const gapText = g => (g === AltioraPriorities.RULES.gap.full ? 'gap 2 (not met, or not planned)' : 'gap 1 (at risk, or already planned)');
+  return `
+    <li class="home-card mt-8" data-priority="${esc(p.key)}">
+      <h3 class="home-card__title">${i + 1}. ${esc(p.title)}</h3>
+      ${adviceLabelHtml(PRIORITIES_BASIS)}
+      <p class="mt-8" data-priority-rationale>${esc(p.rationale)}</p>
+      ${p.nextActions.length ? `<p class="reqs__item-label">What to do next</p>
+      <ul class="reqs__items" data-priority-actions>${p.nextActions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+      <div class="mt-8">${evidence}</div>
+      <details class="card-uni-info" data-priority-why>
+        <summary>Why this priority? ${CARD_CHEVRON_ICON}</summary>
+        <div>
+          <ul class="reqs__items">
+            <li><span class="reqs__item-label">Impact on your targets: ${k.impact}.</span>
+              <ul class="reqs__sublist">${k.impactParts.map(x => `<li>${esc(x.name)}: weight ${x.weight} × ${gapText(x.gap)} = ${x.points}</li>`).join('')}</ul></li>
+            <li><span class="reqs__item-label">Urgency: ${k.urgency} of 3.</span> ${esc(k.urgencyReason)}</li>
+            <li><span class="reqs__item-label">Data confidence: ${k.confidence} of 3.</span> ${esc(k.confidenceReason)}</li>
+            <li><span class="reqs__item-label">Order score:</span> ${k.impact} × ${k.urgency} × ${k.confidence} = ${k.score}</li>
+          </ul>
+          <p class="card-uni-note mt-8">Weights come from the order of your targets on the Shortlist. Your Dream, Reach and Likely labels aren’t used. The score only puts this list in order. It says nothing about whether you will get an offer.</p>
+        </div>
+      </details>
+    </li>`;
+}
+
+// Why something is not ranked, in plain words. Targets with nothing
+// verified to compare are one line, however many there are.
+function notRankedNotes(r) {
+  const bare = r.missing.filter(m => m.kind === 'no-verified').length;
+  return [
+    ...r.missing.filter(m => m.kind !== 'no-verified').map(m => m.text),
+    ...(bare ? [`Altiora has no verified requirement it can compare for ${bare} of your ${r.targets} target${r.targets === 1 ? '' : 's'} yet.`] : []),
+    ...r.notRanked.map(n => n.text),
+  ];
+}
+const NO_PRIORITIES_TEXT = {
+  'no-targets': 'No priorities yet. Save courses to your Shortlist, and Altiora will compare them with your profile.',
+  'insufficient': 'Not enough verified data to rank priorities yet.',
+  'nothing-to-rank': 'Nothing to rank right now. Altiora found no gap it can act on among the verified requirements it can compare.',
+};
+function noPrioritiesHtml(r) {
+  const notes = r.status === 'no-targets' ? [] : notRankedNotes(r);
+  return `<div data-no-priorities="${esc(r.status)}">
+      <p class="card-uni-note">${esc(NO_PRIORITIES_TEXT[r.status] ?? NO_PRIORITIES_TEXT.insufficient)}</p>
+      ${notes.length ? `<ul class="reqs__items card-uni-note">${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+    </div>`;
+}
+
+function prioritiesSectionHtml(r) {
+  const items = r.priorities.map(priorityHtml).filter(Boolean);
+  const notes = notRankedNotes(r);
+  return `
+    <section class="home-next" aria-labelledby="prioritiesHead" data-priorities>
+      <span class="home-next__eyebrow">What to focus on now</span>
+      <h2 class="applying-section__head" id="prioritiesHead">${items.length === 1 ? 'Your top priority' : `Your top ${items.length} priorities`}</h2>
+      <p class="card-uni-note">Ranked from gaps against verified requirements for your targets, and your own deadlines.${r.ranked > items.length ? ` ${r.ranked - items.length} more ranked lower.` : ''}</p>
+      <ol class="home-list-plain">${items.join('')}</ol>
+      ${notes.length ? `<details class="card-uni-info" data-not-ranked><summary>What isn’t ranked, and why ${CARD_CHEVRON_ICON}</summary>
+        <ul class="reqs__items">${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+    </section>`;
+}
+
+/* ─── The 30/90-day plan ─── */
+let _planEditing = null;   // the step being edited, by id
+let _planLaterOpen = false;   // is "Days 31 to 90" unfolded?
+let _planMessage = '';     // announced after a change
+
+// Priorities (and the deadline check) with no step in the plan yet.
+function priorityStepsToAdd(r, items) {
+  if (!r) return [];
+  const have = new Set(items.map(x => x.priorityKey));
+  return [...r.priorities, ...(r.deadlineCheck ? [r.deadlineCheck] : [])].filter(p => !have.has(p.key));
+}
+
+function planItemHtml(it, today) {
+  const fmt = AltioraRequirementsView.formatDate;
+  if (_planEditing === it.id) {
+    return `
+      <li class="achv-card" data-plan-item="${esc(it.id)}">
+        <form class="achv__form" data-plan-form="${esc(it.id)}">
+          <label class="achv__label" for="planEditText">Step
+            <textarea id="planEditText" class="achv__input achv__textarea" rows="3" maxlength="${AltioraState.PLAN_TEXT_MAX}">${esc(it.text)}</textarea>
+          </label>
+          <label class="achv__label" for="planEditDate">Due
+            <input id="planEditDate" class="achv__input" type="date" value="${esc(it.dueDate)}">
+          </label>
+          <p id="planEditError" class="achv__error hidden" role="alert"></p>
+          <div class="achv__form-actions">
+            <button type="submit" class="fo-btn fo-btn--primary">Save step</button>
+            <button type="button" class="fo-btn" data-plan-cancel-edit>Cancel</button>
+          </div>
+        </form>
+      </li>`;
+  }
+  const onList = new Set(AltioraState.getShortlist());
+  const reqs = it.requirementIds.map(id => ({ id, target: it.targetIds.find(t => id.split(':')[1] === t) }))
+    .filter(x => x.target && onList.has(x.target));
+  const reqHtml = reqs.length
+    ? `<details class="card-uni-info"><summary>${reqs.length} linked requirement${reqs.length === 1 ? '' : 's'} ${CARD_CHEVRON_ICON}</summary><div class="applying-task__links">${reqs.map(x =>
+      `<button type="button" class="applying-task__link" data-home-requirement="${esc(x.id)}" data-home-target="${esc(x.target)}" aria-label="Show requirement ${esc(x.id)} on your Shortlist">Requirement ${esc(x.id)}</button>`).join('')}</div></details>` : '';
+  const late = !it.done && it.dueDate < today;
+  return `
+    <li class="achv-card" data-plan-item="${esc(it.id)}">
+      <div>
+        <label class="applying-task${it.done ? ' applying-task--done' : ''}">
+          <input type="checkbox" class="applying-task__box" data-plan-done="${esc(it.id)}"${it.done ? ' checked' : ''}>
+          <span class="applying-task__body"><span class="applying-task__label">${esc(it.text)}</span></span>
+        </label>
+        <p class="achv-card__meta mt-8">Due ${esc(fmt(it.dueDate))}${late ? ' (date passed)' : ''} · For: ${esc(it.priorityTitle || AltioraPlans.TEMPLATES[it.type].label)}</p>
+        ${reqHtml}
+      </div>
+      <div class="achv-card__actions">
+        <button type="button" class="achv-card__btn" data-plan-edit="${esc(it.id)}" aria-label="Edit step: ${esc(it.text)}">Edit</button>
+        <button type="button" class="achv-card__btn achv-card__btn--del" data-plan-remove="${esc(it.id)}" aria-label="Remove step: ${esc(it.text)}">Remove</button>
+      </div>
+    </li>`;
+}
+
+function renderHomePlan(r = homePriorities()) {
+  const slot = $('homePlanSlot');
+  if (!slot || typeof AltioraPlans === 'undefined') return;
+  const today = isoToday();
+  const items = AltioraState.getPlanItems().sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const progress = AltioraPlans.progress(items);
+  const toAdd = priorityStepsToAdd(r, items);
+  const windowHtml = (w, title) => {
+    const list = items.filter(it => AltioraPlans.windowOf(it) === w);
+    if (!list.length) return '';
+    const count = `<span class="applying-section__count" data-plan-progress="${w}">${progress[w].done} of ${progress[w].total} done</span>`;
+    const rows = `<ul class="home-list-plain">${list.map(it => planItemHtml(it, today)).join('')}</ul>`;
+    return w === 30
+      ? `<div data-plan-window="30"><h3 class="applying-task-group__label mt-8">${title}${count}</h3>${rows}</div>`
+      : `<details class="card-uni-info" data-plan-window="90"${_planLaterOpen ? ' open' : ''}><summary>${title}${count} ${CARD_CHEVRON_ICON}</summary>${rows}</details>`;
+  };
+  const buttons = [
+    toAdd.length ? `<button type="button" class="home-next__btn home-next__btn--primary" data-plan-build>${items.length ? 'Add steps for your new priorities' : 'Make my 30/90-day plan'}</button>` : '',
+    !items.some(x => x.type === 'project') ? '<button type="button" class="home-next__btn" data-plan-project>Add a project plan</button>' : '',
+    items.some(x => x.done) ? '<button type="button" class="home-next__btn" data-plan-clear>Remove finished steps</button>' : '',
+  ].filter(Boolean).join('');
+  slot.innerHTML = `
+    <section class="home-next" aria-labelledby="planHead" data-plan>
+      <h2 class="applying-section__head" id="planHead" tabindex="-1">Your 30/90-day plan</h2>
+      ${adviceLabelHtml({ ...PRIORITIES_BASIS, label: 'How Altiora makes plans' })}
+      <p class="card-uni-note mt-8">${items.length
+        ? 'Steps from Altiora’s templates, saved on this device. Edit, tick or remove any of them.'
+        : toAdd.length ? 'Turn your priorities into dated steps you can edit and tick off. The plan is saved on this device.'
+          : 'No steps yet. When you have priorities, Altiora can turn them into dated steps. You can add a project plan at any time.'}</p>
+      ${windowHtml(30, 'First 30 days')}
+      ${windowHtml(90, 'Days 31 to 90')}
+      <div class="home-next__actions mt-8">${buttons}</div>
+      <p class="achv__note" role="status" data-plan-status></p>
+    </section>`;
+  slot.querySelector('details[data-plan-window]')?.addEventListener('toggle', e => { _planLaterOpen = e.target.open; });
+  if (_planMessage) { slot.querySelector('[data-plan-status]').textContent = _planMessage; _planMessage = ''; }
+}
+
+function addPlanFor(priorities) {
+  const { years, today } = planningContext();
+  const added = AltioraState.addPlanItems(priorities.flatMap(priority => AltioraPlans.generatePlan({ priority, years, today })));
+  _planMessage = added ? `${added} step${added === 1 ? '' : 's'} added to your plan.` : 'No steps fit your year group and dates right now.';
+  renderHomePlan();
+  $('planHead')?.focus();
+}
+
+// Open the Shortlist at one target's requirement row.
+function openShortlistRequirement(targetId, requirementId) {
+  switchMode('shortlist');
+  const card = document.querySelector(`#panel-shortlist [data-target-breakdown="${CSS.escape(targetId)}"]`)?.closest('.course-card--saved');
+  if (card) focusRequirementRow(card, requirementId);
+}
+
+// Clicks and changes inside Home's priorities and plan. Returns true when handled.
+function handleHomePlanClick(e) {
+  const hit = sel => e.target.closest(sel);
+  const req = hit('[data-home-requirement]');
+  if (req) { openShortlistRequirement(req.dataset.homeTarget, req.dataset.homeRequirement); return true; }
+  if (hit('[data-plan-build]')) { addPlanFor(priorityStepsToAdd(homePriorities(), AltioraState.getPlanItems())); return true; }
+  if (hit('[data-plan-project]')) {
+    const field = plannerFields()[0];
+    addPlanFor([AltioraPlans.projectPlan(field ? planFieldShort(field) : null)]);
+    return true;
+  }
+  if (hit('[data-plan-clear]')) {
+    AltioraState.getPlanItems().filter(x => x.done).forEach(x => AltioraState.removePlanItem(x.id));
+    _planMessage = 'Finished steps removed.';
+    renderHomePlan();
+    $('planHead')?.focus();
+    return true;
+  }
+  const edit = hit('[data-plan-edit]');
+  if (edit) { _planEditing = edit.dataset.planEdit; renderHomePlan(); $('planEditText')?.focus(); return true; }
+  if (hit('[data-plan-cancel-edit]')) { closePlanEdit(); return true; }
+  const del = hit('[data-plan-remove]');
+  if (del) {
+    AltioraState.removePlanItem(del.dataset.planRemove);
+    _planMessage = 'Step removed.';
+    renderHomePlan();
+    $('planHead')?.focus();
+    return true;
+  }
+  return false;
+}
+function closePlanEdit() {
+  const id = _planEditing;
+  _planEditing = null;
+  renderHomePlan();
+  document.querySelector(`[data-plan-edit="${CSS.escape(id ?? '')}"]`)?.focus();
+}
+function handleHomePlanChange(e) {
+  const id = e.target.dataset?.planDone;
+  if (!id) return;
+  AltioraState.updatePlanItem(id, { done: e.target.checked });
+  renderHomePlan();
+  document.querySelector(`[data-plan-done="${CSS.escape(id)}"]`)?.focus();
+}
+function handleHomePlanSubmit(e) {
+  const form = e.target.closest?.('[data-plan-form]');
+  if (!form) return;
+  e.preventDefault();
+  if (AltioraState.updatePlanItem(form.dataset.planForm, { text: $('planEditText').value, dueDate: $('planEditDate').value })) {
+    _planMessage = 'Step saved.';
+    closePlanEdit();
+    return;
+  }
+  const err = $('planEditError');
+  err.textContent = 'Give the step some text and a full date.';
+  err.classList.remove('hidden');
+}
+
 function renderWorkspaceHome() {
   const panel = $('panel-home');
   if (!panel) return;
@@ -6197,6 +6564,8 @@ function renderWorkspaceHome() {
   const progressByStage = Object.fromEntries(STAGE_ORDER.map(s => [s, stageProgress(s)]));
   const prog = progressByStage[stage];
   const next = computeNextStep(stage, profile, saved.length, prog);
+  const ranked = homePriorities();
+  const prioritiesHtml = ranked?.priorities.length ? prioritiesSectionHtml(ranked) : '';
 
   const sysLabel = profile.qualificationSystem
     ? (qualificationMappings[profile.qualificationSystem]?.systemLabel ?? profile.qualificationSystem)
@@ -6268,13 +6637,17 @@ function renderWorkspaceHome() {
         <button type="button" class="home__explore-link" data-go-tool="strengths">Explore fields →</button>
       </header>
 
-      ${gradHtml || `
+      ${gradHtml}
+      ${prioritiesHtml || (gradHtml ? (ranked ? `<section class="home-next" aria-label="Priorities">${noPrioritiesHtml(ranked)}</section>` : '') : `
       <section class="home-next" aria-label="Your next step">
         <span class="home-next__eyebrow">Your next step</span>
         ${adviceLabelHtml()}
         <p class="home-next__text">${esc(next.text)}</p>
         <div class="home-next__actions">${actionBtns}</div>
-      </section>`}
+        ${ranked ? `<div class="mt-8">${noPrioritiesHtml(ranked)}</div>` : ''}
+      </section>`)}
+
+      <div id="homePlanSlot"></div>
 
       <div class="home-cards">
         <section class="home-card">
@@ -6330,6 +6703,7 @@ function renderWorkspaceHome() {
   // Project the story summary card into its slot (reactive on its own too).
   renderStoryHomeCard();
   renderHomeExploreNudge();
+  renderHomePlan(ranked);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -10040,7 +10414,10 @@ function init() {
     try { renderRoute(route); } finally { _restoringRoute = false; }
     updateBackControl();
   });
+  $('panel-home')?.addEventListener('change', handleHomePlanChange);
+  $('panel-home')?.addEventListener('submit', handleHomePlanSubmit);
   $('panel-home')?.addEventListener('click', e => {
+    if (handleHomePlanClick(e)) return;
     const toolBtn = e.target.closest('[data-go-tool]');
     if (toolBtn) { switchMode(toolBtn.dataset.goTool); return; }
     // Graduation: accept moves the stage forward (student's choice, never

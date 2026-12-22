@@ -149,7 +149,9 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
   assert.match(await ubc.locator('[data-target-unchecked]').innerText(), /Not yet checked against the university’s page: A-Level requirements\. Altiora shows no verdict/);
   const ubcCard = panel.locator('.course-card--saved', { hasText: 'University of British Columbia' });
   assert.match(await ubcCard.locator('.card-status').textContent(), /No verdict: requirements not yet checked/);
-  assert.equal(await ubcCard.locator('.shortlist-verdict').count(), 0);
+  // No grade verdict: its A-Level row is not verified, so nothing compares against it.
+  assert.doesNotMatch(await ubcCard.innerText(), /Predicted grades:/);
+  assert.equal(await ubcCard.locator('[data-target-check-row][data-requirement-id$=":aLevel"]').count(), 0);
   // Durham's deciding rows are checked: its card keeps its verdict, worded as a grade fact.
   const durhamCard = panel.locator('.course-card--saved', { hasText: 'Durham University' });
   assert.equal(await durhamCard.locator('[data-target-unchecked]').count(), 0);
@@ -209,7 +211,7 @@ test('an unreadable save: a banner, the data left untouched, download it, then s
   await banner.getByRole('button', { name: 'Start again' }).click();
   await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
   const fresh = await savedState(p);
-  assert.equal(fresh.schemaVersion, 3);
+  assert.equal(fresh.schemaVersion, 4);
   assert.deepEqual(fresh.shortlist, []);
   assert.equal(await p.locator('[data-load-problem]').count(), 0);
   assert.deepEqual(errors, []);
@@ -264,7 +266,7 @@ test('restore: the preview lists the new parts and replaces only on confirm; a f
   // A file from a newer version: refused, nothing changed.
   const env = JSON.parse(file);
   const futurePath = join(dir, 'future.json');
-  await writeFile(futurePath, JSON.stringify({ ...env, schemaVersion: 4 }));
+  await writeFile(futurePath, JSON.stringify({ ...env, schemaVersion: 5 }));
   const beforeFuture = await saved(other.p);
   await other.p.setInputFiles('#backupImportFile', futurePath);
   await other.p.locator('#planDialog[open]').waitFor();

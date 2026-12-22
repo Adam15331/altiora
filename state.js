@@ -35,8 +35,9 @@ const AltioraState = (() => {
   //   3  the state carries schemaVersion; adds current grades, test plans,
   //      notes, target labels and the student's own deadlines; the file
   //      leaves out the visit times (device-only, not part of the plan)
+  //   4  adds planItems: the student's 30/90-day plan steps
   // A HIGHER number was written by a newer build and is refused.
-  const SCHEMA_VERSION = 3;
+  const SCHEMA_VERSION = 4;
   // A plan file is a few KB to a few hundred KB; anything far larger is not one.
   const MAX_PLAN_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -93,6 +94,10 @@ const AltioraState = (() => {
   const DEADLINE_TITLE_MAX = 120;
   const MAX_TEST_PLANS = 20;
   const MAX_DEADLINES = 100;
+  // The kinds of plan step (plan-templates.js TEMPLATES; tests keep them in step).
+  const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check'];
+  const PLAN_TEXT_MAX = 400;
+  const MAX_PLAN_ITEMS = 100;
   const _TEST_IDS = new Set(TESTS.map(t => t.id));
   const _TEST_STATUS_IDS = new Set(TEST_STATUSES.map(t => t.id));
   const _TAG_IDS = new Set(TARGET_TAGS.map(t => t.id));
@@ -146,7 +151,7 @@ const AltioraState = (() => {
         yearGroup:            null,   // raw year label in the student's own system, e.g. "Year 12", "Grade 11", "Form 5"
         yearsUntilApplication: null,  // normalised scale driving ALL logic: 3 (3+ years out) | 2 | 1 | 0 (application year)
         yearSetAt:            null,   // ISO date the year was last set or confirmed — read by yearNeedsConfirm() in main.js
-        currentGrades:        {},     // {subject → grade} on GRADE_SCALES[system]; display only, never read by matching
+        currentGrades:        {},     // {subject → grade} on GRADE_SCALES[system]; never read by matching; target-comparison.js reads it for "at risk" only
         testPlans:            [],     // [{ id, test (TESTS), status (TEST_STATUSES), targetDate ('' | YYYY-MM-DD) }]
         notes:                '',     // the student's own notes, at most NOTES_MAX characters
       },
@@ -154,6 +159,7 @@ const AltioraState = (() => {
       shortlist: [],                  // the student's TARGETS: course id strings, in the student's order
       targetTags: {},                 // { courseId → 'dream' | 'reach' | 'likely' } — the student's own label, optional
       deadlines:  [],                 // the student's own deadlines: [{ id, title, date (YYYY-MM-DD), courseId | null, done }]
+      planItems:  [],                 // the 30/90-day plan: [{ id, key, priorityKey, priorityTitle, type (PLAN_TYPES), text, addedOn, dueDate, requirementIds, targetIds, done }]
       progress:  {},                  // keyed by course id or milestone
       meta: {
         firstVisit:  null,            // ISO timestamp
@@ -192,6 +198,8 @@ const AltioraState = (() => {
   const MIGRATIONS = {
     // 2 → 3: the new fields start empty (the defaults below fill them).
     2: s => ({ ...s, schemaVersion: 3 }),
+    // 3 → 4: no plan steps yet.
+    3: s => ({ ...s, schemaVersion: 4 }),
   };
   function stateVersion(parsed) {
     return (parsed && Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) ? parsed.schemaVersion : 2;
@@ -318,6 +326,9 @@ const AltioraState = (() => {
       .filter(([id, tag]) => shortlist.includes(id) && _TAG_IDS.has(tag)));
     const deadlines = (Array.isArray(parsed.deadlines) ? parsed.deadlines : [])
       .map(_cleanDeadline).filter(Boolean).slice(0, MAX_DEADLINES);
+    const seenKeys = new Set();
+    const planItems = (Array.isArray(parsed.planItems) ? parsed.planItems : [])
+      .map(_cleanPlanItem).filter(it => it && !seenKeys.has(it.key) && seenKeys.add(it.key)).slice(0, MAX_PLAN_ITEMS);
     const meta = { ...base.meta, ...(isObj(parsed.meta) ? parsed.meta : {}) };
     meta.hasOnboarded = meta.hasOnboarded === true;
     return {
@@ -326,6 +337,7 @@ const AltioraState = (() => {
       shortlist,
       targetTags,
       deadlines,
+      planItems,
       progress:  isObj(parsed.progress) ? { ...parsed.progress } : base.progress,
       // Note: any unknown top-level keys in old saves (from removed/experimental
       // features) are simply not copied here, so they're ignored cleanly.
@@ -364,6 +376,29 @@ const AltioraState = (() => {
       date: d.date,
       courseId: (typeof d.courseId === 'string' && d.courseId) ? d.courseId : null,
       done: d.done === true,
+    };
+  }
+
+  // A plan step: a known kind, some text and two real dates, or nothing.
+  // Requirement and target ids are references, kept as they are.
+  function _cleanPlanItem(it) {
+    if (!it || typeof it !== 'object' || !PLAN_TYPES.includes(it.type)) return null;
+    if (typeof it.key !== 'string' || !it.key || !isIsoDate(it.addedOn) || !isIsoDate(it.dueDate)) return null;
+    const text = typeof it.text === 'string' ? it.text.trim().slice(0, PLAN_TEXT_MAX) : '';
+    if (!text) return null;
+    const ids = v => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : []);
+    return {
+      id: (typeof it.id === 'string' && it.id) ? it.id : _newId('plan_'),
+      key: it.key,
+      priorityKey: typeof it.priorityKey === 'string' ? it.priorityKey : '',
+      priorityTitle: typeof it.priorityTitle === 'string' ? it.priorityTitle.slice(0, PLAN_TEXT_MAX) : '',
+      type: it.type,
+      text,
+      addedOn: it.addedOn,
+      dueDate: it.dueDate,
+      requirementIds: ids(it.requirementIds),
+      targetIds: ids(it.targetIds),
+      done: it.done === true,
     };
   }
 
@@ -542,6 +577,9 @@ const AltioraState = (() => {
     if ('deadlines' in inner && !(Array.isArray(inner.deadlines) && inner.deadlines.length <= MAX_DEADLINES
         && inner.deadlines.every(d => isObj(d) && typeof d.title === 'string' && d.title.trim() && d.title.length <= DEADLINE_TITLE_MAX
           && isIsoDate(d.date) && optional(d, 'courseId', v => typeof v === 'string') && optional(d, 'done', v => typeof v === 'boolean')))) return 'deadlines';
+    if ('planItems' in inner && !(Array.isArray(inner.planItems) && inner.planItems.length <= MAX_PLAN_ITEMS
+        && inner.planItems.every(x => isObj(x) && _cleanPlanItem(x) && x.text.length <= PLAN_TEXT_MAX
+          && optional(x, 'requirementIds', isStrArr) && optional(x, 'targetIds', isStrArr) && optional(x, 'done', v => typeof v === 'boolean')))) return 'planItems';
     const p = inner.profile || {};
     const sys = KNOWN_SYSTEMS.includes(p.qualificationSystem) ? p.qualificationSystem : null;
     const checks = {
@@ -652,6 +690,7 @@ const AltioraState = (() => {
       notesChars: p.notes.length,
       targetTags: Object.keys(s.targetTags).length,
       deadlines: s.deadlines.length,
+      planItems: s.planItems.length,
     };
   }
 
@@ -842,6 +881,48 @@ const AltioraState = (() => {
     const i = _state.deadlines.findIndex(x => x.id === id);
     if (i === -1) return false;
     _state.deadlines.splice(i, 1);
+    _commit();
+    return true;
+  }
+
+  /* ─── The 30/90-day plan ──────────────────────────────────────
+   * Steps made by plan-templates.js and kept here, so the student can edit,
+   * tick and remove them. A step's key says which template step and priority
+   * it came from: adding the same step twice changes nothing, so an edited
+   * or ticked step is never overwritten.
+   * ───────────────────────────────────────────────────────────── */
+  function getPlanItems() { return _clone(_state.planItems); }
+  // Add generated steps. Returns how many were new.
+  function addPlanItems(steps) {
+    const have = new Set(_state.planItems.map(x => x.key));
+    let added = 0;
+    for (const step of Array.isArray(steps) ? steps : []) {
+      if (_state.planItems.length >= MAX_PLAN_ITEMS) break;
+      const clean = _cleanPlanItem({ ...(step || {}), id: undefined, done: false });
+      if (!clean || have.has(clean.key)) continue;
+      have.add(clean.key);
+      _state.planItems.push(clean);
+      added += 1;
+    }
+    if (added) _commit();
+    return added;
+  }
+  // Change a step's text, due date or tick. False when the result isn't valid.
+  function updatePlanItem(id, partial) {
+    const entry = _state.planItems.find(x => x.id === id);
+    if (!entry || !partial || typeof partial !== 'object') return false;
+    const next = { ...entry };
+    ['text', 'dueDate', 'done'].forEach(k => { if (k in partial) next[k] = partial[k]; });
+    const clean = _cleanPlanItem(next);
+    if (!clean) return false;
+    Object.assign(entry, clean);
+    _commit();
+    return true;
+  }
+  function removePlanItem(id) {
+    const i = _state.planItems.findIndex(x => x.id === id);
+    if (i === -1) return false;
+    _state.planItems.splice(i, 1);
     _commit();
     return true;
   }
@@ -1204,6 +1285,13 @@ const AltioraState = (() => {
     addDeadline,
     updateDeadline,
     removeDeadline,
+    // The 30/90-day plan.
+    getPlanItems,
+    addPlanItems,
+    updatePlanItem,
+    removePlanItem,
+    PLAN_TYPES: PLAN_TYPES.slice(),
+    PLAN_TEXT_MAX,
     // An unreadable save: never overwritten until the student chooses.
     loadProblem,
     damagedSave,

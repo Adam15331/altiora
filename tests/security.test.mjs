@@ -143,7 +143,7 @@ test('erase my plan: the menu item, its note and the confirmation wording', () =
   const main = read('main.js');
   assert.ok(main.includes("title: 'Erase your plan from this device?'"));
   assert.ok(main.includes("confirmLabel: 'Erase everything'"));
-  assert.ok(main.includes('This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.'));
+  assert.ok(main.includes('This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, plan steps, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.'));
   assert.match(read('privacy.html'), /You can also erase your plan on the website itself: open the profile menu and choose “Erase my plan from this device”, or on Your profile choose “Delete my profile and plan from this device”\./);
   assert.doesNotMatch(read('privacy.html'), /Google/);
 });
