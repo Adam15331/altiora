@@ -7,6 +7,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -51,19 +52,15 @@ const stored = async (/** @type {any} */ p) => p.evaluate(() => JSON.parse(local
 
 test('two retired ids, one course, one made-up id: one count everywhere, a notice, Dismiss, CSV and restore', async () => {
   const { ctx, p } = await open(['ca-law-york', 'uk-cs-oxford', 'made-up-course', 'ca-medicine-mcgill']);
-  // Stage bar, Home button, Home line: the one course on Altiora.
-  assert.equal(await p.locator('#shortlistCount').innerText(), '1');
-  // @ts-ignore -- browser globals
-  await p.evaluate(() => switchMode('home'));
-  assert.equal((await p.locator('#panel-home .home-quick__btn[data-go-tool="shortlist"]').innerText()).trim(), '🔖 My Shortlist (1)');
-  assert.match((await p.locator('#panel-home').innerText()).replace(/\s+/g, ' '), /1 course across 1 university in 1 country\./);
+  // The menu’s count and the Shortlist’s own line: the one course on Altiora.
+  assert.equal(await p.locator('#shortlistCount').textContent(), '1');
 
   // The restore dialog, from a file saved now: courses plus retired ones, the retired ones named as such.
-  await p.click('#profileIndicatorBtn');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backupExportBtn')]);
+  await go(p, 'profile');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#panel-profile [data-plan-save]')]);
   const planFile = await dl.path();
-  await p.click('#profileIndicatorBtn');
-  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#backupImportBtn')]);
+  await go(p, 'profile');
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#panel-profile [data-plan-restore]')]);
   await chooser.setFiles(planFile);
   await p.locator('#planDialog[open]').waitFor();
   const row = p.locator('#planDialog .plan-dialog__list div', { hasText: 'Shortlist' });
@@ -71,7 +68,7 @@ test('two retired ids, one course, one made-up id: one count everywhere, a notic
   await p.click('#planDialog [data-plan-cancel]');
 
   // The Shortlist: one card, and the notice naming both retired courses.
-  await p.click('#shortlistLink');
+  await go(p, 'universities', 'shortlist');
   await p.locator('#panel-shortlist:not(.hidden)').waitFor();
   const notice = p.locator('#panel-shortlist [data-retired-notice]');
   assert.equal((await notice.locator('p').first().innerText()).trim(), '2 courses on your list are no longer on Altiora:');
@@ -89,20 +86,20 @@ test('two retired ids, one course, one made-up id: one count everywhere, a notic
   await notice.getByRole('button', { name: 'Dismiss' }).click();
   assert.equal(await notice.count(), 0);
   assert.deepEqual(await stored(p), ['uk-cs-oxford', 'made-up-course']);
-  assert.equal(await p.locator('#shortlistCount').innerText(), '1');
+  assert.equal(await p.locator('#shortlistCount').textContent(), '1');
   await p.reload();
   await p.locator('#workspace:not(.hidden)').waitFor();
-  await p.click('#shortlistLink');
+  await go(p, 'universities', 'shortlist');
   await p.locator('#panel-shortlist:not(.hidden)').waitFor();
   assert.equal(await p.locator('#panel-shortlist [data-retired-notice]').count(), 0);
-  assert.equal(await p.locator('#shortlistCount').innerText(), '1');
+  assert.equal(await p.locator('#shortlistCount').textContent(), '1');
   await ctx.close();
 });
 
 test('one retired id: the notice is one sentence; with no course left the empty state shows under it', async () => {
   const { ctx, p } = await open(['ca-law-york']);
-  assert.equal(await p.locator('#shortlistCount').innerText(), '0');
-  await p.click('#shortlistLink');
+  assert.equal(await p.locator('#shortlistCount').textContent(), '0');
+  await go(p, 'universities', 'shortlist');
   await p.locator('#panel-shortlist:not(.hidden)').waitFor();
   const notice = p.locator('#panel-shortlist [data-retired-notice]');
   assert.equal((await notice.locator('p').innerText()).trim(), `1 course on your list is no longer on Altiora: ${YORK}`);
@@ -114,13 +111,13 @@ test('one retired id: the notice is one sentence; with no course left the empty 
   await ctx.close();
 });
 
-test('saving a course from a card updates the stage-bar count and Home through the subscription', async () => {
+test('saving a course from a card updates the menu’s count and Home through the subscription', async () => {
   const { ctx, p } = await open(['uk-cs-oxford']);
   // @ts-ignore -- browser globals
   await p.evaluate(() => switchMode('home'));
   // @ts-ignore -- browser globals
   await p.evaluate(() => AltioraState.addToShortlist('uk-maths-oxford'));
-  assert.equal(await p.locator('#shortlistCount').innerText(), '2');
-  assert.equal((await p.locator('#panel-home .home-quick__btn[data-go-tool="shortlist"]').innerText()).trim(), '🔖 My Shortlist (2)');
+  assert.equal(await p.locator('#shortlistCount').textContent(), '2');
+  await p.locator('#changeNote:not(.hidden)', { hasText: 'Oxford Mathematics is saved.' }).waitFor();
   await ctx.close();
 });

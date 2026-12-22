@@ -39,11 +39,11 @@
    *             applies: Applies, requirement?: string, source: {url: string, label: string}, status: string,
    *             lastVerified: string, sourceSnippet: string, note?: string }} OfficialDate
    * @typedef {{ id: string, name: string, country: string, university: string, tests: string[], testsVerified: boolean, url?: string | null }} Target
-   * @typedef {{ id: string, title: string, date: string, courseId: string | null, done: boolean }} StudentDeadline
+   * @typedef {{ id: string, title: string, date: string, courseId: string | null, done: boolean, owner?: string }} StudentDeadline
    * @typedef {{ id: string, uid: string, title: string, date: string, endDate: string | null, time: string | null, kind: string,
    *             sourceType: 'official' | 'student', source: {url: string, label: string} | null,
    *             verificationStatus: 'verified' | 'unverified', lastChecked: string | null,
-   *             targets: Array<{id: string, name: string, confirm: boolean, url: string | null}>, note: string | null, done: boolean }} Deadline
+   *             targets: Array<{id: string, name: string, confirm: boolean, url: string | null}>, note: string | null, owner?: string, done: boolean }} Deadline
    */
 
   /** @param {string} iso */
@@ -98,7 +98,7 @@
       records.push({
         id: d.id, uid: `own-${d.id.replace(/[^A-Za-z0-9_-]/g, '-')}@usealtiora.com`, title: d.title, date: d.date, endDate: null, time: null, kind: 'own',
         sourceType: 'student', source: null, verificationStatus: 'unverified', lastChecked: null,
-        targets: t ? [{ id: t.id, name: t.name, confirm: false, url: t.url ?? null }] : [], note: null, done: d.done,
+        targets: t ? [{ id: t.id, name: t.name, confirm: false, url: t.url ?? null }] : [], note: null, done: d.done, owner: d.owner ?? 'me',
       });
     }
     records.sort((a, b) => a.date.localeCompare(b.date) || a.sourceType.localeCompare(b.sourceType) || a.id.localeCompare(b.id));

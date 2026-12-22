@@ -8,6 +8,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -59,11 +60,11 @@ test('profile: create, edit and delete with the network off; nothing is requeste
   await workspace(p);
   // From here on the page has no network at all, and every request is counted.
   let requests = 0;
-  p.on('request', () => { requests += 1; });
+  // (A font weight used for the first time comes from this site and carries nothing.)
+  p.on('request', (/** @type {any} */ r) => { if (!r.url().startsWith(`${base}/fonts/`)) requests += 1; });
   await ctx.setOffline(true);
 
-  await p.click('#profileIndicatorBtn');
-  await p.click('#profileMenu [data-open-profile]');
+  await go(p, 'profile');
   const panel = p.locator('#panel-profile:not(.hidden)');
   await panel.waitFor();
   assert.match(await panel.locator('[data-privacy-note]').innerText(), /stay on this device\. Altiora never sends them to a server\./);
@@ -104,8 +105,7 @@ test('profile: create, edit and delete with the network off; nothing is requeste
   await ctx.setOffline(false);
   await p.reload();
   await workspace(p);
-  await p.click('#profileIndicatorBtn');
-  await p.click('#profileMenu [data-open-profile]');
+  await go(p, 'profile');
   await panel.waitFor();
   assert.equal(await panel.locator('[data-current-grade="Physics"]').inputValue(), 'B');
   assert.equal(await panel.locator('[data-test-plan] [data-test-field="test"]').inputValue(), 'ESAT');
@@ -136,7 +136,7 @@ test('profile: create, edit and delete with the network off; nothing is requeste
 test('targets: search and add, label, reorder; a target with unchecked deciding rows shows no verdict', async () => {
   const { ctx, p, errors } = await open(seedState(['uk-maths-durham', 'ca-engineering-ubc']));
   await workspace(p);
-  await p.click('#shortlistLink');
+  await go(p, 'universities', 'shortlist');
   const panel = p.locator('#panel-shortlist:not(.hidden)');
   await panel.waitFor();
   const targets = panel.locator('[data-targets]');
@@ -178,7 +178,7 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
   // A reload keeps the order and the label.
   await p.reload();
   await workspace(p);
-  await p.click('#shortlistLink');
+  await go(p, 'universities', 'shortlist');
   await panel.waitFor();
   assert.deepEqual((await panel.locator('[data-target-row] .achv-card__title').allInnerTexts()).map(s => s.replace(/^(\d+)\..*$/s, '$1')), ['1', '2', '3']);
   assert.match(await panel.locator('[data-target-row]').first().innerText(), /^1\. Mathematics BA/);
@@ -211,7 +211,7 @@ test('an unreadable save: a banner, the data left untouched, download it, then s
   await banner.getByRole('button', { name: 'Start again' }).click();
   await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
   const fresh = await savedState(p);
-  assert.equal(fresh.schemaVersion, 5);
+  assert.equal(fresh.schemaVersion, 6);
   assert.deepEqual(fresh.shortlist, []);
   assert.equal(await p.locator('[data-load-problem]').count(), 0);
   assert.deepEqual(errors, []);
@@ -230,8 +230,8 @@ test('restore: the preview lists the new parts and replaces only on confirm; a f
     S.setTargetTag('uk-maths-oxford', 'reach');
     S.addDeadline({ title: 'Open day', date: '2026-06-20' });
   });
-  await p.click('#profileIndicatorBtn');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backupExportBtn')]);
+  await go(p, 'profile');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#panel-profile [data-plan-save]')]);
   const file = await readFile(await dl.path(), 'utf8');
   const before = await saved(p);
   assert.doesNotMatch(file, /firstVisit|lastVisit/, 'visit times stay on the device');

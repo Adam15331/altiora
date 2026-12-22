@@ -10,6 +10,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -60,7 +61,7 @@ async function openShortlist(/** @type {string} */ raw) {
   await p.addInitScript((/** @type {[string, string]} */ [k, s]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, s); } }, [KEY, raw]);
   await p.goto(`${base}/app.html`);
   await p.locator('#workspace:not(.hidden)').waitFor();
-  await p.click('#shortlistLink');
+  await go(p, 'universities', 'shortlist');
   const panel = p.locator('#panel-shortlist:not(.hidden)');
   await panel.waitFor();
   return { ctx, p, panel, errors };

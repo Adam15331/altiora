@@ -8,6 +8,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -39,7 +40,7 @@ const require = createRequire(import.meta.url);
 /** @type {any} */ const Schemas = require('../../context-schema.js');
 const OXFORD_CS = 'uk-cs-oxford';   // A-Level A*AA verified
 const seed = (/** @type {any} */ profile = {}) => JSON.stringify({
-  schemaVersion: 5,
+  schemaVersion: 6,
   profile: {
     stage: 'building', qualificationSystem: 'UK_A_Level', subjects: ['Mathematics', 'Physics', 'Chemistry'],
     predictedGrades: { Mathematics: 'A*', Physics: 'B', Chemistry: 'A' }, currentGrades: { Physics: 'C' },
@@ -59,8 +60,7 @@ async function open(/** @type {string} */ raw = seed()) {
   await p.addInitScript((/** @type {[string, string]} */ [k, s]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem(k, s); } }, [KEY, raw]);
   await p.goto(`${base}/app.html`);
   await p.locator('#panel-home:not(.hidden)').waitFor();
-  await p.click('#profileIndicatorBtn');
-  await p.click('#profileOpenBtn');
+  await go(p, 'profile');
   await p.getByRole('button', { name: 'Share or review suggestions' }).click();
   await p.locator('#panel-share:not(.hidden)').waitFor();
   return { ctx, p, share: p.locator('#panel-share'), errors, requests };
@@ -162,8 +162,9 @@ test('suggestions: partly accepted; the gap analysis, priorities and the Check p
   const want = { Mathematics: 'A*', Physics: 'A', Chemistry: 'A' };
   assert.deepEqual((await saved(p)).profile.predictedGrades, want);
   await p.click('[data-share-home]');
-  const home = p.locator('#panel-home');
-  assert.match(await home.locator('[data-plan-item]').first().textContent(), /timed Physics paper[\s\S]*Suggested by Study helper/);
+  await go(p, 'plan');
+  await p.click('[data-g="view"][data-id="all"]');
+  assert.match(await p.locator('#panel-timeline [data-task-row]', { hasText: 'timed Physics paper' }).textContent(), /Suggested by Study helper/);
   // The Check page has the new grade, and does not write the old one back.
   await p.evaluate(() => /** @type {any} */ (globalThis).switchMode('check'));
   const rows = await p.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll('#panel-check select')).map(s => [s.getAttribute('aria-label') ?? s.id, /** @type {any} */ (s).value])));
@@ -196,8 +197,12 @@ test('suggestions: a bad file is refused with the reason; discarding changes not
   await share.locator('[data-proposal-choice][value="accept"]').check();
   await p.click('[data-proposal-apply]');
   await p.click('[data-share-home]');
-  assert.equal(await p.locator('#panel-home [data-evil], #panel-home [data-plan-item] img').count(), 0);
-  assert.equal((await saved(p)).planItems.length, 1);
+  await go(p, 'plan');
+  await p.click('[data-g="view"][data-id="all"]');
+  await p.locator('#panel-timeline details.week-month').evaluateAll((/** @type {any[]} */ els) => els.forEach(e => { e.open = true; }));
+  await p.locator('#panel-timeline [data-task-row]', { hasText: 'data-evil' }).locator('.week-open').click();
+  assert.equal(await p.locator('#panel-timeline [data-evil], #panel-timeline [data-task-row] img, #panel-task [data-evil], #panel-task img').count(), 0);
+  assert.equal((await saved(p)).planItems.filter((/** @type {any} */ i) => i.type === 'suggested').length, 1);
 
   await p.evaluate(() => /** @type {any} */ (globalThis).switchMode('share'));
   await read(p, file([{ id: '1', field: 'profile.predictedGrades', action: 'set', subject: 'Physics', to: 'A' }]));

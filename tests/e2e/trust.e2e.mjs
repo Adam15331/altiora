@@ -63,7 +63,7 @@ async function open(mode, extra = {}) {
 const panelOf = mode => `#panel-${mode}`;
 
 // Every screen that gives advice, and that advice's label.
-const ADVICE_SCREENS = ['home', 'check', 'plan', 'strengths', 'field-overview', 'shortlist', 'applying', 'month', 'story', 'interview', 'summary'];
+const ADVICE_SCREENS = ['home', 'check', 'plan', 'strengths', 'field-overview', 'shortlist', 'applying', 'timeline', 'story', 'interview', 'summary'];
 
 test('every advice screen labels Altiora\'s advice, each label with a basis link', async () => {
   for (const mode of ADVICE_SCREENS) {
@@ -81,7 +81,7 @@ test('every advice screen labels Altiora\'s advice, each label with a basis link
 });
 
 test('"Verified" never shows without a source link beside it; badges are labelled, not colour alone', async () => {
-  for (const mode of ['home', 'check', 'shortlist', 'month']) {
+  for (const mode of ['home', 'check', 'shortlist', 'timeline']) {
     const { ctx, p } = await open(mode);
     // Open every requirements panel so its rows render.
     // @ts-ignore -- browser globals
@@ -92,7 +92,7 @@ test('"Verified" never shows without a source link beside it; badges are labelle
       label: b.getAttribute('aria-label'),
       text: (b.textContent ?? '').trim(),
       source: !!b.closest('.reqs__meta, [data-record-trust], [data-target-check], .reqs__row, li')?.querySelector('a[data-source-link]'),
-      date: !!b.closest('[data-deadline-record], .reqs__meta, [data-record-trust], .reqs__row, li')?.querySelector('[data-last-checked] time'),
+      date: !!b.closest('[data-date-row], .reqs__meta, [data-record-trust], .reqs__row, li')?.querySelector('[data-last-checked] time'),
     })), panelOf(mode));
     assert.ok(result.length > 0, `${mode}: no badges`);
     for (const b of result) {
@@ -122,14 +122,15 @@ test('every test row in Applying has a last-checked date and an official page', 
 });
 
 test('deadlines: an official date has a badge, source and date; the student\'s own is never "Verified"', async () => {
-  const { ctx, p } = await open('home', { deadlines: [{ id: 'd1', title: 'Reference', date: '2027-01-05', courseId: 'uk-law-glasgow', done: false }] });
-  const rows = await p.locator('#panel-home [data-deadline-record]').evaluateAll((/** @type {any[]} */ els) => els.map(e => ({
+  const { ctx, p } = await open('timeline', { deadlines: [{ id: 'd1', title: 'Reference', date: '2027-01-05', courseId: 'uk-law-glasgow', done: false }] });
+  await p.click('[data-g="view"][data-id="all"]');
+  const rows = await p.locator('#panel-timeline [data-date-row]').evaluateAll((/** @type {any[]} */ els) => els.map(e => ({
     type: e.dataset.sourceType, status: e.querySelector('.reqs__badge')?.dataset.status, date: !!e.querySelector('[data-last-checked] time'), source: !!e.querySelector('a[data-source-link]'), text: e.textContent })));
   assert.ok(rows.some(r => r.type === 'official') && rows.some(r => r.type === 'student'));
   for (const r of rows) {
     assert.equal(r.status, r.type === 'official' ? 'verified' : 'unverified');
     assert.equal(r.date, r.type === 'official');
-    assert.match(r.text ?? '', r.type === 'official' ? /Official date/ : /Added by you/);
+    assert.match(r.text ?? '', r.type === 'official' ? /Official date/ : /Your own date|added by you/);
     if (r.type === 'official') assert.ok(r.source);
   }
   await ctx.close();

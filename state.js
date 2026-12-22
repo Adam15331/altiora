@@ -37,8 +37,12 @@ const AltioraState = (() => {
   //      leaves out the visit times (device-only, not part of the plan)
   //   4  adds planItems: the student's 30/90-day plan steps
   //   5  plan steps can be of type 'suggested' (accepted from a proposal)
+  //   6  adds the weekly experience: intended entry, time available, why the
+  //      student came, grade and test histories, projects, check-ins, and
+  //      more detail on each plan step. The save as it was before this step
+  //      is kept once under RECOVERY_KEY.
   // A HIGHER number was written by a newer build and is refused.
-  const SCHEMA_VERSION = 5;
+  const SCHEMA_VERSION = 6;
   // A plan file is a few KB to a few hundred KB; anything far larger is not one.
   const MAX_PLAN_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -97,9 +101,29 @@ const AltioraState = (() => {
   const MAX_DEADLINES = 100;
   // The kinds of plan step: plan-templates.js TEMPLATES (tests keep them in step),
   // plus 'suggested' for a step the student accepted from a proposal (proposals.js).
-  const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested'];
+  const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested',
+    // counsel.js GUIDES (tests keep the two in step), plus the student's own.
+    'agenda', 'meeting', 'practice', 'log-grade', 'fix-concepts', 'fix-application', 'fix-timing', 'fix-technique', 'error-pattern',
+    'subject-check', 'source-check', 'compare', 'find-course', 'activity', 'reflect', 'project-feedback', 'project-change', 'project-reflect', 'story',
+    'test-check', 'test-try', 'test-book', 'test-timed', 'test-sections', 'test-review', 'test-reason', 'ask-school', 'date-check', 'missed-date',
+    'reference', 'draft', 'review', 'own'];
+  const PLAN_AREAS = ['academics', 'tests', 'exploration', 'projects', 'universities', 'applications'];
+  const PLAN_STATUSES = ['open', 'dismissed', 'paused'];
+  const PLAN_ORIGINS = ['altiora', 'student', 'earlier'];   // earlier: made before version 6
+  const DEADLINE_OWNERS = ['me', 'school', 'university'];
+  const VISIT_REASONS = ['undecided', 'subjects', 'courses', 'improve', 'deadline', 'other'];
+  const GRADE_KINDS = ['assessment', 'working', 'predicted', 'target', 'final'];
+  const DIFFICULTIES = ['concepts', 'application', 'timing', 'technique'];
+  const PROJECT_STAGES = ['try', 'feedback', 'change', 'reflect', 'done'];
+  const BLOCK_KINDS = ['exams', 'holiday', 'busy'];
+  const TEXT_MAX = 1000;
+  const MAX_LOG = 300;
+  const MAX_BLOCKS = 30;
+  const MAX_PROJECTS = 20;
+  const MAX_REVIEWS = 60;
+  const MINUTES_MAX = 2400;   // 40 hours a week
   const PLAN_TEXT_MAX = 400;
-  const MAX_PLAN_ITEMS = 100;
+  const MAX_PLAN_ITEMS = 300;
   const _TEST_IDS = new Set(TESTS.map(t => t.id));
   const _TEST_STATUS_IDS = new Set(TEST_STATUSES.map(t => t.id));
   const _TAG_IDS = new Set(TARGET_TAGS.map(t => t.id));
@@ -124,7 +148,9 @@ const AltioraState = (() => {
   // Every localStorage key the app owns. There is exactly one today; the
   // export envelope is keyed by name so adding a second key later needs
   // no change to the file format.
-  const OWNED_KEYS = [STORAGE_KEY];
+  // RECOVERY_KEY holds the save exactly as it was before the version 6 step.
+  const RECOVERY_KEY = 'altiora_before_v6';
+  const OWNED_KEYS = [STORAGE_KEY, RECOVERY_KEY];
   // The one sessionStorage entry the site sets (strengths-param.js): "open the strengths view on the next load".
   const SESSION_MARKER = 'openStrengthsMode';
   // Set by erasePlan(): nothing is written back to storage between the wipe and the page reload.
@@ -156,12 +182,23 @@ const AltioraState = (() => {
         currentGrades:        {},     // {subject → grade} on GRADE_SCALES[system]; never read by matching; target-comparison.js reads it for "at risk" only
         testPlans:            [],     // [{ id, test (TESTS), status (TEST_STATUSES), targetDate ('' | YYYY-MM-DD) }]
         notes:                '',     // the student's own notes, at most NOTES_MAX characters
+        // Version 6. None of these is in a shared file unless shared-context.js says so.
+        entryYear:            null,   // the year they start; null follows the year group
+        entryUnsure:          false,  // "I'm not sure": no entry year is assumed
+        visitReason:          null,   // VISIT_REASONS: what brought them here
+        availability:         { minutes: null, blocks: [] },  // minutes a week (null: not said) and [{ id, kind (BLOCK_KINDS), title, from, to }]
+        gradeLog:             [],     // [{ id, subject, kind (GRADE_KINDS), grade, score, outOf, date, topic, feedback, difficulty }] oldest first
+        attempts:             [],     // [{ id, test, official, date, version, total, sections: {id: n}, weak, note }]
+        projects:             [],     // [{ id, title, field, stage (PROJECT_STAGES), feedback, change, reflection, startedOn }]
+        timeZone:             '',     // the device's own zone, for showing published times
       },
       schemaVersion: SCHEMA_VERSION,
       shortlist: [],                  // the student's TARGETS: course id strings, in the student's order
       targetTags: {},                 // { courseId → 'dream' | 'reach' | 'likely' } — the student's own label, optional
-      deadlines:  [],                 // the student's own deadlines: [{ id, title, date (YYYY-MM-DD), courseId | null, done }]
-      planItems:  [],                 // the 30/90-day plan: [{ id, key, priorityKey, priorityTitle, type (PLAN_TYPES), text, addedOn, dueDate, requirementIds, targetIds, done }]
+      deadlines:  [],                 // the student's own deadlines: [{ id, title, date (YYYY-MM-DD), courseId | null, done, owner (DEADLINE_OWNERS) }]
+      planItems:  [],                 // the plan: see _cleanPlanItem for the shape
+      targetEntry: {},                // { courseId → entry year } where one course is for another year
+      review: { lastOn: '', nextOn: '', log: [], undo: null },   // weekly check-ins; undo: the plan before the last revision
       progress:  {},                  // keyed by course id or milestone
       meta: {
         firstVisit:  null,            // ISO timestamp
@@ -204,6 +241,9 @@ const AltioraState = (() => {
     3: s => ({ ...s, schemaVersion: 4 }),
     // 4 → 5: nothing to change; an older build must not read the new step type.
     4: s => ({ ...s, schemaVersion: 5 }),
+    // 5 → 6: the new fields start empty. Steps made before have no record of
+    // being edited, so they are marked 'earlier' and only change with approval.
+    5: s => ({ ...s, schemaVersion: 6, planItems: Array.isArray(s.planItems) ? s.planItems.map(x => (x && typeof x === 'object' ? { ...x, origin: 'earlier' } : x)) : s.planItems }),
   };
   function stateVersion(parsed) {
     return (parsed && Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) ? parsed.schemaVersion : 2;
@@ -307,6 +347,15 @@ const AltioraState = (() => {
     profile.testPlans = (Array.isArray(profile.testPlans) ? profile.testPlans : [])
       .map(_cleanTestPlan).filter(Boolean).slice(0, MAX_TEST_PLANS);
     profile.notes = typeof profile.notes === 'string' ? profile.notes.slice(0, NOTES_MAX) : '';
+    const list = (v, clean, max) => (Array.isArray(v) ? v : []).map(clean).filter(Boolean).slice(-max);
+    if (!_entryYearOk(profile.entryYear)) profile.entryYear = null;
+    profile.entryUnsure = profile.entryUnsure === true;
+    if (!VISIT_REASONS.includes(profile.visitReason)) profile.visitReason = null;
+    profile.availability = _cleanAvailability(profile.availability);
+    profile.gradeLog = list(profile.gradeLog, _cleanGradeEntry, MAX_LOG);
+    profile.attempts = list(profile.attempts, _cleanAttempt, MAX_LOG);
+    profile.projects = list(profile.projects, _cleanProject, MAX_PROJECTS);
+    profile.timeZone = _text(profile.timeZone, 60);
     // Additive story-bank fields: entries saved before the story rebuild have
     // no reflection prompts and no field tags. Backfill them so every entry
     // has the full shape (empty reflections, untagged = General). Pre-existing
@@ -342,6 +391,8 @@ const AltioraState = (() => {
       targetTags,
       deadlines,
       planItems,
+      targetEntry: Object.fromEntries(Object.entries(isObj(parsed.targetEntry) ? parsed.targetEntry : {}).filter(([id, y]) => shortlist.includes(id) && _entryYearOk(y))),
+      review: _cleanReview(parsed.review),
       progress:  isObj(parsed.progress) ? { ...parsed.progress } : base.progress,
       // Note: any unknown top-level keys in old saves (from removed/experimental
       // features) are simply not copied here, so they're ignored cleanly.
@@ -380,6 +431,58 @@ const AltioraState = (() => {
       date: d.date,
       courseId: (typeof d.courseId === 'string' && d.courseId) ? d.courseId : null,
       done: d.done === true,
+      owner: DEADLINE_OWNERS.includes(d.owner) ? d.owner : 'me',
+    };
+  }
+
+  /* ─── Version 6 shapes ─── */
+  const _isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
+  const _text = (v, max = TEXT_MAX) => (typeof v === 'string' ? v.slice(0, max) : '');
+  const _iso = v => (isIsoDate(v) ? v : '');
+  const _entryYearOk = y => Number.isInteger(y) && y >= 2020 && y <= 2100;
+  const _num = (v, min, max) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null);
+  // A flat map of short strings: task parameters and what the student wrote.
+  const _strMap = m => Object.fromEntries(Object.entries(_isObj(m) ? m : {}).filter(([k, v]) => /^[\w-]{1,40}$/.test(k) && typeof v === 'string').slice(0, 20).map(([k, v]) => [k, v.slice(0, TEXT_MAX)]));
+  function _cleanAvailability(a) {
+    const src = _isObj(a) ? a : {};
+    const minutes = _num(src.minutes, 0, MINUTES_MAX);
+    return {
+      minutes: minutes == null ? null : Math.round(minutes),
+      blocks: (Array.isArray(src.blocks) ? src.blocks : []).filter(b => _isObj(b) && isIsoDate(b.from) && isIsoDate(b.to) && b.from <= b.to)
+        .map(b => ({ id: _text(b.id, 40) || _newId('bl_'), kind: BLOCK_KINDS.includes(b.kind) ? b.kind : 'busy', title: _text(b.title, 80), from: b.from, to: b.to })).slice(0, MAX_BLOCKS),
+    };
+  }
+  // A grade keeps the text it was given: it may be on another system's scale.
+  function _cleanGradeEntry(e) {
+    if (!_isObj(e) || !GRADE_KINDS.includes(e.kind) || !isIsoDate(e.date)) return null;
+    const subject = _text(e.subject, 80).trim(), grade = _text(e.grade, 12).trim();
+    const outOf = _num(e.outOf, 0.5, 10000), score = outOf == null ? null : _num(e.score, 0, outOf);
+    if (!subject || (!grade && score == null)) return null;
+    return { id: _text(e.id, 40) || _newId('gr_'), subject, kind: e.kind, grade, score, outOf: score == null ? null : outOf, date: e.date,
+      topic: _text(e.topic, 120).trim(), feedback: _text(e.feedback), difficulty: DIFFICULTIES.includes(e.difficulty) ? e.difficulty : '' };
+  }
+  function _cleanAttempt(a) {
+    if (!_isObj(a) || !_TEST_IDS.has(a.test) || !isIsoDate(a.date)) return null;
+    return { id: _text(a.id, 40) || _newId('at_'), test: a.test, official: a.official === true, date: a.date, version: _text(a.version, 80), total: _num(a.total, 0, 10000),
+      sections: Object.fromEntries(Object.entries(_isObj(a.sections) ? a.sections : {}).filter(([k, v]) => /^[\w-]{1,20}$/.test(k) && _num(v, 0, 10000) != null).slice(0, 12)),
+      weak: _text(a.weak, 200), note: _text(a.note) };
+  }
+  function _cleanProject(p) {
+    if (!_isObj(p) || !_text(p.title, 120).trim()) return null;
+    return { id: _text(p.id, 40) || _newId('pr_'), title: _text(p.title, 120).trim(), field: _text(p.field, 40), stage: PROJECT_STAGES.includes(p.stage) ? p.stage : 'try',
+      feedback: _text(p.feedback), change: _text(p.change), reflection: _text(p.reflection), startedOn: _iso(p.startedOn) };
+  }
+  function _cleanReview(r) {
+    const src = _isObj(r) ? r : {};
+    const undo = _isObj(src.undo) && Array.isArray(src.undo.planItems) ? {
+      label: _text(src.undo.label, 200), on: _iso(src.undo.on), planItems: src.undo.planItems.map(_cleanPlanItem).filter(Boolean).slice(0, MAX_PLAN_ITEMS),
+      minutes: _num(src.undo.minutes, 0, MINUTES_MAX), nextOn: _iso(src.undo.nextOn), lastOn: _iso(src.undo.lastOn), review: src.undo.review === true,
+    } : null;
+    return {
+      lastOn: _iso(src.lastOn), nextOn: _iso(src.nextOn),
+      log: (Array.isArray(src.log) ? src.log : []).filter(x => _isObj(x) && isIsoDate(x.on))
+        .map(x => ({ on: x.on, minutes: _num(x.minutes, 0, MINUTES_MAX), blocker: _text(x.blocker, 200), summary: _text(x.summary, 400) })).slice(-MAX_REVIEWS),
+      undo,
     };
   }
 
@@ -403,8 +506,20 @@ const AltioraState = (() => {
       requirementIds: ids(it.requirementIds),
       targetIds: ids(it.targetIds),
       done: it.done === true,
+      // Version 6
+      area: PLAN_AREAS.includes(it.area) ? it.area : (_AREA_OF[it.type] ?? 'academics'),
+      minutes: Math.round(_num(it.minutes, 0, 600) ?? 0),
+      origin: PLAN_ORIGINS.includes(it.origin) ? it.origin : 'earlier',
+      status: PLAN_STATUSES.includes(it.status) ? it.status : 'open',
+      started: it.started === true, edited: it.edited === true, pinned: it.pinned === true,
+      doneOn: _iso(it.doneOn), followUp: _iso(it.followUp),
+      anchorId: typeof it.anchorId === 'string' && it.anchorId ? it.anchorId : null, anchorDate: _iso(it.anchorDate),
+      blocker: _text(it.blocker, 200),
+      params: _strMap(it.params),   // what the step is about: a test, an activity
+      data: _strMap(it.data),       // what the student wrote while doing it
     };
   }
+  const _AREA_OF = { test: 'tests', project: 'projects', deadline: 'applications', 'deadline-check': 'applications' };
 
   function _persist() {
     if (!_storageOK) return;            // in-memory fallback — no-op
@@ -412,11 +527,16 @@ const AltioraState = (() => {
     if (_loadProblem) return;           // the unreadable save stays untouched until the student chooses
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(_state));
+      _writeFailed = false;
     } catch (_) {
-      // Write failed after the probe passed (e.g. quota). Swallow so
-      // the app keeps running on the in-memory copy.
+      // Write failed after the probe passed (e.g. quota). Altiora keeps
+      // running on the in-memory copy, and savingWorks() says so.
+      _writeFailed = true;
     }
   }
+  let _writeFailed = false;
+  // False when changes are not reaching this device's storage.
+  const savingWorks = () => _storageOK && !_writeFailed && !_loadProblem;
 
   // Persist + notify. Called after every mutation.
   function _commit() {
@@ -460,6 +580,11 @@ const AltioraState = (() => {
       return;
     }
     if (saved) {
+      // Keep the save as it was before the version 6 step, once. If it can't
+      // be kept (storage full), carry on: the old save is still valid data.
+      try {
+        if (stateVersion(JSON.parse(raw)) < 6 && window.localStorage.getItem(RECOVERY_KEY) == null) window.localStorage.setItem(RECOVERY_KEY, raw);
+      } catch (_) { /* no room for a copy */ }
       _state = saved.state;
       _state.meta.lastVisit = now;
     } else {
@@ -528,7 +653,7 @@ const AltioraState = (() => {
   // checklist ticks — is the one state object under STORAGE_KEY.
   function exportBackup() {
     const data = {};
-    OWNED_KEYS.forEach(k => {
+    [STORAGE_KEY].forEach(k => {
       if (k === STORAGE_KEY) {
         // Serialise the LIVE state, not the stored string: they are
         // equivalent, and this also works when storage is unavailable.
@@ -580,10 +705,14 @@ const AltioraState = (() => {
     if ('targetTags' in inner && !(isObj(inner.targetTags) && Object.values(inner.targetTags).every(v => _TAG_IDS.has(v)))) return 'targetTags';
     if ('deadlines' in inner && !(Array.isArray(inner.deadlines) && inner.deadlines.length <= MAX_DEADLINES
         && inner.deadlines.every(d => isObj(d) && typeof d.title === 'string' && d.title.trim() && d.title.length <= DEADLINE_TITLE_MAX
-          && isIsoDate(d.date) && optional(d, 'courseId', v => typeof v === 'string') && optional(d, 'done', v => typeof v === 'boolean')))) return 'deadlines';
+          && isIsoDate(d.date) && optional(d, 'courseId', v => typeof v === 'string') && optional(d, 'owner', v => DEADLINE_OWNERS.includes(v)) && optional(d, 'done', v => typeof v === 'boolean')))) return 'deadlines';
     if ('planItems' in inner && !(Array.isArray(inner.planItems) && inner.planItems.length <= MAX_PLAN_ITEMS
         && inner.planItems.every(x => isObj(x) && _cleanPlanItem(x) && x.text.length <= PLAN_TEXT_MAX
-          && optional(x, 'requirementIds', isStrArr) && optional(x, 'targetIds', isStrArr) && optional(x, 'done', v => typeof v === 'boolean')))) return 'planItems';
+          && optional(x, 'requirementIds', isStrArr) && optional(x, 'targetIds', isStrArr) && optional(x, 'done', v => typeof v === 'boolean')
+          && optional(x, 'status', v => PLAN_STATUSES.includes(v)) && optional(x, 'origin', v => PLAN_ORIGINS.includes(v))
+          && optional(x, 'params', _isObj) && optional(x, 'data', _isObj)))) return 'planItems';
+    if ('targetEntry' in inner && !(isObj(inner.targetEntry) && Object.values(inner.targetEntry).every(_entryYearOk))) return 'targetEntry';
+    if ('review' in inner && !(isObj(inner.review) && optional(inner.review, 'log', Array.isArray) && optional(inner.review, 'undo', isObj))) return 'review';
     const p = inner.profile || {};
     const sys = KNOWN_SYSTEMS.includes(p.qualificationSystem) ? p.qualificationSystem : null;
     const checks = {
@@ -607,6 +736,15 @@ const AltioraState = (() => {
                                     && _TEST_IDS.has(x.test) && _TEST_STATUS_IDS.has(x.status)
                                     && (x.targetDate === '' || x.targetDate == null || isIsoDate(x.targetDate))),
       notes:                 v => typeof v === 'string' && v.length <= NOTES_MAX,
+      entryYear:             _entryYearOk,
+      entryUnsure:           v => typeof v === 'boolean',
+      visitReason:           v => VISIT_REASONS.includes(v),
+      availability:          v => isObj(v) && optional(v, 'minutes', n => _num(n, 0, MINUTES_MAX) != null) && optional(v, 'blocks', Array.isArray)
+                                    && _cleanAvailability(v).blocks.length === (v.blocks ?? []).length,
+      gradeLog:              v => Array.isArray(v) && v.length <= MAX_LOG && v.every(_cleanGradeEntry),
+      attempts:              v => Array.isArray(v) && v.length <= MAX_LOG && v.every(_cleanAttempt),
+      projects:              v => Array.isArray(v) && v.length <= MAX_PROJECTS && v.every(_cleanProject),
+      timeZone:              v => typeof v === 'string',
     };
     for (const [key, ok] of Object.entries(checks)) if (!optional(p, key, ok)) return `profile.${key}`;
     return null;
@@ -695,6 +833,10 @@ const AltioraState = (() => {
       targetTags: Object.keys(s.targetTags).length,
       deadlines: s.deadlines.length,
       planItems: s.planItems.length,
+      gradeLog: p.gradeLog.length,
+      attempts: p.attempts.length,
+      projects: p.projects.length,
+      checkIns: s.review.log.length,
     };
   }
 
@@ -750,7 +892,7 @@ const AltioraState = (() => {
   function setProfile(partial) {
     if (!partial || typeof partial !== 'object') return;
     const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'candidateFields',
-                     'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks'];
+                     'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks', 'visitReason'];
     const prevSystem = _state.profile.qualificationSystem;
     allowed.forEach(key => {
       if (key in partial) _state.profile[key] = partial[key];
@@ -916,7 +1058,7 @@ const AltioraState = (() => {
     const entry = _state.planItems.find(x => x.id === id);
     if (!entry || !partial || typeof partial !== 'object') return false;
     const next = { ...entry };
-    ['text', 'dueDate', 'done'].forEach(k => { if (k in partial) next[k] = partial[k]; });
+    ['text', 'dueDate', 'done', 'status', 'started', 'edited', 'pinned', 'doneOn', 'followUp', 'blocker', 'data', 'minutes'].forEach(k => { if (k in partial) next[k] = partial[k]; });
     const clean = _cleanPlanItem(next);
     if (!clean) return false;
     Object.assign(entry, clean);
@@ -930,6 +1072,100 @@ const AltioraState = (() => {
     _commit();
     return true;
   }
+
+  /* ─── The weekly experience (version 6) ─── */
+  // The entry year: a year, 'unsure', or null to follow the year group.
+  function setEntryYear(y) {
+    if (!(y === null || y === 'unsure' || _entryYearOk(y))) return false;
+    _state.profile.entryUnsure = y === 'unsure';
+    _state.profile.entryYear = _entryYearOk(y) ? y : null;
+    _commit();
+    return true;
+  }
+  // One course for another entry year (null: the same as the rest).
+  function setTargetEntry(courseId, y) {
+    if (!_state.shortlist.includes(courseId) || !(y === null || _entryYearOk(y))) return false;
+    if (y === null) delete _state.targetEntry[courseId]; else _state.targetEntry[courseId] = y;
+    _commit();
+    return true;
+  }
+  function setAvailability(partial) {
+    _state.profile.availability = _cleanAvailability({ ..._state.profile.availability, ...(_isObj(partial) ? partial : {}) });
+    _commit();
+  }
+  function setTimeZone(z) {
+    if (typeof z !== 'string' || _state.profile.timeZone === z) return;
+    _state.profile.timeZone = _text(z, 60);
+    _commit();
+  }
+  // Histories: add, change or remove one entry. False or null when not valid.
+  const _lists = { gradeLog: [_cleanGradeEntry, MAX_LOG], attempts: [_cleanAttempt, MAX_LOG], projects: [_cleanProject, MAX_PROJECTS] };
+  function addRecord(kind, entry) {
+    const [clean, max] = _lists[kind] ?? [];
+    const e = clean && _state.profile[kind].length < max ? clean({ ...(entry || {}), id: '' }) : null;
+    if (!e) return null;
+    _state.profile[kind].push(e);
+    if (e.date) _state.profile[kind].sort((a, b) => a.date.localeCompare(b.date));
+    _commit();
+    return e.id;
+  }
+  function updateRecord(kind, id, partial) {
+    const [clean] = _lists[kind] ?? [];
+    const i = clean ? _state.profile[kind].findIndex(x => x.id === id) : -1;
+    const e = i < 0 ? null : clean({ ..._state.profile[kind][i], ...(_isObj(partial) ? partial : {}), id });
+    if (!e) return false;
+    _state.profile[kind][i] = e;
+    _commit();
+    return true;
+  }
+  function removeRecord(kind, id) {
+    const i = _lists[kind] ? _state.profile[kind].findIndex(x => x.id === id) : -1;
+    if (i < 0) return false;
+    _state.profile[kind].splice(i, 1);
+    _commit();
+    return true;
+  }
+  // Replace the plan with a revision, keeping the plan before it for one undo.
+  // All or nothing: a step that isn't valid leaves the plan as it was.
+  // `review`: this revision is a finished check-in.
+  function revisePlan({ planItems, label, today, minutes, review = null }) {
+    if (!Array.isArray(planItems) || planItems.length > MAX_PLAN_ITEMS) return false;
+    const next = planItems.map(_cleanPlanItem);
+    if (next.some(x => !x) || new Set(next.map(x => x.key)).size !== next.length) return false;
+    const r = _state.review;
+    r.undo = _cleanReview({ undo: { label, on: today, planItems: _state.planItems, minutes: _state.profile.availability.minutes, nextOn: r.nextOn, lastOn: r.lastOn, review: !!review } }).undo;
+    _state.planItems = next;
+    if (minutes !== undefined) _state.profile.availability = _cleanAvailability({ ..._state.profile.availability, minutes });
+    if (review) {
+      r.lastOn = _iso(today);
+      r.nextOn = _iso(review.nextOn);
+      r.log = _cleanReview({ log: [...r.log, { on: today, minutes, blocker: review.blocker, summary: review.summary }] }).log;
+    }
+    _commit();
+    return true;
+  }
+  // Put the plan back as it was before the last revision. What was finished
+  // or written since then is kept.
+  function undoRevision() {
+    const r = _state.review, u = r.undo;
+    if (!u) return false;
+    const now = new Map(_state.planItems.map(x => [x.key, x]));
+    const kept = u.planItems.map(x => { const n = now.get(x.key); return n && (n.done || Object.keys(n.data).length) ? { ...x, done: n.done, doneOn: n.doneOn, data: n.data, started: n.started } : x; });
+    const have = new Set(kept.map(x => x.key));
+    _state.planItems = [...kept, ..._state.planItems.filter(x => !have.has(x.key) && (x.done || x.origin === 'student' || Object.keys(x.data).length))].slice(0, MAX_PLAN_ITEMS);
+    _state.profile.availability = _cleanAvailability({ ..._state.profile.availability, minutes: u.minutes });
+    if (u.review) { r.log.pop(); r.lastOn = u.lastOn; r.nextOn = u.nextOn; }
+    r.undo = null;
+    _commit();
+    return true;
+  }
+  function setNextCheckIn(iso) {
+    if (iso !== '' && !isIsoDate(iso)) return false;
+    _state.review.nextOn = iso;
+    _commit();
+    return true;
+  }
+  function getReview() { return _clone(_state.review); }
 
   /* ─── Accepted suggestions ────────────────────────────────────
    * Store the result of the changes a student accepted (proposals.js
@@ -1207,6 +1443,7 @@ const AltioraState = (() => {
     if (i !== -1) {
       _state.shortlist.splice(i, 1);
       delete _state.targetTags[courseId];
+      delete _state.targetEntry[courseId];
       _commit();
     }
   }
@@ -1339,6 +1576,11 @@ const AltioraState = (() => {
     damagedSave,
     startAgain,
     planData,
+    savingWorks,
+    setEntryYear, setTargetEntry, setAvailability, setTimeZone, addRecord, updateRecord, removeRecord, revisePlan, undoRevision, setNextCheckIn, getReview,
+    PLAN_AREAS: PLAN_AREAS.slice(), DEADLINE_OWNERS: DEADLINE_OWNERS.slice(), VISIT_REASONS: VISIT_REASONS.slice(), GRADE_KINDS: GRADE_KINDS.slice(),
+    DIFFICULTIES: DIFFICULTIES.slice(), PROJECT_STAGES: PROJECT_STAGES.slice(), BLOCK_KINDS: BLOCK_KINDS.slice(), MINUTES_MAX, TEXT_MAX,
+    RECOVERY_KEY,
     setProgress,
     setOnboarded,
     erasePlan,

@@ -17,8 +17,13 @@ export default [
   },
   {
     // Classic browser scripts that also export for Node.
-    files: ['requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'calendar-export.js', 'interview-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'data/requirements/*.js', 'data/deadlines/*.js'],
+    files: ['requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'calendar-export.js', 'interview-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'timeline.js', 'progress.js', 'activities.js', 'counsel.js', 'checkin.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'data/requirements/*.js', 'data/deadlines/*.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, module: 'writable' } },
+  },
+  {
+    // The weekly plan's pages: browser only, on top of main.js's own helpers.
+    files: ['guide-ui.js', 'guide-tasks.js', 'guide-progress.js'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } },
   },
   {
     // Small browser-only scripts (moved out of inline <script> blocks for the Content-Security-Policy).

@@ -62,7 +62,7 @@
    *   sourceUrl: string | null, sourceLabel: string | null, lastChecked: string | null}} Listed
    * @typedef {Listed & {text: string}} NotCompared
    * @typedef {{targetId: string, system: string | null, checks: Check[], unverified: Listed[], notCompared: NotCompared[],
-   *   counts: Record<CheckStatus, number>}} TargetResult
+   *   provisional: Check[], counts: Record<CheckStatus, number>}} TargetResult
    */
 
   const STATUS_LABEL = /** @type {Record<CheckStatus, string>} */ ({
@@ -85,6 +85,8 @@
   /** With no curriculum chosen, every record is listed. @param {string} category @param {string | null} system */
   const relevantTo = (category, system) => !system || !ROUTE[category] || ROUTE[category].includes(system);
 
+  /** Checked against its source, but not every detail confirmed. @param {any} r */
+  const isPartly = r => Records.displayStatus(r) === 'needs-review';
   /** @param {any} r */
   const isVerified = r => Records.displayStatus(r) === 'verified';
 
@@ -227,6 +229,7 @@
     /** @type {Check[]} */ const checks = [];
     /** @type {Listed[]} */ const unverified = [];
     /** @type {NotCompared[]} */ const notCompared = [];
+    /** @type {Check[]} */ const provisional = [];
     const codes = new Set(studentCodes);
     const hlCodes = new Set(studentHLCodes);
 
@@ -235,7 +238,19 @@
       if (shown === 'not-applicable') continue;
       // A qualification other than the student's is not theirs to compare or list.
       if (!relevantTo(r.category, system)) continue;
-      if (!isVerified(r)) { unverified.push(listed(r)); continue; }
+      if (!isVerified(r)) {
+        unverified.push(listed(r));
+        // What a partly checked row SEEMS to say: never a verdict, never counted.
+        // counsel.js uses it only to suggest checking the source, or schoolwork.
+        if (isPartly(r)) {
+          if (r.category === 'admissionsTests') compareTests(r, profile, target, provisional, []);
+          else if (rule && r.category === rule.recordCategory && rule.offer) {
+            compareOffer(r, profile, /** @type {string} */ (system), provisional, []);
+            compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, provisional);
+          }
+        }
+        continue;
+      }
       if (r.category === 'admissionsTests') {
         compareTests(r, profile, target, checks, notCompared);
       } else if (rule && r.category === rule.recordCategory && rule.offer) {
@@ -247,7 +262,7 @@
       }
     }
     const counts = /** @type {Record<CheckStatus, number>} */ (Object.fromEntries(STATUSES.map(s => [s, checks.filter(c => c.status === s).length])));
-    return { targetId: target.id, system, checks, unverified, notCompared, counts };
+    return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts };
   }
 
   const api = { compareTarget, STATUS_LABEL, STATUSES };

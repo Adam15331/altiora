@@ -14,7 +14,7 @@ const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'u
 const env = { pieces: appPieces(), pagesCssV: 'test' };
 const built = Object.fromEntries(INFO_PAGE_CONTENT.map(p => [p.file, infoPageHtml(p, env)]));
 // Site code that runs in the browser (data files hold no behaviour).
-const SITE_CODE = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'strengths-param.js', 'about-pill.js', 'app.html', 'index.html'];
+const SITE_CODE = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'timeline.js', 'progress.js', 'activities.js', 'counsel.js', 'checkin.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'strengths-param.js', 'about-pill.js', 'app.html', 'index.html'];
 
 test('the committed info pages are up to date with their source', () => {
   for (const p of INFO_PAGE_CONTENT) {
@@ -48,7 +48,8 @@ test('privacy facts: the site code sends nothing off the device itself', () => {
 test('privacy facts: the storage keys the policy names are the only ones', () => {
   const state = read('state.js');
   assert.match(state, /const STORAGE_KEY = 'altiora_state_v1';/);
-  assert.match(state, /const OWNED_KEYS = \[STORAGE_KEY\];/);
+  assert.match(state, /const OWNED_KEYS = \[STORAGE_KEY, RECOVERY_KEY\];/);
+  assert.match(built['privacy.html'], /altiora_before_v6/);
   assert.match(built['privacy.html'], /altiora_state_v1/);
   const sessionKeys = new Set();
   for (const f of SITE_CODE) for (const m of read(f).matchAll(/sessionStorage\.setItem\('([^']+)'/g)) sessionKeys.add(m[1]);

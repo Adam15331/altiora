@@ -1,5 +1,5 @@
 // @ts-check
-/* global document, localStorage, sessionStorage, window, getComputedStyle -- used only inside page.evaluate / addInitScript (run in the browser) */
+/* global document, localStorage, sessionStorage, window -- used only inside page.evaluate / addInitScript (run in the browser) */
 // End-to-end: the Content-Security-Policy every page carries blocks nothing the site does. A
 // securitypolicyviolation listener is installed before any page script runs; each flow below is driven
 // with real clicks and must finish with zero violations. The same run records every third-party host
@@ -8,6 +8,7 @@
 // Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { firstQuestions, go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -85,28 +86,29 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     seen = h.violations.length + h.consoleCsp.length;
     perFlow.push([name, n]);
   };
-  const openProfile = async () => { await p.click('#profileIndicatorBtn'); await p.locator('#profileMenu:not(.hidden)').waitFor(); };
+  const openProfile = async () => { await p.click('#profileNavBtn'); await p.locator('#panel-profile:not(.hidden)').waitFor(); };
+  const openPlan = async () => { await p.click('#mainNav [data-dest="plan"]'); await p.locator('#panel-timeline:not(.hidden)').waitFor(); };
 
   // A fixed date early in the application year, so the calendar has events to export whenever this runs.
   await p.clock.setFixedTime(new Date('2026-09-15T09:00:00'));
   await flow('onboarding', async () => {
     await p.goto(`${base}/app.html`);
-    await p.locator('.stage-card', { hasText: 'UK A-Levels' }).click();
-    await p.locator('.stage-card', { hasText: 'Year 13' }).click();
-    await p.click('#stageProposalAccept');
+    await firstQuestions(p, 'Year 13');
     for (const s of ['Mathematics', 'Further Mathematics', 'Physics']) {
       await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator(`input[value="${s}"]`) }).click();
     }
     await p.click('#subjectOnboardContinue');
+    await p.locator('#panel-home [data-advice]').first().waitFor();
   });
   await flow('Check Combination', async () => {
-    await p.getByRole('button', { name: /See the \d+ courses your subjects fit/ }).click();
+    await p.click('#mainNav [data-dest="universities"]');
     await p.locator('#panel-check .course-card').first().waitFor();
   });
   await flow('shortlist and CSV export', async () => {
     await p.fill('#resultSearchInput', 'University of Oxford');
     await p.locator('.course-card', { hasText: 'Computer Science' }).filter({ hasText: 'University of Oxford' }).locator('.save-btn').first().click();
     await p.fill('#resultSearchInput', '');
+    await p.locator('#changeNote:not(.hidden)').waitFor();
     await p.click('#shortlistLink');
     await p.locator('#panel-shortlist .course-card').first().waitFor();
     const [csv] = await Promise.all([p.waitForEvent('download'), p.click('#exportCsvBtn')]);
@@ -114,6 +116,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#panel-shortlist details').first().evaluate((/** @type {any} */ d) => { d.open = true; });
   });
   await flow('My Story entry', async () => {
+    await p.click('#mainNav [data-dest="progress"]');
     await p.click('#storyLink');
     await p.click('#achvAddBtn');
     await p.selectOption('#achvType', { label: 'Club or society' });
@@ -130,29 +133,41 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     assert.ok((await p.locator('[data-stmt-review-out]').innerText()).trim().length > 0);
   });
   await flow('interview practice', async () => {
-    await p.click('#shortlistLink');
+    await go(p, 'universities', 'shortlist');
     await p.locator('#panel-shortlist details.reqs').first().evaluate((/** @type {any} */ d) => { d.open = true; });
     await p.locator('#panel-shortlist [data-iv-practise]').first().click();
     await p.locator('#panel-interview h1').waitFor();
   });
-  await flow('This month', async () => {
-    await p.click('#monthLink');
-    await p.locator('#panel-month:not(.hidden)').waitFor();
+  await flow('My plan: every view, a step, and back', async () => {
+    await openPlan();
+    for (const v of ['month', 'quarter', 'all', 'week']) await p.click(`[data-g="view"][data-id="${v}"]`);
+    await p.click('[data-g="cal"]');
+    await p.click('[data-g="view"][data-id="week"]');
+    await p.locator('#panel-timeline [data-task-row] .week-open').first().click();
+    await p.locator('#panel-task h1').waitFor();
+    await p.goBack();
+    await p.locator('#panel-timeline:not(.hidden)').waitFor();
   });
   await flow('add to calendar', async () => {
-    await p.locator('.journey-bar__step', { hasText: 'Applying' }).click();
-    const [ics] = await Promise.all([p.waitForEvent('download'), p.locator('#panel-applying').getByRole('button', { name: 'Download calendar file (.ics)' }).first().click()]);
+    await p.locator('[data-export] > summary').click();
+    const [ics] = await Promise.all([p.waitForEvent('download'), p.locator('#panel-timeline').getByRole('button', { name: 'Download calendar file (.ics)' }).click()]);
     assert.match(ics.suggestedFilename(), /\.ics$/);
   });
+  await flow('check-in and What if?', async () => {
+    await p.click('#sectionNav [data-mode="checkin"]');
+    await p.click('[data-g-form="checkin"] [type="submit"]');
+    await p.locator('[data-g="ci-accept"]').click();
+    await p.click('#mainNav [data-dest="explore"]');
+    await p.click('#sectionNav [data-mode="whatif"]');
+    await p.locator('[data-wi-drop="Physics"]').check();
+  });
   await flow('Counselor Summary', async () => {
-    await p.click('#shortlistLink');
+    await go(p, 'universities', 'shortlist');
     await p.locator('#panel-shortlist [data-open-summary]').first().click();
     await p.locator('#panel-summary:not(.hidden)').waitFor();
   });
   await flow('profile and targets', async () => {
     await openProfile();
-    await p.click('#profileMenu [data-open-profile]');
-    await p.locator('#panel-profile:not(.hidden)').waitFor();
     await p.locator('[data-current-grade="Physics"]').selectOption('A');
     await p.locator('#testAddTest').selectOption('TMUA');
     await p.locator('#testAddDate').fill('2026-10-15');
@@ -162,7 +177,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.click('[data-deadline-add]');
     await p.fill('#pfNotes', 'Notes');
     await p.locator('#pfNotes').blur();
-    await p.click('#shortlistLink');
+    await go(p, 'universities', 'shortlist');
     await p.locator('[data-target-tag="uk-cs-oxford"]').selectOption('dream');
     await p.fill('#targetSearch', 'durham');
     await p.locator('#targetSearchResults [data-target-add]').first().waitFor();
@@ -170,13 +185,13 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   let planFile = '';
   await flow('save plan', async () => {
     await openProfile();
-    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#backupExportBtn')]);
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#panel-profile [data-plan-save]')]);
     assert.match(dl.suggestedFilename(), /^altiora-plan-\d{4}-\d{2}-\d{2}\.json$/);
     planFile = await dl.path();
   });
   await flow('restore plan', async () => {
     await openProfile();
-    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#backupImportBtn')]);
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#panel-profile [data-plan-restore]')]);
     await chooser.setFiles(planFile);
     await p.locator('#planDialog[open]').waitFor();
     assert.equal(await p.locator('#planDialogTitle').innerText(), 'Restore this plan?');
@@ -190,12 +205,10 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   await flow('erase plan', async () => {
     await p.evaluate(() => sessionStorage.setItem('openStrengthsMode', 'true'));   // the marker must go too
     await openProfile();
-    // Below the restore item, in the same group; the note says when to use it.
-    assert.deepEqual(await p.locator('#profileMenu [aria-label="Save, restore or erase your plan"] button').allInnerTexts(),
-      ['Save my plan to a file', 'Restore my plan from a file', 'Erase my plan from this device']);
-    assert.equal(await p.locator('#profileMenu .profile-menu__note').innerText(),
-      'Your whole plan in one file on your device. Nothing is uploaded. On a shared or school computer, erase your plan when you finish.');
-    await p.click('#planEraseBtn');
+    assert.deepEqual(await p.locator('#panel-profile .plan-keep').first().locator('button').allInnerTexts(),
+      ['Save my plan to a file', 'Restore my plan from a file', 'Delete my profile and plan from this device']);
+    assert.match(await p.locator('#panel-profile .plan-keep').first().innerText(), /On a shared or school computer, delete your plan when you finish\./);
+    await p.click('#panel-profile [data-plan-erase]');
     await p.locator('#planDialog[open]').waitFor();
     assert.equal(await p.locator('#planDialogTitle').innerText(), 'Erase your plan from this device?');
     assert.equal((await p.locator('#planDialogBody').innerText()).trim(),
@@ -207,10 +220,10 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').shortlist), ['uk-cs-oxford']);
     // A restore confirmation opened afterwards is a restore again, not an erase.
     await openProfile();
-    await p.click('#planEraseBtn');
+    await p.click('#panel-profile [data-plan-erase]');
     await p.locator('#planDialog[open]').waitFor();
     await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
-    await p.locator('#systemSelect:not(.hidden)').waitFor();                         // fresh onboarding
+    await p.locator('#reasonSelect:not(.hidden)').waitFor();                         // fresh onboarding
     assert.equal(new URL(p.url()).pathname + new URL(p.url()).search, '/app.html');
     const after = await p.evaluate(() => ({ state: JSON.parse(localStorage.getItem('altiora_state_v1') ?? 'null'), keys: Object.keys(localStorage), marker: sessionStorage.getItem('openStrengthsMode') }));
     assert.equal(after.marker, null);
@@ -227,12 +240,12 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.getByRole('button', { name: 'Start again' }).click();
     await p.locator('#planDialog[open]').waitFor();
     await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
-    await p.locator('#systemSelect:not(.hidden)').waitFor();
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 5);
+    await p.locator('#reasonSelect:not(.hidden)').waitFor();
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 6);
   });
   await flow('/app.html?mode=strengths', async () => {
     await p.goto(`${base}/app.html?mode=strengths`);
-    await p.locator('#systemSelect:not(.hidden)').waitFor();
+    await p.locator('#reasonSelect:not(.hidden)').waitFor();
     assert.equal(await p.evaluate(() => sessionStorage.getItem('openStrengthsMode')), null);     // set by strengths-param.js, read and removed by main.js on this same load
   });
   await flow('index.html About pill', async () => {
@@ -256,7 +269,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   assert.deepEqual(h.violations, [], 'securitypolicyviolation events');
   assert.deepEqual(h.consoleCsp, [], 'console CSP errors');
   assert.deepEqual(h.pageErrors, [], 'page errors');
-  assert.equal(perFlow.length, 19);
+  assert.equal(perFlow.length, 20);
   for (const host of Object.keys(h.thirdParty)) assert.ok(BEACON_HOSTS.includes(host), `unexpected third-party host ${host}`);
   assert.ok(h.thirdParty['static.cloudflareinsights.com'] >= 1, 'the beacon script was requested (and allowed by the policy)');
   await h.ctx.close();
@@ -309,19 +322,19 @@ const seed = (ctx, state = RETURNING()) => ctx.addInitScript((/** @type {string}
   if (!sessionStorage.getItem('e2e_seeded')) { localStorage.setItem('altiora_state_v1', s); sessionStorage.setItem('e2e_seeded', '1'); }
 }, JSON.stringify(state));
 
-/** What is on screen, the saved stage and the journey bar's current step. @param {any} p */
+/** What is on screen, the saved stage and the current place in the menu. @param {any} p */
 const where = (p) => p.evaluate(() => {
   const raw = localStorage.getItem('altiora_state_v1');
-  const showing = Array.from(document.querySelectorAll('#systemSelect, #yearSelect, #stageProposal, #subjectOnboard, [id^="panel-"]'))
+  const showing = Array.from(document.querySelectorAll('#reasonSelect, #systemSelect, #yearSelect, #entrySelect, #subjectOnboard, [id^="panel-"]'))
     .filter(e => e.getClientRects().length && !e.closest('.hidden')).map(e => e.id).join(',');
-  const current = Array.from(document.querySelectorAll('.journey-bar__step')).filter(e => e.getClientRects().length).find(e => e.getAttribute('aria-current'));
-  return { showing, stage: raw ? JSON.parse(raw).profile.stage : undefined, bar: current ? (current.textContent ?? '').replace(/\s+/g, ' ').trim() : null };
+  const current = Array.from(document.querySelectorAll('#mainNav [data-dest][aria-current]')).find(e => !e.closest('#workspace.hidden'));
+  return { showing, stage: raw ? JSON.parse(raw).profile.stage : undefined, nav: current ? current.getAttribute('data-dest') : null };
 });
 /** The saved plan without the visit timestamp every page load refreshes. @param {any} p */
 const plan = (p) => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}'); delete s.meta.lastVisit; return JSON.stringify(s); });
 
 test('the strengths link opens the view and never writes the stage: returning students', async () => {
-  for (const [stage, years, yearGroup, bar] of /** @type {Array<[string, number, string, string]>} */ ([['building', 1, 'Year 12', '3Building list'], ['applying', 0, 'Year 13', '4Applying'], ['choosing', 2, 'Year 11', '2Choosing subjects']])) {
+  for (const [stage, years, yearGroup] of /** @type {Array<[string, number, string]>} */ ([['building', 1, 'Year 12'], ['applying', 0, 'Year 13'], ['choosing', 2, 'Year 11']])) {
     const h = await harness();
     // predictedGrades null is the site's own "none entered" value (an empty map is rewritten to it shortly after any load).
     const state = RETURNING(); Object.assign(state.profile, { stage, yearsUntilApplication: years, yearGroup, predictedGrades: null });
@@ -330,89 +343,78 @@ test('the strengths link opens the view and never writes the stage: returning st
     // Before the click: an ordinary visit.
     await p.goto(`${base}/app.html`);
     await p.locator('#panel-home:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-home', stage, bar }, `${stage}: before`);
+    assert.deepEqual(await where(p), { showing: 'panel-home', stage, nav: 'home' }, `${stage}: before`);
     const before = await plan(p);
-    // Through the link: the strengths view on this first load; stage, journey bar and the whole plan as they were.
+    // Through the link: the strengths view on this first load; stage and the whole plan as they were.
     await p.goto(`${base}/app.html?mode=strengths`);
     await p.locator('#panel-strengths:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, bar }, `${stage}: first load`);
+    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, nav: 'explore' }, `${stage}: first load`);
     assert.equal(await plan(p), before, `${stage}: plan unchanged on first load`);
     assert.equal(await p.evaluate(() => sessionStorage.getItem('openStrengthsMode')), null);
     // A reload with the link still in the address: the same.
     await p.reload();
     await p.locator('#panel-strengths:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, bar }, `${stage}: reload`);
+    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, nav: 'explore' }, `${stage}: reload`);
     assert.equal(await plan(p), before, `${stage}: plan unchanged after reload`);
     // A plain visit afterwards: Home.
     await p.goto(`${base}/app.html`);
     await p.locator('#panel-home:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-home', stage, bar }, `${stage}: plain visit`);
+    assert.deepEqual(await where(p), { showing: 'panel-home', stage, nav: 'home' }, `${stage}: plain visit`);
     assert.equal(await plan(p), before, `${stage}: plan unchanged on a plain visit`);
     assert.deepEqual([h.violations, h.pageErrors], [[], []]);
     await h.ctx.close();
   }
 });
 
-test('the strengths link: a new student gets onboarding in full, keeps the stage they accept, and lands on the strengths view', async () => {
+test('the strengths link: a new student gets onboarding in full, and lands on the strengths view', async () => {
   // What a plain first visit saves (an empty record with visit times): the link must save nothing more.
   const plainCtx = await harness();
   await plainCtx.p.goto(`${base}/app.html`);
-  await plainCtx.p.locator('#systemSelect:not(.hidden)').waitFor();
+  await plainCtx.p.locator('#reasonSelect:not(.hidden)').waitFor();
   const strip = (/** @type {string} */ raw) => { const s = JSON.parse(raw); delete s.meta.lastVisit; delete s.meta.firstVisit; return JSON.stringify(s); };
   const plainSaved = strip(await plainCtx.p.evaluate(() => localStorage.getItem('altiora_state_v1') ?? '{}'));
   await plainCtx.ctx.close();
 
-  for (const [year, stage, bar, proposal] of [['Year 12', 'building', '3Building list', /we'll start you at Building your university list/], ['Year 13', 'applying', '4Applying', /we'll start you at Applying/], ['Year 10', 'exploring', '1Exploring fields', /Exploring/]]) {
+  for (const [year, stage] of [['Year 12', 'building'], ['Year 13', 'applying'], ['Year 10', 'exploring']]) {
     const h = await harness();
     const { p } = h;
-    // First load: the first onboarding question; nothing saved beyond what any first visit saves.
+    // First load: the first question; nothing saved beyond what any first visit saves.
     await p.goto(`${base}/app.html?mode=strengths`);
-    await p.locator('#systemSelect:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'systemSelect', stage: null, bar: null }, `${year}: first load`);
+    await p.locator('#reasonSelect:not(.hidden)').waitFor();
+    assert.deepEqual(await where(p), { showing: 'reasonSelect', stage: null, nav: null }, `${year}: first load`);
     assert.equal(strip(await p.evaluate(() => localStorage.getItem('altiora_state_v1') ?? '{}')), plainSaved, `${year}: the link saved nothing`);
     assert.equal(await p.evaluate(() => sessionStorage.getItem('openStrengthsMode')), null);
-    // Qualification, then year: still no stage.
-    await p.locator('.stage-card', { hasText: 'UK A-Levels' }).click();
-    await p.locator('#yearSelect:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'yearSelect', stage: null, bar: null }, `${year}: after qualification`);
-    await p.locator('.stage-card', { hasText: year }).click();
-    // The proposal, as for any new student.
-    await p.locator('#stageProposal:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'stageProposal', stage: null, bar: null }, `${year}: proposal`);
-    assert.match(await p.locator('#stageProposalReason').innerText(), /** @type {RegExp} */ (proposal), `${year}`);
-    await p.click('#stageProposalAccept');
-    // The saved stage is the one accepted. Late years get the subject step; then the strengths view.
+    await firstQuestions(p, year);
+    // Late years get the subject step; then the strengths view.
     if (year !== 'Year 10') {
       await p.locator('#subjectOnboard:not(.hidden)').waitFor();
-      assert.deepEqual(await where(p), { showing: 'subjectOnboard', stage, bar: null }, `${year}: subject step`);
+      assert.deepEqual(await where(p), { showing: 'subjectOnboard', stage, nav: null }, `${year}: subject step`);
       await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator('input[value="Mathematics"]') }).click();
       await p.click('#subjectOnboardContinue');
     }
     await p.locator('#panel-strengths:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, bar }, `${year}: after onboarding`);
+    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, nav: 'explore' }, `${year}: after onboarding`);
     const saved = await plan(p);
     // Reload with the link still in the address: the strengths view, nothing changed.
     await p.reload();
     await p.locator('#panel-strengths:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, bar }, `${year}: reload`);
+    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, nav: 'explore' }, `${year}: reload`);
     assert.equal(await plan(p), saved, `${year}: plan unchanged after reload`);
     // A plain visit afterwards: Home.
     await p.goto(`${base}/app.html`);
     await p.locator('#panel-home:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-home', stage, bar }, `${year}: plain visit`);
+    assert.deepEqual(await where(p), { showing: 'panel-home', stage, nav: 'home' }, `${year}: plain visit`);
     assert.equal(await plan(p), saved);
     assert.deepEqual([h.violations, h.pageErrors], [[], []]);
     await h.ctx.close();
   }
-  // Without the link, onboarding still ends on the stage's own tool (Year 12: Check Combination).
+  // Without the link, the first questions end on Home, with something to do.
   const n = await harness();
   await n.p.goto(`${base}/app.html`);
-  await n.p.locator('.stage-card', { hasText: 'UK A-Levels' }).click();
-  await n.p.locator('.stage-card', { hasText: 'Year 12' }).click();
-  await n.p.click('#stageProposalAccept');
+  await firstQuestions(n.p, 'Year 12');
   await n.p.click('#subjectOnboardSkip');
-  await n.p.locator('#panel-check:not(.hidden)').waitFor();
-  assert.deepEqual(await where(n.p), { showing: 'panel-check', stage: 'building', bar: '3Building list' });
+  await n.p.locator('#panel-home [data-advice]').first().waitFor();
+  assert.deepEqual(await where(n.p), { showing: 'panel-home', stage: 'building', nav: 'home' });
   await n.ctx.close();
 });
 
@@ -436,8 +438,8 @@ test('restore: a file with an unknown stage is refused in the dialog, the plan i
   await p.goto(`${base}/app.html`);
   const stored = () => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}'); return [s.profile.stage, s.profile.qualificationSystem, s.shortlist]; });
   const pick = async (/** @type {string} */ file) => {
-    await p.click('#profileIndicatorBtn');
-    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#backupImportBtn')]);
+    await p.click('#profileNavBtn');
+    const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#panel-profile [data-plan-restore]')]);
     await chooser.setFiles(file);
     await p.locator('#planDialog[open]').waitFor();
   };
@@ -450,7 +452,7 @@ test('restore: a file with an unknown stage is refused in the dialog, the plan i
     assert.deepEqual(await stored(), ['building', 'UK_A_Level', ['uk-cs-oxford']]);
   }
   // Every section still loads, before and after a reload.
-  const MODES = ['home', 'check', 'shortlist', 'month', 'story', 'interview', 'applying', 'plan', 'reverse', 'strengths', 'summary'];
+  const MODES = ['home', 'timeline', 'task', 'progress', 'checkin', 'whatif', 'profile', 'share', 'check', 'shortlist', 'story', 'interview', 'applying', 'plan', 'reverse', 'strengths', 'summary'];
   for (const round of ['now', 'after reload']) {
     if (round === 'after reload') await p.reload();
     for (const m of MODES) {
@@ -469,57 +471,29 @@ test('restore: a file with an unknown stage is refused in the dialog, the plan i
   await h.ctx.close();
 });
 
-test('profile menu: all of it, padding included, is inside the viewport at 375px and at desktop width', async () => {
-  for (const width of [375, 320, 1280]) {
+test('menu: Home, My plan and Profile are always in view and full size; the rest opens under Menu on a phone', async () => {
+  for (const width of [360, 390, 768, 1440]) {
     const h = await harness({ viewport: { width, height: 800 } });
     await seed(h.ctx);
-    await h.p.goto(`${base}/app.html`);
-    await h.p.evaluate(() => document.fonts.ready);
-    await h.p.click('#profileIndicatorBtn');
-    await h.p.locator('#profileMenu:not(.hidden)').waitFor();
-    const m = await h.p.evaluate(() => {
-      const menu = /** @type {HTMLElement} */ (document.getElementById('profileMenu'));
-      const r = menu.getBoundingClientRect();
-      const inner = Array.from(menu.querySelectorAll('button, .profile-menu__label, .profile-menu__note')).map(e => e.getBoundingClientRect());
-      return { left: r.left, right: r.right, vw: document.documentElement.clientWidth, scrollW: document.documentElement.scrollWidth,
-        innerLeft: Math.min(...inner.map(x => x.left)), innerRight: Math.max(...inner.map(x => x.right)), padLeft: parseFloat(getComputedStyle(menu).paddingLeft) };
-    });
-    console.log(`Profile menu at ${width}px: left ${m.left}, right ${m.right} of 0–${m.vw}; contents ${m.innerLeft}–${m.innerRight}`);
-    assert.ok(m.left >= 0 && m.right <= m.vw, `${width}px: menu spans ${m.left}–${m.right} of ${m.vw}`);
-    assert.ok(m.innerLeft >= m.left + m.padLeft - 0.5, `${width}px: padding intact`);
-    assert.equal(m.scrollW, m.vw, `${width}px: no sideways scroll`);
-    assert.deepEqual(h.violations, []);
-    await h.ctx.close();
-  }
-});
-
-// ── The strengths link on the paths with an extra step before the workspace ──
-
-test('the strengths link: a new student who picks a stage by hand keeps that stage and lands on the strengths view', async () => {
-  for (const [year, card, stage, bar, subjectStep] of /** @type {Array<[string, string, string, string, boolean]>} */ ([
-    ['Year 12', "I'm choosing my subjects", 'choosing', '2Choosing subjects', true], ['Year 10', 'building', 'building', '3Building list', false]])) {
-    const h = await harness();
     const { p } = h;
-    await p.goto(`${base}/app.html?mode=strengths`);
-    await p.locator('.stage-card', { hasText: 'UK A-Levels' }).click();
-    await p.locator('.stage-card', { hasText: year }).click();
-    await p.locator('#stageProposal:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'stageProposal', stage: null, bar: null }, `${year}: proposal`);
-    // "No, start me somewhere else": the four stage cards. Still nothing saved as the stage.
-    await p.click('#stageProposalManual');
-    await p.locator('#stageSelect:not(.hidden)').waitFor();
-    assert.equal((await where(p)).stage, null, `${year}: stage cards`);
-    await p.locator(`#stageSelect .stage-card[data-stage="${stage}"]`).click();
-    if (subjectStep) {
-      await p.locator('#subjectOnboard:not(.hidden)').waitFor();
-      assert.deepEqual(await where(p), { showing: 'subjectOnboard', stage, bar: null }, `${year}: subject step (${card})`);
-      await p.click('#subjectOnboardSkip');
-    }
-    await p.locator('#panel-strengths:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, bar }, `${year}: after onboarding`);
     await p.goto(`${base}/app.html`);
-    await p.locator('#panel-home:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-home', stage, bar }, `${year}: plain visit`);
+    await p.evaluate(() => document.fonts.ready);
+    const small = await p.locator('#navMenuBtn').isVisible();
+    assert.equal(small, width < 768, `${width}px: compact menu`);
+    if (small) {
+      assert.equal(await p.locator('#mainNav [data-dest="explore"]').isVisible(), false);
+      await p.click('#navMenuBtn');
+      assert.equal(await p.getAttribute('#navMenuBtn', 'aria-expanded'), 'true');
+    }
+    for (const d of ['home', 'plan', 'explore', 'universities', 'progress', 'applications', 'profile']) {
+      const box = await p.locator(`#mainNav [data-dest="${d}"]`).boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.height >= 44, `${width}px: ${d} ${JSON.stringify(box)}`);
+    }
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways scroll`);
+    if (small) {
+      await p.keyboard.press('Escape');
+      assert.equal(await p.getAttribute('#navMenuBtn', 'aria-expanded'), 'false');
+    }
     assert.deepEqual([h.violations, h.pageErrors], [[], []]);
     await h.ctx.close();
   }
@@ -553,24 +527,25 @@ test('the strengths link: a returning student asked a question first gets the st
     const { p } = h;
     await p.goto(`${base}/app.html?mode=strengths`);
     await p.locator(`#${c.question}:not(.hidden)`).waitFor();
-    assert.deepEqual(await where(p), { showing: c.question, stage: 'building', bar: null }, `${c.name}: the question`);
+    assert.deepEqual(await where(p), { showing: c.question, stage: 'building', nav: null }, `${c.name}: the question`);
     assert.equal(await heading(p), c.heading, c.name);
     const before = await planObj(p);
     // Answer it: the strengths view opens, on the stage they already had.
     await p.locator(`#${c.question} .stage-card`, { hasText: c.answer }).click();
     await p.locator('#panel-strengths:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage: 'building', bar: '3Building list' }, `${c.name}: after answering`);
+    assert.deepEqual(await where(p), { showing: 'panel-strengths', stage: 'building', nav: 'explore' }, `${c.name}: after answering`);
     // The rest of the plan is identical: only the answered field(s) changed.
     const after = await planObj(p);
     const changed = Object.keys(after.profile).filter(k => JSON.stringify(after.profile[k]) !== JSON.stringify(before.profile[k]));
     for (const k of changed) assert.ok(c.answered.includes(k), `${c.name}: profile.${k} changed (${JSON.stringify(before.profile[k])} → ${JSON.stringify(after.profile[k])})`);
     assert.ok(changed.length >= 1, `${c.name}: the answer was saved`);
-    assert.deepEqual({ ...after, profile: null }, { ...before, profile: null }, `${c.name}: shortlist, progress and meta unchanged`);
+    assert.ok(after.planItems.length > 0, `${c.name}: the first plan is ready`);
+    assert.deepEqual({ ...after, profile: null, planItems: null, review: null }, { ...before, profile: null, planItems: null, review: null }, `${c.name}: shortlist, progress and meta unchanged`);
     assert.deepEqual([after.profile.subjects, after.profile.achievements.length, after.profile.statementDrafts.q1, after.shortlist], [['Mathematics', 'Physics'], 1, 'A draft.', ['uk-cs-oxford']]);
     // A plain visit afterwards: Home.
     await p.goto(`${base}/app.html`);
     await p.locator('#panel-home:not(.hidden)').waitFor();
-    assert.deepEqual(await where(p), { showing: 'panel-home', stage: 'building', bar: '3Building list' }, `${c.name}: plain visit`);
+    assert.deepEqual(await where(p), { showing: 'panel-home', stage: 'building', nav: 'home' }, `${c.name}: plain visit`);
     assert.deepEqual([h.violations, h.pageErrors], [[], []]);
     await h.ctx.close();
   }
@@ -587,7 +562,7 @@ test('the strengths link: left unanswered, a plain visit in the same tab shows t
     // No answer. A plain visit in the same tab: the same question, nothing saved in between.
     await p.goto(`${base}/app.html`);
     await p.locator(`#${c.question}:not(.hidden)`).waitFor();
-    assert.deepEqual(await where(p), { showing: c.question, stage: 'building', bar: null }, `${c.name}: plain visit, the question again`);
+    assert.deepEqual(await where(p), { showing: c.question, stage: 'building', nav: null }, `${c.name}: plain visit, the question again`);
     assert.equal(await heading(p), c.heading, c.name);
     assert.equal(await plan(p), before, `${c.name}: nothing saved by the unanswered visit`);
     assert.equal(await p.evaluate(() => sessionStorage.getItem('openStrengthsMode')), null);
@@ -595,7 +570,7 @@ test('the strengths link: left unanswered, a plain visit in the same tab shows t
     await p.locator(`#${c.question} .stage-card`, { hasText: c.answer }).click();
     await p.locator('#panel-home:not(.hidden)').waitFor();
     await p.waitForTimeout(300);
-    assert.deepEqual(await where(p), { showing: 'panel-home', stage: 'building', bar: '3Building list' }, `${c.name}: Home after answering`);
+    assert.deepEqual(await where(p), { showing: 'panel-home', stage: 'building', nav: 'home' }, `${c.name}: Home after answering`);
     assert.deepEqual([h.violations, h.pageErrors], [[], []]);
     await h.ctx.close();
   }

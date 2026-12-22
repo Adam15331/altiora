@@ -5,6 +5,7 @@
 // Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -37,7 +38,7 @@ test('Toronto Engineering: practice view titled with the university\'s term, nev
   const state = { profile: { stage: 'building', qualificationSystem: 'UK_A_Level', subjects: ['Mathematics', 'Physics'], predictedGrades: {}, interests: [], candidateFields: [], achievements: [], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: 'Year 12', yearsUntilApplication: 1, yearSetAt: new Date().toISOString() }, shortlist: ['ca-engineering-utoronto'], progress: {}, meta: { hasOnboarded: true } };
   await p.addInitScript((/** @type {string} */ s) => localStorage.setItem('altiora_state_v1', s), JSON.stringify(state));
   await p.goto(`${base}/app.html`);
-  await p.click('#shortlistLink');
+  await go(p, 'universities', 'shortlist');
   await p.locator('#panel-shortlist details.reqs').first().evaluate((/** @type {any} */ d) => { d.open = true; });
   await p.getByRole('button', { name: 'Practise for the Personal Profile' }).click();
   const title = (await p.locator('#panel-interview h1').innerText()).trim();
