@@ -61,7 +61,7 @@ function fillAll(/** @type {any} */ S) {
 }
 
 /** A plan file around a state object, with a correct checksum. */
-function fileFor(/** @type {any} */ S, /** @type {any} */ inner, schemaVersion = 7) {
+function fileFor(/** @type {any} */ S, /** @type {any} */ inner, schemaVersion = 8) {
   const raw = JSON.stringify(inner);
   return JSON.stringify({ app: 'altiora', kind: 'plan', schemaVersion, exportedAt: '2026-12-01T10:00:00.000Z',
     data: { [KEY]: raw }, checksum: { algorithm: 'SHA-256', value: S.sha256Hex(raw) } });
@@ -72,14 +72,14 @@ function fileFor(/** @type {any} */ S, /** @type {any} */ inner, schemaVersion =
 test('a fresh state carries the schema version and empty new fields', () => {
   const { S, store } = loadState();
   const st = S.getState();
-  assert.equal(st.schemaVersion, 7);
-  assert.equal(S.SCHEMA_VERSION, 7);
+  assert.equal(st.schemaVersion, 8);
+  assert.equal(S.SCHEMA_VERSION, 8);
   assert.deepEqual(plain(st.profile.currentGrades), {});
   assert.deepEqual(plain(st.profile.testPlans), []);
   assert.equal(st.profile.notes, '');
   assert.deepEqual(plain(st.targetTags), {});
   assert.deepEqual(plain(st.deadlines), []);
-  assert.equal(stored(store).schemaVersion, 7, 'first open saves the versioned shape');
+  assert.equal(stored(store).schemaVersion, 8, 'first open saves the versioned shape');
 });
 
 test('current grades come only from the curriculum’s own scale', () => {
@@ -254,7 +254,7 @@ test('an unreadable save is never overwritten: the student downloads it, restore
     S.startAgain();
     assert.equal(S.loadProblem(), null);
     assert.equal(S.damagedSave(), null);
-    assert.equal(stored(store).schemaVersion, 7);
+    assert.equal(stored(store).schemaVersion, 8);
     assert.deepEqual(stored(store).shortlist, []);
   }
 });
@@ -314,7 +314,7 @@ test('a version-2 save (no version field) migrates to version 3 with nothing los
   const { S, store } = loadState({ [KEY]: JSON.stringify(v2) });
   assert.equal(S.loadProblem(), null);
   const st = stored(store);
-  assert.equal(st.schemaVersion, 7);
+  assert.equal(st.schemaVersion, 8);
   assert.equal(st.profile.predictedGrades, '38');
   assert.deepEqual(st.shortlist, ['uk-physics-durham']);
   assert.deepEqual(st.profile.applicationTasks, { t: true });
@@ -329,9 +329,9 @@ test('export → import → export is lossless, and the file leaves out the visi
   const a = loadState();
   fillAll(a.S);
   const env = a.S.exportBackup();
-  assert.equal(env.schemaVersion, 7);
+  assert.equal(env.schemaVersion, 8);
   const inner = JSON.parse(env.data[KEY]);
-  assert.equal(inner.schemaVersion, 7);
+  assert.equal(inner.schemaVersion, 8);
   assert.deepEqual(inner.meta, { hasOnboarded: true }, 'no firstVisit / lastVisit in the file');
   assert.equal(inner.profile.testPlans.length, 2);
   assert.equal(inner.deadlines.length, 2);
@@ -408,7 +408,7 @@ test('older files migrate: format 1 and format 2 load with the new fields empty'
     assert.equal(T.validateBackup(file).ok, true);
     assert.equal(T.importBackup(file).ok, true);
     const st = T.getState();
-    assert.equal(st.schemaVersion, 7);
+    assert.equal(st.schemaVersion, 8);
     assert.deepEqual(plain(st.profile.predictedGrades), { Mathematics: 'A' }, 'the single grade still migrates per subject');
     assert.deepEqual(plain(st.profile.testPlans), []);
     assert.deepEqual(plain(st.deadlines), []);

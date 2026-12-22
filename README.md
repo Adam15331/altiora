@@ -92,10 +92,19 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   student's weekly time, works back from fixed dates, keeps whatever the student moved or edited, and builds
   the calendar events. `checkin.js` proposes a revision (kept, added, moved, paused) that is applied only when
   the student accepts it. `progress.js` compares marks and test attempts like for like; `activities.js` holds
-  the starter activities. All are pure, take today's date as input and use no AI. A requirement that isn't
+  the activities and projects suggested in each subject. All are pure, take today's date as input and use no AI. A requirement that isn't
   fully checked, or is for another entry year, leads to a check, never to a verdict. The screens are in
   `guide-ui.js`, `guide-tasks.js` and `guide-progress.js`. Tests: `tests/weekly.test.mjs` and
   `tests/e2e/weekly.e2e.mjs`. How it was built and what is left: `docs/implementation-log.md`.
+- Development (grades, tests, projects): there is no second planner. `counsel.js` ranks this work with everything else.
+  `progress.js` has the six kinds of difficulty a student can choose, with three rounds of different practice for each
+  (`FIXES`), and finds repeated topics in the student's own words. It never reads free text for meaning and never turns a
+  percentage into a grade. `activities.js` has three levels for every field: a first try, a project over some weeks, a
+  long project. `projects.js` decides the next step of the student's own project (`next`), when their work is past the
+  introductory level (`levelIn`), and turns its record into a story bank entry (`story`). `data/opportunities.js` lists
+  pages to look at, with no dates or prices, because those change: `npm run validate` checks the shape, and the links
+  need opening by hand now and then (`checked`). Tests: `tests/development.test.mjs` (scenarios A to H) and
+  `tests/e2e/development.e2e.mjs` (the pages, and 24 months).
 - Time and outcomes: `lifecycle.js` (`AltioraLifecycle.build`) works out the student's phase, term, milestones,
   the questions time has raised and when to come back, from today's date and their entry year. `outcomes.js` says
   which steps finish with an answer, what each answer changes, and which plan step each line of the Applications
@@ -104,8 +113,8 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   update `TEST_WINDOW_END` in `lifecycle.js`; a test keeps them in step. Usual exam, results and application months
   are in `SYSTEMS` and `COUNTRIES` there, with the official page for each in `docs/calendars.md`. A new country or
   qualification needs a line in both. Tests: `tests/lifecycle.test.mjs`, then `tests/e2e/longitudinal.e2e.mjs`
-  (A-Levels and the IB) and `tests/e2e/calendars.e2e.mjs` (the rest), which run 24 simulated students over months and
-  years in a browser with a controlled clock (`REPORT=2` prints every visit; `ONLY="weekly"` runs one). Run both
+  (A-Levels and the IB), `tests/e2e/calendars.e2e.mjs` (the rest) and `tests/e2e/development.e2e.mjs`, which run 26 simulated students over months and
+  years in a browser with a controlled clock (`REPORT=2` prints every visit; `ONLY="weekly"` runs one). Run all
   after any change to advice.
 - The roadmap: `roadmap.js` (`AltioraRoadmap.build`) works back from the milestones in `lifecycle.js` to every step
   before them, up to the first day at university. Each step knows what it follows, how long it takes and which kind of

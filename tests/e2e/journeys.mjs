@@ -60,7 +60,8 @@ const seed = ({ shortlist = [], ...profile }) => ({
 
 // What a student does with an answer when nothing special is said about them.
 const OUTCOME = /** @type {Record<string, string>} */ ({ 'source-check': 'same', 'test-check': 'required', 'subject-check': 'needed', meeting: 'agreed', 'term-review': 'same', decide: 'continue', activity: 'liked', 'field-review': 'keep', compare: 'kept',
-  'settle-list': 'settled', 'test-book': 'booked', 'test-late': 'closed', 'missed-date': 'closed', 'date-check': 'unpublished', 'ask-school': 'none', reference: 'agreed', submit: 'submitted', 'next-route': 'next-year', 'late-options': 'unclear', 'exam-check': 'working' });
+  'settle-list': 'settled', 'test-book': 'booked', 'test-late': 'closed', 'missed-date': 'closed', 'date-check': 'unpublished', 'ask-school': 'none', reference: 'agreed', submit: 'submitted', 'next-route': 'next-year', 'late-options': 'unclear', 'exam-check': 'working',
+  'test-again': 'enough', 'project-start': 'start', 'project-step': 'finished', 'project-review': 'continue', 'project-next': 'further', opportunity: 'none' });
 export const ANSWER = (/** @type {string} */ id) => ({ sat: 'yes', registered: 'yes', applied: 'yes', heard: 'conditional', reply: '', results: 'met', started: 'started', grades: 'same', subjects: 'settled' })[/** @type {'sat'} */ (id.split(':')[0])] ?? '';
 
 /** Runs in the page: one look at Home, with everything the checks need. */
@@ -106,6 +107,23 @@ function happen([what, arg]) {
   if (what === 'test') S.setTestPlan(...arg);
   if (what === 'deadline') S.addDeadline(arg);
   if (what === 'apply') S.setApplication(...arg);
+  if (what === 'project') S.addRecord('projects', { startedOn: AltioraGuide.position().today, ...arg });
+  if (what === 'attempt') S.addRecord('attempts', { date: AltioraGuide.position().today, official: false, sections: {}, ...arg });
+  if (what === 'time') S.setAvailability(arg);
+}
+
+/** One phone, one day (22 December 2026 unless told otherwise): for tests that use the pages by hand. @param {any} profile @param {string} [on] */
+export async function visit(profile, on = '2026-12-22') {
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+  await ctx.route('**/*', (/** @type {any} */ r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
+  const p = await ctx.newPage();
+  /** @type {string[]} */ const errors = [];
+  p.on('pageerror', (/** @type {Error} */ e) => errors.push(e.message));
+  await p.clock.setFixedTime(new Date(`${on}T09:00:00Z`));
+  await p.addInitScript((/** @type {[string, string]} */ [k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, JSON.stringify(seed(profile))]);
+  p.setDefaultTimeout(8000);
+  await p.goto(`${base}/app.html`);
+  return { p, close: async () => { assert.deepEqual(errors, []); await ctx.close(); } };
 }
 
 /** Every visit of one student, in order. @param {Student} s */

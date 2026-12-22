@@ -37,6 +37,12 @@
     'term-review': { ask: 'How did last term go?', options: [{ id: 'better', label: 'Better than the term before' }, { id: 'same', label: 'About the same' }, { id: 'worse', label: 'Worse' }, { id: 'unsure', label: 'I’m not sure' }] },
     'decide': { ask: 'What will you do?', options: [{ id: 'continue', label: 'Keep working on it' }, { id: 'change', label: 'Change to something else' }, { id: 'enough', label: 'It’s good enough now' }] },
     'activity': { ask: 'Would you do more of this?', options: [{ id: 'liked', label: 'Yes' }, { id: 'mixed', label: 'Maybe' }, { id: 'disliked', label: 'No' }] },
+    'test-again': { ask: 'What have you decided?', options: [{ id: 'again', label: 'I’ll sit it again' }, { id: 'enough', label: 'This score is enough' }, { id: 'unsure', label: 'I haven’t decided', again: 21 }] },
+    'project-start': { ask: 'What would you like to do?', options: [{ id: 'start', label: 'Start this one', then: 'It’s yours now. Change its aim and its parts in My progress.' }, { id: 'other', label: 'Show me something else' }, { id: 'own', label: 'I have my own idea' }] },
+    'project-step': { ask: 'Is this part finished?', options: [{ id: 'finished', label: 'Yes' }, { id: 'more', label: 'Not yet, I need more time', again: 7 }] },
+    'project-review': { ask: 'What would you like to do with it?', options: [{ id: 'continue', label: 'Keep going' }, { id: 'finish', label: 'Finish it, and write it up' }, { id: 'rest', label: 'Rest it for now' }] },
+    'project-next': { ask: 'What comes next?', options: [{ id: 'further', label: 'Take this work further' }, { id: 'new', label: 'Start something new' }, { id: 'rest', label: 'Nothing for now' }] },
+    'opportunity': { ask: 'Did you find anything?', options: [{ id: 'found', label: 'Yes, I’d like to do one', then: 'If it closes on a date, add that date in My plan.' }, { id: 'none', label: 'Nothing that suits me now' }, { id: 'looking', label: 'I’m still looking', again: 21 }] },
     'field-review': { ask: 'What have you decided?', options: [{ id: 'keep', label: 'Keep going with it' }, { id: 'unsure', label: 'I’m less sure now' }, { id: 'changed', label: 'I want to change direction' }] },
     'compare': { ask: 'What did you decide?', options: [{ id: 'saved', label: 'I saved another course' }, { id: 'kept', label: 'I’m keeping my list as it is' }, { id: 'more', label: 'I need to look further', again: 21 }] },
     'settle-list': { ask: 'Is your list settled?', options: [{ id: 'settled', label: 'Yes' }, { id: 'open', label: 'Not yet', again: 21 }] },
@@ -91,6 +97,12 @@
       if (outcome === 'dropped') return [{ do: 'close', test }];
     }
     if (it.type === 'test-check' && outcome === 'not-required') return [{ do: 'close', test }];
+    if (it.type === 'test-again' && outcome === 'again') return [{ do: 'testPlan', test, status: 'planned', date: '' }];
+    if (it.type === 'project-start') {
+      if (outcome === 'start') return [{ do: 'project', activity: it.params?.activity ?? '', field: it.params?.field ?? '' }];
+      if (outcome === 'own') return [{ do: 'go', to: 'progress' }];
+    }
+    if (it.type === 'project-next' && outcome === 'further') return [{ do: 'projectPatch', id: it.params?.project ?? '', patch: { stage: 'live', pausedOn: '', endedOn: '' } }];
     if (it.type === 'submit') {
       if (outcome === 'submitted') return [{ do: 'application', ids: it.targetIds ?? [], patch: { status: 'submitted', on: it.data?.sent || today } }];
       if (outcome === 'not-applying') return [{ do: 'application', ids: it.targetIds ?? [], patch: { status: 'not-applying', on: today } }];

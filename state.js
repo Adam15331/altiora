@@ -44,8 +44,10 @@ const AltioraState = (() => {
   //   7  plan steps keep what came of them (outcome); adds the journey: what
   //      happened to each application, and answers to the questions Altiora
   //      asks when a date has passed; the date predicted grades last changed
+  //   8  two more kinds of difficulty; the student's own target score for a
+  //      test; projects keep an aim, milestones and a record of what was done
   // A HIGHER number was written by a newer build and is refused.
-  const SCHEMA_VERSION = 7;
+  const SCHEMA_VERSION = 8;
   // A plan file is a few KB to a few hundred KB; anything far larger is not one.
   const MAX_PLAN_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -112,7 +114,9 @@ const AltioraState = (() => {
     'reference', 'draft', 'review', 'own',
     'term-review', 'decide', 'field-review', 'visit', 'settle-list', 'test-late', 'notes', 'predicted', 'final-check', 'submit',
     'interview-check', 'interview-practise', 'offer-conditions', 'compare-offers', 'next-route', 'exam-plan', 'results-check', 'enrol',
-    'exam-dates', 'exam-check', 'results-plan', 'late-options', 'year-plan'];
+    'exam-dates', 'exam-check', 'results-plan', 'late-options', 'year-plan',
+    'fix-careless', 'fix-practice', 'test-topic', 'test-again', 'project-start', 'project-aim', 'project-first', 'project-step', 'project-needs', 'project-assume',
+    'project-improve', 'project-measure', 'project-write', 'project-review', 'project-next', 'opportunity'];
   const PLAN_AREAS = ['academics', 'tests', 'exploration', 'projects', 'universities', 'applications'];
   const PLAN_STATUSES = ['open', 'dismissed', 'paused', 'missed'];   // missed: its date went by while it was open
   const PLAN_ORIGINS = ['altiora', 'student', 'earlier'];   // earlier: made before version 6
@@ -122,13 +126,18 @@ const AltioraState = (() => {
   const DEADLINE_OWNERS = ['me', 'school', 'university'];
   const VISIT_REASONS = ['undecided', 'subjects', 'courses', 'improve', 'deadline', 'other'];
   const GRADE_KINDS = ['assessment', 'working', 'predicted', 'target', 'final'];
-  const DIFFICULTIES = ['concepts', 'application', 'timing', 'technique'];
-  const PROJECT_STAGES = ['try', 'feedback', 'change', 'reflect', 'done'];
+  const DIFFICULTIES = ['concepts', 'application', 'technique', 'timing', 'careless', 'practice'];
+  const PROJECT_STAGES = ['idea', 'try', 'feedback', 'change', 'live', 'reflect', 'done'];
+  // projects.js KINDS and LOG (tests/development.test.mjs keeps them in step).
+  const PROJECT_KINDS = ['product', 'build', 'inquiry', 'group'];
+  const PROJECT_LOG = ['aim', 'first', 'needs', 'assume', 'improve', 'measure', 'write', 'review', 'note'];
   const BLOCK_KINDS = ['exams', 'holiday', 'busy'];
   const TEXT_MAX = 1000;
   const MAX_LOG = 300;
   const MAX_BLOCKS = 30;
   const MAX_PROJECTS = 20;
+  const MAX_MILESTONES = 12;
+  const MAX_PROJECT_LOG = 60;
   const MAX_REVIEWS = 60;
   const MINUTES_MAX = 2400;   // 40 hours a week
   const PLAN_TEXT_MAX = 400;
@@ -199,7 +208,7 @@ const AltioraState = (() => {
         availability:         { minutes: null, blocks: [] },  // minutes a week (null: not said) and [{ id, kind (BLOCK_KINDS), title, from, to }]
         gradeLog:             [],     // [{ id, subject, kind (GRADE_KINDS), grade, score, outOf, date, topic, feedback, difficulty }] oldest first
         attempts:             [],     // [{ id, test, official, date, version, total, sections: {id: n}, weak, note }]
-        projects:             [],     // [{ id, title, field, stage (PROJECT_STAGES), feedback, change, reflection, startedOn }]
+        projects:             [],     // [{ id, title, field, stage (PROJECT_STAGES), kind, goal, outcome, milestones, log, feedback, change, reflection, … }] (_cleanProject)
         timeZone:             '',     // the device's own zone, for showing published times
       },
       schemaVersion: SCHEMA_VERSION,
@@ -260,6 +269,7 @@ const AltioraState = (() => {
     5: s => ({ ...s, schemaVersion: 6, planItems: Array.isArray(s.planItems) ? s.planItems.map(x => (x && typeof x === 'object' ? { ...x, origin: 'earlier' } : x)) : s.planItems }),
   };
   MIGRATIONS[6] = s => ({ ...s, schemaVersion: 7 });   // 6 → 7: the new fields start empty
+  MIGRATIONS[7] = s => ({ ...s, schemaVersion: 8 });   // 7 → 8: the new fields start empty
   function stateVersion(parsed) {
     return (parsed && Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) ? parsed.schemaVersion : 2;
   }
@@ -436,6 +446,7 @@ const AltioraState = (() => {
       test: p.test,
       status: _TEST_STATUS_IDS.has(p.status) ? p.status : 'considering',
       targetDate: isIsoDate(p.targetDate) ? p.targetDate : '',
+      ...(_num(p.target, 0, 10000) == null ? {} : { target: p.target }),   // the student's own aim, never a requirement
     };
   }
   function _cleanDeadline(d) {
@@ -500,7 +511,12 @@ const AltioraState = (() => {
   function _cleanProject(p) {
     if (!_isObj(p) || !_text(p.title, 120).trim()) return null;
     return { id: _text(p.id, 40) || _newId('pr_'), title: _text(p.title, 120).trim(), field: _text(p.field, 40), stage: PROJECT_STAGES.includes(p.stage) ? p.stage : 'try',
-      feedback: _text(p.feedback), change: _text(p.change), reflection: _text(p.reflection), startedOn: _iso(p.startedOn) };
+      feedback: _text(p.feedback), change: _text(p.change), reflection: _text(p.reflection), startedOn: _iso(p.startedOn),
+      kind: PROJECT_KINDS.includes(p.kind) ? p.kind : '', activity: _short(p.activity), goal: _text(p.goal, 300).trim(), outcome: _text(p.outcome, 300).trim(),
+      milestones: (Array.isArray(p.milestones) ? p.milestones : []).filter(m => _isObj(m) && _text(m.text, 200).trim())
+        .map(m => ({ id: _short(m.id).slice(0, 40) || _newId('mi_'), text: _text(m.text, 200).trim(), minutes: _num(m.minutes, 5, MINUTES_MAX) ?? 60, date: _iso(m.date), doneOn: _iso(m.doneOn) })).slice(0, MAX_MILESTONES),
+      log: (Array.isArray(p.log) ? p.log : []).filter(x => _isObj(x) && PROJECT_LOG.includes(x.kind) && isIsoDate(x.on)).map(x => ({ on: x.on, kind: x.kind, text: _text(x.text) })).slice(-MAX_PROJECT_LOG),
+      pausedOn: _iso(p.pausedOn), endedOn: _iso(p.endedOn), story: _short(p.story) };
   }
   function _cleanReview(r) {
     const src = _isObj(r) ? r : {};
@@ -1006,7 +1022,8 @@ const AltioraState = (() => {
   }
   function _syncRecord(kind, now, was) {
     if (kind === 'gradeLog') for (const e of [now, was]) { if (e) _syncGrade(e.kind, e.subject); }
-    if (kind === 'attempts') for (const t of new Set([now?.test, was?.test].filter(Boolean))) _syncAttempt(t, was?.official ? was : null);
+    // Only an official sitting says anything about the plan: a practice paper never marks a test as taken.
+    if (kind === 'attempts' && (now?.official || was?.official)) for (const t of new Set([now?.test, was?.test].filter(Boolean))) _syncAttempt(t, was?.official ? was : null);
   }
   function confirmGrades() { _state.profile.predictedOn = _today(); _commit(); }
 
@@ -1049,8 +1066,10 @@ const AltioraState = (() => {
     if ('test' in partial) next.test = partial.test;
     if ('status' in partial) next.status = partial.status;
     if ('targetDate' in partial) next.targetDate = partial.targetDate ?? '';
+    if ('target' in partial) { if (_num(partial.target, 0, 10000) == null) delete next.target; else next.target = partial.target; }
     if (!_TEST_IDS.has(next.test) || !_TEST_STATUS_IDS.has(next.status)
         || !(next.targetDate === '' || isIsoDate(next.targetDate))) return false;
+    if (!('target' in next)) delete entry.target;
     Object.assign(entry, next);
     _commit();
     return true;
@@ -1229,6 +1248,11 @@ const AltioraState = (() => {
     _syncRecord(kind, e, was);
     _commit();
     return true;
+  }
+  // One line in a project's own record: what was done, and when. Nothing is replaced.
+  function logProject(id, kind, text = '', patch = {}) {
+    const p = _state.profile.projects.find(x => x.id === id);
+    return !!p && PROJECT_LOG.includes(kind) && updateRecord('projects', id, { ...patch, log: [...p.log, { on: _today(), kind, text }] });
   }
   function removeRecord(kind, id) {
     const i = _lists[kind] ? _state.profile[kind].findIndex(x => x.id === id) : -1;
@@ -1720,9 +1744,9 @@ const AltioraState = (() => {
     planData,
     savingWorks,
     markVisit, setTestPlan, confirmGrades, getJourney, setApplication, setAnswer, clearAnswer, APPLICATION_STATUSES: APPLICATION_STATUSES.slice(), DECISIONS: DECISIONS.slice(),
-    setEntryYear, setTargetEntry, setAvailability, setTimeZone, addRecord, updateRecord, removeRecord, revisePlan, undoRevision, setNextCheckIn, getReview,
+    setEntryYear, setTargetEntry, setAvailability, setTimeZone, addRecord, updateRecord, logProject, removeRecord, revisePlan, undoRevision, setNextCheckIn, getReview,
     PLAN_AREAS: PLAN_AREAS.slice(), DEADLINE_OWNERS: DEADLINE_OWNERS.slice(), VISIT_REASONS: VISIT_REASONS.slice(), GRADE_KINDS: GRADE_KINDS.slice(),
-    DIFFICULTIES: DIFFICULTIES.slice(), PROJECT_STAGES: PROJECT_STAGES.slice(), BLOCK_KINDS: BLOCK_KINDS.slice(), MINUTES_MAX, TEXT_MAX,
+    DIFFICULTIES: DIFFICULTIES.slice(), PROJECT_STAGES: PROJECT_STAGES.slice(), PROJECT_KINDS: PROJECT_KINDS.slice(), PROJECT_LOG: PROJECT_LOG.slice(), MAX_MILESTONES, BLOCK_KINDS: BLOCK_KINDS.slice(), MINUTES_MAX, TEXT_MAX,
     RECOVERY_KEY,
     setProgress,
     setOnboarded,

@@ -39,6 +39,10 @@
   const Life = node ? require('./lifecycle.js') : root.AltioraLifecycle;
   /** @type {typeof import('./timeline.js')} */
   const Time = node ? require('./timeline.js') : root.AltioraTimeline;
+  /** @type {typeof import('./progress.js')} */
+  const Progress = node ? require('./progress.js') : root.AltioraProgress;
+  /** @type {typeof import('./projects.js')} */
+  const Projects = node ? require('./projects.js') : root.AltioraProjects;
   const { addDays, daysBetween, addMonths, lastOf } = Life;
 
   const RULES = {
@@ -219,14 +223,18 @@
         if (!known && taught.length) { const at = taught.find((/** @type {any} */ t) => daysBetween(today, t.to) > 21) ?? taught[0]; step(`school-exams:${year}`, 'academics', finalYear ? 'Add the dates of your mock exams' : 'Add the dates of your school exams', addDays(at.from, 14), addDays(at.from, 45), { minutes: 5, note: 'Your school sets them. Altiora keeps those weeks clear.', params: { open: 'time' } }); }
         if (!finalYear && closing) step(`marks:${year}`, 'academics', targets.length ? 'Compare this year’s marks with what your courses ask for' : 'Look at this year’s marks and choose one subject to work on', closing.from, addDays(closing.from, 60), { minutes: 15, after: n > 1 ? [`marks:${Number(year) - 1}`] : [] });
       }
+      // Topics named with a recent mark, in the student's own words.
+      const hard = Progress.named((profile.gradeLog ?? []).filter((/** @type {any} */ e) => e.topic && e.difficulty && e.date >= addDays(today, -150)).map((/** @type {any} */ e) => ({ topic: e.topic, date: e.date }))).slice(0, 2).map((/** @type {any} */ x) => x.name);
       for (const m of life.ahead.filter((/** @type {any} */ x) => x.id.startsWith('mocks:'))) {
-        chain(m.from, [[`revise:${m.id}`, 'academics', 'Choose what to revise for your school exams', RULES.mocks, { minutes: 30, least: 7 }]]);
+        chain(m.from, [[`revise:${m.id}`, 'academics', 'Choose what to revise for your school exams', RULES.mocks, { minutes: 30, least: 7, note: hard.length ? `Start with ${Life.joinAnd(hard)}: you said ${hard.length === 1 ? 'it was' : 'they were'} hard.` : '' }]]);
         link(m.id, [`revise:${m.id}`]);
         step(`after:${m.id}`, 'academics', 'Add your exam marks and compare them', addDays(m.to, 7), addDays(m.to, 35), { minutes: 10, after: [m.id] });
       }
       // The long breaks before applying: enough for one real project, taken a step further each year.
       const breaks = years.filter(t => t.isBreak && t.to > addDays(today, 14) && t.from < apply.open);
-      const open = (profile.projects ?? []).find((/** @type {any} */ p) => p.stage !== 'done');
+      const open = (profile.projects ?? []).find(Projects.active);
+      // Parts of a project the student gave a date. The rest follow one at a time on Home.
+      for (const p of (profile.projects ?? []).filter(Projects.active)) for (const x of (p.milestones ?? []).filter((/** @type {any} */ z) => z.date && !z.doneOn && z.date >= today)) step(`part:${p.id}:${x.id}`, 'projects', `${p.title}: ${x.text}`, x.date, x.date, { sure: 'student', minutes: x.minutes, keys: [`project:${p.id}:m:${x.id}`], note: 'Your own date.' });
       breaks.forEach((t, i) => {
         const lastOne = i === breaks.length - 1;
         step(`project:${t.year}`, 'projects', lastOne ? (open ? `Finish “${open.title}”, and write up what you learned` : 'Finish one project you’d enjoy talking about') : i === 0 ? 'Try a project that takes more than a day' : 'Take one project a step further', t.from, t.to,
