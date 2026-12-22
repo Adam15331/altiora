@@ -9544,7 +9544,7 @@ function init() {
   else if (_profile.yearsUntilApplication == null) showYearSelect();
   // A new school year has started since the year group was set: ask, never advance it silently.
   // Someone whose entry year has arrived has left school: Home asks about results and starting instead.
-  else if (yearNeedsConfirm(_profile) && !(_profile.entryYear && _profile.entryYear <= academicYearStart(_savedSystem).getFullYear())) showYearSelect({ confirm: true });
+  else if (yearNeedsConfirm(_profile) && !AltioraState.getJourney().answers[`finals:${_profile.entryYear}`] && !(_profile.entryYear && _profile.entryYear <= academicYearStart(_savedSystem).getFullYear())) showYearSelect({ confirm: true });
   else {
     showWorkspaceHome();
     if (_strengthsLinkPending || _linkedView) finishOnboarding();

@@ -111,7 +111,8 @@ const AltioraState = (() => {
     'test-check', 'test-try', 'test-book', 'test-timed', 'test-sections', 'test-review', 'test-reason', 'ask-school', 'date-check', 'missed-date',
     'reference', 'draft', 'review', 'own',
     'term-review', 'decide', 'field-review', 'visit', 'settle-list', 'test-late', 'notes', 'predicted', 'final-check', 'submit',
-    'interview-check', 'interview-practise', 'offer-conditions', 'compare-offers', 'next-route', 'exam-plan', 'results-check', 'enrol'];
+    'interview-check', 'interview-practise', 'offer-conditions', 'compare-offers', 'next-route', 'exam-plan', 'results-check', 'enrol',
+    'exam-dates', 'exam-check', 'results-plan', 'late-options', 'year-plan'];
   const PLAN_AREAS = ['academics', 'tests', 'exploration', 'projects', 'universities', 'applications'];
   const PLAN_STATUSES = ['open', 'dismissed', 'paused', 'missed'];   // missed: its date went by while it was open
   const PLAN_ORIGINS = ['altiora', 'student', 'earlier'];   // earlier: made before version 6

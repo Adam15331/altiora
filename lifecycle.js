@@ -38,6 +38,10 @@
   const first = (y, m) => new Date(Date.UTC(y, m - 1, 1)).toISOString().slice(0, 10);
   /** @param {number} y @param {number} m */
   const last = (y, m) => new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+  /** @param {string} iso @param {number} n  the first of the month, n months on */
+  const addMonths = (iso, n) => first(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) + n);
+  /** @param {string} iso */
+  const lastOf = iso => last(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)));
   /** "July 2027" @param {string} iso */
   const month = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   /** @param {string} iso */
@@ -63,12 +67,54 @@
     UCAT: { register: 9, sit: 9 }, TMUA: { register: 9, sit: 1 }, ESAT: { register: 9, sit: 1 },
     TARA: { register: 12, sit: 1 }, LNAT: { register: 1, sit: 1 }, STEP: { register: 5, sit: 6 },
   };
-  // Usual months for final exams and results, counted from January of the year they start.
-  /** @type {Record<string, {exams: [number, number], results: number}>} */
-  const FINALS = {
-    UK_A_Level: { exams: [5, 6], results: 8 }, IB: { exams: [5, 5], results: 7 }, US_AP: { exams: [5, 5], results: 7 },
-    HK_DSE: { exams: [4, 5], results: 7 }, SG_A_Level: { exams: [-2, -1], results: 2 },
+  /* Usual months, by qualification and by country. Read on official pages in
+   * December 2026: docs/calendars.md has each page and what it says. Months
+   * count from January of the entry year, so 0 is the December before and −2
+   * the October before. They are for planning only, never shown as a deadline. */
+  /**
+   * exams, results and the first day to ask about results. settled: years before
+   * applying from which subjects are already chosen. choose: when they usually are.
+   * predicts: schools give predicted grades around the summer before applying.
+   * @type {Record<string, {exams: [number, number], results: [number, number], ask: string, settled: number, choose: [number, number], chosenBy: number, home: string, predicts?: boolean, terms?: Array<[number, number, string]>}>}
+   */
+  const SYSTEMS = {
+    UK_A_Level: { exams: [5, 6], results: [8, 8], ask: '08-15', settled: 1, choose: [-21, -15], chosenBy: 24, home: 'UK', predicts: true },
+    IB: { exams: [5, 5], results: [7, 7], ask: '07-10', settled: 1, choose: [-21, -15], chosenBy: 24, home: '', predicts: true },
+    US_AP: { exams: [5, 5], results: [7, 7], ask: '07-15', settled: 1, choose: [-21, -15], chosenBy: 24, home: 'US', terms: [[0, 3, 'fall semester'], [4, 8, 'spring semester'], [9, 11, 'summer break']] },
+    HK_DSE: { exams: [4, 5], results: [7, 7], ask: '07-17', settled: 2, choose: [-33, -28], chosenBy: 36, home: 'HK', terms: [[0, 4, 'first term'], [5, 9, 'second term'], [10, 11, 'summer break']] },
+    SG_A_Level: { exams: [-2, -1], results: [2, 3], ask: '03-01', settled: 1, choose: [-23, -22], chosenBy: 31, home: 'SG', terms: [[0, 2, 'first term'], [3, 5, 'second term'], [6, 8, 'third term'], [9, 10, 'last term'], [11, 11, 'year-end break']] },
   };
+  const TERMS = /** @type {Array<[number, number, string]>} */ ([[0, 3, 'autumn term'], [4, 6, 'spring term'], [7, 9, 'summer term'], [10, 11, 'summer break']]);
+  /**
+   * When each country usually takes applications, answers them and starts.
+   * prep: when preparing usually begins. writes: false where the usual form has
+   * no personal statement or reference to prepare. rounds: no single closing
+   * date. with: what differs for one qualification. late: what may still be open.
+   * @type {Record<string, any>}
+   */
+  const COUNTRIES = {
+    UK: { label: 'UK', open: -3, close: 1, hear: [0, 5], start: [9, 10], late: 'In the UK, UCAS Clearing usually runs from July to October for courses that still have places.' },
+    US: { label: 'US', open: -3, close: 1, hear: [0, 4], start: [8, 9] },
+    CA: { label: 'Canadian', open: -2, prep: -3, close: 2, hear: [0, 6], start: [9, 9] },
+    SG: { label: 'Singapore', open: -2, prep: -3, close: 3, hear: [3, 5], start: [8, 8],
+      with: { SG_A_Level: { open: 2, prep: 1, close: 3, writes: false, note: 'Applications open when A-Level results come out.' }, UK_A_Level: { note: 'NTU asks A-Level students whose results come in August to apply in the next round, so check what each university says.' } } },
+    HK: { label: 'Hong Kong', open: -2, prep: -3, close: 1, hear: [0, 5], start: [9, 9],
+      with: { HK_DSE: { hear: [8, 8], writes: false, late: 'JUPAS lets you change your programme choices after results, and has a clearing round after the main offers.' } } },
+    IE: { label: 'Irish', open: -1, close: 2, closeOn: '02-01', hear: [8, 9], start: [9, 9], writes: false, late: 'In Ireland, the CAO usually takes late applications until 1 May, but not for every course.' },
+    ES: { label: 'Spanish', open: -3, close: 5, hear: [0, 6], start: [9, 9], rounds: true },
+    '': { label: '', open: -3, close: 1, hear: [0, 5], start: [8, 9] },
+  };
+  /** @param {string | undefined} system */
+  const systemOf = system => SYSTEMS[system ?? ''] ?? { ...SYSTEMS.IB, home: '' };
+  /**
+   * One country's usual calendar for one entry year and qualification.
+   * @param {string} country @param {string | undefined} system @param {number} E
+   */
+  function calendarFor(country, system, E) {
+    const c = COUNTRIES[country] ?? COUNTRIES[''], v = { ...c, ...(c.with?.[system ?? ''] ?? {}) };
+    return { country, label: v.label, open: first(E, v.open), prep: first(E, v.prep ?? v.open), close: v.closeOn ? `${E}-${v.closeOn}` : last(E, v.close), hear: [first(E, v.hear[0]), last(E, v.hear[1])], start: [first(E, v.start[0]), last(E, v.start[1])],
+      writes: v.writes !== false, rounds: !!v.rounds, late: v.late ?? '', note: v.note ?? '' };
+  }
 
   const STREAMS = [
     { id: 'exploration', label: 'Exploring what to study', objective: 'Find out what you enjoy doing, before you have to choose.' },
@@ -88,22 +134,21 @@
   const PHASES = /** @type {Record<string, string>} */ ({
     explore: 'Exploring what you might study', subjects: 'Choosing your subjects', build: 'Building your grades and finding courses', prepare: 'Getting ready to apply',
     apply: 'Applying', wait: 'Waiting for answers and keeping your grades up', results: 'Final exams, results and starting', done: 'Started',
+    finals: 'Final exams first, then applying', between: 'Waiting for results before you apply', start: 'Getting ready to start',
   });
 
   /**
-   * The school term a day falls in. Terms are the usual ones for a school year
-   * starting in that month; a school's own dates may differ.
-   * @param {string} today @param {number} startMonth
+   * The school term a day falls in. Terms are the usual ones for that
+   * qualification; a school's own dates may differ.
+   * @param {string} today @param {number} startMonth @param {string} [system]
    */
-  function termOf(today, startMonth = 9) {
+  function termOf(today, startMonth = 9, system = '') {
     const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
     const year = m >= startMonth ? y : y - 1, i = (m - startMonth + 12) % 12;
-    const parts = startMonth === 1 ? [[0, 2, 'first term'], [3, 5, 'second term'], [6, 8, 'third term'], [9, 11, 'last term']]
-      : [[0, 3, 'autumn term'], [4, 6, 'spring term'], [7, 9, 'summer term'], [10, 11, 'summer break']];
-    const n = parts.findIndex(p => i >= /** @type {number} */ (p[0]) && i <= /** @type {number} */ (p[1]));
-    const [a, b, label] = /** @type {[number, number, string]} */ (parts[n]);
-    const from = first(year, startMonth + a), to = last(year, startMonth + b);
-    return { id: `${year}-t${n + 1}`, n: n + 1, label, from, to, year: String(year), isBreak: startMonth !== 1 && n === 3 };
+    const parts = SYSTEMS[system]?.terms ?? (startMonth === 1 ? /** @type {any} */ (SYSTEMS.SG_A_Level.terms) : TERMS);
+    const n = parts.findIndex((/** @type {any} */ p) => i >= p[0] && i <= p[1]);
+    const [a, b, label] = parts[n], isBreak = /break$/.test(label);
+    return { id: `${year}-t${n + 1}`, n: n + 1, label, from: first(year, startMonth + a), to: last(year, startMonth + b), year: String(year), isBreak, closing: isBreak || n === parts.length - 2 };
   }
 
   /** Whole and part months from today to 1 September of the entry year. @param {string} today @param {number | null} entryYear */
@@ -142,11 +187,11 @@
    * Usual application date for these courses when none is confirmed: the first
    * of the month an earlier year's official date fell in. Null when Altiora
    * knows no earlier date either.
-   * @param {any} earlier  { entryYear, records } @param {number | null} entryYear
+   * @param {any} earlier  { entryYear, records } @param {number | null} entryYear @param {string[]} [ids]  only these courses
    */
-  function usualApplyDate(earlier, entryYear) {
+  function usualApplyDate(earlier, entryYear, ids) {
     if (!earlier || entryYear == null) return null;
-    const d = earlier.records.filter((/** @type {any} */ r) => r.kind === 'application' && !r.round).map((/** @type {any} */ r) => r.date).sort()[0];
+    const d = earlier.records.filter((/** @type {any} */ r) => r.kind === 'application' && !r.round && (!ids || r.targets.some((/** @type {any} */ t) => ids.includes(t.id)))).map((/** @type {any} */ r) => r.date).sort()[0];
     return d ? `${Number(d.slice(0, 4)) + entryYear - earlier.entryYear}${d.slice(4, 7)}-01` : null;
   }
   /**
@@ -182,16 +227,31 @@
   function build(s) {
     const { today, startMonth = 9, entryYear: E, profile, targets, items = [], deadlines = null, earlier = null, testInfo = {}, tests = [], asked = [], required = [], interviews = [] } = s;
     const apps = s.journey?.applications ?? {}, answers = s.journey?.answers ?? {};
-    const term = termOf(today, startMonth), m = monthsTo(today, E), ay = term.year;
+    const system = profile.qualificationSystem, sys = systemOf(system), m = monthsTo(today, E), ay = termOf(today, startMonth, system).year;
     const app = (/** @type {string} */ id) => apps[id] ?? {};
     const answered = (/** @type {string} */ id) => { const a = answers[id]; return !!a && (!a.again || a.again > today); };
     const live = targets.filter(t => app(t.id).status !== 'not-applying');
     const sent = live.filter(t => app(t.id).status === 'submitted'), unsent = live.filter(t => app(t.id).status !== 'submitted');
     const offers = sent.filter(t => ['offer', 'conditional'].includes(app(t.id).decision)), accepted = sent.filter(t => app(t.id).reply === 'accepted');
     const waitingFor = sent.filter(t => !app(t.id).decision || app(t.id).decision === 'waitlist');
-    const settled = answers.subjects?.value === 'settled' || (s.years != null && s.years <= 1);
+    const settled = answers.subjects?.value === 'settled' || (s.years != null && s.years <= sys.settled);
     const started = answers[`started:${E}`]?.value === 'started';
-    const finals = FINALS[profile.qualificationSystem] ?? FINALS.UK_A_Level;
+    // Final exams are usually in the entry year's own school year. Someone who moved their entry year back a year keeps the exam year they had.
+    const F = E == null ? null : Number(answers[`finals:${E}`]?.value) || E;
+    const finals = F == null ? null : { year: F, from: first(F, sys.exams[0]), to: last(F, sys.exams[1]), results: [first(F, sys.results[0]), last(F, sys.results[1])], ask: `${F}-${sys.ask}` };
+    // The student's own exam weeks, once they've added them, say when these exams really are.
+    const own = !finals ? [] : (profile.availability?.blocks ?? []).filter((/** @type {any} */ b) => b.kind === 'exams' && b.to >= addDays(finals.from, -30) && b.from <= addDays(finals.to, 30));
+    if (finals && own.length) { finals.from = own.map((/** @type {any} */ b) => b.from).sort()[0]; finals.to = own.map((/** @type {any} */ b) => b.to).sort().pop(); }
+    const result = F == null ? '' : ['met', 'missed'].includes(answers[`results:${F}`]?.value) ? answers[`results:${F}`].value : '';
+    const examsOn = !!finals && finals.from <= today && today <= finals.to, examsDone = !!finals && finals.to < today;
+    // The countries that matter now: those still to send, else those saved, else where this qualification usually leads.
+    const calendars = E == null ? [] : [...new Set((unsent.length ? unsent : live.length ? live : [{ country: sys.home }]).map(t => t.country))].map(c => calendarFor(c, system, E));
+    const calendar = (/** @type {string} */ c) => calendarFor(c, system, E ?? 0);
+    const least = (/** @type {string[]} */ l) => [...l].sort()[0] ?? '', most = (/** @type {string[]} */ l) => [...l].sort()[l.length - 1] ?? '';
+    const apply = { prep: least(calendars.map(c => c.prep)), open: least(calendars.map(c => c.open)), close: most(calendars.map(c => c.close)), next: least(calendars.map(c => c.close).filter(d => d >= today)), writes: calendars.some(c => c.writes) };
+    // Results come first where exams finish before applications do (Singapore's A-Levels), and for anyone starting a year after their exams.
+    const resultsFirst = !!finals && !!apply.open && (finals.year < (E ?? 0) || (finals.results[0] <= apply.close && calendars.every(c => c.open >= finals.results[0])));
+    const inTerm = termOf(today, startMonth, system), term = examsDone ? { ...inTerm, label: 'after your final exams', isBreak: true } : inTerm;
     const plan = (/** @type {string} */ id) => (profile.testPlans ?? []).find((/** @type {any} */ p) => p.test === id) ?? null;
 
     /* ─── Milestones ─── */
@@ -200,7 +260,7 @@
       ms.push({ id, stream, title, from, to, sure, done, when: sure === 'typical' ? (month(from) === month(to) ? `usually ${month(from)}` : `usually ${from.slice(0, 4) === to.slice(0, 4) ? month(from).split(' ')[0] : month(from)} to ${month(to)}`) : nice(from), ...more });
     if (E != null) {
       const y = E - 1;
-      if (!settled) add('subjects', 'subjects', 'Settle your subjects', first(E - 2, startMonth === 1 ? 1 : 3), last(E - 2, startMonth === 1 ? 2 : 9), 'typical', settled);
+      if (!settled) add('subjects', 'subjects', 'Settle your subjects', first(E, sys.choose[0]), last(E, sys.choose[1]), 'typical', settled);
       add('first-courses', 'research', 'Save a few real courses', first(y, 1), last(y, 6), 'typical', targets.length >= 2);
       for (const id of tests) {
         const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today }), p = plan(id);
@@ -211,45 +271,64 @@
           add(`sit:${id}`, 'tests', `Sit the ${id}`, mine || (t.sitSure ? t.sitEnd : first(Number(t.sitEnd.slice(0, 4)), Number(t.sitEnd.slice(5, 7)))), mine || t.sitEnd, mine ? 'student' : t.sitSure ? 'official' : 'typical', p?.status === 'taken', { test: id });
         }
       }
-      add('list', 'shortlist', 'Settle the list you’ll apply to', first(y, 6), last(y, 9), 'typical', items.some(i => i.type === 'settle-list' && i.outcome === 'settled') || (sent.length > 0 && !unsent.length));
+      add('list', 'shortlist', 'Settle the list you’ll apply to', addMonths(apply.open, -3), lastOf(apply.open), 'typical', items.some(i => i.type === 'settle-list' && i.outcome === 'settled') || (sent.length > 0 && !unsent.length));
       const dates = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.done && !d.round && (d.kind === 'application' || (d.kind === 'own' && ['school', 'university'].includes(d.owner))));
       for (const d of dates) add(`date:${d.id}`, 'submission', d.title, d.date, d.endDate ?? d.date, d.sourceType === 'official' ? 'official' : 'student', d.targets.length > 0 && d.targets.every((/** @type {any} */ t) => app(t.id).status === 'submitted'));
-      const usual = usualApplyDate(earlier, E);
-      if (!dates.length) add('apply', 'submission', 'Send your applications', usual ?? first(y, 9), usual ? last(Number(usual.slice(0, 4)), Number(usual.slice(5, 7))) : last(E, 1), 'typical', sent.length > 0 && !unsent.length);
-      add('answers', 'offers', 'Hear back from universities', first(y, 12), last(E, 5), 'typical', sent.length > 0 && !waitingFor.length);
-      add('exams', 'finals', 'Final exams', first(E, finals.exams[0]), last(E, finals.exams[1]), 'typical', !!answers[`results:${E}`] && answers[`results:${E}`].value !== 'not-yet');
-      add('results', 'finals', 'Final results', first(E, finals.results), last(E, finals.results), 'typical', !!answers[`results:${E}`] && answers[`results:${E}`].value !== 'not-yet');
-      add('start', 'enrolment', `Start university`, first(E, 8), last(E, 9), 'typical', started);
+      // One line for each country that has no date of its own, in the months it usually takes applications.
+      for (const c of calendars) {
+        if (dates.some((/** @type {any} */ d) => !d.targets.length || d.targets.some((/** @type {any} */ t) => live.some(l => l.id === t.id && l.country === c.country)))) continue;
+        const mine = live.filter(t => t.country === c.country), usual = usualApplyDate(earlier, E, mine.map(t => t.id));
+        add(calendars.length > 1 ? `apply:${c.country}` : 'apply', 'submission', calendars.length > 1 ? `Send your ${c.label} applications` : 'Send your applications', usual ?? c.open, usual ? lastOf(usual) : c.close, 'typical', mine.length > 0 && !mine.some(t => unsent.includes(t)), { country: c.country });
+      }
+      const hears = (sent.length ? [...new Set(sent.map(t => t.country))].map(calendar) : calendars);
+      add('answers', 'offers', 'Hear back from universities', least(hears.map(c => c.hear[0])), most(hears.map(c => c.hear[1])), 'typical', sent.length > 0 && !waitingFor.length);
+      if (finals) {
+        add('exams', 'finals', 'Final exams', finals.from, finals.to, own.length ? 'student' : 'typical', !!result);
+        add('results', 'finals', 'Final results', finals.results[0], finals.results[1], 'typical', !!result);
+      }
+      const starts = accepted.length ? [calendar(accepted[0].country)] : calendars;
+      add('start', 'enrolment', `Start university`, least(starts.map(c => c.start[0])), most(starts.map(c => c.start[1])), 'typical', started);
     }
     ms.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || (a.id < b.id ? -1 : 1));
-    const ahead = ms.filter(x => !x.done && x.to >= today);
+    // What has already begun counts from today, and final exams and results lead what shares their time.
+    const from = (/** @type {any} */ x) => (x.from > today ? x.from : today), last1 = (/** @type {any} */ x) => (x.stream === 'finals' ? 0 : 1);
+    const ahead = ms.filter(x => !x.done && x.to >= today).sort((a, b) => from(a).localeCompare(from(b)) || last1(a) - last1(b) || a.to.localeCompare(b.to) || (a.id < b.id ? -1 : 1));
 
     /* ─── Streams: what is current ─── */
     const window = (/** @type {number} */ from, /** @type {number} */ to) => (m == null ? null : m > from ? 'later' : m >= to ? 'now' : 'past');
+    // The same, between two dates.
+    const between = (/** @type {string} */ from, /** @type {string} */ to) => (m == null || !from ? null : today < from ? 'later' : today <= to ? 'now' : 'past');
+    const hear = m == null ? null : between(least(calendars.map(c => c.hear[0])), most(calendars.map(c => c.hear[1])));
     /** @type {Record<string, any>} */
     const states = {
       exploration: started ? 'past' : m == null || m > 12 ? 'now' : 'past',
-      subjects: settled ? 'done' : m == null || m > 23 ? 'now' : 'past',
-      academics: m == null || m > 2 ? 'now' : 'past',
-      research: window(32, 13), shortlist: window(20, 11),
+      subjects: settled ? 'done' : m == null || m > sys.chosenBy - 1 ? 'now' : 'past',
+      academics: !finals || today <= finals.to ? 'now' : 'past',
+      research: window(32, 13), shortlist: m == null ? null : m > 20 ? 'later' : today <= addMonths(apply.open, 1) ? 'now' : 'past',
       'test-prep': tests.length ? window(16, 7) : 'none', tests: tests.length ? window(15, 7) : 'none',
-      preparation: window(15, 7), submission: sent.length && !unsent.length ? 'done' : window(13, 6),
+      preparation: apply.open ? between(addMonths(apply.prep, -3), apply.close) : null, submission: sent.length && !unsent.length ? 'done' : apply.open ? between(addMonths(apply.open, -1), addMonths(apply.close, 1)) : null,
       selection: interviews.length ? (sent.length || m == null || m > 12 ? window(12, 5) : 'later') : 'none',
-      offers: sent.length ? (waitingFor.length || (offers.length && !accepted.length) ? 'now' : 'done') : window(9, 3) === 'now' ? 'later' : window(9, 3),
-      finals: window(6, 0), enrolment: window(4, -1),
+      offers: sent.length ? (waitingFor.length || (offers.length && !accepted.length) ? 'now' : 'done') : hear === 'now' ? 'later' : hear,
+      finals: result ? 'done' : finals ? between(addDays(finals.from, -130), addDays(finals.results[1], 31)) : null, enrolment: window(4, -1),
     };
     if (m == null) for (const k of Object.keys(states)) if (states[k] == null) states[k] = 'later';
     const streams = STREAMS.map(x => ({ ...x, state: states[x.id], next: ahead.find(a => a.stream === x.id) ?? null })).filter(x => x.state !== 'none');
 
     /* ─── Phase ─── */
-    const phaseId = started ? 'done' : m == null ? (s.years != null && s.years <= 1 ? 'build' : 'explore')
-      : m > 36 ? 'explore' : m > 24 ? (settled ? 'build' : 'subjects') : m > 15 ? 'build' : m > 12 ? 'prepare'
-        : m <= 4 ? 'results' : sent.length && !unsent.length ? 'wait' : m > 7 ? 'apply' : 'wait';
+    // Early years count back from starting. From fifteen months before, the calendars decide.
+    const opening = calendars.some(c => c.open <= today && today <= c.close), toSend = unsent.length > 0 || !live.length;
+    const phaseId = started ? 'done' : m == null || !finals ? (s.years != null && s.years <= 1 ? 'build' : 'explore')
+      : m > sys.chosenBy + 12 ? 'explore' : m > sys.chosenBy ? (settled ? 'build' : 'subjects') : m > 15 ? 'build'
+        : F === E && finals.from.slice(0, 4) === String(E) && today >= finals.from ? 'results'
+          : resultsFirst && !examsDone && today >= addMonths(finals.from, -4) ? 'finals' : toSend && opening ? 'apply'
+            : toSend && today < apply.open ? (examsDone && resultsFirst ? 'between' : 'prepare')
+              : m <= 3 || accepted.length ? 'start' : 'wait';
     const phase = { id: phaseId, label: PHASES[phaseId] };
 
     /* ─── Questions time has raised ─── */
     /** @type {any[]} */ const qs = [];
-    const ask = (/** @type {any} */ q) => { if (!answered(q.id)) qs.push(q); };
+    // During final exams only a reply, which has a date of its own, is worth asking about. The rest waits.
+    const ask = (/** @type {any} */ q) => { if (!answered(q.id) && (!examsOn || q.id.startsWith('reply:'))) qs.push(q); };
     const later = (/** @type {string} */ id, /** @type {string} */ value, /** @type {number} */ days) => ({ do: 'answer', id, value, again: addDays(today, days) });
     const say = (/** @type {string} */ id, /** @type {string} */ value) => ({ do: 'answer', id, value });
     if (E != null && !started) {
@@ -275,9 +354,9 @@
       for (const c of [...new Set(unsent.map(t => t.country))]) {
         const mine = unsent.filter(t => t.country === c), ids = mine.map(t => t.id), q = `applied:${c}:${E}`;
         const known = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.round && (d.kind === 'application' || (d.kind === 'own' && d.owner === 'university')) && d.targets.some((/** @type {any} */ t) => ids.includes(t.id))).map((/** @type {any} */ d) => d.endDate ?? d.date).sort();
-        const over = known.length ? known[known.length - 1] : last(E, 1);
+        const cal = calendar(c), over = known.length ? known[known.length - 1] : cal.close;
         if (over >= today) continue;
-        ask({ id: q, text: mine.length === 1 ? `Did you apply to ${mine[0].name}?` : `Did you apply to your ${mine.length} ${c === 'UK' ? 'UK ' : ''}courses?`, why: `${known.length ? 'The date Altiora has was' : 'Most applications have closed by'} ${nice(over)}.`, options: [
+        ask({ id: q, text: mine.length === 1 ? `Did you apply to ${mine[0].name}?` : `Did you apply to your ${mine.length} ${cal.label ? `${cal.label} ` : ''}courses?`, why: known.length ? `The date Altiora has was ${nice(over)}.` : cal.rounds ? 'It takes applications in rounds, and most have usually closed by now.' : `${cal.label ? `${cal.label} applications` : 'Applications'} usually close by ${month(over)}.`, options: [
           { value: 'yes', label: 'Yes', effects: [{ do: 'application', ids, patch: { status: 'submitted', on: over } }, say(q, 'yes'), { do: 'close', prefix: `apply:${E}:` }] },
           { value: 'no', label: 'Not yet', effects: [later(q, 'no', 45)] },
           { value: 'drop', label: 'I’m not applying', effects: [{ do: 'application', ids, patch: { status: 'not-applying', on: today } }, say(q, 'drop')] }] });
@@ -285,7 +364,7 @@
       // Answers from universities, one course at a time.
       for (const t of waitingFor) {
         const a = app(t.id), q = `heard:${t.id}:${E}`;
-        if (today < [addDays(a.on || today, RULES.resultDays), first(E - 1, 12)].sort()[1]) continue;
+        if (today < [addDays(a.on || today, RULES.resultDays), calendar(t.country).hear[0]].sort()[1]) continue;
         const set = (/** @type {string} */ decision) => [{ do: 'application', ids: [t.id], patch: { decision, decidedOn: today } }, say(q, decision)];
         ask({ id: q, text: `Have you heard from ${t.name}?`, why: a.decision === 'waitlist' ? 'You said you were on its waiting list.' : `You applied${a.on ? ` by ${nice(a.on)}` : ''}.`, options: [
           { value: 'offer', label: 'An offer', effects: set('offer') }, { value: 'conditional', label: 'An offer with conditions', effects: set('conditional') },
@@ -299,28 +378,28 @@
           ...offers.slice(0, 5).map(t => ({ value: t.id, label: t.name, effects: [{ do: 'application', ids: [t.id], patch: { reply: 'accepted' } }, say(q, t.id)] })),
           { value: 'undecided', label: 'I haven’t decided', effects: [later(q, 'undecided', 14)] }] });
       }
-      if (today >= addDays(first(E, finals.results), 9) && (sent.length || m != null && m <= 1)) {
-        const q = `results:${E}`;
-        ask({ id: q, text: 'Do you have your final results?', why: `They usually come out in ${month(first(E, finals.results))}.`, options: [
+      if (finals && today >= finals.ask && !result) {
+        const q = `results:${finals.year}`;
+        ask({ id: q, text: 'Do you have your final results?', why: `They usually come out in ${month(finals.results[0]).split(' ')[0]}${finals.results[0].slice(0, 7) === finals.results[1].slice(0, 7) ? '' : ` or ${month(finals.results[1]).split(' ')[0]}`}.`, options: [
           { value: 'met', label: accepted.length ? 'Yes, and they meet my offer' : 'Yes, about what I expected', effects: [say(q, 'met')] }, { value: 'missed', label: accepted.length ? 'Yes, below my offer' : 'Yes, lower than I hoped', effects: [say(q, 'missed')] },
           { value: 'not-yet', label: 'Not yet', effects: [later(q, 'not-yet', 14)] }] });
       }
-      if (today >= `${E}-09-15`) {
+      if (today >= addDays(accepted.length ? calendar(accepted[0].country).start[0] : `${E}-09-01`, 14)) {
         const q = `started:${E}`;
         ask({ id: q, text: 'Have you started university?', why: `You planned to start in ${E}.`, options: [
-          { value: 'started', label: 'Yes', effects: [say(q, 'started')] }, { value: 'next', label: `I’m aiming for ${E + 1}`, effects: [say(q, 'next'), { do: 'entryYear', year: E + 1 }] },
+          { value: 'started', label: 'Yes', effects: [say(q, 'started')] }, { value: 'soon', label: 'Not yet, but soon', effects: [later(q, 'soon', 14)] }, { value: 'next', label: `I’m aiming for ${E + 1}`, effects: [say(q, 'next'), say(`finals:${E + 1}`, String(finals?.year ?? E)), { do: 'entryYear', year: E + 1 }] },
           { value: 'other', label: 'I’m doing something else', effects: [say(q, 'other')] }] });
       }
       // Grades entered long ago: time alone doesn't change them, so ask.
       // A plan from before Altiora kept that date is as old as its year group.
       const on = profile.predictedOn || (profile.yearSetAt ?? '').slice(0, 10);
-      if (profile.predictedGrades && on && m != null && m > 2 && !term.isBreak && daysBetween(on, today) >= RULES.gradesStaleDays && term.from > on) {
+      if (profile.predictedGrades && on && finals && today < finals.from && !term.isBreak && daysBetween(on, today) >= RULES.gradesStaleDays && term.from > on) {
         ask({ id: `grades:${term.id}`, text: 'Are your predicted grades still the same?', why: profile.predictedOn ? `You last told Altiora on ${nice(on)}.` : 'You haven’t changed them for a while.', options: [
           { value: 'same', label: 'Still the same', effects: [{ do: 'gradesConfirmed' }, say(`grades:${term.id}`, 'same')] },
           { value: 'changed', label: 'They’ve changed', effects: [{ do: 'go', to: 'profile' }] },
           { value: 'unsure', label: 'I’m not sure', effects: [say(`grades:${term.id}`, 'unsure')] }] });
       }
-      if (!settled && m != null && m <= 27 && (profile.subjects ?? []).length) {
+      if (!settled && m != null && m <= sys.chosenBy + 3 && (profile.subjects ?? []).length) {
         ask({ id: 'subjects', text: 'Are your subjects settled?', why: 'Some courses need particular ones, and changing gets harder later.', options: [
           { value: 'settled', label: 'Yes', effects: [say('subjects', 'settled')] }, { value: 'open', label: 'Still deciding', effects: [later('subjects', 'open', 45)] },
           { value: 'changed', label: 'They’ve changed', effects: [{ do: 'go', to: 'profile' }] }] });
@@ -338,10 +417,13 @@
     const checkIn = [addDays(today, every), soon, nextTerm > addDays(today, 3) ? nextTerm : '', open && open > today ? open : ''].filter(Boolean).sort()[0];
 
     return { term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: qs.slice(0, RULES.questions), waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn,
-      facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, needsRoute: E != null && m != null && m <= 7 && !started && live.length > 0 && !offers.length && !waitingFor.length } };
+      calendars, apply, finals, chosenBy: sys.chosenBy, predicts: !!sys.predicts,
+      facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
+        // Every usual window has closed, nothing is waiting, and no place is held.
+        needsRoute: E != null && today > apply.close && !started && live.length > 0 && !offers.length && !waitingFor.length } };
   }
 
-  const api = { RULES, STREAMS, PHASES, FINALS, TEST_WINDOW_END, termOf, monthsTo, testTiming, testNeed, usualApplyDate, lastYearDate, build, month, nice, addDays, daysBetween, joinAnd };
+  const api = { RULES, STREAMS, PHASES, SYSTEMS, COUNTRIES, calendarFor, TEST_WINDOW_END, termOf, monthsTo, testTiming, testNeed, usualApplyDate, lastYearDate, build, month, nice, addDays, addMonths, lastOf, daysBetween, joinAnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraLifecycle = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

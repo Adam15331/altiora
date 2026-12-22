@@ -1,4 +1,4 @@
-/* global switchMode, axe, openFieldOverview, AltioraState */
+/* global switchMode, axe, openFieldOverview, AltioraGuide, AltioraState */
 // axe-core WCAG 2.0 A/AA over every view in VIEWS below; also overflow at 375px, minimum text size, and any
 // open menu, popover or dialog that hangs off the side of the viewport (at either width).
 //   node scripts/verify-pass/matching/axe.mjs <root> <port> build    every view at 375px, details open (per build)
@@ -95,6 +95,7 @@ const later = (at, o) => async (/** @type {any} */ p) => {
 };
 const AWAY = later('2027-10-12T09:00:00Z', {});
 const OFFER = later('2028-02-12T09:00:00Z', { meta: { hasOnboarded: true, firstVisit: '2026-12-22T09:00:00Z', lastVisit: '2028-02-01T09:00:00Z' }, journey: { applications: { 'uk-electrical-imperial': { status: 'submitted', on: '2027-12-10', decision: 'conditional' }, 'uk-engineering-cambridge': { status: 'submitted', on: '2027-10-10' } }, answers: {} } });
+const EXAMS = later('2028-05-18T09:00:00Z', {}), BEFORE_EXAMS = later('2028-04-05T09:00:00Z', {});
 /** @param {any} p */
 const openSuggestions = async p => {
   const subject = await p.evaluate(() => AltioraState.getProfile().subjects[0]);
@@ -112,6 +113,8 @@ const VIEWS = [
   ['Home (dates close by, a school date)', '/app.html', DEADLINES, 'home', null, `${appView('home')} && ${visible('#panel-home [data-advice]')}`],
   ['Home (back after months, with a question)', '/app.html', st, null, AWAY, `${visible('#panel-home [data-questions]')} && /Welcome back/.test(document.querySelector('#panel-home')?.textContent)`],
   ['Home (an offer, questions waiting)', '/app.html', st, null, OFFER, visible('#panel-home [data-questions]')],
+  ['Home (exam weeks, nothing to do)', '/app.html', st, null, EXAMS, visible('#panel-home [data-quiet="on-track"]')],
+  ['A step (exam dates)', '/app.html', st, null, async (/** @type {any} */ p) => { await BEFORE_EXAMS(p); await p.evaluate(() => { AltioraState.addPlanItems([{ key: 'exams:2028:dates', type: 'exam-dates', text: 'Add my exam dates', dueDate: '2028-04-07' }]); AltioraGuide.openTask(AltioraState.getPlanItems().find(i => i.type === 'exam-dates').id); }); }, visible('#panel-task [name="from"]')],
   ['A step (asks what came of it)', '/app.html', st, null, async (/** @type {any} */ p) => { await AWAY(p); await openTask(p); }, visible('#panel-task [data-outcome]')],
   ['Applying (where each application stands)', '/app.html', st, null, async (/** @type {any} */ p) => { await OFFER(p); await p.evaluate(() => switchMode('applying')); }, visible('#panel-applying [data-applications] select')],
   ['Change note (a course was saved)', '/app.html', st, 'shortlist', async (/** @type {any} */ p) => { await p.evaluate(() => AltioraState.addToShortlist('uk-maths-durham')); await p.locator('#changeNote:not(.hidden)').waitFor(); }, visible('#changeNote')],

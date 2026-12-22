@@ -138,7 +138,7 @@
       };
     }
     if (has('priorities') && advice) {
-      out.priorities = { ...tidy({ status: advice.status, summary: advice.summary, why: advice.quiet?.why }), items: advice.priorities.map((/** @type {any} */ p) => ({
+      out.priorities = { ...tidy({ status: advice.status, summary: advice.summary, quietReason: advice.quiet?.kind, why: advice.quiet?.why }), items: advice.priorities.map((/** @type {any} */ p) => ({
         ...tidy({ key: p.key, type: p.type, title: p.title, rationale: p.rationale, objective: p.objective, nextMilestone: p.milestone ? milestone(p.milestone) : undefined }),
         requirementIds: p.requirementIds, targetIds: p.targetIds, nextActions: p.nextActions })) };
     }

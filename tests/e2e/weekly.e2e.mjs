@@ -1,5 +1,5 @@
 // @ts-check
-/* global AltioraState, document, innerWidth, localStorage, Storage */
+/* global AltioraState, AltioraGuide, document, innerWidth, localStorage, Storage, window */
 /* End-to-end: the week a student gets, on a phone and on a desktop. Eight
  * synthetic students (the brief's list), then editing, a check-in, undo,
  * help, moving and dropping a step, and a browser that can't save.
@@ -300,5 +300,49 @@ test('old routes and links still work', async () => {
   await p.locator('#panel-timeline:not(.hidden)').waitFor();
   await p.goto(`${base}/app.html?view=checkin`);
   await p.locator('#panel-checkin:not(.hidden)').waitFor();
+  await close();
+});
+
+/* ─── Final year, answers and coming back ─── */
+const FINAL = { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, stage: 'applying', predictedGrades: grades(MATHS, 'A'), candidateFields: ['maths'] };
+const top = (/** @type {any} */ p, /** @type {string} */ q) => p.locator(q).first().evaluate((/** @type {any} */ e) => Math.round(e.getBoundingClientRect().top + window.scrollY));
+
+test('a Year 13 who hasn’t said whether they applied still gets help, and isn’t asked during exams', async () => {
+  const state = seed(FINAL, { shortlist: ['uk-maths-durham', 'uk-electrical-imperial'] });
+  const { p, close } = await open(state, SIZES[0], '2027-02-23T09:00:00Z');
+  assert.equal(await p.locator('#panel-home [data-question]').count(), 1);
+  assert.ok(await p.locator('#panel-home [data-advice]').count() >= 2, 'the question doesn’t block the rest');
+  assert.ok(await top(p, '#panel-home .home-next') < 844, 'the first step starts on the first screen, under the question');
+  await p.clock.setFixedTime(new Date('2027-05-20T09:00:00Z')); await p.reload();
+  assert.equal(await p.locator('#panel-home [data-question]').count(), 0, 'no questions during exams');
+  assert.equal(await p.locator('#panel-home [data-quiet]').getAttribute('data-quiet'), 'on-track');
+  await p.clock.setFixedTime(new Date('2027-08-20T09:00:00Z')); await p.reload();
+  assert.equal(await p.locator('#panel-home [data-question]').count(), 2, 'then both answers that matter');
+  await p.locator('#panel-home [data-question^="results"] button', { hasText: 'lower' }).click();
+  assert.match(await p.locator('#panel-home').innerText(), /next route[\s\S]*Clearing/, 'one tap changes the advice');
+  await close();
+});
+test('saying “the year after” moves the plan and says so', async () => {
+  const { p, close } = await open(seed(FINAL, { shortlist: ['uk-maths-durham'] }), SIZES[0], '2027-02-23T09:00:00Z');
+  await p.locator('#panel-home [data-g="advice"]', { hasText: 'Say where things stand' }).click();
+  await p.locator('#panel-task [data-outcome] button', { hasText: 'the year after' }).click();
+  assert.match(await p.locator('#panel-task [data-outcome-done]').innerText(), /Your plan now aims for that year/);
+  await p.locator('#panel-task [data-g="go-home"]').click();
+  assert.match(await p.locator('#panel-home').innerText(), /Final exams, usually May to June 2027[\s\S]*Planning for 2028 entry/);
+  assert.equal(await p.locator('#yearSelect:not(.hidden)').count(), 0, 'and doesn’t ask for their year again');
+  await close();
+});
+test('exam dates are added inside the step, and used at once', async () => {
+  const journey = { applications: { 'uk-maths-durham': { status: 'submitted', on: '2027-01-10', decision: 'conditional', reply: 'accepted' }, 'uk-electrical-imperial': { status: 'submitted', on: '2027-01-10', decision: 'rejected' } }, answers: {} };
+  const { p, close } = await open(seed(FINAL, { schemaVersion: 7, journey, shortlist: ['uk-maths-durham', 'uk-electrical-imperial'] }), SIZES[0], '2027-04-05T09:00:00Z');
+  assert.doesNotMatch(await p.locator('#panel-home').innerText(), /Imperial/, 'nothing about a course that said no');
+  const id = await p.evaluate(() => AltioraState.getPlanItems().find((/** @type {any} */ i) => i.type === 'exam-dates')?.id);
+  assert.ok(id, 'the step is in the plan');
+  await p.evaluate((/** @type {string} */ i) => AltioraGuide.openTask(i), id);
+  await p.fill('#panel-task [name="from"]', '2027-05-12'); await p.fill('#panel-task [name="to"]', '2027-06-18');
+  await p.click('#panel-task [data-g-form="block"] [type="submit"]');
+  assert.match(await p.locator('#panel-task h1').innerText(), /^Done/);
+  await p.locator('#panel-task [data-g="go-home"]').click();
+  assert.match(await p.locator('#panel-home [data-phase]').innerText(), /Final exams, 12 May 2027/);
   await close();
 });

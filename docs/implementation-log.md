@@ -184,26 +184,74 @@ files load through the same steps. Rolling back has the same effect as before: k
 - A quiet week is a result. Home gives the reason, the next milestone and optional work.
 - Last year's date for a course can be quoted, always with its year. It is never a deadline.
 - At most two questions show at once, only about things a date can't answer.
-- Every rule for the simulated students is in `check()` in `tests/e2e/longitudinal.e2e.mjs`.
-  A summary that stays the same for more than 92 days fails.
+- Every rule for the simulated students is in `check()` in `tests/e2e/journeys.mjs`.
+
+## Every calendar, and one question at a time
+
+Reviewing the first version found these, all fixed:
+
+- **The UK calendar was applied to everyone.** `lifecycle.js` now has one table of usual
+  months for each qualification and one for each country. `docs/calendars.md` has the
+  official page behind each. A Singapore student sits exams before applying, a Hong Kong
+  student hears after results, and an Irish application has no reference to ask for.
+- **One missing answer held up everything.** Final exams, results and other routes are now
+  their own piece of work. They don't wait for "did you apply?".
+- **"Nothing to do" had one meaning.** It now has a reason: on track, waiting for something
+  outside, waiting for an answer, or set aside by the student. A fifth, no advice, is
+  a fault in Altiora. Home says so, and any simulated student who sees it fails the test.
+- **A year out was treated as a year of school.** Someone who starts a year later keeps
+  their exam year, isn't told to wait for predicted grades, and applies with results.
+- **Follow-ups came back too soon.** A look back "in 12 weeks" appeared at the next visit.
+- **A warning outlived its answer.** After the student checked a missing subject, Home
+  went on telling them to check it.
+
+From using the pages at phone size:
+
+- Answers sit side by side, so a question no longer pushes the first step off the screen.
+- Nothing is asked during final exams, except a reply that has its own date.
+- Exam dates are added inside the step. Before, it sent the student to Your profile.
+- "I'll apply for the year after" now says what it changed.
+- Advice stops naming a course that has turned the student down.
 
 ## Before and after
 
-The three simulations that started this work, run the same way on the old and new engine:
+`scripts/verify-pass/journeys.mjs` runs the same three students on any version: the same
+start, visits and events, with the two earliest steps done each time. They answer nothing.
+Each event is checked after it runs.
 
-| Student | Visits | Nothing to do, before | Nothing to do, after |
-| --- | --- | --- | --- |
-| Year 11, adds little, 20 months | 22 | 16 | 4 |
-| Year 12, BBB, 14 months | 20 | 11 | 4 |
-| Year 13, never says whether they applied | 14 | 4 | 7 |
+**Correction.** An earlier version of this table said the runs were identical. In the old
+Year 12 run, the rise from BBB to AAA had not been applied. The rerun applies it to both.
+The old engine's counts came out the same.
 
-The third went up on purpose. Before, it kept asking for a closing date that had passed.
-Now Home asks whether they applied, and says that the answer is what's missing.
+| Student | Visits | Nothing to do, before | Nothing to do, after | Different first steps |
+| --- | --- | --- | --- | --- |
+| Year 11, adds little, 20 months | 22 | 16 | 2 | 6, then 11 |
+| Year 12, BBB rising to AAA, 14 months | 20 | 11 | 3 | 8, then 13 |
+| Year 13, never says whether they applied, 10 months | 14 | 4 | 5 | 7, then 8 |
+
+The Year 13 count is no lower, and that is right. Two of the five are exam weeks, and
+three come after all that can be done without an answer. Before, the busy visits included
+three requests for a closing date that had already passed.
+
+## Tests over time
+
+- `tests/e2e/longitudinal.e2e.mjs`: 17 students with A-Levels or the IB.
+- `tests/e2e/calendars.e2e.mjs`: 7 more, covering the other qualifications and countries
+  and a year out.
+- `tests/e2e/journeys.mjs`: the rules for every visit, used by both.
+
+A summary that stays the same for over 92 days still fails. So does advice that does:
+the steps, the questions, the phase and the next milestone are compared without their
+wording. `journey()` also checks which phase, milestone and steps appear between two dates.
 
 ## Known limits
 
 - The simulated students are scripts. They show that advice is timely and consistent, not
   that a real student finds it useful.
-- Phases count back from a start in August or September of the entry year. Most dates outside the UK are typical
-  months, marked as not confirmed.
+- Most dates outside the UK are typical months, marked as not confirmed. Exam months for
+  A-Levels, the IB and Singapore, and US application months, have no official page behind
+  them yet. `docs/calendars.md` says which.
+- The IB's November exams and national service in Singapore aren't covered.
+- With two questions after a long absence, the first step is still below the first screen
+  on a phone. The questions are on it.
 - After an offer, conditions are the student's own note. Altiora doesn't compare grades with them.

@@ -212,7 +212,7 @@
     const asks = AltioraOutcomes.needsAnswer(it.type), outcome = asks ? said || AltioraOutcomes.implied(it.type) : '', o = AltioraOutcomes.option(it.type, outcome);
     if (o?.again) { AltioraState.updatePlanItem(it.id, AltioraOutcomes.reopen(it, o, today)); return; }
     AltioraState.updatePlanItem(it.id, { done: true, doneOn: today, outcome, data: !asks && said ? { ...it.data, note: said } : it.data });
-    if (outcome) G.applyEffects(AltioraOutcomes.effects(it, outcome, { today, entryYear: planningContext().entryYear }).filter(e => e.do !== 'go').map(e => ({ ...e, not: it.id })));
+    if (outcome) G.applyEffects(AltioraOutcomes.effects(it, outcome, { today, ...G.where(it) }).filter(e => e.do !== 'go').map(e => ({ ...e, not: it.id })));
   }
   G.forms.checkin = f => {
     if (draft.blocker === 'exams' && (draft.from || draft.to) && !(draft.from && draft.to && draft.from <= draft.to)) { G.fail(f, 'Give both exam dates, the start before the end.'); return; }

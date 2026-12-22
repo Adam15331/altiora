@@ -104,6 +104,10 @@
     'test-reason': it => `<div class="achv__form">${area(it, 'note', 'Any other reason to keep it?')}</div><div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-pause-test" data-id="${esc(it.params.test)}">Pause my ${esc(it.params.test)} steps</button></div><p class="card-uni-note">Your scores stay saved. You can bring the steps back.</p>`,
     'ask-school': () => `${G.ownDateForm('task', G.position(), 'Add your school’s date', 'It goes in your plan next to the university’s date. Altiora plans from whichever is earlier.')}`,
     'date-check': it => `${official(it.params.url, 'Official source')}${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${G.ownDateForm('task', G.position(), 'Add the date you found', 'It’s saved as added by you. Choose who set it.')}<div class="achv__form">${followUp(it)}</div>`,
+    'exam-dates': () => `<form data-g-form="block" data-where="task" class="achv__form"><input type="hidden" name="kind" value="exams"><div class="achv__form-row">
+      <label class="achv__label" for="t-from">First exam<input id="t-from" name="from" type="date" class="achv__input" required></label>
+      <label class="achv__label" for="t-to">Last exam<input id="t-to" name="to" type="date" class="achv__input" required></label></div>
+      <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn">Save my exam dates</button></div></form>`,
     'interview-check': it => targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join(''),
     submit: it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}<div class="achv__form">${line(it, 'sent', 'The day you sent it', { type: 'date', hint: '(leave blank for today)' })}</div>`,
     'offer-conditions': it => `<div class="achv__form">${area(it, 'conditions', 'What the offer asks for', { rows: 3 })}${line(it, 'replyBy', 'Reply by', { type: 'date' })}</div>`,
@@ -119,7 +123,7 @@
   // The tool that does the work of a step, when there is one.
   const TOOL = { subjects: ['whatif', 'Compare subject choices'], 'find-course': ['reverse', 'Find a course'], story: ['story', 'Open my story bank'], draft: ['applying', 'Open statement practice'], review: ['applying', 'Open statement practice'], reference: ['applying', 'Open Applications'],
     'missed-date': ['timeline', 'See the original date'], grades: ['progress', 'Open My progress'], decide: ['progress', 'See my marks'], 'term-review': ['progress', 'Add last term’s marks'], predicted: ['profile', 'Add my predicted grades'], notes: ['story', 'Open my story bank'],
-    'interview-check': ['interview', 'Open Interview practice'], 'interview-practise': ['interview', 'Open Interview practice'], 'settle-list': ['shortlist', 'Open my Shortlist'], 'final-check': ['shortlist', 'Open my Shortlist'], 'compare-offers': ['applying', 'See my offers'], 'next-route': ['reverse', 'Find a course'], 'field-review': ['strengths', 'Explore other subjects'], project: ['progress', 'Open my projects'], test: ['progress', 'Open my tests'] };
+    'interview-check': ['interview', 'Open Interview practice'], 'interview-practise': ['interview', 'Open Interview practice'], 'settle-list': ['shortlist', 'Open my Shortlist'], 'final-check': ['shortlist', 'Open my Shortlist'], 'compare-offers': ['applying', 'See my offers'], 'next-route': ['reverse', 'Find a course'], 'late-options': ['reverse', 'Find a course'], 'field-review': ['strengths', 'Explore other subjects'], project: ['progress', 'Open my projects'], test: ['progress', 'Open my tests'] };
 
   /* ─── The page ─── */
   function renderTask() {
@@ -128,7 +132,7 @@
     if (!it) { panel.innerHTML = `<h1 class="applying__title" tabindex="-1">This step isn’t in your plan any more</h1><div class="home-next__actions">${G.btn('go-plan', 'Open my plan', { primary: true })}</div>`; return; }
     if (it.done) { renderDone(panel, it); return; }
     const p = G.position(), c = p.advice.all.find(x => x.key === it.priorityKey), g = AltioraCounsel.GUIDES[it.type], today = p.today, tool = TOOL[it.type], small = it.data.small === 'yes';
-    const generic = !BODY[it.type] && !tool, ask = Out.OUTCOMES[it.type];
+    const bare = ['late-options', 'exam-check'].includes(it.type), generic = !BODY[it.type] && !tool, ask = Out.OUTCOMES[it.type];
     panel.innerHTML = `
     <div class="applying week week-task">
       <header class="applying__header"><span class="home-next__eyebrow">${esc(it.priorityTitle && it.priorityTitle !== it.text ? it.priorityTitle : G.areaLabel(it.area))}</span>
@@ -140,11 +144,11 @@
       ${it.type !== 'activity' && g?.steps.length ? `<ol class="reqs__items week-steps">${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
       ${BODY[it.type]?.(it) ?? ''}
       ${tool ? `<div class="home-next__actions">${G.btn('t-tool', tool[1], { id: tool[0] })}</div>` : ''}
-      ${generic || tool ? `<div class="achv__form">${area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 })}</div>` : ''}
+      ${(generic || tool) && !bare ? `<div class="achv__form">${area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 })}</div>` : ''}
       ${g?.evidence ? `<p class="card-uni-note" data-evidence><strong>You’re done when you have:</strong> ${esc(g.evidence.charAt(0).toLowerCase() + g.evidence.slice(1))}</p>` : ''}
       <p class="achv__note" role="status" data-t-status></p>
       ${it.outcome ? `<p class="card-uni-note" data-outcome-now>Last time: ${esc(Out.label(it))}.</p>` : ''}
-      ${ask ? `<section class="home-card" aria-labelledby="tAsk" data-outcome><h2 class="home-card__title" id="tAsk" tabindex="-1">${esc(ask.ask)}</h2><div class="home-next__actions" role="group" aria-labelledby="tAsk">${ask.options.map(o => `<button type="button" class="home-next__btn" data-g="t-answer" data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('')}</div><p class="card-uni-note">${ask.options.every(o => o.again) ? 'It comes back later.' : 'One answer finishes this step. Waiting or unclear keeps it open.'}</p></section>` : ''}
+      ${ask ? `<section class="home-card" aria-labelledby="tAsk" data-outcome><h2 class="home-card__title" id="tAsk" tabindex="-1">${esc(ask.ask)}</h2><div class="home-next__actions week-answers" role="group" aria-labelledby="tAsk">${ask.options.map(o => `<button type="button" class="home-next__btn" data-g="t-answer" data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('')}</div><p class="card-uni-note">${ask.options.every(o => o.again) ? 'It comes back later.' : 'One answer finishes this step. Waiting or unclear keeps it open.'}</p></section>` : ''}
       <div class="home-next__actions">${ask ? '' : G.btn('done', 'Done', { id: it.id, primary: true })}${small ? '' : G.btn('t-help', 'I need help', { id: it.id })}${G.btn('move', 'Move', { id: it.id })}${G.btn('t-drop', 'Not relevant', { id: it.id })}</div>
       <div class="week-move hidden" data-move-slot="${esc(it.id)}"></div>
       ${c ? G.whyHtml(c) : `<p class="card-uni-note">${it.origin === 'student' ? 'You added this.' : 'From an earlier version of your plan.'}</p>`}
@@ -160,7 +164,7 @@
     panel.innerHTML = `
     <div class="applying week week-task">
       <header class="applying__header"><h1 class="applying__title" tabindex="-1">${_justDone ? 'Done' : 'Finished'}: ${esc(it.text)}</h1><p class="applying__sub">${esc(G.fmt(it.doneOn || it.dueDate))}</p></header>
-      ${Out.label(it) ? `<p data-outcome-done><strong>${esc(Out.OUTCOMES[it.type].ask)}</strong> ${esc(Out.label(it))}.</p>` : ''}
+      ${Out.label(it) ? `<p data-outcome-done><strong>${esc(Out.OUTCOMES[it.type].ask)}</strong> ${esc(Out.label(it))}.${Out.option(it.type, it.outcome)?.then ? ` ${esc(Out.option(it.type, it.outcome).then)}` : ''}</p>` : ''}
       ${wrote ? `<dl class="home-card__dl">${Object.entries(it.data).filter(([k, v]) => !['small', 'asked', 'since'].includes(k) && v).map(([k, v]) => `<div><dt>${esc(({ topic: 'Topic', feedback: 'What was said', pattern: 'The pattern', note: 'Your note', prefer: 'You’d do again', reflect: 'Your answer', weak: 'Weakest topic', conditions: 'The offer asks for', replyBy: 'Reply by', sent: 'Sent on', sitting: 'Your test date', proof: 'How you’ll know' })[k] ?? 'You wrote')}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`
       : reflectOn ? `<div class="achv__form" data-reflect>${area(it, 'note', 'What came of it?', { hint: '(optional, one line is plenty)' })}</div><p class="card-uni-note">Altiora doesn’t assume anything improved. Your next mark will show that.</p>` : ''}
       ${it.followUp ? `<p class="card-uni-note">You’ll come back to this on ${esc(G.fmt(it.followUp))}.</p>` : ''}
@@ -187,7 +191,7 @@
     G.change(id, { done: true, doneOn: isoToday(), outcome: outcome ?? '' });
     advance(it);
     if (it.type === 'offer-conditions' && it.data.replyBy) G.quiet(() => AltioraState.addDeadline({ title: `Reply to ${targetsOf(it)[0] ? courseShortLabel(targetsOf(it)[0]) : 'my offer'}`, date: it.data.replyBy, owner: 'me', courseId: it.targetIds[0] ?? null }));
-    const to = outcome ? G.applyEffects(Out.effects(it, outcome, { today: isoToday(), entryYear: G.position().entryYear }).map(e => ({ ...e, not: id }))) : '';
+    const to = outcome ? G.applyEffects(Out.effects(it, outcome, { today: isoToday(), ...G.where(it) }).map(e => ({ ...e, not: id }))) : '';
     if (to) { switchMode(to); window.scrollTo(0, 0); return; }
     _id = id;
     _justDone = true;

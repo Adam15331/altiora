@@ -500,9 +500,20 @@
           "type": "string",
           "description": "Where the student stands, as Home says it."
         },
+        "quietReason": {
+          "type": "string",
+          "description": "When nothing needs doing: on-track, waiting for something external, waiting for information from the student, set aside by the student, or none (Altiora has no advice, which is a gap in Altiora).",
+          "enum": [
+            "on-track",
+            "external",
+            "information",
+            "set-aside",
+            "none"
+          ]
+        },
         "why": {
           "type": "string",
-          "description": "When nothing needs doing: why that is fine."
+          "description": "When nothing needs doing: the reason in words."
         },
         "items": {
           "type": "array",

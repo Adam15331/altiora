@@ -90,7 +90,7 @@ test('an open answer comes back later each time, never after the step’s last u
 test('every kind that asks has a guide, a closed answer or a record to add, and plain labels', () => {
   for (const [type, q] of Object.entries(Out.OUTCOMES)) {
     assert.ok(Counsel.GUIDES[type], type);
-    assert.ok(['log-grade', 'date-check'].includes(type) || q.options.some((/** @type {any} */ o) => !o.again), `${type} can be finished`);
+    assert.ok(['log-grade', 'date-check', 'exam-dates'].includes(type) || q.options.some((/** @type {any} */ o) => !o.again), `${type} can be finished`);
     assert.doesNotMatch(JSON.stringify(q), /\bapp\b|chance|likel|guarantee/i, type);
   }
 });
@@ -170,4 +170,35 @@ test('a plan can hold every kind of step there is a guide for, and the older kin
   const { S } = loadState('2027-01-10T09:00:00Z');
   const older = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested', 'own'];
   assert.deepEqual([...new Set(plain(S.PLAN_TYPES))].sort(), [...new Set([...older, ...Object.keys(Counsel.GUIDES)])].sort());
+});
+
+/* ─── Every qualification and country has its own calendar ─── */
+const at = (/** @type {string} */ system, /** @type {string} */ country, /** @type {string} */ today, /** @type {any} */ o = {}) =>
+  Life.build({ today, years: 1, entryYear: 2028, profile: { qualificationSystem: system, subjects: ['x'], predictedGrades: null, testPlans: [] }, targets: [{ id: 'c1', name: 'A course', country }], ...o });
+test('every country in the course data and every qualification has a calendar, with its source written down', async () => {
+  const { loadCourses } = await import('../scripts/lib/requirements-io.mjs');
+  const countries = new Set(loadCourses().map((/** @type {any} */ c) => c.country)), doc = fs.readFileSync(path.join(ROOT, 'docs/calendars.md'), 'utf8');
+  const State = vm.runInNewContext(`${fs.readFileSync(path.join(ROOT, 'state.js'), 'utf8')}\n;AltioraState`, { localStorage: { getItem: () => null, setItem() {}, removeItem() {} }, structuredClone, console });
+  for (const c of countries) { assert.ok(Life.COUNTRIES[c], `${c} has a calendar`); assert.ok(doc.includes(`| \`${c}\` |`), `${c} is in docs/calendars.md`); }
+  for (const q of Object.keys(State.GRADE_SCALES)) { assert.ok(Life.SYSTEMS[q], `${q} has a calendar`); assert.ok(doc.includes(`| \`${q}\` |`), `${q} is in docs/calendars.md`); }
+});
+test('the same day means different things in different systems', () => {
+  const phase = (/** @type {string} */ s, /** @type {string} */ c, /** @type {string} */ d) => at(s, c, d).phase.id;
+  assert.equal(phase('UK_A_Level', 'UK', '2027-10-10'), 'apply');
+  assert.equal(phase('SG_A_Level', 'SG', '2027-10-10'), 'finals');      // exams come before applying
+  assert.equal(phase('SG_A_Level', 'SG', '2027-12-20'), 'between');     // and then results do
+  assert.equal(phase('SG_A_Level', 'UK', '2027-12-20'), 'apply');       // the UK doesn't wait for them
+  assert.equal(phase('IB', 'IE', '2027-09-20'), 'prepare');             // the CAO opens in November
+  assert.equal(at('HK_DSE', 'HK', '2028-04-20').facts.examsOn, true);
+  assert.equal(at('IB', 'HK', '2028-04-20').facts.examsOn, false);
+});
+test('a year between school and university keeps the exams where they were', () => {
+  const l = at('UK_A_Level', 'UK', '2027-05-20', { journey: { applications: {}, answers: { 'finals:2028': { value: '2027', on: '2027-02-01' } } } });
+  assert.equal(l.finals.year, 2027); assert.equal(l.facts.examsOn, true); assert.equal(l.facts.resultsFirst, true); assert.equal(l.ahead[0].id, 'exams');
+});
+test('during final exams, nothing is asked that can wait', () => {
+  const o = { years: 0, entryYear: 2027 };
+  assert.deepEqual(asks(at('UK_A_Level', 'UK', '2027-03-10', o)), ['applied:UK:2027']);
+  assert.deepEqual(asks(at('UK_A_Level', 'UK', '2027-05-20', o)), []);
+  assert.deepEqual(asks(at('UK_A_Level', 'UK', '2027-07-10', o)), ['applied:UK:2027']);
 });

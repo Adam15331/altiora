@@ -5850,6 +5850,9 @@ button.week-cal__day[aria-pressed="true"] { border-color: var(--ce-ink); }
   .main-nav__profile { padding: 0 var(--space-4); }
   .week .home-next__btn { width: 100%; text-align: left; white-space: normal; }
   .change-note .home-next__btn { flex: 1 1 auto; }
+  /* Answers sit side by side, so a question doesn't push the first step off the screen. */
+  .week .week-answers { gap: var(--space-2); }
+  .week .week-answers .home-next__btn { width: auto; max-width: 100%; padding-inline: var(--space-4); }
   .week .achv__form-row > .achv__label { flex: none; width: 100%; }
 }
 @media print { .change-note { display: none !important; } }

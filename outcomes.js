@@ -23,9 +23,10 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 (function (/** @type {any} */ root) {
-  /** @typedef {{id: string, label: string, again?: number}} Option */
+  /** @typedef {{id: string, label: string, again?: number, then?: string}} Option */
   const WAIT = { id: 'waiting', label: 'I’m waiting for someone', again: 10 };
   const UNSURE = { id: 'unclear', label: 'Still not clear', again: 21 };
+  const addDays = (/** @type {string} */ iso, /** @type {number} */ n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
   /** @type {Record<string, {ask: string, options: Option[]}>} */
   const OUTCOMES = {
     'source-check': { ask: 'What did you find?', options: [{ id: 'same', label: 'It matches what Altiora shows' }, { id: 'different', label: 'Something is different' }, { id: 'unpublished', label: 'Not published yet for my year', again: 60 }, UNSURE] },
@@ -46,7 +47,10 @@
     'ask-school': { ask: 'No date to add?', options: [{ id: 'none', label: 'My school has no date of its own' }, WAIT] },
     'reference': { ask: 'Has someone agreed?', options: [{ id: 'agreed', label: 'Yes' }, WAIT] },
     'submit': { ask: 'Did you send it?', options: [{ id: 'submitted', label: 'Yes, it’s sent' }, WAIT, { id: 'not-applying', label: 'I’m not applying there' }] },
-    'next-route': { ask: 'What will you do?', options: [{ id: 'late', label: 'Apply this year, where it’s still open' }, { id: 'next-year', label: 'Apply for the year after' }, { id: 'other', label: 'Something other than university' }, { id: 'unclear', label: 'I haven’t decided', again: 14 }] },
+    'exam-dates': { ask: 'No dates to add?', options: [{ id: 'unpublished', label: 'I don’t have my timetable yet', again: 21 }] },
+    'exam-check': { ask: 'How is it going?', options: [{ id: 'working', label: 'It’s working' }, { id: 'behind', label: 'I’m behind' }, { id: 'changed', label: 'I’ve changed it, and it’s better' }] },
+    'late-options': { ask: 'Where do things stand?', options: [{ id: 'applied', label: 'I’ve already applied', then: 'Altiora will ask when it’s time to hear back.' }, { id: 'late', label: 'I’ll apply this year, where it’s still open', then: 'Your courses stay in your plan. Save any that are still open.' }, { id: 'next-year', label: 'I’ll apply for the year after', then: 'Your plan now aims for that year. Your exams stay where they are.' }, { id: 'other', label: 'Something other than university' }, { id: 'unclear', label: 'I haven’t decided', again: 30 }] },
+    'next-route': { ask: 'What will you do?', options: [{ id: 'late', label: 'Apply this year, where it’s still open', then: 'Your courses stay in your plan. Save any that are still open.' }, { id: 'next-year', label: 'Apply for the year after', then: 'Your plan now aims for that year. Your exams stay where they are.' }, { id: 'other', label: 'Something other than university' }, { id: 'unclear', label: 'I haven’t decided', again: 14 }] },
   };
 
   // Ticking one of these off in a list already says what happened.
@@ -66,8 +70,7 @@
    * @returns {{outcome: string, dueDate: string, started: boolean, data: any}}
    */
   function reopen(it, o, today) {
-    const times = it.outcome === o.id ? (Number(it.data?.asked) || 1) + 1 : 1, base = o.again ?? 7;
-    const add = (/** @type {string} */ iso, /** @type {number} */ n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+    const times = it.outcome === o.id ? (Number(it.data?.asked) || 1) + 1 : 1, base = o.again ?? 7, add = addDays;
     let dueDate = add(today, Math.max(base, Math.min(42, base * 2 ** (times - 1))));
     const by = [it.params?.until, it.anchorDate].filter(Boolean).sort()[0];
     if (by) dueDate = [dueDate, [add(by, -7), add(today, 3)].sort()[1]].sort()[0];
@@ -78,10 +81,10 @@
 
   /**
    * What an answer changes beyond the step itself.
-   * @param {any} it  the step @param {string} outcome @param {{today: string, entryYear: number | null}} p
+   * @param {any} it  the step @param {string} outcome @param {{today: string, entryYear: number | null, examYear?: number | null, countries?: string[]}} p
    * @returns {any[]}
    */
-  function effects(it, outcome, { today, entryYear }) {
+  function effects(it, outcome, { today, entryYear, examYear = null, countries = [] }) {
     const test = it.params?.test ?? '';
     if (it.type === 'test-book') {
       if (outcome === 'booked') return [{ do: 'testPlan', test, status: 'registered', date: it.data?.sitting ?? '' }];
@@ -93,7 +96,14 @@
       if (outcome === 'not-applying') return [{ do: 'application', ids: it.targetIds ?? [], patch: { status: 'not-applying', on: today } }];
     }
     if (it.type === 'missed-date' && outcome === 'applied') return [{ do: 'application', ids: it.targetIds ?? [], patch: { status: 'submitted', on: today } }, ...(it.params?.deadline ? [{ do: 'deadlineDone', id: it.params.deadline }] : [])];
-    if (it.type === 'next-route' && outcome === 'next-year' && entryYear) return [{ do: 'entryYear', year: entryYear + 1 }];
+    if (['next-route', 'late-options'].includes(it.type) && entryYear) {
+      const ids = it.targetIds ?? [];
+      if (outcome === 'applied') return [{ do: 'application', ids, patch: { status: 'submitted', on: today } }];
+      // Their exams stay in the year they are: only starting moves.
+      if (outcome === 'next-year') return [{ do: 'answer', id: `finals:${entryYear + 1}`, value: String(examYear ?? entryYear) }, { do: 'entryYear', year: entryYear + 1 }];
+      if (outcome === 'other') return [{ do: 'answer', id: `route:${entryYear}`, value: 'other' }];
+      if (outcome === 'late') return countries.map(c => ({ do: 'answer', id: `applied:${c}:${entryYear}`, value: 'no', again: addDays(today, 45) }));
+    }
     if (it.type === 'field-review' && outcome === 'changed') return [{ do: 'go', to: 'strengths' }];
     return [];
   }

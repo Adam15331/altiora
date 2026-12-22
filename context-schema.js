@@ -146,7 +146,8 @@
       priorities: obj('Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements.', ['status', 'items'], {
         status: str('"quiet" means nothing needs doing now.', { enum: ['ranked', 'quiet'] }),
         summary: str('Where the student stands, as Home says it.'),
-        why: str('When nothing needs doing: why that is fine.'),
+        quietReason: str('When nothing needs doing: on-track, waiting for something external, waiting for information from the student, set aside by the student, or none (Altiora has no advice, which is a gap in Altiora).', { enum: ['on-track', 'external', 'information', 'set-aside', 'none'] }),
+        why: str('When nothing needs doing: the reason in words.'),
         items: list('At most three, most important first.', obj('One priority.', ['key', 'type', 'title', 'rationale', 'requirementIds', 'targetIds', 'nextActions'], {
           key: str('Its key.'), type: str('Its type.'), title: str('What to focus on.'), rationale: str('Why.'),
           objective: str('The longer aim it serves.'), nextMilestone: milestone('The next milestone for that aim.'),

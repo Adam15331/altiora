@@ -128,7 +128,8 @@ visit times are never offered.
 | `priorities` | object | Optional | Sensitive | `priorities` | Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements. |
 | `priorities.status` | `ranked`, `quiet` | Required | Sensitive | `priorities` | "quiet" means nothing needs doing now. |
 | `priorities.summary` | text | Optional | Sensitive | `priorities` | Where the student stands, as Home says it. |
-| `priorities.why` | text | Optional | Sensitive | `priorities` | When nothing needs doing: why that is fine. |
+| `priorities.quietReason` | `on-track`, `external`, `information`, `set-aside`, `none` | Optional | Sensitive | `priorities` | When nothing needs doing: on-track, waiting for something external, waiting for information from the student, set aside by the student, or none (Altiora has no advice, which is a gap in Altiora). |
+| `priorities.why` | text | Optional | Sensitive | `priorities` | When nothing needs doing: the reason in words. |
 | `priorities.items` | list of objects | Required | Sensitive | `priorities` | At most three, most important first. |
 | `priorities.items[].key` | text | Required | Sensitive | `priorities` | Its key. |
 | `priorities.items[].type` | text | Required | Sensitive | `priorities` | Its type. |
