@@ -933,19 +933,6 @@ function gradeGapInfo(course, system, studentGrade) {
   return { have: String(studentGrade), need: String(need) };
 }
 
-// Display form of the persisted predictions: maps render as the sorted
-// profile ("A*AA" / "5*54"), strings (legacy average, IB points, AP letter)
-// render as-is. Null when nothing usable is set.
-function formatPredictedGrades(g, system) {
-  if (!g) return null;
-  if (typeof g === 'string') return g;
-  if (typeof g !== 'object') return null;
-  const rank = systemRank(system);
-  const vals = Object.values(g).filter(v => Object.prototype.hasOwnProperty.call(rank, v));
-  if (!vals.length) return null;
-  return vals.sort((a, b) => (rank[b] ?? -9) - (rank[a] ?? -9)).join('');
-}
-
 // Human sentence for a grade gap — profile-aware where we have slot data.
 function gradeGapText(gap) {
   if (typeof gap.shortTotal === 'number' && gap.shortTotal > 0) {
@@ -1287,9 +1274,9 @@ function hideLoadingSpinner() {
  * progress. A single in-app "← Back" control mirrors the browser Back.
  *
  * Route shapes:
- *   { v: 'stage'  }                          – onboarding stage select
+ *   { v: 'reason' | 'year' | 'entry' | 'osubjects' } – the other first questions
  *   { v: 'system' }                          – onboarding system select
- *   { v: 'ws', mode, stage }                 – a workspace tool/panel
+ *   { v: 'ws', mode, task? }                 – a workspace view (task: the step open)
  *   { v: 'field', fieldId, from }            – a field profile
  * ═══════════════════════════════════════════════════════════════ */
 
@@ -1298,7 +1285,7 @@ let _curIdx = 0;               // depth of the current entry in the app's linear
 
 function sameRoute(a, b) {
   return !!a && !!b && a.v === b.v && a.mode === b.mode
-      && a.stage === b.stage && a.fieldId === b.fieldId;
+      && a.task === b.task && a.fieldId === b.fieldId;
 }
 
 // Record the current screen into history. Replaces the entry when this is the
@@ -1322,22 +1309,23 @@ function markRoute(route, { replace = false } = {}) {
 // caller so the show/switch calls below don't push new history entries.
 function renderRoute(route) {
   switch (route.v) {
-    case 'stage':    showStageSelect();    break;
+    case 'reason':   AltioraGuide.showReason(); break;
     case 'system':   showSystemSelect();   break;
     case 'year':     showYearSelect();     break;
-    case 'proposal': showStageProposal();  break;
-    case 'osubjects':
-      showSubjectOnboard(_subjectOnboardStage || AltioraState.getProfile().stage || DEFAULT_STAGE);
-      break;
+    case 'entry':    AltioraGuide.showEntry(); break;
+    case 'osubjects': showSubjectOnboard(); break;
     case 'field':
       if (route.fieldId && resolveFieldId(route.fieldId))
         openFieldOverview(route.fieldId, { from: route.from || 'strengths' });
       else showWorkspaceHome();
       break;
     case 'ws':
-    default:
-      applyStageChrome(route.stage || AltioraState.getProfile().stage || DEFAULT_STAGE);
+      showWorkspace();
+      if (route.task) AltioraGuide.setTask(route.task);
       switchMode(route.mode || 'home');
+      break;
+    default:   // a screen that no longer exists (the old stage picker)
+      goHome();
       break;
   }
 }
@@ -1357,38 +1345,15 @@ function appBack() {
 }
 
 function switchMode(mode) {
+  if (mode === 'month') mode = 'timeline';   // “This month” is part of My plan now; old links still work
   state.mode = mode;
   logEvent('mode_switch', { mode });
 
-  // Highlight the active tool in the stage sub-nav
-  $$('.stage-tool').forEach(btn => {
-    const active = btn.dataset.mode === mode;
-    btn.classList.toggle('stage-tool--active', active);
-    btn.setAttribute('aria-current', active ? 'page' : 'false');
-  });
-
-  $('panel-check')             .classList.toggle('hidden', mode !== 'check');
-  $('panel-reverse')           .classList.toggle('hidden', mode !== 'reverse');
-  $('panel-plan')              .classList.toggle('hidden', mode !== 'plan');
-  $('panel-strengths')         .classList.toggle('hidden', mode !== 'strengths');
-  $('panel-applying')          .classList.toggle('hidden', mode !== 'applying');
-  $('panel-shortlist')         .classList.toggle('hidden', mode !== 'shortlist');
-  $('panel-home')              .classList.toggle('hidden', mode !== 'home');
-  $('panel-field-overview')    .classList.toggle('hidden', mode !== 'field-overview');
-  $('panel-story')             ?.classList.toggle('hidden', mode !== 'story');
-  $('panel-summary')           ?.classList.toggle('hidden', mode !== 'summary');
-  $('panel-month')             ?.classList.toggle('hidden', mode !== 'month');
-  $('panel-interview')         ?.classList.toggle('hidden', mode !== 'interview');
-  $('panel-profile')           ?.classList.toggle('hidden', mode !== 'profile');
-  $('panel-share')             ?.classList.toggle('hidden', mode !== 'share');
+  // One panel per view.
+  $$('.panel').forEach(p => p.classList.toggle('hidden', p.id !== `panel-${mode}`));
   if (mode !== 'interview' && typeof ivTimerStop === 'function') ivTimerStop();
-
-  // The shortlist and home are cross-stage views, not stage tools —
-  // highlight their own controls rather than a stage-tool button.
-  $('shortlistLink')?.classList.toggle('shortlist-link--active', mode === 'shortlist');
+  AltioraGuide.syncNav(mode);
   $('storyLink')?.classList.toggle('shortlist-link--active', mode === 'story');
-  $('monthLink')?.classList.toggle('shortlist-link--active', mode === 'month');
-  $('homeLink')?.classList.toggle('home-link--active', mode === 'home');
 
   if (mode === 'check') {
     // Year-aware framing + empty-state variant (cheap: cached by builtFor).
@@ -1431,17 +1396,13 @@ function switchMode(mode) {
     _sharePreview = null;   // the plan may have changed since it was made
     renderSharePanel();
   }
-  if (mode === 'home') {
-    renderWorkspaceHome();
-  }
+  // Home, My plan, a step, My progress, the check-in and “What if?” (guide-*.js).
+  AltioraGuide.render(mode);
   if (mode === 'story') {
     renderStoryPanel();
   }
   if (mode === 'summary') {
     renderCounselorSummary();
-  }
-  if (mode === 'month') {
-    renderMonthPanel();
   }
   if (mode === 'interview') {
     renderInterviewPanel();
@@ -1450,7 +1411,7 @@ function switchMode(mode) {
   // Record the workspace view in history (the field profile records itself,
   // with its fieldId, from openFieldOverview).
   if (mode !== 'field-overview') {
-    markRoute({ v: 'ws', mode, stage: AltioraState.getProfile().stage || DEFAULT_STAGE });
+    markRoute({ v: 'ws', mode, ...(mode === 'task' ? { task: AltioraGuide.taskRoute() } : {}) });
   }
 }
 
@@ -1466,14 +1427,6 @@ const STAGES = {
   choosing:  { name: 'Choosing my subjects',       primary: 'plan',      secondary: ['check'] },
   building:  { name: 'Building my university list', primary: 'check',     secondary: ['reverse'] },
   applying:  { name: 'Applying',                    primary: 'applying',  secondary: [] },
-};
-
-const MODE_LABELS = {
-  strengths:            'Start with Strengths',
-  plan:                 'Subject Planner',
-  reverse:              'Course Finder',
-  check:                'Check Combination',
-  applying:             'Applying',
 };
 
 const DEFAULT_STAGE = 'exploring';
@@ -1545,26 +1498,6 @@ function studentYears() {
   return (typeof y === 'number' && y >= 0 && y <= 3) ? y : null;
 }
 
-// Why we propose that stage — visible reasoning, in the student's own terms.
-// The year implies URGENCY, not certainty: a late-year student may still be
-// undecided on their field, which is completely normal — so the late-year
-// proposals carry a real door into Exploring fields, in the same body style.
-// The link routes through enterStage, the identical path the manual stage
-// cards use, so the armed subject question still fires.
-function stageProposalReason(yearLabel, stage) {
-  const explore = label =>
-    `<button type="button" class="stage-proposal__link" data-proposal-goto="exploring">${label}</button>`;
-  const REASONS = {
-    exploring: `You're in ${yearLabel}, so we'll start you at <strong>Exploring fields</strong> — there's real time before any big decisions, so this is the moment to discover which fields and degrees actually fit you.`,
-    choosing:  `You're in ${yearLabel}, so we'll start you at <strong>Choosing your subjects</strong> — your subject choices are the live decision right now, and they shape which doors stay open later.`,
-    building:  `You're in ${yearLabel}, so we'll start you at <strong>Building your university list</strong> — your subjects are set, and now it's about where they can take you.
-      Not sure what you want to study yet? That's completely normal at this point — you can start at ${explore('Exploring fields')} instead, and your subjects will follow you there.`,
-    applying:  `You're in ${yearLabel}, so we'll start you at <strong>Applying</strong> — this is your application year, so deadlines, admission tests, and applications are the focus.
-      Still weighing what to study? You can ${explore('explore fields')} first — the deadlines won't wait, but nothing stops you deciding and applying in the same year.`,
-  };
-  return REASONS[stage] ?? '';
-}
-
 /* ─── Academic-year rollover ──────────────────────────────────
  * A year group set last school year is wrong now. yearSetAt records when
  * the year was last set or confirmed; if that is before the most recent
@@ -1600,7 +1533,6 @@ const YEAR_SELECT_COPY = {
 // (onboarding step 2, the one-time prompt for old saves missing a year, and
 // — with { confirm: true } — the new-school-year confirmation).
 function showYearSelect({ confirm = false } = {}) {
-  closeStageMenu();
   const p = AltioraState.getProfile();
   const sys = p.qualificationSystem;
   const options = YEAR_OPTIONS[sys] || YEAR_OPTIONS.UK_A_Level;
@@ -1618,18 +1550,12 @@ function showYearSelect({ confirm = false } = {}) {
     </button>`).join('');
   $$('#yearCards .stage-card').forEach(card =>
     card.addEventListener('click', () => chooseYear(card.dataset.yearLabel, parseInt(card.dataset.years, 10))));
-  $('workspace').classList.add('hidden');
-  $('stageSelect').classList.add('hidden');
-  $('systemSelect').classList.add('hidden');
-  $('stageProposal').classList.add('hidden');
-  $('subjectOnboard')?.classList.add('hidden');
-  $('yearSelect').classList.remove('hidden');
+  showEntryScreen('yearSelect');
   markRoute({ v: 'year' });
 }
 
-// Persist the chosen year, then continue the journey: new users get the
-// year-informed stage proposal; returning users (backfill or change) go
-// back to the workspace — the home nudge handles any stage mismatch.
+// Persist the chosen year. On the first visit the entry year comes next; a
+// returning student goes back to Home.
 function chooseYear(label, years) {
   if (!Number.isInteger(years) || years < 0 || years > 3) return;
   AltioraState.setProfile({
@@ -1637,50 +1563,40 @@ function chooseYear(label, years) {
     yearsUntilApplication: years,
     yearSetAt: new Date().toISOString(),
   });
-  updateYearIndicator();
   logEvent('year_select', { label, years });
-  // Legacy divert path (a stage was explicitly picked before the system step):
-  // honor that choice — the student told us where they want to be.
-  if (_pendingStage) {
-    const s = _pendingStage; _pendingStage = null;
-    // Still onboarding (fresh user via a legacy entry point): a late-year
-    // student gets the subject question here too.
-    if (!maybeOfferOnboardSubjects(s)) routeToStage(s);
+  if (!AltioraState.getProfile().stage) {   // the first visit
+    AltioraState.setStage(yearImpliedStage(years) || DEFAULT_STAGE);
+    // A close deadline: straight to the dates. Everything else can be added later.
+    if (AltioraState.getProfile().visitReason === 'deadline') finishOnboarding();
+    else AltioraGuide.showEntry();
     return;
   }
-  const hasStage = !!AltioraState.getProfile().stage;
-  if (!hasStage) { showStageProposal(); return; }   // onboarding → proposal
-  // Returning user (backfill / re-pick): back to the workspace home, where
-  // the year-aware next-step nudges forward if the year implies a later stage.
-  _isReturningUser = true;
-  applyStageChrome(AltioraState.getProfile().stage);
-  switchMode('home');
-  openStrengthsIfLinked();
+  finishOnboarding();   // returning: the year was missing, or a new school year began
 }
 
-// The year-informed stage proposal — replaces the blind self-select for new
-// users. Accepting routes in; "somewhere else" opens the manual stage cards.
-function showStageProposal() {
+// The steps after each first question. Every one can be changed in Your profile.
+function afterReason() {
   const p = AltioraState.getProfile();
-  const stage = yearImpliedStage(p.yearsUntilApplication) || DEFAULT_STAGE;
-  $('stageProposalReason').innerHTML = stageProposalReason(p.yearGroup || 'your year', stage);
-  $('stageProposalAdvice').innerHTML = adviceLabelHtml();
-  const accept = $('stageProposalAccept');
-  accept.dataset.stage = stage;
-  // The proposal only ever shows during onboarding — arm the follow-up
-  // subject question for late-year students. It survives "No, start me
-  // somewhere else" (the manual cards are still onboarding) and is consumed
-  // by enterStage, so stage changes made later from the workspace never
-  // re-trigger it.
-  _onboardSubjectsPending = true;
-  $('workspace').classList.add('hidden');
-  $('yearSelect').classList.add('hidden');
-  $('stageSelect').classList.add('hidden');
-  $('systemSelect').classList.add('hidden');
-  $('subjectOnboard')?.classList.add('hidden');
-  $('stageProposal').classList.remove('hidden');
-  markRoute({ v: 'proposal' });
+  if (!p.qualificationSystem) showSystemSelect();
+  else if (p.yearsUntilApplication == null) showYearSelect();
+  else finishOnboarding();
 }
+function afterEntry() {
+  const p = AltioraState.getProfile(), years = studentYears();
+  // Subjects are settled in the last two years. Nobody undecided is asked.
+  if (years != null && years <= 1 && p.visitReason !== 'undecided' && !(p.subjects || []).length) showSubjectOnboard();
+  else finishOnboarding();
+}
+function finishOnboarding() {
+  showWorkspace();
+  AltioraGuide.refresh('Your first plan');   // whatever opens first, the plan is ready
+  const mode = _strengthsLinkPending ? 'strengths' : _linkedView || 'home';
+  _strengthsLinkPending = false;
+  _linkedView = '';
+  switchMode(mode);
+  window.scrollTo(0, 0);
+}
+let _linkedView = '';   // ?view=… opened by someone who still has questions to answer
 
 /* ─── Onboarding subject capture (late years only) ──────────────
  * A Year 12/13 (or equivalent) student's subjects are already SET — so the
@@ -1696,17 +1612,12 @@ function showStageProposal() {
  * — they stay optional and in-tool.
  * ─────────────────────────────────────────────────────────────── */
 
-let _onboardSubjectsPending = false;   // armed by the stage proposal, consumed by enterStage
-
 /* ─── The landing page's "Start from your strengths and interests" link ───
  * app.html?mode=strengths (strengths-param.js leaves the marker init() reads).
- * The link only ever OPENS the strengths view — with switchMode('strengths'),
- * exactly as Home's "Explore fields" button does. It never writes the stage:
- *   - a returning student lands on Home as usual and the view opens on top,
- *     saved stage and journey bar untouched;
- *   - a new student goes through onboarding in full (qualification, year,
- *     the stage proposal, subjects) and the view opens where their stage's
- *     primary tool otherwise would.
+ * The link only ever OPENS the strengths view:
+ *   - a returning student lands on Home as usual and the view opens on top;
+ *   - a new student answers the first questions and the view opens where Home
+ *     otherwise would.
  * Nothing is saved because of the link. */
 let _strengthsLinkPending = false;
 // A returning student: the workspace is already showing — open the view.
@@ -1715,30 +1626,8 @@ function openStrengthsIfLinked() {
   _strengthsLinkPending = false;
   switchMode('strengths');
 }
-// The end of onboarding: into the stage the student accepted, on its primary
-// tool — or on the strengths view when they arrived through the link.
-function routeAfterOnboarding(stage) {
-  if (!_strengthsLinkPending) { routeToStage(stage); return; }
-  _strengthsLinkPending = false;
-  if (!STAGES[stage]) stage = DEFAULT_STAGE;
-  applyStageChrome(stage);
-  switchMode('strengths');
-}
-let _subjectOnboardStage    = null;    // where to route once the step finishes
 
-// Offer the onboarding subject question if it applies (normalised year says
-// subjects are set, and none are saved yet). Returns true when it took over
-// the flow — the caller must NOT also route to the stage.
-function maybeOfferOnboardSubjects(stage) {
-  const years = studentYears();
-  const has = (AltioraState.getProfile().subjects || []).length > 0;
-  if (years == null || years > 1 || has) return false;
-  showSubjectOnboard(stage);
-  return true;
-}
-
-function showSubjectOnboard(stage) {
-  _subjectOnboardStage = stage;
+function showSubjectOnboard() {
   // Move the REAL picker in (placement, not a copy). Selection persists live
   // through the existing check write-through; the "3–5 for best results"
   // hint is choosing language and promises instant results, so it hides here.
@@ -1748,12 +1637,7 @@ function showSubjectOnboard(stage) {
   pickerSection?.classList.remove('hidden');
   $('subjectPickerHint')?.classList.add('hidden');
   syncPickerCollapse();   // the onboarding placement always shows the full picker
-  $('workspace').classList.add('hidden');
-  $('stageSelect').classList.add('hidden');
-  $('systemSelect').classList.add('hidden');
-  $('yearSelect').classList.add('hidden');
-  $('stageProposal').classList.add('hidden');
-  $('subjectOnboard').classList.remove('hidden');
+  showEntryScreen('subjectOnboard');
   markRoute({ v: 'osubjects' });
 }
 
@@ -1765,9 +1649,7 @@ function finishSubjectOnboard(skipped) {
   // Subjects just entered → land on Check with the compact summary so the
   // computed results are the star, not the picker they've just used.
   if (state.selectedSubjects.length) state.pickerCollapsed = true;
-  const stage = _subjectOnboardStage || AltioraState.getProfile().stage || DEFAULT_STAGE;
-  _subjectOnboardStage = null;
-  routeAfterOnboarding(stage);   // applyStageChrome restores the picker into Check
+  finishOnboarding();   // showWorkspace puts the picker back into Check
 }
 
 // Return the picker to its home inside panel-check (no-op when it never
@@ -1781,29 +1663,6 @@ function restoreSubjectPickerHome() {
   updateCheckFraming();
   syncPickerCollapse();   // back home: the compact-summary rule applies again
 }
-
-/* ─── Year indicator (global control, same pattern as system) ──── */
-// The system and year controls live together in ONE profile popover
-// ("A-Levels · Year 12 ▾"). The historical open/close names are kept as
-// aliases so every existing call site keeps working unchanged.
-function openProfileMenu()  { $('profileMenu')?.classList.remove('hidden'); $('profileIndicatorBtn')?.setAttribute('aria-expanded', 'true'); keepProfileMenuOnScreen(); }
-// The menu hangs from its pill, and where the pill sits depends on the screen width and on what is beside
-// it. Wherever that leaves the menu, slide it sideways until all of it (padding included) is on screen.
-function keepProfileMenuOnScreen() {
-  const menu = $('profileMenu');
-  if (!menu || menu.classList.contains('hidden')) return;
-  menu.style.transform = '';
-  const GAP = 8;
-  const r = menu.getBoundingClientRect();
-  const vw = document.documentElement.clientWidth;
-  const dx = r.left < GAP ? GAP - r.left : r.right > vw - GAP ? vw - GAP - r.right : 0;
-  if (dx) menu.style.transform = `translateX(${Math.round(dx)}px)`;
-}
-function closeProfileMenu() { $('profileMenu')?.classList.add('hidden');    $('profileIndicatorBtn')?.setAttribute('aria-expanded', 'false'); }
-function toggleProfileMenu(){ $('profileMenu')?.classList.contains('hidden') ? openProfileMenu() : closeProfileMenu(); }
-function openYearMenu()  { openProfileMenu(); }
-function closeYearMenu() { closeProfileMenu(); }
-function toggleYearMenu(){ toggleProfileMenu(); }
 
 /* ═══════════════════════════════════════════════════════════════
  * BACKUP — export to a file, restore from one.
@@ -1912,7 +1771,6 @@ function importBackupFile(file) {
     _pendingPlanText = text;
     _pendingPlanErase = false;
     _pendingStartAgain = false;
-    closeProfileMenu();
     openPlanDialog({
       mode: 'confirm',
       title: 'Restore this plan?',
@@ -1940,7 +1798,6 @@ function confirmPlanRestore() {
 // Erase my plan from this device: confirm (Cancel has focus), then the one wipe in state.js, then a clean
 // load of the page so the student lands in fresh onboarding.
 function askPlanErase() {
-  closeProfileMenu();
   _pendingPlanText = null;
   _pendingStartAgain = false;
   _pendingPlanErase = true;
@@ -1960,11 +1817,6 @@ function confirmPlanErase() {
 }
 
 function wireBackupControls() {
-  $('backupExportBtn')?.addEventListener('click', () => { closeProfileMenu(); exportBackupFile(); });
-  $('planEraseBtn')?.addEventListener('click', askPlanErase);
-  // The profile menu stops click propagation, so its items are wired directly.
-  $('profileOpenBtn')?.addEventListener('click', () => { closeProfileMenu(); switchMode('profile'); });
-  $('backupImportBtn')?.addEventListener('click', () => $('backupImportFile')?.click());
   $('backupImportFile')?.addEventListener('change', e => {
     const file = e.target.files?.[0];
     e.target.value = '';           // so re-picking the same file re-fires
@@ -1981,25 +1833,8 @@ function wireBackupControls() {
     if (e.target.closest?.('[data-backup-export], [data-plan-save]')) { e.preventDefault(); exportBackupFile(); return; }
     if (e.target.closest?.('[data-plan-restore]')) { e.preventDefault(); $('backupImportFile')?.click(); return; }
     if (e.target.closest?.('[data-plan-erase]')) { e.preventDefault(); askPlanErase(); return; }
-    if (e.target.closest?.('[data-open-profile]')) { e.preventDefault(); closeProfileMenu(); switchMode('profile'); }
+    if (e.target.closest?.('[data-open-profile]')) { e.preventDefault(); switchMode('profile'); }
   });
-}
-
-// Reflect the profile year in the global indicator and rebuild the menu for
-// the ACTIVE system (year labels are system-specific). Subscribed to state,
-// so every year/system change propagates here without manual calls.
-function updateYearIndicator() {
-  const p = AltioraState.getProfile();
-  const el = $('yearIndicatorName');
-  if (el) el.textContent = p.yearGroup ?? '—';
-  const menu = $('yearMenu');
-  if (!menu) return;
-  const options = YEAR_OPTIONS[p.qualificationSystem] || [];
-  menu.innerHTML = options.map(o => `
-    <button class="stage-menu__item${o.label === p.yearGroup ? ' stage-menu__item--current' : ''}"
-            data-year-label="${esc(o.label)}" data-years="${o.years}" role="menuitem">${esc(o.label)}</button>`).join('');
-  menu.querySelectorAll('.stage-menu__item').forEach(item =>
-    item.addEventListener('click', () => changeYear(item.dataset.yearLabel, parseInt(item.dataset.years, 10))));
 }
 
 // The single global control: change the year everywhere. If the new year
@@ -2007,9 +1842,7 @@ function updateYearIndicator() {
 // returning home where the year-aware nudge carries the reasoning — the
 // stage is NEVER changed automatically.
 function changeYear(label, years) {
-  closeYearMenu();
-  const p = AltioraState.getProfile();
-  if (label === p.yearGroup) return;
+  if (label === AltioraState.getProfile().yearGroup) return;
   AltioraState.setProfile({
     yearGroup: label,
     yearsUntilApplication: years,
@@ -2017,13 +1850,7 @@ function changeYear(label, years) {
   });
   logEvent('year_change', { label, years });
   showToast(`Year updated to ${label}`);
-  const implied = yearImpliedStage(years);
-  if (implied && implied !== p.stage) {
-    applyStageChrome(p.stage || DEFAULT_STAGE);
-    switchMode('home');            // the home next-step shows the gentle re-proposal
-  } else {
-    rerenderCurrentView();         // framing (planner copy etc.) follows the year
-  }
+  rerenderCurrentView();
 }
 
 // Keep the raw label meaningful when the SYSTEM changes: the normalised
@@ -2038,54 +1865,27 @@ function remapYearLabelForSystem(sys) {
   if (match) AltioraState.setProfile({ yearGroup: match.label });
 }
 
-// Stage chosen during onboarding, held until the system step completes.
-let _pendingStage = null;
-
-// Show the full-screen stage-selection screen (manual choice — reached via
-// "No, start me somewhere else" on the proposal, or legacy entry points).
-function showStageSelect() {
-  closeStageMenu();
-  $('workspace').classList.add('hidden');
-  $('systemSelect').classList.add('hidden');
-  $('yearSelect').classList.add('hidden');
-  $('stageProposal').classList.add('hidden');
-  $('subjectOnboard')?.classList.add('hidden');
-  $('stageSelect').classList.remove('hidden');
-  markRoute({ v: 'stage' });
-}
-
 // Show the full-screen qualification-system selection screen (first
 // onboarding step / the one-time prompt for old saves missing a system).
 function showSystemSelect() {
-  closeStageMenu();
-  $('workspace').classList.add('hidden');
-  $('stageSelect').classList.add('hidden');
-  $('yearSelect').classList.add('hidden');
-  $('stageProposal').classList.add('hidden');
-  $('subjectOnboard')?.classList.add('hidden');
-  $('systemSelect').classList.remove('hidden');
+  showEntryScreen('systemSelect');
   markRoute({ v: 'system' });
 }
 
-// Reveal the workspace and set up the stage chrome (indicator + sub-nav)
-// for a stage, without choosing which view to show.
-function applyStageChrome(stage) {
-  if (!STAGES[stage]) stage = DEFAULT_STAGE;
-  // If the onboarding subject step's picker placement is still active (e.g.
-  // goHome mid-step), return the picker to panel-check before the workspace
-  // shows — Check Combination must never render without its picker.
+// The first questions are full-screen: one at a time, the workspace hidden.
+const ENTRY_SCREENS = ['reasonSelect', 'systemSelect', 'yearSelect', 'entrySelect', 'subjectOnboard'];
+function showEntryScreen(id) {
+  ENTRY_SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
+  $('workspace').classList.toggle('hidden', !!id);
+  if (id) window.scrollTo(0, 0);
+}
+
+// Reveal the workspace, without choosing which view to show.
+function showWorkspace() {
+  // If the subject question's picker is still on its own screen, put it back
+  // first — Check must never render without its picker.
   restoreSubjectPickerHome();
-  $('stageSelect').classList.add('hidden');
-  $('systemSelect').classList.add('hidden');
-  $('yearSelect').classList.add('hidden');
-  $('stageProposal').classList.add('hidden');
-  $('subjectOnboard')?.classList.add('hidden');
-  $('workspace').classList.remove('hidden');
-  closeProfileMenu();
-  renderJourneyBar(stage);
-  updateSystemIndicator(AltioraState.getProfile().qualificationSystem);
-  updateYearIndicator();
-  renderStageToolNav(stage);
+  showEntryScreen(null);
 }
 
 /* ─── Journey bar — the four stages, live, on every screen ────────
@@ -2095,84 +1895,22 @@ function applyStageChrome(stage) {
  * "Next →" chip runs the existing graduation acceptance. Subscribed
  * to state, so completing a stage's criteria lights the chip live. */
 
-const JOURNEY_LABELS = {
-  exploring: 'Exploring fields',
-  choosing:  'Choosing subjects',
-  building:  'Building list',
-  applying:  'Applying',
-};
-
-function renderJourneyBar(stageOverride) {
-  const bar = $('journeyBar');
-  if (!bar) return;
-  const stage  = STAGES[stageOverride] ? stageOverride
-               : (AltioraState.getProfile().stage || DEFAULT_STAGE);
-  const curIdx = STAGE_ORDER.indexOf(stage);
-  const progress = Object.fromEntries(STAGE_ORDER.map(s => [s, stageProgress(s)]));
-  // Graduation surfacing: current stage done → the NEXT step carries a
-  // subtle chip on every screen. The richer card on home stays.
-  const next     = NEXT_STAGE[stage];
-  const showNext = !!next && progress[stage].done;
-
-  bar.innerHTML = STAGE_ORDER.map((s, i) => {
-    // Same skip semantics as the old home strip: earlier stages a
-    // late-joiner never did show quietly dimmed, never as failures.
-    let cls, mark = '';
-    if (i === curIdx)               { cls = 'current'; }
-    else if (progress[s].done)      { cls = 'done'; mark = '✓ '; }
-    else if (i < curIdx)            { cls = 'skipped'; }
-    else                            { cls = 'todo'; }
-    // The step's state in words, so it never rests on colour or a glyph.
-    const stateWord = { current: 'current stage', done: 'done', skipped: 'skipped', todo: 'not started' }[cls];
-    const nextChip = (showNext && s === next)
-      ? `<button type="button" class="journey-bar__next" data-journey-next="${s}">Next →</button>` : '';
-    return `<span class="journey-bar__slot">
-      <button type="button" class="journey-bar__step journey-bar__step--${cls}"
-              data-journey-stage="${s}"${i === curIdx ? ' aria-current="step"' : ''}
-              aria-label="${esc(`${JOURNEY_LABELS[s]}, ${stateWord}`)}"
-              title="${esc(`${STAGES[s].name} (${stateWord})`)}">
-        <span class="journey-bar__num" aria-hidden="true">${i + 1}</span><span class="journey-bar__label">${mark}${esc(JOURNEY_LABELS[s])}</span>
-      </button>${nextChip}</span>`;
-  }).join('<span class="journey-bar__sep" aria-hidden="true">→</span>');
-}
-
-// Reflect the active system in the global indicator + menu.
-function updateSystemIndicator(sys) {
-  const el = $('systemIndicatorName');
-  if (el) el.textContent = SYSTEM_SHORT_LABELS[sys] ?? '—';
-  $$('#systemMenu .stage-menu__item').forEach(item =>
-    item.classList.toggle('stage-menu__item--current', item.dataset.system === sys)
-  );
-}
-
 // Route into a stage and open its primary tool (resume / fresh entry).
-function routeToStage(stage) {
-  if (!STAGES[stage]) stage = DEFAULT_STAGE;
-  applyStageChrome(stage);
-  switchMode(STAGES[stage].primary);
-  logEvent('stage_route', { stage });
-}
 
 // Returning-user landing: workspace home for the saved stage.
 function showWorkspaceHome() {
-  const stage = AltioraState.getProfile().stage || DEFAULT_STAGE;
-  applyStageChrome(stage);
+  showWorkspace();
   switchMode('home');
-  logEvent('workspace_home', { stage });
 }
 
 // The "Altiora" wordmark is the single home control (replacing the old house
 // icon + "← Home" link). Safe from any state, including onboarding where the
 // workspace isn't built yet.
 function goHome() {
-  const onboarded = AltioraState.getState().meta.hasOnboarded;
   const p = AltioraState.getProfile();
-  if (onboarded && p.qualificationSystem && p.yearsUntilApplication == null && !p.stage) {
-    showYearSelect();                                      // mid-onboarding: system chosen, year pending
-  }
-  else if (onboarded && p.qualificationSystem) showWorkspaceHome();   // → workspace dashboard
-  else if (onboarded)                          showSystemSelect();    // old save, no system yet
-  else                                         showSystemSelect();    // onboarding starts at the system
+  if (!p.qualificationSystem) { if (AltioraState.getState().meta.hasOnboarded || p.visitReason) showSystemSelect(); else AltioraGuide.showReason(); }
+  else if (p.yearsUntilApplication == null) showYearSelect();
+  else showWorkspaceHome();
 }
 
 // Persist the chosen stage, then route there. Entering ANY stage requires a
@@ -2182,17 +1920,10 @@ function enterStage(stage) {
   if (!STAGES[stage]) stage = DEFAULT_STAGE;
   AltioraState.setStage(stage);
   logEvent('stage_select', { stage });
-  const sys = AltioraState.getProfile().qualificationSystem;
-  if (!sys) { _pendingStage = stage; showSystemSelect(); return; }
+  if (!AltioraState.getProfile().qualificationSystem) { showSystemSelect(); return; }
   AltioraState.setOnboarded(true);
-  // Onboarding only (armed by the stage proposal): late-year students are
-  // asked their subjects before landing — whether they accepted the proposal
-  // or manually picked a stage. The flag is consumed either way.
-  if (_onboardSubjectsPending) {
-    _onboardSubjectsPending = false;
-    if (maybeOfferOnboardSubjects(stage)) return;
-  }
-  routeAfterOnboarding(stage);   // routeToStage(stage), unless the strengths link is waiting
+  showWorkspace();
+  switchMode(STAGES[stage].primary);
 }
 
 // Onboarding system pick (or the one-time prompt for old saves). Stores the
@@ -2202,30 +1933,21 @@ function chooseSystem(sys) {
   AltioraState.setProfile({ qualificationSystem: sys });
   applyProfileSystem(sys);
   AltioraState.setOnboarded(true);
-  updateSystemIndicator(sys);
   remapYearLabelForSystem(sys);
   logEvent('system_select', { system: sys });
-  // Year comes right after the system (its labels depend on it). This covers
-  // both fresh onboarding and old saves that predate year capture.
-  if (AltioraState.getProfile().yearsUntilApplication == null) { showYearSelect(); return; }
-  const stage = _pendingStage || AltioraState.getProfile().stage || DEFAULT_STAGE;
-  if (_pendingStage) { _pendingStage = null; routeToStage(stage); }
-  else { _isReturningUser = true; applyStageChrome(stage); switchMode('home'); openStrengthsIfLinked(); } // returning user who lacked a system
+  // Year comes right after the system (its labels depend on it).
+  if (AltioraState.getProfile().yearsUntilApplication == null) showYearSelect();
+  else finishOnboarding();   // a returning student whose save had no system
 }
 
 // The single global control: change the qualification system everywhere.
 // Persists to the profile, re-applies to every tool, and re-renders the
 // current view in the new system.
 function changeSystem(sys) {
-  if (!qualificationMappings[sys] || sys === AltioraState.getProfile().qualificationSystem) {
-    closeSystemMenu(); return;
-  }
+  if (!qualificationMappings[sys] || sys === AltioraState.getProfile().qualificationSystem) return;
   AltioraState.setProfile({ qualificationSystem: sys });
   applyProfileSystem(sys);
-  updateSystemIndicator(sys);
   remapYearLabelForSystem(sys);   // re-express the year in the new system's terms (same normalised value)
-  updateYearIndicator();
-  closeSystemMenu();
   logEvent('system_change', { system: sys });
   rerenderCurrentView();
   showToast(`Now showing everything in ${SYSTEM_SHORT_LABELS[sys] ?? sys}`);
@@ -2282,11 +2004,9 @@ function rerenderCurrentView() {
     case 'plan':    renderPlanResults(); break;   // guards internally on selected fields
     case 'reverse': updateReverseIntro(); if (state.searchQuery) renderReverseResults(); break;
     case 'field-overview': if (state.exploreField?.fieldId) renderFieldOverview(state.exploreField.fieldId); break;
-    case 'home':     renderWorkspaceHome(); break;
     case 'applying': renderApplyingPanel(); break;
     case 'story':    renderStoryPanel(); break;
     case 'summary':  renderCounselorSummary(); break;
-    case 'month':    renderMonthPanel(); break;
     case 'interview': renderInterviewPanel(); break;
     // shortlist: the glance counsel is year- and system-aware.
     case 'shortlist': renderShortlist(); break;
@@ -2295,42 +2015,8 @@ function rerenderCurrentView() {
     // strengths: the grid is system-agnostic, but the intro copy and the
     // per-field subject-coverage line are year/subject/system-aware.
     case 'strengths': renderStrengthsIntro(); renderStrengthsResults(); break;
+    default: AltioraGuide.render(state.mode);
   }
-}
-
-/* ─── System control — lives inside the profile popover ────────── */
-function openSystemMenu()   { openProfileMenu(); }
-function closeSystemMenu()  { closeProfileMenu(); }
-function toggleSystemMenu() { toggleProfileMenu(); }
-
-// Build the per-stage tool sub-nav: primary tool front and centre,
-// secondary tools as lighter links. Every tool is free.
-function renderStageToolNav(stage) {
-  if (!STAGES[stage]) stage = DEFAULT_STAGE;
-  const cfg = STAGES[stage];
-  const nav = $('stageToolNav');
-  if (!nav) return;
-
-  let tools = [cfg.primary, ...cfg.secondary];
-  // Late-year explorers (application year or the one before) already have
-  // their subjects set — inviting them to "plan subjects" from discovery is
-  // misleading. Drop the Subject Planner from the Exploring nav for them; the
-  // stage still proposes, never imprisons, so the tool remains reachable from
-  // other stages and the home nudge.
-  const _yrs = studentYears();
-  if (stage === 'exploring' && _yrs != null && _yrs <= 1) tools = tools.filter(t => t !== 'plan');
-  nav.innerHTML = tools.map((mode, i) => {
-    const cls = `stage-tool${i === 0 ? ' stage-tool--primary' : ''}`;
-    // The Applying stage's only tool pill would repeat the journey bar's
-    // active "Applying" label an inch below it — here (and only here) the
-    // pill reads "My plan". Same target, same behaviour, tool-nav only.
-    const label = (stage === 'applying' && mode === 'applying') ? 'My plan' : (MODE_LABELS[mode] || mode);
-    return `<button class="${cls}" data-mode="${mode}">${esc(label)}</button>`;
-  }).join('');
-
-  $$('#stageToolNav .stage-tool').forEach(btn =>
-    btn.addEventListener('click', () => switchMode(btn.dataset.mode))
-  );
 }
 
 // Minimal, honest Applying view: the saved shortlist + a what's-next
@@ -2720,7 +2406,7 @@ function renderApplyingChecklist() {
 // Is a task actionable for this student now? In the application year every
 // task is; in a preview year only the genuinely early ones (registration for
 // a Year-12-equivalent student, and story-building). Shared by Applying and
-// This month so the two can never disagree.
+// My plan so the two can never disagree.
 function applyingTaskIsLive(t, yrs) {
   const preview = yrs != null && yrs >= 1;
   return !preview || (!!t.liveEarly && (t.id.startsWith('test-reg:') ? yrs === 1 : true));
@@ -2755,18 +2441,12 @@ function applyingTaskHtml(t, live) {
 /* ─── Deadlines and the calendar file ────────────────────────
  * One list, two sources (deadlines.js): verified official dates for the
  * student's own entry year (data/deadlines/), and the dates the student
- * added. The typical windows Applying shows are never in it. Home, This
- * month, Applying and the calendar file all read this one list.
+ * added. The typical windows Applying shows are never in it. Home, My plan
+ * and the calendar file (guide-ui.js) all read this one list.
  * Nothing is requested from anywhere; the file is built in the browser.
  * ───────────────────────────────────────────────────────────── */
 function localYmd(d) {
   return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-}
-
-// The calendar year the student applies in: the start of their school
-// year plus yearsUntilApplication (the same year scale Applying uses).
-function calendarApplicationYear(profile, yrs, now) {
-  return academicYearStart(profile.qualificationSystem, now).getFullYear() + yrs;
 }
 
 // A saved course as deadlines.js reads it. Tests come from the course's own
@@ -2781,118 +2461,35 @@ function deadlineTarget(c) {
 }
 
 function studentDeadlines(now = new Date()) {
-  if (typeof AltioraDeadlines === 'undefined') return null;
-  const { applicationYear, today } = planningContext(now);
-  return {
-    today,
-    ...AltioraDeadlines.buildDeadlines({
-      official: typeof AltioraOfficialDates !== 'undefined' ? AltioraOfficialDates : null,
-      targets: savedCourses().map(deadlineTarget), student: AltioraState.getDeadlines(), applicationYear, today,
-    }),
-  };
+  const ctx = planningContext(now), own = AltioraState.getDeadlines(), groups = coursesByEntryYear(ctx.entryYear);
+  const mine = new Set([...groups.values()].flat().map(c => c.id));
+  const official = typeof AltioraOfficialDates !== 'undefined' ? AltioraOfficialDates : null;
+  // One list per entry year the student is applying for, then joined.
+  const lists = [...groups].map(([year, list], i) => AltioraDeadlines.buildDeadlines({
+    official, targets: list.map(deadlineTarget), applicationYear: year == null ? null : year - 1, today: ctx.today,
+    student: own.filter(d => (mine.has(d.courseId) ? list.some(c => c.id === d.courseId) : i === 0)),
+  }));
+  const join = k => lists.flatMap(l => l[k]), byDate = k => join(k).sort((a, b) => a.date.localeCompare(b.date));
+  return { ...lists[0], today: ctx.today, officialState: lists.find(l => l.officialState === 'ok')?.officialState ?? lists[0].officialState,
+    records: byDate('records'), upcoming: byDate('upcoming'), passed: byDate('passed'), noOfficialDate: join('noOfficialDate') };
 }
 
-// The calendar control: the download button, and what goes under it.
-function calendarParts(list = studentDeadlines()) {
-  if (!list?.upcoming.length || typeof AltioraCalendar === 'undefined') return null;
-  const links = AltioraDeadlines.calendarEvents(list.upcoming).map(e =>
-    `<a class="applying-task__link" href="${esc(AltioraCalendar.googleCalendarUrl(e))}" target="_blank" rel="noopener noreferrer">${esc(e.summary)} →</a>`).join('');
-  return {
-    button: '<button type="button" class="home-next__btn" data-cal-add>Download calendar file (.ics)</button>',
-    extras: `
-        <p class="card-uni-note mt-8">The file holds verified official dates for your saved courses and the dates you added. Open it in your own calendar. Altiora can’t send you reminders. If a date changes, download the file again: it updates the same events.</p>
-        <details class="card-uni-info">
-          <summary>Google Calendar links ${CARD_CHEVRON_ICON}</summary>
-          <div class="card-uni-info__body"><p class="card-uni-note">Opening a link sends that event’s title, date and details to Google.</p><span class="applying-task__links">${links}</span></div>
-        </details>`,
-  };
+// Saved courses by the year the student would start each one.
+function coursesByEntryYear(fallback) {
+  const own = AltioraState.getState().targetEntry, groups = new Map();
+  for (const c of savedCourses()) { const y = own[c.id] ?? fallback; groups.set(y, [...(groups.get(y) ?? []), c]); }
+  return groups.size ? groups : new Map([[fallback, []]]);
 }
-
-// One deadline. Official: "Official date", the Verified badge, source and
-// last-checked date. The student's own: "Added by you", "Not verified", a
-// dashed border, and the course page to check it on.
-function deadlineHtml(d, today) {
-  const UI = AltioraTrustUI;
-  const fmt = AltioraRequirementsView.formatDate;
-  const official = d.sourceType === 'official';
-  const source = official ? UI.sourceLinkHtml(d.source) : '';
-  if (official && !source) return '';   // never an official date without its source
-  const linked = d.targets.find(t => t.url);
-  const confirm = d.targets.filter(t => t.confirm).map(t => t.name);
-  const evidence = official
-    ? `${UI.statusBadgeHtml(d.verificationStatus)}${UI.lastCheckedHtml(d.lastChecked)}<span class="reqs__sources">${source}</span>`
-    : `${UI.statusBadgeHtml(d.verificationStatus)}<span class="reqs__date">Altiora hasn’t checked this date</span>${linked ? `<span class="reqs__sources">${UI.sourceLinkHtml({ url: linked.url, label: 'Check it on the course page' })}</span>` : ''}`;
-  return `
-    <li class="achv-card" data-deadline-record="${esc(d.uid)}" data-source-type="${d.sourceType}">
-      <div>
-        <span class="card-ib-chip${official ? '' : ' card-ib-chip--note'}">${official ? 'Official date' : 'Added by you'}</span>
-        <h3 class="achv-card__title mt-8">${esc(d.title)}</h3>
-        <p class="achv-card__meta"><time datetime="${esc(d.date)}">${esc(fmt(d.date))}</time>${d.endDate ? ` to <time datetime="${esc(d.endDate)}">${esc(fmt(d.endDate))}</time>` : ''}${d.time ? `, ${esc(d.time)}` : ''} · ${esc(AltioraDeadlines.when(d, today))}</p>
-        ${d.targets.length ? `<p class="achv-card__desc">For: ${esc(d.targets.map(t => t.name).join('; '))}</p>` : ''}
-        ${d.note ? `<p class="achv-card__desc">${esc(d.note)}</p>` : ''}
-        ${confirm.length ? `<p class="achv-card__desc">Confirm on the course page that ${esc(confirm.join('; '))} asks for this test.</p>` : ''}
-        <p class="reqs__meta mt-8">${evidence}</p>
-      </div>
-    </li>`;
-}
-
-// Shown unfolded: at least the next three, and everything within 30 days.
-const DEADLINES_SHOWN = 3;
-const DEADLINES_SOON_DAYS = 30;
-// "Upcoming deadlines", on Home and This month.
-function deadlinesSectionHtml(headId, now = new Date()) {
-  const list = studentDeadlines(now);
-  if (!list || (list.officialState === 'no-targets' && !list.records.length)) return '';
-  const rows = ds => `<ul class="home-list-plain">${ds.map(d => deadlineHtml(d, list.today)).join('')}</ul>`;
-  const fold = (name, title, ds) => (ds.length ? `<details class="card-uni-info" data-deadlines-${name}><summary>${title} ${CARD_CHEVRON_ICON}</summary>${rows(ds)}</details>` : '');
-  const soon = list.upcoming.filter(d => AltioraDeadlines.daysBetween(list.today, d.date) <= DEADLINES_SOON_DAYS).length;
-  const shown = Math.max(DEADLINES_SHOWN, soon);
-  const later = list.upcoming.slice(shown);
-  const yearNote = {
-    'no-year': 'Confirm your year group to see the official dates for your saved courses.',
-    'no-dates-for-year': `Altiora has no verified official dates for ${list.entryYear} entry yet. It shows them only once they are published and checked.`,
-    'no-targets': 'Save courses to see the official dates that apply to them.',
-  }[list.officialState];
-  const none = list.noOfficialDate;
-  const noneHtml = none.length ? `
-      <details class="card-uni-info" data-no-official-date>
-        <summary>No verified application deadline for ${none.length} course${none.length === 1 ? '' : 's'} ${CARD_CHEVRON_ICON}</summary>
-        <p class="card-uni-note">Find the date on the official page, then add it in Your profile.</p>
-        <ul class="reqs__items">${none.map(t => `<li>${esc(t.name)}${t.url ? ` · ${AltioraTrustUI.sourceLinkHtml({ url: t.url, label: 'Official course page' })}` : ''}</li>`).join('')}</ul>
-      </details>` : '';
-  const cal = calendarParts(list);
-  return `
-    <section class="home-next" aria-labelledby="${headId}" data-deadlines>
-      <h2 class="applying-section__head" id="${headId}">Upcoming deadlines</h2>
-      ${yearNote ? `<p class="card-uni-note" data-deadlines-state="${list.officialState}">${esc(yearNote)}</p>` : ''}
-      ${list.upcoming.length ? rows(list.upcoming.slice(0, shown)) : (yearNote ? '' : '<p class="card-uni-note">No upcoming dates.</p>')}
-      ${fold('later', `${later.length} later date${later.length === 1 ? '' : 's'}`, later)}
-      ${noneHtml}
-      ${fold('passed', `${list.passed.length} date${list.passed.length === 1 ? '' : 's'} already passed`, list.passed)}
-      <div class="home-next__actions">${cal?.button ?? ''}<button type="button" class="home-next__btn" data-go-tool="profile">Add your own deadline</button></div>
-      ${cal?.extras ?? ''}
-    </section>`;
-}
-
-// Apple devices: navigate to the file (data: URL, text/calendar, no download
-// attribute) so Safari can offer its own "Add to Calendar". Others download
-// altiora-calendar-YYYY-MM-DD.ics. Built on click, from the current state.
-function openCalendarFile(now = new Date()) {
-  const list = studentDeadlines(now);
-  if (!list?.upcoming.length) return;
-  const ics = AltioraCalendar.buildIcs(AltioraDeadlines.calendarEvents(list.upcoming), { now });
-  if (AltioraCalendar.openMethod(navigator) === 'data-url') {
-    window.location.href = AltioraCalendar.dataUrl(ics);
-    return;
-  }
-  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = AltioraCalendar.fileName(localYmd(now));
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
+// The same checked dates, for courses the student would start in another year.
+// They are never the student's dates: My plan shows them as "still to confirm".
+function earlierDeadlines(now = new Date()) {
+  const official = typeof AltioraOfficialDates !== 'undefined' ? AltioraOfficialDates : null;
+  if (!official) return null;
+  const { entryYear, today } = planningContext(now);
+  const list = [...coursesByEntryYear(entryYear)].filter(([y]) => y !== official.entryYear).flatMap(([, l]) => l);
+  if (!list.length) return null;
+  const r = AltioraDeadlines.buildDeadlines({ official, targets: list.map(deadlineTarget), student: [], applicationYear: official.entryYear - 1, today });
+  return { entryYear: official.entryYear, records: r.records };
 }
 
 // Delegated once — survives every re-render of the panel.
@@ -2905,7 +2502,6 @@ function wireApplyingChecklist() {
   document.addEventListener('click', e => {
     const btn = e.target.closest?.('.applying-task__action');
     if (btn) { e.preventDefault(); switchMode(btn.dataset.goTool); }
-    if (e.target.closest?.('[data-cal-add]')) openCalendarFile();
   });
 }
 
@@ -2972,9 +2568,6 @@ function renderApplyingPanel() {
         <button class="home-card__link applying-diag__link" data-go-shortlist>View full shortlist →</button></p>
     </section>`;
 
-  // The calendar file (verified and own dates) sits beside the checklist heading.
-  const cal = calendarParts();
-
   // ── Year-honest lead. An application-year student gets the dashboard; a
   // student who applies later gets an explicit PREVIEW, not a year of
   // premature tasks dressed up as a to-do list.
@@ -2997,9 +2590,8 @@ function renderApplyingPanel() {
       <section class="applying-section">
         <div class="applying-section__headrow">
           <h2 class="applying-section__head">${preview ? 'The cycle, in order' : "What's next"}<span id="applyingChecklistCount" class="applying-section__count"></span></h2>
-          ${cal?.button ?? ''}
+          <button type="button" class="home-next__btn" data-g="go-plan">See my dates in My plan</button>
         </div>
-        ${cal ? `<p class="card-uni-note mt-8">Every date in it is listed on Home, under Upcoming deadlines.</p>${cal.extras}` : ''}
         ${lead}
         ${adviceLabelHtml()}
         <div id="applyingChecklist" class="applying-tasks${preview ? ' applying-tasks--preview' : ''}"></div>
@@ -3011,101 +2603,12 @@ function renderApplyingPanel() {
   panel.querySelector('[data-go-shortlist]')?.addEventListener('click', () => switchMode('shortlist'));
 }
 
-/* ═══════════════════════════════════════════════════════════════
- * THIS MONTH — what is relevant to the student now.
- *
- * Writes NO advice of its own. Everything shown is an existing item:
- *   - checklist items from applyingTasks() (admission-test registration and
- *     test windows for tests on the shortlist, application tasks and
- *     deadline shapes), filtered with the Applying panel's own live rule
- *     (applyingTaskIsLive) and its own "Now" bucket (cycleBucket), and
- *     rendered with the same applyingTaskHtml — windows, never dates;
- *   - the year-aware next step from computeNextStep(), the same counsel the
- *     workspace home shows.
- * In a preview year (applying next year or later) only items with a window
- * of their own count: the application tasks take their month from next
- * cycle's deadlines, which are not this month's business, and tests sat
- * after offers (STEP) belong to the application year.
- * Requires a CONFIRMED year group (see yearNeedsConfirm).
- * ═══════════════════════════════════════════════════════════════ */
-
-const WINDOWED_TASK = /^(test-reg|test-sit|deadline):/;
-
 // A test sat AFTER offers (admissionTestInfo requiredStatus 'offer-condition',
 // e.g. STEP) belongs to the application year, so its window is not a
 // preview-year student's business this month.
 function afterOffersOnly(t) {
   const m = /^test-(?:reg|sit):(.+)$/.exec(t.id);
   return !!m && m[1].split('+').every(code => testInfoFor(code)?.requiredStatus === 'offer-condition');
-}
-
-function thisMonthTasks(savedCourses, yrs, nowMonth) {
-  return applyingTasks(savedCourses, { nowMonth })
-    .filter(t => applyingTaskIsLive(t, yrs) && t.bucket === 0
-      && (yrs === 0 || (WINDOWED_TASK.test(t.id) && !afterOffersOnly(t))))
-    .sort((a, b) => a.seq - b.seq);
-}
-
-function renderMonthPanel(now = new Date()) {
-  const panel = $('panel-month');
-  if (!panel) return;
-  const profile = AltioraState.getProfile();
-  const monthLabel = now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  const header = sub => `
-      <header class="applying__header">
-        <h1 class="applying__title">This month</h1>
-        <p class="applying__sub">${sub}</p>
-      </header>`;
-
-  // A month view built on a stale or missing year would mislead: ask first.
-  const yrs = studentYears();
-  if (yrs == null || yearNeedsConfirm(profile, now)) {
-    panel.innerHTML = `
-    <div class="applying month">
-      ${header(esc(monthLabel))}
-      <div class="applying-empty">
-        <p>${yrs == null ? 'Tell us your year group first — what matters this month depends on it.'
-                         : `A new school year has started since you told us you were in ${esc(profile.yearGroup)}. Confirm your year group first — what matters this month depends on it.`}</p>
-        <button type="button" class="home-next__btn home-next__btn--primary" data-month-confirm-year>${yrs == null ? 'Choose your year group' : 'Confirm your year group'} →</button>
-      </div>
-    </div>`;
-    return;
-  }
-
-  const saved = savedCourses();
-  const tasks = thisMonthTasks(saved, yrs, now.getMonth() + 1);
-  const stage = profile.stage || DEFAULT_STAGE;
-  const next = computeNextStep(stage, profile, saved.length);
-  const nextBtns = next.actions.map((a, i) => {
-    const cls = `home-next__btn${i === 0 ? ' home-next__btn--primary' : ''}`;
-    if (a.tool)  return `<button class="${cls}" data-go-tool="${esc(a.tool)}">${esc(a.label)} →</button>`;
-    if (a.field) return `<button class="${cls}" data-go-field="${esc(a.field)}">${esc(a.label)} →</button>`;
-    return `<button class="${cls}" data-go-stage="${esc(a.stage)}">${esc(a.label)} →</button>`;
-  }).join('');
-
-  const nothing = saved.length
-    ? 'Nothing on your shortlist has a test or application window open, or about to open, this month.'
-    : 'Your shortlist is empty, so there are no test or application windows to show.';
-  const windowsHtml = tasks.length
-    ? `<div class="applying-tasks">${tasks.map(t => applyingTaskHtml(t, true)).join('')}</div>
-        <p class="applying-tasks__foot">Windows are typical and shift year to year — always confirm on the official page.</p>`
-    : `<p class="month__none">${esc(nothing)}</p>`;
-
-  panel.innerHTML = `
-    <div class="applying month">
-      ${header(`${esc(monthLabel)} · ${esc(profile.yearGroup)} · ${saved.length} course${saved.length === 1 ? '' : 's'} on your shortlist`)}
-      <section class="applying-section" aria-labelledby="monthWindowsHead">
-        <h2 id="monthWindowsHead" class="applying-section__head">On your list now</h2>
-        ${windowsHtml}
-      </section>
-      ${deadlinesSectionHtml('monthDeadlinesHead', now)}
-      <section class="home-next" aria-label="Your next step">
-        <span class="home-next__eyebrow">Your next step</span>
-        ${adviceLabelHtml()}
-        <p class="home-next__text">${esc(next.text)}</p>
-        <div class="home-next__actions">${nextBtns}</div>
-      </section>
-    </div>`;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -4373,8 +3876,8 @@ function wireStatementDrafting() {
     }
     // "Set your year": the profile pill popover, where the year lives.
     if (e.target.closest?.('[data-stmt-open-profile]')) {
-      $('profileIndicatorBtn')?.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
-      openProfileMenu();
+      switchMode('profile');
+      $('pfYear')?.focus();
     }
   });
   // Flush a pending draft if the page is being left inside the debounce window.
@@ -4385,70 +3888,6 @@ function wireStatementDrafting() {
       if (ta) AltioraState.setStatementDraft(q, ta.value);
     });
   });
-}
-
-// The compact home summary: "5 entries · Engineering strong · Economics none
-// yet". Shown when there's something to summarise (entries OR pinned fields).
-function storyHomeCardHtml() {
-  const items  = AltioraState.getAchievements();
-  const pinned = activeCandidateFields();
-  if (!items.length && !pinned.length) return '';
-  const lead = `${items.length} ${items.length === 1 ? 'entry' : 'entries'}`;
-  const bits = pinned.map(f => {
-    const tagged     = items.filter(a => (a.fields || []).includes(f));
-    const reflective = tagged.filter(entryHasReflection).length;
-    const state = reflective >= 3 ? 'strong' : (tagged.length ? 'building' : 'none yet');
-    return `${planFieldShort(f)} ${state}`;
-  });
-  const summary = [lead, ...bits].join(' · ');
-  return `
-    <section class="home-card">
-      <h2 class="home-card__title">Your story</h2>
-      <p>${esc(summary)}</p>
-      <button class="home-card__link" data-open-story>Open your story →</button>
-    </section>`;
-}
-
-// Reactive: re-project the home story card on every state change (the slot is
-// always present in the home panel; the card appears/updates/vanishes here).
-function renderStoryHomeCard() {
-  const slot = $('homeStorySlot');
-  if (!slot) return;
-  slot.innerHTML = storyHomeCardHtml();
-}
-
-// Late-joiner nudge: a student who arrived at building/applying with no
-// pinned fields may still be undecided on WHAT to study — normal, and the
-// all-stages door exists but wasn't being found. One plain mono line; shown
-// only while pinned fields = 0, and it disappears the moment they pin
-// (subscribed projection, never a one-time read).
-function renderHomeExploreNudge() {
-  const slot = $('homeExploreNudge');
-  if (!slot) return;
-  const yrs   = studentYears();
-  const stage = AltioraState.getProfile().stage;
-  const show  = yrs != null && yrs <= 1
-    && (stage === 'building' || stage === 'applying')
-    && activeCandidateFields().length === 0;
-  slot.innerHTML = show
-    ? `<p class="home-explore-nudge">Fields still an open question?
-         <button type="button" class="home-explore-nudge__link" data-home-goto-exploring>Exploring fields</button>
-         is one click away.</p>`
-    : '';
-}
-
-/* ─── Stage indicator dropdown (switch stage anytime) ──────────── */
-function openStageMenu() {
-  $('stageMenu')?.classList.remove('hidden');
-  $('stageIndicatorBtn')?.setAttribute('aria-expanded', 'true');
-}
-function closeStageMenu() {
-  $('stageMenu')?.classList.add('hidden');
-  $('stageIndicatorBtn')?.setAttribute('aria-expanded', 'false');
-}
-function toggleStageMenu() {
-  if ($('stageMenu')?.classList.contains('hidden')) openStageMenu();
-  else closeStageMenu();
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -4562,8 +4001,7 @@ function syncShortlistSurfaces() {
   if (sig === _lastShortlistSig) return;
   _lastShortlistSig = sig;
   updateShortlistCount();
-  if (state.mode === 'home')           renderWorkspaceHome();
-  else if (state.mode === 'shortlist') renderShortlist();
+  if (state.mode === 'shortlist') renderShortlist();
   else if (state.mode === 'applying')  renderApplyingPanel();
 }
 
@@ -4589,7 +4027,6 @@ function toggleFieldsMenu() {
   if (!menu) return;
   const willOpen = menu.classList.contains('hidden');
   // Close the sibling menus so only one popover is open at a time.
-  closeStageMenu(); closeSystemMenu();
   menu.classList.toggle('hidden', !willOpen);
   $('fieldsLink')?.setAttribute('aria-expanded', String(willOpen));
 }
@@ -4684,7 +4121,6 @@ function syncCandidateFieldSurfaces() {
 
   if (state.mode === 'strengths')      renderStrengthsResults();
   else if (state.mode === 'plan')      renderPlanResults();
-  else if (state.mode === 'home')      renderWorkspaceHome();
 
   // Pins drive the Check interest-filter default (a lens, never the truth):
   // re-apply on every pin change and refresh visible results if the lens moved.
@@ -4708,8 +4144,7 @@ function syncSubjectSurfaces() {
   const sig = subjectsSig();
   if (sig === _lastSubjectsSig) return;
   _lastSubjectsSig = sig;
-  if (state.mode === 'home')           renderWorkspaceHome();
-  else if (state.mode === 'plan')      renderPlanResults();
+  if (state.mode === 'plan')      renderPlanResults();
   else if (state.mode === 'reverse')   { if (state.searchQuery) renderReverseResults(); }
   else if (state.mode === 'shortlist') renderShortlist();
   else if (state.mode === 'applying')  renderApplyingPanel();
@@ -4798,10 +4233,8 @@ function exportShortlistToCSV() {
 // Pure tag derivation from the saved profile (subjects + system). Unlike
 // deriveTagsFromSubjects it has NO side effects, so it's safe to call when
 // rendering the shortlist without disturbing live Check Combination state.
-function tagsFromProfile() {
+function tagsFromProfile(p = AltioraState.getProfile()) {
   const tags = new Set();
-  if (typeof AltioraState === 'undefined') return tags;
-  const p = AltioraState.getProfile();
   const forward = qualificationMappings[p.qualificationSystem]?.subjects ?? {};
   (Array.isArray(p.subjects) ? p.subjects : []).forEach(name => {
     const t = forward[name];
@@ -4976,10 +4409,8 @@ function targetCheckLineHtml(course, check = targetCheckFor(course)) {
 // insufficient data, tied to the record's id, source and date. Display
 // only: no matching verdict (checkStatusFor, classify, shortlistVerdict)
 // reads it.
-function hlTagsFromProfile() {
+function hlTagsFromProfile(p = AltioraState.getProfile()) {
   const tags = new Set();
-  if (typeof AltioraState === 'undefined') return tags;
-  const p = AltioraState.getProfile();
   if (p.qualificationSystem !== 'IB') return tags;
   const forward = qualificationMappings.IB?.subjects ?? {};
   (Array.isArray(p.subjects) ? p.subjects : []).forEach(name => {
@@ -5673,6 +5104,7 @@ function renderProfilePanel() {
           </label>
         </div>
       </section>
+      ${AltioraGuide.profileTimeHtml()}
       <section class="applying-section" aria-labelledby="pfGradesHead">
         <h2 id="pfGradesHead" class="plan-keep__head">Subjects and grades</h2>
         <p class="achv__note">Course matching uses your predicted grades only. On your Shortlist, a target shows “At risk” where your predicted grades meet its offer but these current grades do not.</p>
@@ -5695,7 +5127,7 @@ function renderProfilePanel() {
       </section>
       <section class="plan-keep" aria-labelledby="pfKeepHead">
         <h2 id="pfKeepHead" class="plan-keep__head">Keep a copy, or delete it</h2>
-        <p class="plan-keep__text">Save everything to one file to keep a copy or move it to another device. Restoring a file shows you what it holds before anything is replaced.</p>
+        <p class="plan-keep__text">Save everything to one file to keep a copy or move it to another device. Restoring a file shows you what it holds before anything is replaced. On a shared or school computer, delete your plan when you finish.</p>
         <div class="plan-keep__actions">
           <button type="button" class="home-next__btn" data-plan-save>Save my plan to a file</button>
           <button type="button" class="home-next__btn" data-plan-restore>Restore my plan from a file</button>
@@ -6398,25 +5830,13 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
- * WORKSPACE HOME  (returning-user home base)
- * Calm landing for returning users: where they are, one clear next
- * step, a live summary, and quick access to their tools.
+ * WHAT HOME AND MY PLAN READ
+ * guide-ui.js shows Home and My plan. These gather what it needs from the
+ * saved profile and the course data.
  * ═══════════════════════════════════════════════════════════════ */
 
-const STAGE_SUMMARY = {
-  exploring: 'discovering what you might want to study.',
-  choosing:  'choosing the subjects that keep your options open.',
-  building:  'building your list of courses to apply to.',
-  applying:  'working on your applications.',
-};
-
-// True only when the user was already onboarded at page load (i.e. returning
-// from a previous session). A freshly-onboarded first-timer stays false, so
-// the workspace home greets them as new rather than "Welcome back".
-let _isReturningUser = false;
-
 // Write-through: mirror the live Check-Combination selections into the
-// persisted profile so the workspace home reflects them on return.
+// persisted profile, so every other view plans from the same subjects.
 function syncProfileFromCheck() {
   if (typeof AltioraState === 'undefined') return;
   AltioraState.setProfile({
@@ -6426,245 +5846,24 @@ function syncProfileFromCheck() {
   });
 }
 
-// The single guiding action for the current stage + state. Returns a
-// sentence plus an ordered list of { tool, label } actions (first is
-// primary). This is the heart of the workspace home.
-/* ═══════════════════════════════════════════════════════════════
- * STAGE GRADUATION — done-criteria, forward nudges, journey strip.
- * The stage model stops being a filter: each stage has computable
- * completion criteria derived from real state, the workspace home
- * says what's left, and a finished stage earns a polite invitation
- * forward. Never auto-advances — the student decides.
- * ═══════════════════════════════════════════════════════════════ */
-
-const STAGE_ORDER = ['exploring', 'choosing', 'building', 'applying'];
-const NEXT_STAGE  = { exploring: 'choosing', choosing: 'building', building: 'applying' };
-const GRAD_INVITE = {
-  choosing: 'start choosing your subjects',
-  building: 'start building your university list',
-  applying: 'start on your applications',
-};
-
-// "Not yet" dismissals — session-only by design: a returning student whose
-// stage is done is exactly who should be quietly invited forward again.
-const _gradDismissed = new Set();
-
-// AP model: the AP-count target for the choosing-stage gate. Formerly derived
-// from per-course tier numbers that were removed as unsourced; only this
-// generic floor remains. NOTE: the floor itself has no source either —
-// flagged for a follow-up decision on this gate's wording.
-function apTargetCount(cats) {
-  return 5;
-}
-
-// Do the student's OWN subjects keep each pinned field genuinely open?
-// Same semantics as the Gate: "kept open" = at least half the best
-// per-field coverage reachable within that field-pool's combinations
-// (derived from the same ranked output — no parallel definition).
-function fieldsCoverage(cats, tagSet) {
-  const perField = cats.map(cat => ({ cat, courses: courses.filter(c => c.category === cat) }));
-  const student  = perFieldOpened(perField, tagSet);
-  const ranked   = rankMultiFieldCombinations(cats, 24);
-  const bestSolo = {};
-  cats.forEach(c => { bestSolo[c] = 0; });
-  ranked.combos.forEach(s => s.per.forEach(p => { if (p.opened > bestSolo[p.cat]) bestSolo[p.cat] = p.opened; }));
-  return student.map(p => ({
-    cat: p.cat,
-    opened: p.opened,
-    kept: bestSolo[p.cat] === 0 || (p.opened > 0 && p.opened >= bestSolo[p.cat] / 2),
-  }));
-}
-
-// Short human list of subjects for the graduation card.
-function subjectsSummary(subjects) {
-  if (subjects.length <= 4) return subjects.join(', ');
-  return `${subjects.slice(0, 3).join(', ')} +${subjects.length - 3} more`;
-}
-
-// Per-stage completion: { done, missing[], achieved? } in plain student
-// language. Safe to call for any stage regardless of the current one.
-function stageProgress(stage) {
-  const profile  = AltioraState.getProfile();
-  const saved    = savedCourses();
-  const fields   = plannerFields();
-  const fieldNames = fields.map(planFieldShort);
-  const subjects = Array.isArray(profile.subjects) ? profile.subjects : [];
-  const isAP     = profile.qualificationSystem === 'US_AP';
-
-  if (stage === 'exploring') {
-    if (fields.length) {
-      // Acknowledge the deliberation when we saw it happen this session.
-      const achieved = (_fieldsVisited.size > fields.length)
-        ? `you've explored ${_fieldsVisited.size} fields and kept ${fieldNames.join(' and ')}`
-        : `you're keeping ${fieldNames.join(' and ')} in mind`;
-      return { done: true, missing: [], achieved };
-    }
-    return { done: false, missing: ['Explore fields and keep 1–3 that interest you.'] };
-  }
-
-  if (stage === 'choosing') {
-    if (isAP) {
-      const target = apTargetCount(fields);
-      if (subjects.length >= target) {
-        return { done: true, missing: [], achieved: `you've built ${subjects.length} APs${fieldNames.length ? ` aligned with ${fieldNames.join(' and ')}` : ''}` };
-      }
-      return { done: false, missing: [subjects.length
-        ? `You have ${subjects.length} AP${subjects.length === 1 ? '' : 's'} — keep building rigorous APs${fieldNames.length ? ` aligned with ${fieldNames.join(' and ')}` : ''}.`
-        : `Build your AP list — rigorous APs aligned with your field${fields.length === 1 ? '' : 's'}.`] };
-    }
-    if (subjects.length < 3) {
-      return { done: false, missing: [fields.length
-        ? `Pick at least 3 subjects and check they keep ${fieldNames.join(' and ')} open.`
-        : 'Pick at least 3 subjects — keeping 1–3 fields in the planner first helps.'] };
-    }
-    if (fields.length) {
-      const notKept = fieldsCoverage(fields, tagsFromProfile())
-        .filter(c => !c.kept).map(c => planFieldShort(c.cat));
-      if (notKept.length) {
-        return { done: false, missing: [`Your subjects don't yet keep ${notKept.join(' or ')} open — check the planner.`] };
-      }
-      return { done: true, missing: [], achieved: `you're keeping ${fieldNames.join(' and ')} open with ${subjectsSummary(subjects)}` };
-    }
-    return { done: true, missing: [], achieved: `you've settled on ${subjectsSummary(subjects)}` };
-  }
-
-  if (stage === 'building') {
-    if (saved.length < 3) {
-      return { done: false, missing: [saved.length
-        ? 'Add a few more courses — aim for a balanced list of 3+.'
-        : 'Find courses you qualify for and save the ones you like.'] };
-    }
-    const { counts, hasGrades } = shortlistVerdicts(saved);
-    const classified = counts.reach + counts.match + counts.safety;
-    // Every compared offer is at or above the student's predicted grades and
-    // some are not met. Only gate on this when grades are set — optional
-    // data never blocks graduation.
-    if (hasGrades && classified > 0 && counts.safety === 0 && counts.reach > 0) {
-      return { done: false, missing: ['None of the offers on your list is below your predicted grades. Add 1–2 courses whose offers are below them before moving on.'] };
-    }
-    const balanced = hasGrades && classified > 0 && counts.safety > 0 && counts.reach > 0;
-    return { done: true, missing: [], achieved: `you've saved ${saved.length} courses${balanced ? ' with offers above and below your predicted grades' : ''}` };
-  }
-
-  // Applying is the last stage — there's no "done" to graduate into.
-  return { done: false, missing: [] };
-}
-
-// The original per-stage routing text — used once a stage is done (the
-// graduation card carries the invitation; this stays calm routing).
-function baseNextStep(stage, profile, shortlistCount) {
-  switch (stage) {
-    case 'exploring': {
-      // Content-aware: a student with a pinned field gets pointed at the
-      // profile's genuine comparison read rather than generic routing.
-      const pins = plannerFields();
-      const fp0 = (pins.length && typeof fieldProfiles !== 'undefined') ? fieldProfiles[pins[0]] : null;
-      const cmp = fp0?.oftenComparedWith?.[0];
-      if (cmp) {
-        return {
-          text: `Torn between ${planFieldShort(pins[0])} and ${planFieldShort(cmp.fieldId)}? Read how to think about it.`,
-          actions: [
-            { field: pins[0], label: 'Read the comparison' },
-            { tool: 'strengths', label: 'Keep exploring' },
-          ],
-        };
-      }
-      return { text: 'Keep exploring the degree paths that fit you.',
-               actions: [{ tool: 'strengths', label: 'Start with Strengths' }] };
-    }
-    case 'choosing':
-      return { text: 'Refine the subjects that keep your options open.',
-               actions: [{ tool: 'plan', label: 'Subject Planner' }] };
-    case 'building':
-      return {
-        text: `You have ${shortlistCount} saved course${shortlistCount === 1 ? '' : 's'}. Review your list or find more.`,
-        actions: [
-          { tool: 'shortlist', label: 'Review your shortlist' },
-          { tool: 'check',     label: 'Find more courses' },
-        ],
-      };
-    case 'applying':
-      return {
-        text: `Work on applications for your ${shortlistCount} saved course${shortlistCount === 1 ? '' : 's'}.`,
-        actions: [{ tool: 'applying', label: 'Open Applying' }, { tool: 'shortlist', label: 'View shortlist' }],
-      };
-    default:
-      return { text: 'Pick up where you left off.', actions: [] };
-  }
-}
-
-// Orientation, not routing: what's genuinely left in this stage (specific
-// and singular), gentle backward pointing when the student is ahead of
-// their data, and calm routing once the stage is done.
-function computeNextStep(stage, profile, shortlistCount, progress) {
-  const prog = progress ?? stageProgress(stage);
-  const years   = studentYears();
-  const implied = years != null ? yearImpliedStage(years) : null;
-
-  // Forward orientation — the year implies a LATER stage than the current
-  // one (e.g. an application-year student sitting in Exploring). A gentle
-  // nudge with visible reasoning; the stage is NEVER changed automatically.
-  if (implied && STAGE_ORDER.indexOf(implied) > STAGE_ORDER.indexOf(stage)) {
-    const why = years === 0
-      ? `${profile.yearGroup} is the application year, so deadlines and applications are usually the focus now`
-      : `students in ${profile.yearGroup} are usually at ${STAGES[implied].name}`;
-    return {
-      text: `You're in ${profile.yearGroup} — ${why}. Nothing here is wasted, and there's no pressure — but when you're ready, that's where your time counts most.`,
-      actions: [
-        { stage: implied, label: `Move to ${STAGES[implied].name}` },
-        { tool: STAGES[stage].primary, label: `Stay in ${STAGES[stage].name}` },
-      ],
-    };
-  }
-
-  // Year-aware urgency where the timing is real (never invented deadlines —
-  // this is about which school year the decision typically happens in).
-  const urgency =
-    (stage === 'choosing' && years === 2) ? ' Subject choices usually lock in this school year — worth settling them soon.' :
-    (stage === 'building' && years === 1) ? ' Your application year is next — a settled list now makes that year much calmer.' : '';
-
-  // Backward orientation — manually ahead of the data. No shame.
-  if (stage === 'applying' && !shortlistCount) {
-    return {
-      text: 'Your shortlist is empty — the building stage is where you find and save courses.',
-      actions: [
-        { stage: 'building', label: 'Go to Building my list' },
-        { tool: 'check', label: 'Find courses' },
-      ],
-    };
-  }
-
-  if (!prog.done && prog.missing.length) {
-    const STAGE_ACTIONS = {
-      exploring: [{ tool: 'strengths', label: 'Start with Strengths' }],
-      choosing:  [{ tool: 'plan', label: 'Subject Planner' }, { tool: 'check', label: 'Check Combination' }],
-      building:  [{ tool: 'check', label: 'Check Combination' }, { tool: 'shortlist', label: 'Review your shortlist' }],
-      applying:  [{ tool: 'applying', label: 'Open Applying' }],
-    };
-    return { text: prog.missing[0] + urgency, actions: STAGE_ACTIONS[stage] ?? [] };
-  }
-
-  const base = baseNextStep(stage, profile, shortlistCount);
-  if (urgency) base.text += urgency;
-  return base;
-}
-
-/* ═══════════════════════════════════════════════════════════════
- * PRIORITIES AND THE 30/90-DAY PLAN (Home)
- * priorities.js ranks and plan-templates.js writes the steps; both are
- * pure. This only gathers their input and renders what they return.
- * ═══════════════════════════════════════════════════════════════ */
 const PRIORITIES_BASIS = { url: 'how-altiora-works.html#priorities', label: 'How Altiora ranks priorities' };
 const isoToday = (now = new Date()) => localYmd(now).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3');
 
-// The year and dates every ranking and plan uses. A year group that needs
-// confirming counts as not set, as in Applying's calendar.
+// The years and dates everything plans from. A year group that needs
+// confirming counts as not set. "I'm not sure" leaves the entry year open.
 function planningContext(now = new Date()) {
   const profile = AltioraState.getProfile();
-  const years = profile.yearsUntilApplication != null && !yearNeedsConfirm(profile, now) ? studentYears() : null;
-  return { profile, years, today: isoToday(now), applicationYear: years == null ? null : calendarApplicationYear(profile, years, now) };
+  const fromYear = profile.yearsUntilApplication != null && !yearNeedsConfirm(profile, now) ? studentYears() : null;
+  const start = academicYearStart(profile.qualificationSystem, now).getFullYear();
+  // The entry year a year group usually leads to. A suggestion until the student sets their own.
+  const suggestedEntry = fromYear == null ? null : start + fromYear + 1;
+  const entryYear = profile.entryUnsure ? null : profile.entryYear ?? suggestedEntry;
+  const years = profile.entryYear != null ? Math.max(0, Math.min(3, profile.entryYear - 1 - start)) : fromYear;
+  return { profile, years, today: isoToday(now), entryYear, suggestedEntry, applicationYear: entryYear == null ? null : entryYear - 1 };
 }
 
+// The strict ranking (priorities.js: verified requirements only). It is what a
+// shared copy carries; Home uses the broader advice in counsel.js.
 function homePriorities(ctx = planningContext()) {
   if (typeof AltioraPriorities === 'undefined') return null;
   const saved = savedCourses();
@@ -6677,423 +5876,11 @@ function homePriorities(ctx = planningContext()) {
   return { ...result, deadlineCheck: AltioraPriorities.deadlineCheck({ ...ctx, targets: dates?.officialState === 'ok' ? targets.filter(t => undated.has(t.id)) : targets, deadlines }) };
 }
 
-// One linked requirement: the target, what it asks for, the student's own
-// value, and the verified record behind it (badge, date, source, id).
-function priorityLinkHtml(l) {
-  const UI = AltioraTrustUI;
-  const source = UI.sourceLinkHtml({ url: l.sourceUrl, label: l.sourceLabel }, { short: true });
-  if (!source) return '';
-  return `
-    <div class="reqs__row" role="listitem" data-priority-link data-requirement-id="${esc(l.requirementId)}">
-      <p class="reqs__label">${esc(l.targetName)}</p>
-      <div class="reqs__body">
-        <p class="reqs__text">${esc(l.label)}</p>
-        <dl class="reqs__facts mt-8">
-          <div class="reqs__fact"><dt>Requirement</dt><dd>${esc(l.required)}</dd></div>
-          <div class="reqs__fact"><dt>Yours</dt><dd>${esc(l.yours)}</dd></div>
-        </dl>
-      </div>
-      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(l.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="applying-task__link" data-home-requirement="${esc(l.requirementId)}" data-home-target="${esc(l.targetId)}" aria-label="Show requirement ${esc(l.requirementId)} on your Shortlist">Requirement ${esc(l.requirementId)}</button></div>
-    </div>`;
-}
-
-const PRIORITY_LINKS_SHOWN = 1;   // the rest are one click away
-function priorityHtml(p, i) {
-  const links = p.links.map(priorityLinkHtml).filter(Boolean);
-  if (p.type !== 'deadline' && !links.length) return '';   // nothing is ranked in front of the student without its source
-  const list = rows => `<div class="reqs__list" role="list" aria-label="Requirements linked to priority ${i + 1}">${rows.join('')}</div>`;
-  const more = links.slice(PRIORITY_LINKS_SHOWN);
-  const k = p.ranking;
-  const evidence = p.type === 'deadline'
-    ? `<p class="card-uni-note" data-own-deadline><strong>Your own deadline</strong>, not a checked requirement. Confirm the date on the official page.</p>
-       <button type="button" class="applying-task__link" data-go-tool="profile">Open Your profile</button>`
-    : `${list(links.slice(0, PRIORITY_LINKS_SHOWN))}
-       ${more.length ? `<details class="card-uni-info"><summary>${more.length} more linked requirement${more.length === 1 ? '' : 's'} ${CARD_CHEVRON_ICON}</summary>${list(more)}</details>` : ''}`;
-  const gapText = g => (g === AltioraPriorities.RULES.gap.full ? 'gap 2 (not met, or not planned)' : 'gap 1 (at risk, or already planned)');
-  return `
-    <li class="home-card mt-8" data-priority="${esc(p.key)}">
-      <h3 class="home-card__title">${i + 1}. ${esc(p.title)}</h3>
-      ${adviceLabelHtml(PRIORITIES_BASIS)}
-      <p class="mt-8" data-priority-rationale>${esc(p.rationale)}</p>
-      ${p.nextActions.length ? `<p class="reqs__item-label">What to do next</p>
-      <ul class="reqs__items" data-priority-actions>${p.nextActions.map(a => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
-      <div class="mt-8">${evidence}</div>
-      <details class="card-uni-info" data-priority-why>
-        <summary>Why this priority? ${CARD_CHEVRON_ICON}</summary>
-        <div>
-          <ul class="reqs__items">
-            <li><span class="reqs__item-label">Impact on your targets: ${k.impact}.</span>
-              <ul class="reqs__sublist">${k.impactParts.map(x => `<li>${esc(x.name)}: weight ${x.weight} × ${gapText(x.gap)} = ${x.points}</li>`).join('')}</ul></li>
-            <li><span class="reqs__item-label">Urgency: ${k.urgency} of 3.</span> ${esc(k.urgencyReason)}</li>
-            <li><span class="reqs__item-label">Data confidence: ${k.confidence} of 3.</span> ${esc(k.confidenceReason)}</li>
-            <li><span class="reqs__item-label">Order score:</span> ${k.impact} × ${k.urgency} × ${k.confidence} = ${k.score}</li>
-          </ul>
-          <p class="card-uni-note mt-8">Weights come from the order of your targets on the Shortlist. Your Dream, Reach and Likely labels aren’t used. The score only puts this list in order. It says nothing about whether you will get an offer.</p>
-        </div>
-      </details>
-    </li>`;
-}
-
-// Why something is not ranked, in plain words. Targets with nothing
-// verified to compare are one line, however many there are.
-function notRankedNotes(r) {
-  const bare = r.missing.filter(m => m.kind === 'no-verified').length;
-  return [
-    ...r.missing.filter(m => m.kind !== 'no-verified').map(m => m.text),
-    ...(bare ? [`Altiora has no verified requirement it can compare for ${bare} of your ${r.targets} target${r.targets === 1 ? '' : 's'} yet.`] : []),
-    ...r.notRanked.map(n => n.text),
-  ];
-}
-const NO_PRIORITIES_TEXT = {
-  'no-targets': 'No priorities yet. Save courses to your Shortlist, and Altiora will compare them with your profile.',
-  'insufficient': 'Not enough verified data to rank priorities yet.',
-  'nothing-to-rank': 'Nothing to rank right now. Altiora found no gap it can act on among the verified requirements it can compare.',
-};
-function noPrioritiesHtml(r) {
-  const notes = r.status === 'no-targets' ? [] : notRankedNotes(r);
-  return `<div data-no-priorities="${esc(r.status)}">
-      <p class="card-uni-note">${esc(NO_PRIORITIES_TEXT[r.status] ?? NO_PRIORITIES_TEXT.insufficient)}</p>
-      ${notes.length ? `<ul class="reqs__items card-uni-note">${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
-    </div>`;
-}
-
-function prioritiesSectionHtml(r) {
-  const items = r.priorities.map(priorityHtml).filter(Boolean);
-  const notes = notRankedNotes(r);
-  return `
-    <section class="home-next" aria-labelledby="prioritiesHead" data-priorities>
-      <span class="home-next__eyebrow">What to focus on now</span>
-      <h2 class="applying-section__head" id="prioritiesHead">${items.length === 1 ? 'Your top priority' : `Your top ${items.length} priorities`}</h2>
-      <p class="card-uni-note">Ranked from gaps against verified requirements for your targets, and your own deadlines.${r.ranked > items.length ? ` ${r.ranked - items.length} more ranked lower.` : ''}</p>
-      <ol class="home-list-plain">${items.join('')}</ol>
-      ${notes.length ? `<details class="card-uni-info" data-not-ranked><summary>What isn’t ranked, and why ${CARD_CHEVRON_ICON}</summary>
-        <ul class="reqs__items">${notes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
-    </section>`;
-}
-
-/* ─── The 30/90-day plan ─── */
-let _planEditing = null;   // the step being edited, by id
-let _planLaterOpen = false;   // is "Days 31 to 90" unfolded?
-let _planMessage = '';     // announced after a change
-
-// Priorities (and the deadline check) with no step in the plan yet.
-function priorityStepsToAdd(r, items) {
-  if (!r) return [];
-  const have = new Set(items.map(x => x.priorityKey));
-  return [...r.priorities, ...(r.deadlineCheck ? [r.deadlineCheck] : [])].filter(p => !have.has(p.key));
-}
-
-function planItemHtml(it, today) {
-  const fmt = AltioraRequirementsView.formatDate;
-  if (_planEditing === it.id) {
-    return `
-      <li class="achv-card" data-plan-item="${esc(it.id)}">
-        <form class="achv__form" data-plan-form="${esc(it.id)}">
-          <label class="achv__label" for="planEditText">Step
-            <textarea id="planEditText" class="achv__input achv__textarea" rows="3" maxlength="${AltioraState.PLAN_TEXT_MAX}">${esc(it.text)}</textarea>
-          </label>
-          <label class="achv__label" for="planEditDate">Due
-            <input id="planEditDate" class="achv__input" type="date" value="${esc(it.dueDate)}">
-          </label>
-          <p id="planEditError" class="achv__error hidden" role="alert"></p>
-          <div class="achv__form-actions">
-            <button type="submit" class="fo-btn fo-btn--primary">Save step</button>
-            <button type="button" class="fo-btn" data-plan-cancel-edit>Cancel</button>
-          </div>
-        </form>
-      </li>`;
-  }
-  const onList = new Set(AltioraState.getShortlist());
-  const reqs = it.requirementIds.map(id => ({ id, target: it.targetIds.find(t => id.split(':')[1] === t) }))
-    .filter(x => x.target && onList.has(x.target));
-  const reqHtml = reqs.length
-    ? `<details class="card-uni-info"><summary>${reqs.length} linked requirement${reqs.length === 1 ? '' : 's'} ${CARD_CHEVRON_ICON}</summary><div class="applying-task__links">${reqs.map(x =>
-      `<button type="button" class="applying-task__link" data-home-requirement="${esc(x.id)}" data-home-target="${esc(x.target)}" aria-label="Show requirement ${esc(x.id)} on your Shortlist">Requirement ${esc(x.id)}</button>`).join('')}</div></details>` : '';
-  const late = !it.done && it.dueDate < today;
-  return `
-    <li class="achv-card" data-plan-item="${esc(it.id)}">
-      <div>
-        <label class="applying-task${it.done ? ' applying-task--done' : ''}">
-          <input type="checkbox" class="applying-task__box" data-plan-done="${esc(it.id)}"${it.done ? ' checked' : ''}>
-          <span class="applying-task__body"><span class="applying-task__label">${esc(it.text)}</span></span>
-        </label>
-        <p class="achv-card__meta mt-8">Due ${esc(fmt(it.dueDate))}${late ? ' (date passed)' : ''} · For: ${esc(it.priorityTitle || AltioraPlans.TEMPLATES[it.type]?.label || 'A suggestion you accepted')}</p>
-        ${reqHtml}
-      </div>
-      <div class="achv-card__actions">
-        <button type="button" class="achv-card__btn" data-plan-edit="${esc(it.id)}" aria-label="Edit step: ${esc(it.text)}">Edit</button>
-        <button type="button" class="achv-card__btn achv-card__btn--del" data-plan-remove="${esc(it.id)}" aria-label="Remove step: ${esc(it.text)}">Remove</button>
-      </div>
-    </li>`;
-}
-
-function renderHomePlan(r = homePriorities()) {
-  const slot = $('homePlanSlot');
-  if (!slot || typeof AltioraPlans === 'undefined') return;
-  const today = isoToday();
-  const items = AltioraState.getPlanItems().sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const progress = AltioraPlans.progress(items);
-  const toAdd = priorityStepsToAdd(r, items);
-  const windowHtml = (w, title) => {
-    const list = items.filter(it => AltioraPlans.windowOf(it) === w);
-    if (!list.length) return '';
-    const count = `<span class="applying-section__count" data-plan-progress="${w}">${progress[w].done} of ${progress[w].total} done</span>`;
-    const rows = `<ul class="home-list-plain">${list.map(it => planItemHtml(it, today)).join('')}</ul>`;
-    return w === 30
-      ? `<div data-plan-window="30"><h3 class="applying-task-group__label mt-8">${title}${count}</h3>${rows}</div>`
-      : `<details class="card-uni-info" data-plan-window="90"${_planLaterOpen ? ' open' : ''}><summary>${title}${count} ${CARD_CHEVRON_ICON}</summary>${rows}</details>`;
-  };
-  const buttons = [
-    toAdd.length ? `<button type="button" class="home-next__btn home-next__btn--primary" data-plan-build>${items.length ? 'Add steps for your new priorities' : 'Make my 30/90-day plan'}</button>` : '',
-    !items.some(x => x.type === 'project') ? '<button type="button" class="home-next__btn" data-plan-project>Add a project plan</button>' : '',
-    items.some(x => x.done) ? '<button type="button" class="home-next__btn" data-plan-clear>Remove finished steps</button>' : '',
-  ].filter(Boolean).join('');
-  slot.innerHTML = `
-    <section class="home-next" aria-labelledby="planHead" data-plan>
-      <h2 class="applying-section__head" id="planHead" tabindex="-1">Your 30/90-day plan</h2>
-      ${adviceLabelHtml({ ...PRIORITIES_BASIS, label: 'How Altiora makes plans' })}
-      <p class="card-uni-note mt-8">${items.length
-        ? 'Steps from Altiora’s templates, and any suggestions you accepted, saved on this device. Edit, tick or remove any of them.'
-        : toAdd.length ? 'Turn your priorities into dated steps you can edit and tick off. The plan is saved on this device.'
-          : 'No steps yet. When you have priorities, Altiora can turn them into dated steps. You can add a project plan at any time.'}</p>
-      ${windowHtml(30, 'First 30 days')}
-      ${windowHtml(90, 'Days 31 to 90')}
-      <div class="home-next__actions mt-8">${buttons}</div>
-      <p class="achv__note" role="status" data-plan-status></p>
-    </section>`;
-  slot.querySelector('details[data-plan-window]')?.addEventListener('toggle', e => { _planLaterOpen = e.target.open; });
-  if (_planMessage) { slot.querySelector('[data-plan-status]').textContent = _planMessage; _planMessage = ''; }
-}
-
-function addPlanFor(priorities) {
-  const { years, today } = planningContext();
-  const added = AltioraState.addPlanItems(priorities.flatMap(priority => AltioraPlans.generatePlan({ priority, years, today })));
-  _planMessage = added ? `${added} step${added === 1 ? '' : 's'} added to your plan.` : 'No steps fit your year group and dates right now.';
-  renderHomePlan();
-  $('planHead')?.focus();
-}
-
 // Open the Shortlist at one target's requirement row.
 function openShortlistRequirement(targetId, requirementId) {
   switchMode('shortlist');
   const card = document.querySelector(`#panel-shortlist [data-target-breakdown="${CSS.escape(targetId)}"]`)?.closest('.course-card--saved');
   if (card) focusRequirementRow(card, requirementId);
-}
-
-// Clicks and changes inside Home's priorities and plan. Returns true when handled.
-function handleHomePlanClick(e) {
-  const hit = sel => e.target.closest(sel);
-  const req = hit('[data-home-requirement]');
-  if (req) { openShortlistRequirement(req.dataset.homeTarget, req.dataset.homeRequirement); return true; }
-  if (hit('[data-plan-build]')) { addPlanFor(priorityStepsToAdd(homePriorities(), AltioraState.getPlanItems())); return true; }
-  if (hit('[data-plan-project]')) {
-    const field = plannerFields()[0];
-    addPlanFor([AltioraPlans.projectPlan(field ? planFieldShort(field) : null)]);
-    return true;
-  }
-  if (hit('[data-plan-clear]')) {
-    AltioraState.getPlanItems().filter(x => x.done).forEach(x => AltioraState.removePlanItem(x.id));
-    _planMessage = 'Finished steps removed.';
-    renderHomePlan();
-    $('planHead')?.focus();
-    return true;
-  }
-  const edit = hit('[data-plan-edit]');
-  if (edit) { _planEditing = edit.dataset.planEdit; renderHomePlan(); $('planEditText')?.focus(); return true; }
-  if (hit('[data-plan-cancel-edit]')) { closePlanEdit(); return true; }
-  const del = hit('[data-plan-remove]');
-  if (del) {
-    AltioraState.removePlanItem(del.dataset.planRemove);
-    _planMessage = 'Step removed.';
-    renderHomePlan();
-    $('planHead')?.focus();
-    return true;
-  }
-  return false;
-}
-function closePlanEdit() {
-  const id = _planEditing;
-  _planEditing = null;
-  renderHomePlan();
-  document.querySelector(`[data-plan-edit="${CSS.escape(id ?? '')}"]`)?.focus();
-}
-function handleHomePlanChange(e) {
-  const id = e.target.dataset?.planDone;
-  if (!id) return;
-  AltioraState.updatePlanItem(id, { done: e.target.checked });
-  renderHomePlan();
-  document.querySelector(`[data-plan-done="${CSS.escape(id)}"]`)?.focus();
-}
-function handleHomePlanSubmit(e) {
-  const form = e.target.closest?.('[data-plan-form]');
-  if (!form) return;
-  e.preventDefault();
-  if (AltioraState.updatePlanItem(form.dataset.planForm, { text: $('planEditText').value, dueDate: $('planEditDate').value })) {
-    _planMessage = 'Step saved.';
-    closePlanEdit();
-    return;
-  }
-  const err = $('planEditError');
-  err.textContent = 'Give the step some text and a full date.';
-  err.classList.remove('hidden');
-}
-
-function renderWorkspaceHome() {
-  const panel = $('panel-home');
-  if (!panel) return;
-
-  const profile = AltioraState.getProfile();
-  const stage   = profile.stage || DEFAULT_STAGE;
-  const cfg     = STAGES[stage] || STAGES[DEFAULT_STAGE];
-  const saved   = savedCourses();
-
-  // One progress pass for every stage — feeds the strip, the next-step
-  // guidance, and the graduation card.
-  const progressByStage = Object.fromEntries(STAGE_ORDER.map(s => [s, stageProgress(s)]));
-  const prog = progressByStage[stage];
-  const next = computeNextStep(stage, profile, saved.length, prog);
-  const ranked = homePriorities();
-  const prioritiesHtml = ranked?.priorities.length ? prioritiesSectionHtml(ranked) : '';
-
-  const sysLabel = profile.qualificationSystem
-    ? (qualificationMappings[profile.qualificationSystem]?.systemLabel ?? profile.qualificationSystem)
-    : null;
-  const subjects = Array.isArray(profile.subjects) ? profile.subjects : [];
-  const grades   = formatPredictedGrades(profile.predictedGrades, profile.qualificationSystem);
-  const candidateLabels = plannerFields().map(id => CATEGORY_LABEL_MAP[id] ?? id);
-
-  // ── Journey strip: you are here. Earlier stages the student never did
-  // show as quietly skipped (dimmed), never as failures.
-  // (The old home journey strip is gone — the persistent journey bar in the
-  // nav is the single progress display, so home doesn't duplicate it.)
-
-  // ── Graduation card: stage done → a positive, dismissible invitation
-  // forward. Session-dismissed via "Not yet"; never auto-advances.
-  const nextStage = NEXT_STAGE[stage];
-  const showGrad = prog.done && nextStage && !_gradDismissed.has(stage);
-  // Building a list is never "finished" — the criteria being met means the
-  // list has a workable foundation, not that refining it is over. Say that,
-  // rather than implying the student is done with it. (Gating is untouched:
-  // showGrad still keys off exactly the same prog.done.)
-  const gradText = stage === 'building'
-    ? `Your list has a solid foundation — ${esc(prog.achieved ?? 'nice work')}. You can keep refining it from the Applying stage. Ready to ${esc(GRAD_INVITE[nextStage] ?? 'move on')}?`
-    : `You've got what you need from this stage — ${esc(prog.achieved ?? 'nice work')}. Ready to ${esc(GRAD_INVITE[nextStage] ?? 'move on')}?`;
-  const gradHtml = showGrad ? `
-    <section class="home-next home-grad" aria-label="Stage complete — ready to move on">
-      <span class="home-grad__eyebrow">${stage === 'building' ? 'Solid foundation ✓' : 'Stage complete ✓'}</span>
-      ${adviceLabelHtml()}
-      <p class="home-next__text">${gradText}</p>
-      <div class="home-next__actions">
-        <button class="home-next__btn home-next__btn--primary" data-grad-accept="${esc(nextStage)}">Move to ${esc(STAGES[nextStage].name)} →</button>
-        <button class="home-next__btn" data-grad-later>Not yet</button>
-      </div>
-    </section>` : '';
-
-  // Next-step buttons (first = primary); actions may route to a tool or —
-  // for backward orientation — to a stage.
-  const actionBtns = next.actions.map((a, i) => {
-    const cls = `home-next__btn${i === 0 ? ' home-next__btn--primary' : ''}`;
-    if (a.tool)  return `<button class="${cls}" data-go-tool="${esc(a.tool)}">${esc(a.label)} →</button>`;
-    if (a.field) return `<button class="${cls}" data-go-field="${esc(a.field)}">${esc(a.label)} →</button>`;
-    return `<button class="${cls}" data-go-stage="${esc(a.stage)}">${esc(a.label)} →</button>`;
-  }).join('');
-
-  // Quick-access stage tools (primary first, then secondary)
-  const toolBtns = [cfg.primary, ...cfg.secondary].map((mode, i) =>
-    `<button class="home-quick__btn${i === 0 ? ' home-quick__btn--primary' : ''}" data-go-tool="${esc(mode)}">${esc(MODE_LABELS[mode] || mode)}</button>`
-  ).join('');
-
-  // Shortlist mini-summary
-  let shortlistHtml;
-  if (saved.length) {
-    const unis      = new Set(saved.map(c => c.university));
-    const countries = new Set(saved.map(c => c.country));
-    shortlistHtml = `<p><strong>${saved.length}</strong> course${saved.length === 1 ? '' : 's'} across
-      <strong>${unis.size}</strong> universit${unis.size === 1 ? 'y' : 'ies'} in
-      <strong>${countries.size}</strong> countr${countries.size === 1 ? 'y' : 'ies'}.</p>`;
-  } else {
-    shortlistHtml = `<p class="home-card__muted">No courses saved yet.</p>`;
-  }
-
-  const muted = txt => `<span class="home-card__muted">${esc(txt)}</span>`;
-
-  panel.innerHTML = `
-    <div class="home">
-      <header class="home__header">
-        <h1 class="home__welcome">${_isReturningUser ? 'Welcome back.' : "You're all set."}</h1>
-        <p class="home__stage">You're in the <strong>${esc(cfg.name)}</strong> stage — ${_isReturningUser ? esc(STAGE_SUMMARY[stage] ?? '') : "here's your next step."}</p>
-        <button type="button" class="home__explore-link" data-go-tool="strengths">Explore fields →</button>
-      </header>
-
-      ${gradHtml}
-      ${prioritiesHtml || (gradHtml ? (ranked ? `<section class="home-next" aria-label="Priorities">${noPrioritiesHtml(ranked)}</section>` : '') : `
-      <section class="home-next" aria-label="Your next step">
-        <span class="home-next__eyebrow">Your next step</span>
-        ${adviceLabelHtml()}
-        <p class="home-next__text">${esc(next.text)}</p>
-        <div class="home-next__actions">${actionBtns}</div>
-        ${ranked ? `<div class="mt-8">${noPrioritiesHtml(ranked)}</div>` : ''}
-      </section>`)}
-
-      ${deadlinesSectionHtml('homeDeadlinesHead')}
-
-      <div id="homePlanSlot"></div>
-
-      <div class="home-cards">
-        <section class="home-card">
-          <h2 class="home-card__title">Your profile</h2>
-          <dl class="home-card__dl">
-            <div><dt>Qualification</dt><dd>${sysLabel ? esc(sysLabel) : muted('Not set yet')}</dd></div>
-            <div><dt>Year</dt><dd>${profile.yearGroup ? esc(profile.yearGroup) : muted('Not set yet')}</dd></div>
-            <div><dt>Your fields</dt><dd>${candidateLabels.length ? esc(candidateLabels.join(' · ')) : muted('None kept yet')}</dd></div>
-            <div><dt>Subjects</dt><dd>${subjects.length ? esc(subjects.join(', ')) : muted('None selected yet')}</dd></div>
-            <div><dt>Predicted grades</dt><dd>${grades ? esc(grades) : muted('Not set yet')}</dd></div>
-          </dl>
-          <button class="home-card__link" data-go-tool="check">Update profile →</button>
-          <button class="home-card__link" data-go-tool="plan">Manage your fields →</button>
-        </section>
-
-        <section class="home-card">
-          <h2 class="home-card__title">Your shortlist</h2>
-          ${shortlistHtml}
-          <button class="home-card__link" data-go-tool="shortlist">View shortlist →</button>
-        </section>
-
-        <!-- Explore fields: open at every stage. Opens the Strengths tool
-             directly; it does not move the student's stage. -->
-        <section class="home-card home-card--explore">
-          <h2 class="home-card__title"><span class="home-card__icon" aria-hidden="true">🧭</span>Explore fields</h2>
-          <p>Not sure what to study? Explore fields and career paths — match your strengths to fields and see where each one leads.</p>
-          <button class="home-card__link" data-go-tool="strengths">Start exploring →</button>
-        </section>
-
-        <div id="homeStorySlot" class="home-story-slot"></div>
-      </div>
-
-      <div id="homeExploreNudge"></div>
-
-      <div data-home-privacy>${privacyNoteHtml()}</div>
-
-      <section class="home-quick" aria-label="Quick access">
-        <span class="home-quick__label">Quick access</span>
-        <div class="home-quick__row">
-          ${toolBtns}
-          ${[cfg.primary, ...cfg.secondary].includes('strengths') ? '' : '<button class="home-quick__btn" data-go-tool="strengths"><span aria-hidden="true">🧭</span> Explore fields</button>'}
-          <button class="home-quick__btn" data-go-tool="shortlist"><span aria-hidden="true">🔖</span> My Shortlist (${saved.length})</button>
-          <button class="home-quick__btn" data-open-story><span aria-hidden="true">📖</span> Your story</button>
-          <button class="home-quick__btn" data-open-summary><span aria-hidden="true">🖨</span> Print summary</button>
-          ${saved.some(c => typeof AltioraInterviewView !== 'undefined' && AltioraInterviewView.interviews(courseInterview(c.id)))
-            ? '<button type="button" class="home-next__btn iv-practise-link" data-iv-open>Practise interview questions</button>' : ''}
-          <button class="home-quick__btn" data-change-stage>Change stage</button>
-        </div>
-      </section>
-    </div>
-  `;
-
-  // Project the story summary card into its slot (reactive on its own too).
-  renderStoryHomeCard();
-  renderHomeExploreNudge();
-  renderHomePlan(ranked);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -10054,7 +8841,6 @@ function resolveFieldId(key) {
 
 // Session memory: which field overviews the student has opened. Powers the
 // graduation line ("you've explored N fields").
-const _fieldsVisited  = new Set();
 
 // The long-form profile body — the discovery read that now LEADS the
 // Field Overview, with admissions material following under its own break.
@@ -10179,11 +8965,9 @@ function goToFieldCourses(key, opts = {}) {
   const f = fieldId && STRENGTH_FIELDS[fieldId];
   if (!f) return;
 
-  const stage = (typeof AltioraState !== 'undefined' && AltioraState.getProfile().stage) || DEFAULT_STAGE;
-  applyStageChrome(stage);
+  showWorkspace();
 
   state.exploreField = { category: f.category, name: f.name, fieldId };
-  _fieldsVisited.add(f.category);
   _overviewFrom = opts.from || 'strengths';
   _overviewStrengths = opts.strengths || [...(_selectedStrengths || [])];
 
@@ -10198,11 +8982,9 @@ function openFieldOverview(key, opts = {}) {
   if (!f) return;
 
   // Make sure the workspace chrome is visible (covers direct ?field= entry).
-  const stage = (typeof AltioraState !== 'undefined' && AltioraState.getProfile().stage) || DEFAULT_STAGE;
-  applyStageChrome(stage);
+  showWorkspace();
 
   state.exploreField = { category: f.category, name: f.name, fieldId };
-  _fieldsVisited.add(f.category);
   _overviewFrom = opts.from || 'strengths';
   _overviewStrengths = opts.strengths || [...(_selectedStrengths || [])];
 
@@ -10616,80 +9398,10 @@ function init() {
     });
   }
 
-  // Stage selection cards (onboarding)
-  $$('#stageSelect .stage-card').forEach(card =>
-    card.addEventListener('click', () => enterStage(card.dataset.stage))
-  );
   // System selection cards (second onboarding step)
   $$('#systemSelect .stage-card').forEach(card =>
     card.addEventListener('click', () => chooseSystem(card.dataset.system))
   );
-
-  // Journey bar — clicking a step switches stage exactly as the old
-  // dropdown did (enterStage; proposes-never-imprisons untouched). The
-  // "Next →" chip runs the existing graduation acceptance. Delegated on
-  // the bar container, which persists across innerHTML re-renders.
-  $('journeyBar')?.addEventListener('click', e => {
-    const nextBtn = e.target.closest('[data-journey-next]');
-    if (nextBtn) {
-      logEvent('stage_graduate', { to: nextBtn.dataset.journeyNext, via: 'journey_bar' });
-      enterStage(nextBtn.dataset.journeyNext);
-      return;
-    }
-    const step = e.target.closest('[data-journey-stage]');
-    if (step) enterStage(step.dataset.journeyStage);
-  });
-  // Reactive: any state change that flips a stage's done-criteria (saving a
-  // 3rd course, keeping a field…) re-projects the bar on every screen.
-  AltioraState.subscribe(() => renderJourneyBar());
-
-  // Profile pill ("A-Levels · Year 12 ▾") — ONE popover holding the system
-  // and year controls; same single-source behaviour and propagation as the
-  // two pills it replaces.
-  $('profileIndicatorBtn')?.addEventListener('click', e => {
-    e.stopPropagation();
-    toggleProfileMenu();
-  });
-  $$('#systemMenu .stage-menu__item').forEach(item =>
-    item.addEventListener('click', () => changeSystem(item.dataset.system))
-  );
-  document.addEventListener('click', closeProfileMenu);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProfileMenu(); });
-  window.addEventListener('resize', keepProfileMenuOnScreen);
-  // Year items are (re)built inside the popover by updateYearIndicator, which
-  // subscribes to state so every year/system change propagates here. Clicks
-  // inside the popover must not bubble to the document-close handler.
-  $('profileMenu')?.addEventListener('click', e => e.stopPropagation());
-  AltioraState.subscribe(updateYearIndicator);
-
-  // Stage proposal (year-informed onboarding): accept routes into the
-  // proposed stage; "somewhere else" opens the manual stage cards.
-  $('stageProposalAccept')?.addEventListener('click', () => {
-    const stage = $('stageProposalAccept').dataset.stage || DEFAULT_STAGE;
-    logEvent('stage_proposal_accept', { stage });
-    enterStage(stage);
-  });
-  $('stageProposalManual')?.addEventListener('click', () => {
-    logEvent('stage_proposal_manual', {});
-    showStageSelect();
-  });
-  // The in-copy "Exploring fields" door on late-year proposals: the SAME
-  // entry path as a manual stage card (enterStage), so the armed subject
-  // question fires identically. Delegated — the reason is re-rendered.
-  $('stageProposalReason')?.addEventListener('click', e => {
-    const link = e.target.closest?.('[data-proposal-goto]');
-    if (!link) return;
-    logEvent('stage_proposal_explore_link', {});
-    enterStage(link.dataset.proposalGoto);
-  });
-  // Home late-joiner nudge → Exploring fields, via the same enterStage path
-  // as the journey-bar steps. Delegated: the home panel re-renders freely.
-  document.addEventListener('click', e => {
-    if (e.target.closest?.('[data-home-goto-exploring]')) {
-      logEvent('home_explore_nudge', {});
-      enterStage('exploring');
-    }
-  });
 
   // Onboarding subject capture (late years): continue commits the picker
   // selection; "I'll do this later" never gates onboarding.
@@ -10717,13 +9429,8 @@ function init() {
   _lastSubjectsSig = subjectsSig();
   AltioraState.subscribe(syncSubjectSurfaces);
 
-  // Click-away and Escape close the stage menu
-  document.addEventListener('click', closeStageMenu);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStageMenu(); });
-
   // Saved shortlist: persistent link + live count (kept in sync via the
   // state subscription so it reflects changes from anywhere).
-  $('shortlistLink')?.addEventListener('click', () => switchMode('shortlist'));
   AltioraState.subscribe(syncShortlistSurfaces);
   syncShortlistSurfaces();
 
@@ -10774,8 +9481,6 @@ function init() {
   // Achievements log: the list is a direct projection of state, re-rendered
   // on every change (same anti-desync pattern as the fan-outs above).
   AltioraState.subscribe(renderAchievementsList);
-  AltioraState.subscribe(renderStoryHomeCard);
-  AltioraState.subscribe(renderHomeExploreNudge);
   AltioraState.subscribe(updateStoryCount);
   updateStoryCount();
   wireAchievementsEvents();
@@ -10785,6 +9490,7 @@ function init() {
   AltioraState.subscribe(renderApplyingChecklist);
   wireApplyingChecklist();
   wireBackupControls();
+  AltioraGuide.init();
   wireSharePanel();
   wireInterviewPractice();
   wireStatementDrafting();
@@ -10792,7 +9498,7 @@ function init() {
 
   // Workspace home: the wordmark is the home control; delegated actions on the home panel.
   // The wordmark is now a plain link to the landing page (href="./") — no JS.
-  // In-app home stays reachable via goHome() callers (Back, journey routing).
+  // In-app home stays reachable via goHome() callers (Back).
 
   // App-wide back: the nav "← Back" control and the browser Back/Forward
   // buttons (and the mobile back gesture) all resolve through the router.
@@ -10805,55 +9511,11 @@ function init() {
     try { renderRoute(route); } finally { _restoringRoute = false; }
     updateBackControl();
   });
-  $('panel-home')?.addEventListener('change', handleHomePlanChange);
-  $('panel-home')?.addEventListener('submit', handleHomePlanSubmit);
-  $('panel-home')?.addEventListener('click', e => {
-    if (handleHomePlanClick(e)) return;
-    const toolBtn = e.target.closest('[data-go-tool]');
-    if (toolBtn) { switchMode(toolBtn.dataset.goTool); return; }
-    // Graduation: accept moves the stage forward (student's choice, never
-    // automatic); "Not yet" dismisses for this session only.
-    const gradBtn = e.target.closest('[data-grad-accept]');
-    if (gradBtn) {
-      logEvent('stage_graduate', { to: gradBtn.dataset.gradAccept });
-      enterStage(gradBtn.dataset.gradAccept);
-      return;
-    }
-    if (e.target.closest('[data-grad-later]')) {
-      _gradDismissed.add(AltioraState.getProfile().stage || DEFAULT_STAGE);
-      logEvent('stage_graduate_later', {});
-      renderWorkspaceHome();
-      return;
-    }
-    // Backward orientation: a next-step action can point at a stage.
-    const stageBtn = e.target.closest('[data-go-stage]');
-    if (stageBtn) { enterStage(stageBtn.dataset.goStage); return; }
-    // Content-aware nudge: open a field's profile (the comparison read).
-    const fieldBtn = e.target.closest('[data-go-field]');
-    if (fieldBtn) { openFieldOverview(fieldBtn.dataset.goField, { from: 'strengths' }); return; }
-    if (e.target.closest('[data-change-stage]')) showStageSelect();
-  });
-
-  // This month: the same routing buttons as the home next step. Checklist
-  // action buttons are handled document-wide by wireApplyingChecklist.
-  $('panel-month')?.addEventListener('click', e => {
-    if (e.target.closest('[data-month-confirm-year]')) { showYearSelect({ confirm: true }); return; }
-    const toolBtn = e.target.closest('[data-go-tool]');
-    if (toolBtn && !toolBtn.classList.contains('applying-task__action')) { switchMode(toolBtn.dataset.goTool); return; }
-    const stageBtn = e.target.closest('[data-go-stage]');
-    if (stageBtn) { enterStage(stageBtn.dataset.goStage); return; }
-    const fieldBtn = e.target.closest('[data-go-field]');
-    if (fieldBtn) openFieldOverview(fieldBtn.dataset.goField, { from: 'strengths' });
-  });
-  $('monthLink')?.addEventListener('click', () => switchMode('month'));
-
   $('planSwitchToCheck').addEventListener('click', () => switchMode('check'));
 
   // ── Entry router ─────────────────────────────────────────────
-  // New users see the stage-selection screen; returning users land on
-  // their last stage's primary tool. The "Find my path" CTA from the
-  // homepage (?mode=strengths) drops the student straight into the
-  // exploring stage.
+  // New students answer the first questions, then land on Home. Returning
+  // students land on Home, or on the view a link asked for (?view=, ?field=).
   // Clear any history state carried across a reload so the first screen below
   // becomes the base app entry (idx 0) — no stale back-stack into pre-reload
   // views, and the first markRoute replaces rather than pushes.
@@ -10869,33 +9531,22 @@ function init() {
     window.sessionStorage.removeItem('openStrengthsMode');
     _strengthsLinkPending = true;
   }
-  if (AltioraState.getState().meta.hasOnboarded) {
-    if (!_savedSystem) {
-      // Old save from before systems were first-class — prompt once, then continue.
-      showSystemSelect();
-    } else if (_profile.yearsUntilApplication == null) {
-      // Old save from before year capture — prompt once (same pattern as the
-      // system backfill), then continue as normal.
-      showYearSelect();
-    } else if (yearNeedsConfirm(_profile)) {
-      // A new school year has started since the year group was set: ask the
-      // student to confirm it. Never advanced silently.
-      _isReturningUser = true;
-      showYearSelect({ confirm: true });
-    } else {
-      // Already onboarded with a system and year → genuinely returning.
-      _isReturningUser = true;
-      showWorkspaceHome();
-      openStrengthsIfLinked();
-    }
-  } else {
-    // Onboarding starts at the qualification system — year labels and the
-    // stage proposal both depend on it.
-    showSystemSelect();
+  const _params = new URLSearchParams(window.location.search);
+  // Only plain views: a step or a field needs more than its name.
+  const _view = _params.get('view') === 'month' ? 'timeline' : _params.get('view') ?? '';
+  if (/^[a-z]+$/.test(_view) && !['task', 'home'].includes(_view) && $(`panel-${_view}`)) _linkedView = _view;
+  if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) AltioraGuide.showReason();
+  else if (!_savedSystem) showSystemSelect();
+  else if (_profile.yearsUntilApplication == null) showYearSelect();
+  // A new school year has started since the year group was set: ask, never advance it silently.
+  else if (yearNeedsConfirm(_profile)) showYearSelect({ confirm: true });
+  else {
+    showWorkspaceHome();
+    if (_strengthsLinkPending || _linkedView) finishOnboarding();
   }
 
   // Deep link: ?field=cs (or a category) opens that Field Overview directly.
-  const _fieldParam = new URLSearchParams(window.location.search).get('field');
+  const _fieldParam = _params.get('field');
   if (_fieldParam && resolveFieldId(_fieldParam)) {
     openFieldOverview(_fieldParam, { from: 'direct' });
   }

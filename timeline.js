@@ -173,8 +173,9 @@
       if (!w && isFree(it)) { removed.push(it); continue; }
       // A step tied to a deadline follows that deadline when it changes.
       if (w?.date && isFree(it) && w.anchorDate !== it.anchorDate) {
-        moved.push({ ...it, from: it.dueDate, dueDate: w.date });
-        kept.push({ ...it, dueDate: w.date, anchorDate: w.anchorDate });
+        const to = { dueDate: w.date, anchorId: w.anchorId ?? null, anchorDate: w.anchorDate, params: w.params ?? it.params };
+        moved.push({ ...it, from: it.dueDate, ...to });
+        kept.push({ ...it, ...to });
         continue;
       }
       kept.push(it);
@@ -210,9 +211,14 @@
       });
     }
     // Last year's dates: facts about that year, so a question about this one.
+    // One row per application route or test, however many dates it had.
+    const asked = new Set();
     for (const d of earlier?.records ?? []) {
+      const what = d.kind === 'application' || !/^[A-Z]{3,}/.test(d.title) ? d.title : `${d.title.split(/[ :]/)[0]} dates`;
+      if (asked.has(what)) continue;
+      asked.add(what);
       entries.push({
-        id: `check:${d.id}`, kind: 'check', owner: 'official', title: `${d.title}: date not confirmed for ${entryYear ?? 'your'} entry`, date: null, endDate: null, time: null,
+        id: `check:${d.id}`, kind: 'check', owner: 'official', title: `${what}: not confirmed for ${entryYear ?? 'your'} entry`, date: null, endDate: null, time: null,
         area: 'applications', group: KIND_GROUP[d.kind] ?? 'applications', status: 'open', late: false, minutes: 0,
         targets: d.targets, source: d.source, lastChecked: d.lastChecked, note: null, deadline: { ...d, forEntryYear: earlier.entryYear },
       });
@@ -258,6 +264,25 @@
   /** Fixed dates close enough to come before everything else. @param {Entry[]} entries @param {string} today */
   const urgent = (entries, today) => entries.filter(e => e.kind === 'fixed' && e.status === 'open' && e.date && (e.endDate ?? e.date) >= today && daysBetween(today, e.date) <= RULES.soonDays);
 
+  /**
+   * A published UK time in the student's own time zone, or '' when it's the
+   * same or not stated as UK time. The published time is always shown too.
+   * @param {string} date @param {string | null} time  "18:00 UK time" @param {string} zone
+   */
+  function localTime(date, time, zone) {
+    const m = /^(\d{2}):(\d{2}) UK time$/.exec(time ?? '');
+    if (!m || !zone) return '';
+    try {
+      const part = (/** @type {number} */ t, /** @type {string} */ tz) => Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(t).map(p => [p.type, p.value]));
+      const wall = Date.parse(`${date}T${m[1]}:${m[2]}:00Z`);
+      const uk = part(wall, 'Europe/London');
+      const at = wall - (Date.parse(`${uk.year}-${uk.month}-${uk.day}T${uk.hour}:${uk.minute}:00Z`) - wall);
+      const me = part(at, zone), day = `${me.year}-${me.month}-${me.day}`;
+      if (`${me.hour}:${me.minute}` === `${m[1]}:${m[2]}` && day === date) return '';
+      return `${me.hour}:${me.minute} your time${day === date ? '' : day > date ? ', the next day' : ', the day before'}`;
+    } catch { return ''; }
+  }
+
   /* ─── After applying: order only, never a date ─── */
   /**
    * The rest of the route to enrolment, for the countries saved.
@@ -293,7 +318,7 @@
     }));
   }
 
-  const api = { RULES, VIEWS, addDays, daysBetween, capacity, isOpen, isFree, workBack, schedule, load, reconcile, build, view, urgent, stages, taskEvents };
+  const api = { RULES, VIEWS, addDays, daysBetween, capacity, isOpen, isFree, workBack, schedule, load, reconcile, build, view, urgent, stages, localTime, taskEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraTimeline = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

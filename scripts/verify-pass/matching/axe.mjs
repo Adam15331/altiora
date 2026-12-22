@@ -39,6 +39,12 @@ const DEADLINES = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApp
   deadlines: [{ id: 'd1', title: 'School reference request', date: '2030-01-10', courseId: 'uk-law-ucl', done: false }],
 });
 
+// Marks, test attempts and a project, so My progress and a check-in have something to show.
+const HISTORY = with_({
+  gradeLog: [{ id: 'g1', subject: 'Physics', grade: 'C', date: '2026-10-10', kind: 'assessment', topic: 'Circuits', difficulty: 'timing', feedback: '' }, { id: 'g2', subject: 'Physics', grade: 'B', date: '2026-12-01', kind: 'assessment', topic: 'Waves', difficulty: 'technique', feedback: '' }],
+  attempts: [{ id: 'a1', test: 'SAT', date: '2026-10-10', official: false, total: 990, sections: { rw: 480, math: 510 } }, { id: 'a2', test: 'SAT', date: '2026-12-12', official: false, total: 1240, sections: { rw: 560, math: 680 } }],
+}, { schemaVersion: 6 });
+
 // ── Guards: is the surface this view checks actually on screen? ──
 const visible = (/** @type {string} */ sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)});
   return !!el && el.getClientRects().length > 0 && !el.closest('.hidden') && getComputedStyle(el).visibility !== 'hidden'; })()`;
@@ -47,11 +53,16 @@ const page = () => 'document.querySelector("h1, main") !== null';
 
 // ── Setups: real clicks only. ──
 /** @param {any} p */
-const onboardTo = (/** @type {number} */ step) => async (p) => {
-  if (step >= 1) await p.locator('#systemSelect .stage-card', { hasText: 'UK A-Levels' }).click();
-  if (step >= 2) await p.locator('#yearSelect .stage-card', { hasText: 'Year 13' }).click();
-  if (step >= 3) await p.click('#stageProposalAccept');
+const onboardTo = (/** @type {number} */ step, year = 'Year 13') => async (p) => {
+  if (step >= 1) await p.locator('#reasonSelect .stage-card', { hasText: 'I’m deciding where to apply' }).click();
+  if (step >= 2) await p.locator('#systemSelect .stage-card', { hasText: 'UK A-Levels' }).click();
+  if (step >= 3) await p.locator('#yearSelect .stage-card', { hasText: year }).click();
+  if (step >= 4) await p.locator('#entrySelect [data-g="entry"]').first().click();
 };
+const press = (/** @type {string[]} */ ...sels) => async (/** @type {any} */ p) => { for (const x of sels) await p.locator(x).first().click(); };
+const wholePlan = press('[data-g="view"][data-id="all"]');
+/** Home's first step, opened. @param {any} p */
+const openTask = async (p) => { await p.evaluate(() => switchMode('home')); await p.locator('#panel-home [data-g="advice"]').first().click(); };
 /** @param {any} p */
 const statementReview = async (p) => {
   await p.locator('textarea.stmt__ta').first().click();
@@ -86,14 +97,20 @@ const openSuggestions = async p => {
 const VIEWS = [
   ['Landing', '/index.html', null, null, null, page()],
   ['Home', '/app.html', st, 'home', null, appView('home')],
-  ['Home (priorities and plan)', '/app.html', PROFILE_FILLED, 'home',
-    async (/** @type {any} */ p) => { await p.click('[data-plan-build]'); await p.locator('[data-plan-done]').first().check(); },
-    `${appView('home')} && ${visible('#panel-home [data-priority]')} && ${visible('#panel-home [data-plan-item]')}`],
-  ['Home (deadlines: official and own, folds open)', '/app.html', DEADLINES, 'home',
-    async (/** @type {any} */ p) => p.evaluate(() => document.querySelectorAll('#panel-home [data-deadlines] details').forEach(d => { /** @type {any} */ (d).open = true; })),
-    `${appView('home')} && ${visible('#panel-home [data-deadlines] [data-source-type="student"]')}`],
-  ['Home (editing a plan step)', '/app.html', PROFILE_FILLED, 'home',
-    async (/** @type {any} */ p) => { await p.click('[data-plan-project]'); await p.locator('[data-plan-edit]').first().click(); }, visible('#planEditText')],
+  ['Home (dates close by, a school date)', '/app.html', DEADLINES, 'home', null, `${appView('home')} && ${visible('#panel-home [data-advice]')}`],
+  ['Change note (a course was saved)', '/app.html', st, 'shortlist', async (/** @type {any} */ p) => { await p.evaluate(() => AltioraState.addToShortlist('uk-maths-durham')); await p.locator('#changeNote:not(.hidden)').waitFor(); }, visible('#changeNote')],
+  ['Menu open', '/app.html', st, 'home', async (/** @type {any} */ p) => { if (await p.locator('#navMenuBtn').isVisible()) await p.click('#navMenuBtn'); }, visible('#mainNav [data-dest="plan"]')],
+  ['My plan (this week)', '/app.html', st, 'timeline', null, `${appView('timeline')} && ${visible('#panel-timeline [data-task-row]')}`],
+  ['My plan (to enrolment, official and own dates)', '/app.html', DEADLINES, 'timeline', wholePlan, `${appView('timeline')} && ${visible('#panel-timeline [data-source-type="student"]')}`],
+  ['My plan (dates to confirm)', '/app.html', st, 'timeline', wholePlan, visible('#panel-timeline [data-checks]')],
+  ['My plan (calendar)', '/app.html', DEADLINES, 'timeline', press('[data-g="cal"]'), appView('timeline')],
+  ['My plan (moving a step)', '/app.html', st, 'timeline', press('#panel-timeline [data-g="move"]'), visible('#panel-timeline [data-move-slot] input')],
+  ['A step', '/app.html', PROFILE_FILLED, null, openTask, visible('#panel-task h1')],
+  ['A step (made smaller)', '/app.html', PROFILE_FILLED, null, async (/** @type {any} */ p) => { await openTask(p); await p.click('#panel-task [data-g="t-help"]'); }, visible('#panel-task [data-smaller]')],
+  ['My progress', '/app.html', HISTORY, 'progress', null, `${appView('progress')} && ${visible('#panel-progress [data-test-log]')}`],
+  ['Check-in', '/app.html', HISTORY, 'checkin', null, `${appView('checkin')} && ${visible('#ciMinutes')}`],
+  ['Check-in (proposed changes)', '/app.html', HISTORY, 'checkin', async (/** @type {any} */ p) => { await p.selectOption('#ciMinutes', '30'); await p.click('[data-g-form="checkin"] [type="submit"]'); }, visible('#panel-checkin [data-ci-summary]')],
+  ['What if?', '/app.html', PROFILE_FILLED, 'whatif', async (/** @type {any} */ p) => p.locator('[data-wi-drop]').first().check(), visible('#panel-whatif [data-whatif-result]')],
   ['Check', '/app.html', st, 'check', null, appView('check')],
   ['Shortlist', '/app.html', st, 'shortlist', null, appView('shortlist')],
   ['Shortlist (retired courses notice)', '/app.html', RETIRED_SAVED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-retired-notice]')}`],
@@ -108,7 +125,6 @@ const VIEWS = [
   ['Review suggestions (after applying)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await openSuggestions(p); await p.locator('[data-proposal-choice][value="accept"]').first().check(); await p.click('[data-proposal-apply]'); }, visible('#panel-share [data-proposal-result]')],
   ['Review suggestions (refused file)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await p.fill('#proposalText', '{"format":'); await p.click('[data-proposal-read]'); }, visible('#proposalErrors')],
   ['Unreadable saved plan', '/app.html', st, null, async (/** @type {any} */ p) => { await p.evaluate(() => localStorage.setItem('altiora_state_v1', '{"profile":')); await p.reload(); }, visible('[data-load-problem]')],
-  ['This month', '/app.html', st, 'month', null, appView('month')],
   ['Story', '/app.html', st, 'story', null, appView('story')],
   ['Interview practice', '/app.html', st, 'interview', null, appView('interview')],
   ['Applying (Year 12 preview)', '/app.html', st, 'applying', null, appView('applying')],
@@ -124,20 +140,19 @@ const VIEWS = [
   ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying input.applying-task__box')}`],
   ['Applying (empty shortlist)', '/app.html', Y13_EMPTY, 'applying', null, `${appView('applying')} && ${visible('#panel-applying .applying-empty')}`],
   // Onboarding (fresh browser, real clicks)
-  ['Onboarding: qualification', '/app.html', null, null, onboardTo(0), visible('#systemSelect')],
-  ['Onboarding: year', '/app.html', null, null, onboardTo(1), visible('#yearSelect')],
-  ['Onboarding: stage proposal', '/app.html', null, null, onboardTo(2), visible('#stageProposal')],
-  ['Onboarding: subject picker', '/app.html', null, null, onboardTo(3), visible('#subjectOnboard')],
-  ['Onboarding: all four starting points', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(2)(p); await p.click('#stageProposalManual'); }, visible('#stageSelect')],
+  ['Onboarding: reason', '/app.html', null, null, onboardTo(0), visible('#reasonSelect')],
+  ['Onboarding: qualification', '/app.html', null, null, onboardTo(1), visible('#systemSelect')],
+  ['Onboarding: year', '/app.html', null, null, onboardTo(2), visible('#yearSelect')],
+  ['Onboarding: entry year', '/app.html', null, null, onboardTo(3), visible('#entrySelect')],
+  ['Onboarding: subject picker', '/app.html', null, null, onboardTo(4), visible('#subjectOnboard')],
   ['New-school-year prompt', '/app.html', STALE_YEAR, null, null, `${visible('#yearSelect')} && /still your year group/.test(document.getElementById('yearSelectHeading').textContent)`],
   // On-demand surfaces (real clicks)
   ['Statement review panel', '/app.html', st, 'story', statementReview, visible('[data-stmt-review-out]')],
   ['Story-entry form', '/app.html', st, 'story', async (/** @type {any} */ p) => p.click('#achvAddBtn'), visible('#achvForm')],
   ['Restore-plan dialog', '/app.html', st, 'story', restoreDialog, 'document.getElementById("planDialog").open'],
-  ['Profile popover', '/app.html', st, 'home', async (/** @type {any} */ p) => p.click('#profileIndicatorBtn'), visible('#profileMenu')],
-  ['Erase-plan dialog', '/app.html', st, 'home', async (/** @type {any} */ p) => { await p.click('#profileIndicatorBtn'); await p.click('#planEraseBtn'); await p.locator('#planDialog[open]').waitFor(); },
+  ['Erase-plan dialog', '/app.html', st, 'profile', async (/** @type {any} */ p) => { await p.click('#panel-profile [data-plan-erase]'); await p.locator('#planDialog[open]').waitFor(); },
     'document.getElementById("planDialog").open && document.getElementById("planDialogTitle").textContent.startsWith("Erase your plan")'],
-  ['Fields popover', '/app.html', st, 'home', async (/** @type {any} */ p) => p.click('#fieldsLink'), visible('#fieldsMenu')],
+  ['Fields popover', '/app.html', st, 'strengths', async (/** @type {any} */ p) => { if (!(await p.locator('#fieldsLink').isVisible())) { await p.click('#navMenuBtn'); await p.click('#mainNav [data-dest="explore"]'); } await p.click('#fieldsLink'); }, visible('#fieldsMenu')],
   ['About popover', '/app.html', st, 'home', async (/** @type {any} */ p) => p.click('#aboutPill'), `document.getElementById('aboutPanel').classList.contains('open') && ${visible('#aboutPanel')}`],
   // Generated pages
   ['courses/index', '/courses/index.html', null, null, null, page()],
@@ -180,6 +195,7 @@ async function run(/** @type {any} */ browser, /** @type {number} */ width, /** 
   const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width, height: 900 }, acceptDownloads: true, bypassCSP: true });
   try {
     const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);   // a setup that can’t find its control fails quickly, by name
     await page.route(/cloudflareinsights/, r => r.abort());
     if (state) {
       await page.addInitScript(s => {

@@ -137,15 +137,15 @@ test('erase my plan: the wipe removes every key the site owns and the session ma
   assert.equal((read('state.js').match(/localStorage\.removeItem\(k\)/g) ?? []).length, 1);
 });
 
-test('erase my plan: the menu item, its note and the confirmation wording', () => {
-  const app = read('app.html');
-  assert.match(app, /<button id="backupImportBtn"[^>]*>Restore my plan from a file<\/button>\s*<input id="backupImportFile"[^>]*>\s*<button id="planEraseBtn" class="stage-menu__item" role="menuitem" type="button">Erase my plan from this device<\/button>/);
-  assert.ok(app.includes('<p class="profile-menu__note">Your whole plan in one file on your device. Nothing is uploaded. On a shared or school computer, erase your plan when you finish.</p>'));
+test('erase my plan: the control on Your profile, its note and the confirmation wording', () => {
   const main = read('main.js');
+  assert.match(main, /data-plan-save>Save my plan to a file<\/button>\s*<button[^>]*data-plan-restore>Restore my plan from a file<\/button>\s*<button[^>]*data-plan-erase>Delete my profile and plan from this device<\/button>/);
+  assert.ok(main.includes('On a shared or school computer, delete your plan when you finish.'));
+  assert.match(read('app.html'), /<input id="backupImportFile"/);
   assert.ok(main.includes("title: 'Erase your plan from this device?'"));
   assert.ok(main.includes("confirmLabel: 'Erase everything'"));
   assert.ok(main.includes('This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, plan steps, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.'));
-  assert.match(read('privacy.html'), /You can also erase your plan on the website itself: open the profile menu and choose “Erase my plan from this device”, or on Your profile choose “Delete my profile and plan from this device”\./);
+  assert.match(read('privacy.html'), /You can also erase your plan on the website itself: open Profile and choose “Delete my profile and plan from this device”\./);
   // The policy no longer mentions Google Fonts (self-hosted). It does say what opening a Google Calendar link sends.
   assert.doesNotMatch(read('privacy.html'), /Google Fonts|fonts\.google/);
   assert.match(read('privacy.html'), /Google Calendar links<\/strong> are the one exception/);

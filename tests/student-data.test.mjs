@@ -61,7 +61,7 @@ function fillAll(/** @type {any} */ S) {
 }
 
 /** A plan file around a state object, with a correct checksum. */
-function fileFor(/** @type {any} */ S, /** @type {any} */ inner, schemaVersion = 5) {
+function fileFor(/** @type {any} */ S, /** @type {any} */ inner, schemaVersion = 6) {
   const raw = JSON.stringify(inner);
   return JSON.stringify({ app: 'altiora', kind: 'plan', schemaVersion, exportedAt: '2026-12-01T10:00:00.000Z',
     data: { [KEY]: raw }, checksum: { algorithm: 'SHA-256', value: S.sha256Hex(raw) } });
@@ -79,7 +79,7 @@ test('a fresh state carries the schema version and empty new fields', () => {
   assert.equal(st.profile.notes, '');
   assert.deepEqual(plain(st.targetTags), {});
   assert.deepEqual(plain(st.deadlines), []);
-  assert.equal(stored(store).schemaVersion, 5, 'first open saves the versioned shape');
+  assert.equal(stored(store).schemaVersion, 6, 'first open saves the versioned shape');
 });
 
 test('current grades come only from the curriculum’s own scale', () => {

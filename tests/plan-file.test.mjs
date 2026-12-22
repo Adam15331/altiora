@@ -270,7 +270,7 @@ test('the manifest names Altiora, uses token colours and points at real icons', 
 });
 
 test('there is no service worker and no caching of pages or data', () => {
-  const files = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'index.html', 'app.html', 'manifest.webmanifest'];
+  const files = ['main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'plan-templates.js', 'priorities.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'timeline.js', 'progress.js', 'activities.js', 'counsel.js', 'checkin.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'index.html', 'app.html', 'manifest.webmanifest'];
   for (const f of files) assert.doesNotMatch(read(f), /serviceWorker|caches\.|CacheStorage|applicationCache|\bsw\.js\b/, f);
   for (const f of fs.readdirSync(ROOT)) assert.doesNotMatch(f, /^(sw|service-worker)\.js$/);
 });

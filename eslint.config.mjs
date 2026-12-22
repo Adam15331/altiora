@@ -21,6 +21,11 @@ export default [
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, module: 'writable' } },
   },
   {
+    // The weekly plan's pages: browser only, on top of main.js's own helpers.
+    files: ['guide-ui.js', 'guide-tasks.js', 'guide-progress.js'],
+    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } },
+  },
+  {
     // Small browser-only scripts (moved out of inline <script> blocks for the Content-Security-Policy).
     files: ['about-pill.js', 'strengths-param.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } },

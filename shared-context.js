@@ -122,7 +122,8 @@
       out.priorities = { status: priorities.status, items: priorities.priorities.map((/** @type {any} */ p) => ({
         key: p.key, type: p.type, title: p.title, rationale: p.rationale, requirementIds: p.requirementIds, targetIds: p.targetIds, nextActions: p.nextActions })) };
     }
-    if (has('plan')) out.plan = planItems.map(it => ({ ...tidy({ id: it.id, text: it.text, for: it.priorityTitle, dueDate: it.dueDate, done: it.done }), ...refs(it) }));
+    // Steps the student paused or turned down stay on the device.
+    if (has('plan')) out.plan = planItems.filter(it => it.done || !it.status || it.status === 'open').map(it => ({ ...tidy({ id: it.id, text: it.text, for: it.priorityTitle, dueDate: it.dueDate, done: it.done }), ...refs(it) }));
     if (has('deadlines')) {
       out.deadlines = deadlines.filter(d => d.sourceType === 'student' || (has('targets') && has('basics'))).map(d => ({
         ...tidy({ id: d.id, title: d.title, date: d.date, endDate: d.endDate, time: d.time, sourceType: d.sourceType, verificationStatus: d.verificationStatus,

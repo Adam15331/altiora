@@ -195,7 +195,7 @@
       add({ key: 'marks', area: 'academics', title: 'Write down where you are now', why: 'You haven’t added any grades. Two recent marks are enough to make this advice about you.',
         claim: { kind: 'student', text: 'You haven’t entered grades. That’s fine.' }, either: 'It gives you something to compare your next mark with.',
         change: 'Adding a grade.', consequence: 2, time: 2, unlocks: 1,
-        tasks: [{ key: 'marks:log', type: 'log-grade', text: 'Add your last two marks', minutes: 10 }, { key: 'marks:pattern', type: 'error-pattern', text: 'Find the pattern in your lost marks', minutes: 25, after: 'marks:log' }] });
+        tasks: [{ key: 'marks:log', type: 'log-grade', text: 'Add your last two marks', minutes: 10 }, { key: 'pattern:find', type: 'error-pattern', text: 'Compare your last two marked pieces of work', minutes: 25, after: 'marks:log' }] });
     } else if (subjects.length) {
       add({ key: 'pattern', area: 'academics', title: 'Find the pattern in your lost marks', why: targets.length ? 'Your grades meet what Altiora can compare so far. Keeping them there is still the most useful work.' : 'Most lost marks come from one or two habits. Finding yours makes revision shorter.',
         claim: { kind: 'student', text: 'From the grades you entered.' }, either: 'It helps in every subject.', targetIds: targets.filter(t => t.grade === 'meets').map(t => t.id),
@@ -205,12 +205,19 @@
     if (lastLog?.difficulty) {
       const d = Progress.DIFFICULTIES.find(x => x.id === lastLog.difficulty);
       const t = trendOf(s, lastLog.subject);
-      if (d) add({ key: `fix:${lastLog.id}`, area: 'academics', title: `${lastLog.subject}: work on ${lastLog.topic || 'what made it hard'}`,
+      // The same cause again keeps the same step, unless that step was already done before this mark.
+      const run = log.filter(e => e.subject === lastLog.subject);
+      let from = lastLog;
+      while (run.length && run[run.length - 1].difficulty === lastLog.difficulty && (run[run.length - 1].topic ?? '') === (lastLog.topic ?? '')) from = run.pop();
+      const fix = items.some(i => i.key === `fix:${from.id}:do` && i.done) ? lastLog.id : from.id;
+      // A recent mark says more than a prediction does, so it leads for two weeks. If marks are already rising, it doesn’t.
+      const fresh = Time.daysBetween(lastLog.date, today) <= RULES.followUpDays && !(t && t.steps > 0);
+      if (d) add({ key: `fix:${fix}`, area: 'academics', title: `${lastLog.subject}: work on ${lastLog.topic || 'what made it hard'}`,
         why: `On ${lastLog.subject} you said: “${d.label}”.${t && t.steps > 0 ? ` You’ve also moved from ${t.from} to ${t.to}, so what you’re doing is worth keeping.` : ''}`,
         claim: { kind: 'student', text: 'From the mark you logged.' }, either: 'Each cause needs a different kind of practice, so this is matched to yours.', targetIds: short.map(x => x.id),
-        change: 'Your next mark, or a different answer to what made it hard.', consequence: 3, time: 2, unlocks: 0,
-        tasks: [{ key: `fix:${lastLog.id}:do`, type: d.task, text: `${lastLog.subject}: ${FIX_TEXT[d.task]}${lastLog.topic ? ` (${lastLog.topic})` : ''}`, minutes: 40 },
-          { key: `fix:${lastLog.id}:log`, type: 'log-grade', text: `Add your next ${lastLog.subject} mark`, minutes: 10, after: `fix:${lastLog.id}:do`, week: 3 }] });
+        change: 'Your next mark, or a different answer to what made it hard.', consequence: 3, time: fresh ? 3 : 2, unlocks: fresh ? 1 : 0,
+        tasks: [{ key: `fix:${fix}:do`, type: d.task, text: `${lastLog.subject}: ${FIX_TEXT[d.task]}${lastLog.topic ? ` (${lastLog.topic})` : ''}`, minutes: 40 },
+          { key: `fix:${fix}:log`, type: 'log-grade', text: `Add your next ${lastLog.subject} mark`, minutes: 10, after: `fix:${fix}:do`, week: 3 }] });
     }
     const needSubjects = targets.filter(t => t.subject.length);
     if (needSubjects.length && subjects.length) {
@@ -296,7 +303,7 @@
       const two = Activities.pair(fields);
       const acts = two.map(f => ({ f, a: Activities.next(f, did) ?? Activities.FIELDS[f].activities[0] }));
       add({ key: 'try-two', area: 'exploration', title: 'Try two subjects and compare them', why: 'Reading about a subject tells you less than half an hour of doing it. Two short activities give you something real to compare.',
-        claim: { kind: 'altiora', text: 'Altiora’s own suggestions. They aren’t required by any university.' }, either: 'Finding out you dislike something is just as useful.', change: 'Which one you preferred.', consequence: 2, time: 2, unlocks: 1,
+        claim: { kind: 'altiora', text: 'They aren’t required by any university.' }, either: 'Finding out you dislike something is just as useful.', change: 'Which one you preferred.', consequence: 2, time: 2, unlocks: 1,
         tasks: [...acts.map(({ f, a }, i) => ({ key: `activity:${a.id}`, type: 'activity', text: `${Activities.FIELDS[f].label}: ${a.title.charAt(0).toLowerCase()}${a.title.slice(1)}`, minutes: a.minutes, params: { activity: a.id, field: f }, ...(i ? { after: `activity:${acts[0].a.id}` } : {}) })),
           { key: `reflect:${acts.map(x => x.a.id).join('+')}`, type: 'reflect', text: 'Decide which one you’d do again', minutes: 10, after: `activity:${acts[1].a.id}` }] });
     } else if (!(profile.stories > 0) || years == null || years >= 1) {
@@ -304,7 +311,7 @@
       const a = f ? Activities.next(f, did) : null;
       if (a && f) add({ key: `activity:${a.id}`, area: 'projects', title: `Try something small in ${Activities.FIELDS[f].label.toLowerCase()}`,
         why: profile.stories > 0 ? 'You have some experience saved. Something you make yourself shows you whether you enjoy the work.' : 'You haven’t saved any experience yet. A small first attempt tells you whether you enjoy the work, and gives you something true to write about.',
-        claim: { kind: 'altiora', text: 'Altiora’s own suggestion. No university requires it.' }, either: 'It costs little and you keep what you make.', targetIds: targets.filter(t => t.field === f).map(t => t.id).slice(0, 1), change: 'Adding work you’ve already done.',
+        claim: { kind: 'altiora', text: 'No university requires it.' }, either: 'It costs little and you keep what you make.', targetIds: targets.filter(t => t.field === f).map(t => t.id).slice(0, 1), change: 'Adding work you’ve already done.',
         consequence: profile.stories > 0 ? 1 : 2, time: 1,
         tasks: [{ key: `activity:${a.id}`, type: 'activity', text: a.title, minutes: a.minutes, params: { activity: a.id, field: f }, ...(exams ? { week: afterExams } : { week: 1 }) },
           { key: `activity:${a.id}:story`, type: 'story', text: 'Save what you learned to your story bank', minutes: 15, after: `activity:${a.id}` }] });
@@ -319,7 +326,7 @@
           : `Some details for ${names(first)} aren’t confirmed yet. Until you check, don’t rule ${first.length === 1 ? 'it' : 'them'} in or out.`,
         claim: { kind: first.some(t => t.open.length) ? 'partly' : 'earlier', text: first.some(t => t.open.length) ? 'Partly checked by Altiora.' : `Checked for ${cycleEntryYear} entry.` }, either: 'The official page is the only one that counts.', targetIds: first.map(t => t.id),
         change: `The page publishing its ${forYear} requirements.`, consequence: 2, time: 2, unlocks: 1,
-        tasks: first.map((t, i) => ({ key: `source:${t.id}`, type: 'source-check', text: `Check ${t.name} for ${forYear}`, minutes: 10, targetIds: [t.id], week: Math.min(i, 2),
+        tasks: first.map((t, i) => ({ key: `source:${t.id}`, type: 'source-check', text: `Check ${t.name} for ${t.entryYear ? `${t.entryYear} entry` : forYear}`, minutes: 10, targetIds: [t.id], week: Math.min(i, 2),
           requirementIds: t.open.map((/** @type {any} */ r) => r.requirementId) })) });
     }
     const alts = s.alternatives?.list ?? [];
@@ -327,12 +334,12 @@
     if (targets.length && (targets.length === 1 || ambitious)) {
       const t = targets[0];
       add({ key: `compare:${targets.map(x => x.id).sort().join(',')}`, area: 'universities', title: 'Compare a course with different grades',
-        why: `${targets.length === 1 ? 'You’ve saved one course.' : `All ${targets.length} of your courses look ambitious or aren’t clear yet.`} Keep ${targets.length === 1 ? 'it' : 'them'}, and look at one you’d also be glad to do.${alts.length ? '' : ` ${s.alternatives?.limit ?? ''}`}`,
-        claim: { kind: 'altiora', text: 'Altiora’s suggestion. Meeting the grades never guarantees a place.' }, either: 'Two good options are better than one, however your grades go.', targetIds: targets.map(x => x.id).slice(0, 2),
+        why: `${targets.length === 1 ? 'You’ve saved one course.' : `${targets.length === 2 ? 'Both' : `All ${targets.length}`} of your courses look ambitious or aren’t clear yet.`} Keep ${targets.length === 1 ? 'it' : 'them'}, and look at one you’d also be glad to do.${alts.length ? '' : ` ${s.alternatives?.limit ?? ''}`}`,
+        claim: { kind: 'altiora', text: 'Meeting the grades never guarantees a place.' }, either: 'Two good options are better than one, however your grades go.', targetIds: targets.map(x => x.id).slice(0, 2),
         change: 'Saving a course whose grades you already meet.', consequence: ambitious ? 3 : 2, time: years === 0 ? 3 : 1, unlocks: 0,
         tasks: [{ key: `compare:${targets.map(x => x.id).sort().join(',')}`, type: 'compare', text: `Compare ${t.name} with another course`, minutes: 20, params: { alternatives: alts.map((/** @type {any} */ x) => x.id).join(',') } }] });
     } else if (!targets.length && (years == null || years <= 1 || reason?.id === 'courses')) {
-      add({ key: 'find', area: 'universities', title: 'Save one course you’re curious about', why: 'You don’t need to decide. One real course shows what universities ask for.', claim: { kind: 'altiora', text: 'Altiora’s suggestion.' }, either: 'You can remove it at any time.',
+      add({ key: 'find', area: 'universities', title: 'Save one course you’re curious about', why: 'You don’t need to decide. One real course shows what universities ask for.', claim: { kind: 'altiora', text: 'It isn’t required by any university.' }, either: 'You can remove it at any time.',
         change: 'Saving a course.', consequence: 2, time: years === 0 ? 3 : 1, unlocks: 1, tasks: [{ key: 'find:first', type: 'find-course', text: 'Find one course you’re curious about', minutes: 20 }] });
     }
 
@@ -346,10 +353,10 @@
       const anchor = school && (!external || school.date <= external.date) ? school : external;
       if (wb.binding && anchor) {
         const late = wb.compressed ? ' Some usual steps are already behind you, so the rest are closer together.' : '';
-        add({ key: `apply:${anchor.id}`, area: 'applications', title: `Get ready for ${anchor.title}`, why: `${anchor.owner === 'school' ? 'Your school’s date' : 'The date'} is ${niceDate(wb.binding)}.${anchor.owner === 'school' ? ' It comes before the university’s, so it’s the one to plan from.' : ''}${late}${wb.feasible ? '' : ' There may not be room for every step. Tell whoever handles applications at your school today.'}`,
+        add({ key: `apply:${entryYear ?? 'any'}`, area: 'applications', title: `Get ready for ${anchor.title}`, why: `${anchor.owner === 'school' ? 'Your school’s date' : 'The date'} is ${niceDate(wb.binding)}.${anchor.owner === 'school' ? ' It comes before the university’s, so it’s the one to plan from.' : ''}${late}${wb.feasible ? '' : ' There may not be room for every step. Tell whoever handles applications at your school today.'}`,
           claim: { kind: anchor.sourceType === 'official' ? 'official' : 'student', text: anchor.sourceType === 'official' ? `Official date, checked ${anchor.lastChecked}.` : 'You entered this date.' }, either: 'References and drafts take longer than they look.',
           targetIds: anchor.targets.map((/** @type {any} */ t) => t.id), change: 'The date changing.', consequence: 3, time: Time.daysBetween(today, wb.binding) <= 42 ? 3 : 2, unlocks: 1,
-          tasks: wb.steps.map(x => ({ key: `apply:${anchor.id}:${x.id}`, type: x.id, text: x.text, minutes: x.minutes, date: x.date, anchorId: anchor.id, anchorDate: wb.binding, params: { ideal: x.ideal, missed: x.missed ? 'yes' : '' } })) });
+          tasks: wb.steps.map(x => ({ key: `apply:${entryYear ?? 'any'}:${x.id}`, type: x.id, text: x.text, minutes: x.minutes, date: x.date, anchorId: anchor.id, anchorDate: wb.binding, params: { ideal: x.ideal, missed: x.missed ? 'yes' : '' } })) });
       }
       if (!external && targets.length) add({ key: 'date-check', area: 'applications', title: 'Find the university’s closing date', why: `Altiora has no confirmed date for ${names(targets.slice(0, 2))}.${school ? ' Your school’s date stays in the plan.' : ''}`,
         claim: { kind: 'unknown', text: 'Not known. Altiora won’t guess it.' }, either: 'Everything else is planned back from it.', targetIds: targets.slice(0, 2).map(t => t.id), change: 'Adding the date.', consequence: 3, time: 3, unlocks: 1,
@@ -365,6 +372,15 @@
       add({ key: `missed:${d.id}`, area: 'applications', title: `Check what’s still possible: ${d.title}`, why: `This date was ${niceDate(d.date)}. If you’ve applied, mark it done. If not, ask quickly. Altiora can’t assume an extension.`,
         claim: { kind: d.sourceType === 'official' ? 'official' : 'student', text: d.sourceType === 'official' ? 'The original official date.' : 'You entered this date.' }, either: 'Options shrink with time.', targetIds: d.targets.map((/** @type {any} */ t) => t.id), change: 'Marking the date done.',
         consequence: 3, time: 3, tasks: [{ key: `missed:${d.id}`, type: 'missed-date', text: 'Ask what’s still possible', minutes: 15 }] });
+    }
+
+    /* ─── Things to look at again ─── */
+    for (const i of items.filter(x => x.done && x.followUp && x.followUp <= today)) {
+      const key = `again:${i.key}:${i.followUp}`;
+      add({ key, area: i.area ?? 'academics', title: i.type === 'meeting' ? `Go back to ${i.data?.topic || 'the topic you agreed'}` : `Look again: ${i.text}`,
+        why: `You set ${niceDate(i.followUp)} to come back to this.`, claim: { kind: 'student', text: 'Your own follow-up date.' }, either: 'Coming back is what shows whether it worked.', targetIds: i.targetIds ?? [],
+        change: 'What you find this time.', consequence: 2, time: 3,
+        tasks: [{ key, type: i.type === 'meeting' ? 'log-grade' : i.type, text: i.type === 'meeting' ? `Check ${i.data?.topic || 'your topic'} with a new mark` : `Look again: ${i.text.charAt(0).toLowerCase()}${i.text.slice(1)}`, minutes: 10, requirementIds: i.requirementIds ?? [], params: i.params ?? {} }] });
     }
 
     /* ─── Order, and the mix ─── */

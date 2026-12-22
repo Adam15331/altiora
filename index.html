@@ -267,6 +267,7 @@ h2 {
   <div class="nav__inner">
     <a class="nav__logo" href="#top" aria-label="Altiora"><svg viewBox="0 0 400 100" height="26" style="display:block" aria-hidden="true" focusable="false"><path fill="currentColor" d="M25 14 L39 14 L64 74 L48 74 L32 36 L16 74 L0 74 Z"/><rect x="12" y="82" width="40" height="10" fill="#F2D64B"/><text x="84" y="74" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="60" letter-spacing="2" fill="currentColor">ALTIORA</text></svg></a>
     <ul class="nav__links">
+      <li><a href="courses/">Courses</a></li>
       <li><a href="#journey">Journey</a></li>
       <li><a href="#trust">Trust</a></li>
     </ul>
@@ -286,45 +287,44 @@ h2 {
   <div class="wrap hero__grid">
     <div>
       <p class="mono hero__eyebrow">Free<span class="dot">·</span>No account<span class="dot">·</span>Your data stays on your device</p>
-      <h1>See where your subjects can take you.</h1>
-      <p class="hero__sub">For students choosing subjects or shortlisting &mdash; A-Levels, IB, APs, Singapore A-Levels and HK DSE. Which courses your subjects open up, and what each one requires: research families often pay private consultants for, free for every student.</p>
+      <h1>What should I work on this week?</h1>
+      <p class="hero__sub">For students choosing subjects or shortlisting &mdash; A-Levels, IB, APs, Singapore A-Levels and HK DSE. Altiora looks at your grades, tests, subjects, courses and dates, and gives you one useful thing to do first. You don&rsquo;t need to know what you want to study.</p>
       <p class="hero__sub">From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
-      <a class="btn" href="app.html">Start your journey →</a>
-      <p class="hero__ctaline">Takes about a minute, no signup.</p>
+      <a class="btn" href="app.html">Build my plan →</a>
+      <p class="hero__ctaline">A few quick questions, no signup. Or <a class="step__link" href="courses/">browse courses</a>.</p>
     </div>
 
-    <!-- Subjects-only demo: three REAL courses (uk-engineering-cambridge,
-         uk-law-oxford, uk-medicine-oxford), verdicts computed by the app's
-         real pipeline for these subjects with NO grades entered. -->
-    <div class="demo" aria-label="Example: subject match with no grades entered">
-      <p class="mono demo__label">Your subjects — no grades needed</p>
+    <!-- A synthetic student: Year 12, BBB predicted, one saved course (uk-electrical-imperial). These are the three
+         steps counsel.js gives that student; tests/weekly.test.mjs fails if they stop matching. -->
+    <div class="demo" aria-label="Example week for a made-up student">
+      <p class="mono demo__label">Example week</p>
       <div class="demo__chips">
-        <span class="demo__chip">Mathematics</span>
-        <span class="demo__chip">Further Mathematics</span>
-        <span class="demo__chip">Physics</span>
+        <span class="demo__chip">Year 12</span>
+        <span class="demo__chip">Predicted BBB</span>
+        <span class="demo__chip">Imperial Electrical &amp; Electronic Engineering</span>
       </div>
       <div class="demo__row">
         <span class="demo__course">
-          <span class="demo__name">Engineering BA/MEng</span>
-          <span class="demo__uni">University of Cambridge</span>
+          <span class="demo__name">Prepare my teacher meeting</span>
+          <span class="demo__uni">Agree which topic to improve first</span>
         </span>
-        <span class="demo__verdict demo__verdict--fit">Subjects fit</span>
+        <span class="demo__verdict demo__verdict--fit">15 min</span>
       </div>
       <div class="demo__row">
         <span class="demo__course">
-          <span class="demo__name">Law (Jurisprudence) BA</span>
-          <span class="demo__uni">University of Oxford</span>
+          <span class="demo__name">Compare with another course</span>
+          <span class="demo__uni">Keep the first choice, and find one more</span>
         </span>
-        <span class="demo__verdict demo__verdict--partly">Partly fit</span>
+        <span class="demo__verdict demo__verdict--partly">20 min</span>
       </div>
       <div class="demo__row">
         <span class="demo__course">
-          <span class="demo__name">Medicine MBChB</span>
-          <span class="demo__uni">University of Oxford</span>
+          <span class="demo__name">Check the official page</span>
+          <span class="demo__uni">Some details aren&rsquo;t confirmed for 2028 entry</span>
         </span>
-        <span class="demo__verdict demo__verdict--not">Subjects don&rsquo;t fit</span>
+        <span class="demo__verdict demo__verdict--partly">10 min</span>
       </div>
-      <p class="demo__foot">Real courses, real verdicts on subjects alone. Add predicted grades for the fuller picture.</p>
+      <p class="demo__foot">A made-up student and a real course. These are suggestions, not requirements.</p>
     </div>
   </div>
 </header>
@@ -350,12 +350,12 @@ h2 {
       </div>
       <div class="step step--3">
         <span class="mono step__num"><span class="swatch swatch--sage" aria-hidden="true"></span>3 · Building your list</span>
-        <p class="step__desc">Check your subjects and predicted grades against real requirements. Build a shortlist with honest reach/match/safety verdicts.</p>
+        <p class="step__desc">Check your subjects and predicted grades against real requirements. Save the ones you like, and compare them with others you&rsquo;d also be glad to do.</p>
         <!-- course-links:start --><p class="step__desc"><a class="step__link" href="courses/">Browse entry requirements on 318 course pages at 74 universities</a>.</p><!-- course-links:end -->
       </div>
       <div class="step step--4">
         <span class="mono step__num"><span class="swatch swatch--lavender" aria-hidden="true"></span>4 · Applying</span>
-        <p class="step__desc">A plan built from your own shortlist: which admission tests, when the windows open, and a place to draft your UCAS statement from your own material.</p>
+        <p class="step__desc">Your dates and steps in one plan, worked back from each deadline, and a place to draft your UCAS statement from your own material.</p>
       </div>
     </div>
   </div>
@@ -368,7 +368,7 @@ h2 {
     <ul class="trust">
       <li><strong>Every requirement is labelled verified, partly verified or not yet checked.</strong> Checked requirements carry the official source and the date they were checked. When we can't confirm something, we tell you &mdash; instead of guessing.</li>
       <li><strong>No made-up numbers.</strong> If a university doesn't publish something, Altiora won't pretend it does.</li>
-      <li><strong>Deadlines move every year,</strong> so we point you to the official page instead of showing you a date that might be stale.</li>
+      <li><strong>Deadlines move every year,</strong> so an official date shows its source and the day it was checked. If your entry year isn&rsquo;t confirmed, Altiora says so and links to the official page.</li>
     </ul>
     <ul class="trust-legend" aria-label="What the verification labels mean">
       <li><span class="demo__verdict demo__verdict--fit">Verified</span>Checked against the university&rsquo;s own page, with the source and date shown.</li>

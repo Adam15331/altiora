@@ -10,6 +10,7 @@
 // Env: ALTIORA_ROOT (site folder, default this checkout), CHROMIUM_PATH.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { firstQuestions, go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -65,14 +66,12 @@ async function student(year, ctxOpts = { viewport: { width: 1280, height: 900 } 
   /** @type {string[]} */ const errors = [];
   p.on('pageerror', (/** @type {Error} */ e) => errors.push(e.message));
   await p.goto(`${base}/app.html`);
-  await p.locator('.stage-card', { hasText: 'UK A-Levels' }).click();
-  await p.locator('.stage-card', { hasText: year }).click();
-  await p.click('#stageProposalAccept');
+  await firstQuestions(p, year);
   for (const s of ['Mathematics', 'Further Mathematics', 'Chemistry', 'Biology']) {
     await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator(`input[value="${s}"]`) }).click();
   }
   await p.click('#subjectOnboardContinue');
-  if (year === 'Year 13') await p.getByRole('button', { name: /See the \d+ courses your subjects fit/ }).click();
+  await go(p, 'universities');
   for (const [uni, course] of shortlist) {
     await p.fill('#resultSearchInput', uni);
     await p.locator('.course-card', { hasText: course }).filter({ hasText: uni }).locator('.save-btn').first().click();
@@ -81,8 +80,11 @@ async function student(year, ctxOpts = { viewport: { width: 1280, height: 900 } 
   return { ctx, p, requests, errors };
 }
 
-/** Press the download button in the visible panel and read the downloaded file. @param {any} p @param {string[]} requests */
-async function addToCalendar(p, requests) {
+/** Download the calendar file from My plan, and read it. @param {any} p @param {string[]} requests @param {string[]} [also]  extra boxes to tick */
+async function addToCalendar(p, requests, also = []) {
+  await go(p, 'plan');
+  await p.locator('[data-export] > summary').click();
+  for (const id of also) await p.locator(`[data-cal-pick="${id}"]`).check();
   const before = requests.length;
   const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: DOWNLOAD }).click()]);
   const text = await readFile(await dl.path(), 'utf8');
@@ -94,117 +96,107 @@ async function addToCalendar(p, requests) {
 const summaries = (/** @type {string} */ ics) => [...ics.replace(/\r\n /g, '').matchAll(/\r\nSUMMARY:(.*)\r\n/g)]
   .map(m => m[1].replace(/\\([,;\\])/g, '$1'));
 
-/** The student's own deadline, added through Your profile. @param {any} p @param {string} title @param {string} date */
-async function addOwnDeadline(p, title, date) {
-  await p.locator('[data-deadlines] [data-go-tool="profile"]').first().click();
-  await p.fill('#deadlineTitle', title);
-  await p.fill('#deadlineDate', date);
-  await p.click('[data-deadline-add]');
+/** A date the student adds on My plan. @param {any} p @param {string} title @param {string} date @param {string} [owner] */
+async function addOwnDate(p, title, date, owner = 'me') {
+  await go(p, 'plan');
+  await p.locator('[data-add] > summary').click();
+  const f = p.locator('#panel-timeline [data-g-form="date"]');
+  await f.locator('[name="title"]').fill(title);
+  await f.locator('[name="date"]').fill(date);
+  await f.locator('[name="owner"]').selectOption(owner);
+  await f.locator('[type="submit"]').click();
 }
+const all = (/** @type {any} */ p) => p.click('[data-g="view"][data-id="all"]');
 const uids = (/** @type {string} */ ics) => [...ics.matchAll(/\r\nUID:(.*)\r\n/g)].map(m => m[1]);
 
 const DURHAM_OXFORD_UPCOMING = [
   'TMUA booking closes (January sitting), 18:00 UK time', 'TMUA January test sitting',
   'UCAS application deadline, 18:00 UK time', 'STEP registration closes', 'STEP paper 2', 'STEP paper 3'];
 
-test('Year 13: upcoming deadlines on This month and Home, each official one with badge, source and date; the same file from every screen', async () => {
+test('Year 13: official dates on My plan, each with badge, source and date; the file holds them and no guesses', async () => {
   const { ctx, p, requests, errors } = await student('Year 13');
-  await p.locator('.journey-bar__step', { hasText: 'Applying' }).click();
   const a = await addToCalendar(p, requests);
   assert.equal(a.name, 'altiora-calendar-2026-11-15.ics');
   assert.deepEqual(summaries(a.text), DURHAM_OXFORD_UPCOMING);
-  assert.doesNotMatch(a.text, /typical/i, 'no typical window in the file');
+  assert.doesNotMatch(a.text, /typical|Suggested/i, 'no typical window, and no preparation step unless asked for');
   assert.match(a.text, /\r\nUID:uk-deadline-january-2027@usealtiora\.com\r\n[\s\S]*?DTSTART;VALUE=DATE:20270113\r\n/);
   assert.deepEqual(a.fetched, [], 'no network request while building and opening the file');
   // Google Calendar links: one per event, nothing requested until tapped.
-  assert.equal(await p.locator('#panel-applying a[href^="https://calendar.google.com/calendar/render?action=TEMPLATE"]').count(), 6);
+  assert.equal(await p.locator('#panel-timeline a[href^="https://calendar.google.com/calendar/render?action=TEMPLATE"]').count(), 6);
   assert.ok(!requests.some(u => u.includes('calendar.google.com')));
 
-  await p.click('#monthLink');
-  const m = await addToCalendar(p, requests);
-  assert.deepEqual(uids(m.text), uids(a.text));
-
-  await p.reload();   // a returning student opens on Home
-  const section = p.locator('#panel-home [data-deadlines]');
-  await section.waitFor();
-  const rows = section.locator('[data-deadline-record]');
-  assert.equal(await rows.count(), 6 + 5);   // upcoming, and the passed UCAT, TMUA and October dates
-  for (const r of await rows.all()) {
+  await all(p);
+  const rows = p.locator('[data-agenda] [data-date-row]');
+  assert.equal(await rows.count(), 6);
+  for (const r of [...await rows.all(), ...await p.locator('[data-passed] [data-date-row]').all()]) {
     assert.equal(await r.getAttribute('data-source-type'), 'official');
     assert.equal(await r.locator('.reqs__badge[data-status="verified"]').count(), 1);
     assert.match(await r.locator('a[data-source-link]').getAttribute('href') ?? '', /^https:\/\/(www\.ucas\.com|www\.ucat\.ac\.uk|esat-tmua\.ac\.uk|www\.ocr\.org\.uk)\//);
     assert.match(await r.locator('[data-last-checked] time').getAttribute('datetime') ?? '', /^2026-\d\d-\d\d$/);
   }
-  assert.match(await section.locator('[data-deadlines-passed] > summary').innerText(), /5 dates already passed/);
-  const h = await addToCalendar(p, requests);
-  assert.deepEqual(uids(h.text), uids(a.text));
+  assert.match(await p.locator('[data-passed] > summary').innerText(), /Dates that have passed \(5\)/);
+
+  // Preparation steps go in only when ticked, marked as suggestions; the official events keep their UIDs.
+  await p.reload();
+  const withSteps = await addToCalendar(p, requests, ['tasks']);
+  assert.ok(summaries(withSteps.text).some(x => x.startsWith('Suggested: ')));
+  for (const u of uids(a.text)) assert.ok(uids(withSteps.text).includes(u), u);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('a student-added deadline is visibly its own: label, "Not verified", dashed border, no check date; it joins the file and leaves when done', async () => {
+test('a date the student adds is visibly its own: who set it, "Not verified", dashed border; the plan works back from it; it keeps its UID', async () => {
   const { ctx, p, requests, errors } = await student('Year 13');
-  await p.click('#monthLink');
-  await addOwnDeadline(p, 'Reference request; Mr Khan', '2026-11-20');
-  const own = p.locator('#panel-profile [data-deadline]');
-  assert.match(await own.innerText(), /Added by you[\s\S]*Not verified/i);
-  await p.click('#monthLink');
-  const row = p.locator('#panel-month [data-deadline-record]').first();
-  const official = p.locator('#panel-month [data-source-type="official"]').first();
+  await addOwnDate(p, 'School application date; Mr Khan', '2026-12-10', 'school');
+  await all(p);
+  const row = p.locator('[data-agenda] [data-date-row]', { hasText: 'Mr Khan' });
+  const official = p.locator('[data-agenda] [data-source-type="official"]').first();
   assert.equal(await row.getAttribute('data-source-type'), 'student');
-  assert.match(await row.innerText(), /Added by you[\s\S]*in 5 days[\s\S]*Not verified[\s\S]*hasn’t checked this date/i);
+  assert.match(await row.innerText(), /in 25 days[\s\S]*School date, added by you[\s\S]*Not verified[\s\S]*hasn’t checked this date/i);
   assert.equal(await row.locator('[data-last-checked], [data-status="verified"]').count(), 0);
-  assert.match(await official.innerText(), /Official date/i);
   const border = (/** @type {any} */ l) => l.evaluate((/** @type {any} */ e) => getComputedStyle(e).borderTopStyle);
   assert.equal(await border(row), 'dashed');
   assert.equal(await border(official), 'solid');
+  // The school date binds: the steps move only once the student says so.
+  await p.locator('[data-pending] [data-g="pending-yes"]').click();
+  // the draft is planned 14 days before it, not before the later UCAS date.
+  assert.match(await p.locator('[data-task-row]', { hasText: 'Finish a full draft' }).innerText(), /26 Nov[\s\S]*Planned back from 10 Dec 2026/);
 
   const first = await addToCalendar(p, requests);
-  assert.equal(summaries(first.text)[0], 'Reference request; Mr Khan (added by you)');
+  assert.equal(summaries(first.text)[0], 'School application date; Mr Khan (added by you)');
   assert.match(uids(first.text)[0], /^own-[A-Za-z0-9_-]+@usealtiora\.com$/);
-  // The same deadline keeps its UID after a reload, so importing again updates it.
+  // The same date keeps its UID after a reload, so importing again updates it.
   await p.reload();
-  await p.click('#monthLink');
   assert.deepEqual(uids((await addToCalendar(p, requests)).text), uids(first.text));
-  await p.locator('[data-deadlines]:visible [data-go-tool="profile"]').click();
+  await go(p, 'profile');
   await p.locator('#panel-profile [data-deadline-done]').check();
-  await p.click('#monthLink');
   assert.deepEqual(summaries((await addToCalendar(p, requests)).text), DURHAM_OXFORD_UPCOMING);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
-test('Year 12: no official date is shown or guessed for the next entry year; the student\'s own still export', async () => {
+test('Year 12: a 2027 date is never shown as a 2028 deadline; it is a check with no date, and never in the file', async () => {
   const { ctx, p, requests, errors } = await student('Year 12');
-  await p.locator('.journey-bar__step', { hasText: 'Applying' }).click();
-  assert.equal(await p.locator('#panel-applying [data-cal-add]').count(), 0, 'nothing to download yet');
-  await p.click('#monthLink');
-  const section = p.locator('#panel-month [data-deadlines]');
-  assert.match(await section.innerText(), /Altiora has no verified official dates for 2028 entry yet\./);
-  assert.equal(await section.locator('[data-deadline-record]').count(), 0);
-  await addOwnDeadline(p, 'Open day', '2027-06-20');
-  await p.click('#monthLink');
+  await go(p, 'plan');
+  await all(p);
+  assert.equal(await p.locator('[data-agenda] [data-date-row]').count(), 0, 'no official date');
+  const checks = p.locator('[data-checks] [data-check-row]');
+  assert.ok(await checks.count() >= 2);
+  for (const c of await checks.all()) {
+    assert.match(await c.innerText(), /not confirmed for 2028 entry[\s\S]*Don’t plan on it repeating/);
+    assert.equal(await c.locator('a[data-source-link]').count(), 1);
+    assert.doesNotMatch(await c.innerText(), /in \d+ (day|week|month)/, 'no countdown');
+  }
+  await addOwnDate(p, 'Open day', '2027-06-20');
   assert.deepEqual(summaries((await addToCalendar(p, requests)).text), ['Open day (added by you)']);
-  assert.deepEqual(errors, []);
-  await ctx.close();
-});
-
-test('a course with no verified application deadline says so, with its official page', async () => {
-  const { ctx, p, errors } = await student('Year 13', undefined, []);
-  await p.fill('#resultSearchInput', 'MIT');
-  await p.locator('[data-save-course="us-cs-mit"]').first().click();
-  await p.click('#monthLink');
-  const none = p.locator('#panel-month [data-no-official-date]');
-  assert.match(await none.locator('> summary').innerText(), /No verified application deadline for 1 course/);
-  await none.locator('> summary').click();
-  assert.equal(await none.locator('li a[data-source-link]').count(), 1);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
 
 test('iPhone: the Apple path navigates to a text/calendar data: URL — no download attribute, no network', async () => {
   const { ctx, p, requests } = await student('Year 13', { ...devices['iPhone 13'] });
-  await p.locator('.journey-bar__step', { hasText: 'Applying' }).click();
+  await go(p, 'plan');
+  await p.locator('[data-export] > summary').click();
   // Chromium (this test's engine) cannot show text/calendar, so the data:
   // navigation ends as a download of that same URL; real Safari is what
   // hands it to Calendar. The download's URL is the evidence of the path.
@@ -224,7 +216,7 @@ test('iPhone: the Apple path navigates to a text/calendar data: URL — no downl
 test('Year 12, only UK courses with no admission test: sections numbered from 1', async () => {
   const { ctx, p, errors } = await student('Year 12', undefined,
     [['University of Oxford', 'History BA'], ['London School of Economics', 'Finance BSc']]);
-  await p.locator('.journey-bar__step', { hasText: 'Applying' }).click();
+  await go(p, 'applications', 'applying');
   const groups = await p.locator('#applyingChecklist .applying-task-group__label').allTextContents();
   assert.deepEqual(groups.map(g => g.trim()), ['1 · Your application', '2 · Deadlines']);
   assert.deepEqual(errors, []);
@@ -236,14 +228,12 @@ test('Interview practice: every way in is a full-size button (44px or taller)', 
     [['University of Oxford', 'Computer Science BA'], ['Durham', 'Mathematics BSc']]);
   /** @param {any} loc */
   const size = async loc => { await loc.scrollIntoViewIfNeeded(); return loc.evaluate((/** @type {any} */ e) => ({ h: e.getBoundingClientRect().height, fs: getComputedStyle(e).fontSize, text: e.innerText.trim() })); };
-  await p.reload();   // a returning student opens on Home
-  const home = await size(p.locator('#panel-home [data-iv-open]'));   // Oxford Computer Science has interview data
-  await p.click('#storyLink');
+  await go(p, 'progress', 'story');
   const story = await size(p.locator('#panel-story [data-iv-open]'));
-  await p.click('#shortlistLink');
+  await go(p, 'universities', 'shortlist');
   await p.evaluate(() => document.querySelectorAll('#panel-shortlist details').forEach((/** @type {any} */ d) => { d.open = true; }));
   const card = await size(p.locator('#panel-shortlist [data-iv-practise]').first());
-  for (const [where, m] of [['Home', home], ['Story', story], ['Shortlist card', card]]) {
+  for (const [where, m] of [['Story', story], ['Shortlist card', card]]) {
     assert.ok(m.h >= 44, `${where}: ${m.h}px tall`);
     assert.equal(m.fs, '14px', where);
     assert.match(m.text, /^Practise interview questions/, where);

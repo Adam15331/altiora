@@ -11,6 +11,7 @@
 //      CHROMIUM_PATH Chromium binary (default: /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { firstQuestions, go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -58,17 +59,15 @@ async function studentWithStory() {
   /** @type {string[]} */ const errors = [];
   p.on('pageerror', (/** @type {Error} */ e) => errors.push(e.message));
   await p.goto(`${base}/app.html`);
-  await p.locator('.stage-card', { hasText: 'UK A-Levels' }).click();
-  await p.locator('.stage-card', { hasText: 'Year 13' }).click();
-  await p.click('#stageProposalAccept');
+  await firstQuestions(p, 'Year 13');
   for (const s of ['Mathematics', 'Physics', 'Computer Science']) {
     await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator(`input[value="${s}"]`) }).click();
   }
   await p.click('#subjectOnboardContinue');
-  await p.getByRole('button', { name: /See the \d+ courses your subjects fit/ }).click();
+  await go(p, 'universities');
   await p.locator('.filter-btn', { hasText: 'UK' }).click();
   await p.locator('.save-btn:visible').first().click();         // a UK course on the shortlist
-  await p.click('#storyLink');
+  await go(p, 'progress', 'story');
   for (const [title, type] of [['Robotics club', 'Club or society'], ['Hospital volunteering', 'Volunteering / Community']]) {
     await p.click('#achvAddBtn');
     await p.selectOption('#achvType', { label: type });
@@ -118,7 +117,7 @@ test('typed drafts: all three findings appear — immediately, after 5 seconds, 
   await p.waitForTimeout(5000);
   assert.deepEqual(await pressReview(p), expected, 'pressed after waiting 5 seconds');
   await p.reload();
-  await p.click('#storyLink');
+  await go(p, 'progress', 'story');
   assert.deepEqual(await pressReview(p), expected, 'pressed after reloading the page');
   assert.deepEqual(errors, []);
   await ctx.close();

@@ -79,6 +79,15 @@ test('an official 2027 date is never a 2028 deadline: it becomes an undated chec
 });
 
 /* ─── Useful guidance without data ─── */
+test('the landing page’s example week is what the rules really give that student', () => {
+  const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const { now } = Counsel.advise(base({ targets: [target(F.courses[0])], fields: ['engineering'] }));
+  assert.deepEqual(now.map((/** @type {any} */ c) => c.tasks[0].type), ['agenda', 'compare', 'source-check']);
+  const shown = [...index.matchAll(/<span class="demo__verdict demo__verdict--\w+">(\d+) min</g)].map(m => Number(m[1]));
+  assert.deepEqual(shown, now.map((/** @type {any} */ c) => c.tasks[0].minutes));
+  assert.ok(index.includes(now[0].tasks[0].text));
+});
+
 test('no targets, no grades, no subjects: still something to do, and nothing invented', () => {
   const none = { qualificationSystem: 'UK_A_Level', subjects: [], predictedGrades: null, stories: 0 };
   const young = Counsel.advise(base({ years: 3, entryYear: 2030, reason: 'undecided', profile: none }));
@@ -176,6 +185,16 @@ test('a changed deadline moves only the untouched steps tied to it', () => {
   const r = Time.reconcile({ items: [step({ key: 'a' }), step({ key: 'b', edited: true }), step({ key: 'c', done: true })], wanted, today: '2027-09-01' });
   assert.deepEqual(r.moved.map((/** @type {any} */ x) => [x.key, x.from, x.dueDate]), [['a', '2027-09-26', '2027-10-03']]);
 });
+test('a school date added later moves the same steps to it: never a second set', () => {
+  const t = target(F.courses[0]);
+  const own = (/** @type {any[]} */ student) => Deadlines.buildDeadlines({ official: null, targets: [{ id: t.id, name: t.name, country: 'UK', university: 'x', tests: [], testsVerified: false }], student, applicationYear: 2027, today: '2027-09-01' });
+  const uni = { id: 'u', title: 'University date', date: '2027-10-20', courseId: null, done: false, owner: 'university' }, school = { id: 's', title: 'School date', date: '2027-10-10', courseId: null, done: false, owner: 'school' };
+  const ask = (/** @type {any[]} */ d) => Counsel.advise(base({ today: '2027-09-01', years: 0, entryYear: 2028, targets: [t], deadlines: own(d) })).wanted;
+  const one = Time.reconcile({ items: [], wanted: ask([uni]), today: '2027-09-01' }).items.map((/** @type {any} */ x) => ({ done: false, pinned: false, edited: false, started: false, ...x }));
+  const two = Time.reconcile({ items: one, wanted: ask([uni, school]), today: '2027-09-01' });
+  assert.deepEqual(two.moved.map((/** @type {any} */ x) => [x.type, x.dueDate, x.anchorId]), [['reference', '2027-09-12', 's'], ['draft', '2027-09-26', 's'], ['review', '2027-10-03', 's']]);
+  assert.equal(two.items.filter((/** @type {any} */ x) => x.type === 'draft').length, 1);
+});
 test('recalculating changes nothing the second time, and never rolls a late step on', () => {
   const a = Counsel.advise(base({ targets: [target(F.courses[0])] }));
   const one = plan(a);
@@ -201,6 +220,19 @@ test('weekly time, blocked days and what doesn’t fit', () => {
   assert.ok(l.defer.every((/** @type {any} */ x) => !x.anchorId));
   assert.equal(Time.addDays('2028-02-28', 1), '2028-02-29', 'leap year');
   assert.equal(Time.addDays('2027-03-27', 7), '2027-04-03', 'across a clock change');
+});
+test('a published UK time is shown in the student’s own zone as well', () => {
+  assert.equal(Time.localTime('2027-01-13', '18:00 UK time', 'Asia/Dubai'), '22:00 your time');
+  assert.equal(Time.localTime('2026-10-15', '18:00 UK time', 'Asia/Dubai'), '21:00 your time', 'British Summer Time');
+  assert.equal(Time.localTime('2027-01-13', '18:00 UK time', 'Asia/Singapore'), '02:00 your time, the next day');
+  assert.equal(Time.localTime('2027-01-13', '18:00 UK time', 'Europe/London'), '');
+  assert.equal(Time.localTime('2027-01-13', null, 'Asia/Dubai'), '', 'no time is made up');
+});
+test('a follow-up date brings the task back once', () => {
+  const items = [{ key: 'review:meeting', type: 'meeting', area: 'academics', text: 'Meet', done: true, followUp: '2026-12-20', data: { topic: 'momentum' }, targetIds: [], status: 'open' }];
+  const c = Counsel.advise(base({ items })).all.find((/** @type {any} */ x) => x.key.startsWith('again:'));
+  assert.match(c.title, /momentum/);
+  assert.ok(!Counsel.advise(base({ items: [{ ...items[0], followUp: '2027-02-01' }] })).all.some((/** @type {any} */ x) => x.key.startsWith('again:')));
 });
 test('calendar: stable ids, all-day, suggestions say so', () => {
   const entries = Time.build({ deadlines: null, items: [{ id: 'plan_1', key: 'a', text: 'Do it, now', dueDate: '2027-02-28', minutes: 20, status: 'open' }], today: '2027-01-01' });
@@ -363,6 +395,23 @@ test('a revision can be undone once, keeping what was finished since', () => {
 test('when the browser can’t save, the page is told', () => {
   assert.equal(loadState({}, true).S.savingWorks(), false);
   assert.equal(loadState().S.savingWorks(), true);
+});
+test('a recent mark with a stated cause leads; an older or rising one does not', () => {
+  const t = target(F.courses[0]);
+  const mark = (/** @type {string} */ id, /** @type {string} */ date, /** @type {string} */ grade) => ({ id, subject: 'Physics', grade, date, kind: 'assessment', difficulty: 'timing', topic: 'Circuits', feedback: '' });
+  const top = (/** @type {any[]} */ gradeLog) => { const b = base({ targets: [t] }); return Counsel.advise({ ...b, profile: { ...b.profile, gradeLog } }).now[0].key; };
+  const day = (/** @type {number} */ n) => Time.addDays(base({}).today, n);
+  assert.equal(top([]), 'review');
+  assert.equal(top([mark('m1', day(-7), 'C')]), 'fix:m1');
+  assert.equal(top([mark('m1', day(-40), 'C')]), 'review');
+  assert.equal(top([mark('m1', day(-40), 'C'), mark('m2', day(-7), 'B')]), 'review');
+});
+test('a shared copy leaves out paused and dismissed steps, and what was written in a step', () => {
+  const step = (/** @type {any} */ o) => ({ id: o.key, text: `Step ${o.key}`, dueDate: '2026-12-24', done: false, status: 'open', requirementIds: [], targetIds: [], data: { note: 'PRIVATE' }, blocker: 'PRIVATE', ...o });
+  const out = require('../shared-context.js').buildContext({ include: ['plan'], createdAt: '2026-12-22T09:00:00Z', profile: { ...F.profile, gradeLog: [{ feedback: 'PRIVATE' }] }, targets: [],
+    planItems: [step({ key: 'a' }), step({ key: 'b', status: 'paused' }), step({ key: 'c', status: 'dismissed' }), step({ key: 'd', done: true })] });
+  assert.deepEqual(out.plan.map((/** @type {any} */ x) => x.id), ['a', 'd']);
+  assert.doesNotMatch(JSON.stringify(out), /PRIVATE/);
 });
 test('nothing new enters a shared file', () => {
   const Shared = fs.readFileSync(path.join(ROOT, 'shared-context.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'context-schema.js'), 'utf8');

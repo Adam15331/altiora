@@ -123,7 +123,7 @@ const AltioraState = (() => {
   const MAX_REVIEWS = 60;
   const MINUTES_MAX = 2400;   // 40 hours a week
   const PLAN_TEXT_MAX = 400;
-  const MAX_PLAN_ITEMS = 100;
+  const MAX_PLAN_ITEMS = 300;
   const _TEST_IDS = new Set(TESTS.map(t => t.id));
   const _TEST_STATUS_IDS = new Set(TEST_STATUSES.map(t => t.id));
   const _TAG_IDS = new Set(TARGET_TAGS.map(t => t.id));
@@ -479,9 +479,10 @@ const AltioraState = (() => {
       minutes: _num(src.undo.minutes, 0, MINUTES_MAX), nextOn: _iso(src.undo.nextOn), lastOn: _iso(src.undo.lastOn), review: src.undo.review === true,
     } : null;
     return {
-      lastOn: _iso(src.lastOn), nextOn: _iso(src.nextOn), undo,
+      lastOn: _iso(src.lastOn), nextOn: _iso(src.nextOn),
       log: (Array.isArray(src.log) ? src.log : []).filter(x => _isObj(x) && isIsoDate(x.on))
         .map(x => ({ on: x.on, minutes: _num(x.minutes, 0, MINUTES_MAX), blocker: _text(x.blocker, 200), summary: _text(x.summary, 400) })).slice(-MAX_REVIEWS),
+      undo,
     };
   }
 
