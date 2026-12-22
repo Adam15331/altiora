@@ -145,14 +145,14 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
   // Inline verification status and last-checked date on every target.
   const ubc = targets.locator('[data-target-row="ca-engineering-ubc"]');
   assert.match((await ubc.locator('[data-target-check]').innerText()).replace(/\s+/g, ' '), /^Partly verified Last checked \d{1,2} [A-Z][a-z]{2} \d{4} Source$/);
-  // UBC's A-Level row is not verified: flagged, and no verdict on its card.
-  assert.match(await ubc.locator('[data-target-unchecked]').innerText(), /Not yet checked against the university’s page: A-Level requirements\. Altiora shows no verdict/);
+  // UBC's A-Level row is not verified: flagged. It asks for "advanced mathematics", which A-Level Maths may already be, so the card says to ask, never "missing".
+  assert.match(await ubc.locator('[data-target-unchecked]').innerText(), /Not yet checked against the university’s page: A-Level requirements\./);
   const ubcCard = panel.locator('.course-card--saved', { hasText: 'University of British Columbia' });
-  assert.match(await ubcCard.locator('.card-status').textContent(), /No verdict: requirements not yet checked/);
+  assert.match(await ubcCard.locator('.card-status').textContent(), /One subject level to check/);
   // No grade verdict: its A-Level row is not verified, so nothing compares against it.
   assert.doesNotMatch(await ubcCard.innerText(), /Predicted grades:/);
   assert.equal(await ubcCard.locator('[data-target-check-row][data-requirement-id$=":aLevel"]').count(), 0);
-  // Durham's deciding rows are checked: its card keeps its verdict, worded as a grade fact.
+  // Durham's deciding rows are checked, so its card compares them.
   const durhamCard = panel.locator('.course-card--saved', { hasText: 'Durham University' });
   assert.equal(await durhamCard.locator('[data-target-unchecked]').count(), 0);
   assert.doesNotMatch(await panel.innerText(), /\b(Reach|Match|Safety) =|safet(y|ies)\b|chance/i);

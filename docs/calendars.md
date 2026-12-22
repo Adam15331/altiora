@@ -37,7 +37,7 @@ A course in a country that isn't listed gets a neutral calendar that names no co
 
 ## Not covered
 
-- The IB's November exams, with results in January. Students can add their own exam dates.
+- The IB's November exams, with results in January, and any other sitting outside the usual months. A student who adds their own final exam dates gets advice built around those dates, in any month. Altiora then names no results month, because it doesn't know one.
 - National service in Singapore, which moves the start for some students.
 - Applicants to Ireland who don't go through the CAO, who may hear earlier.
 - Term names and lengths, which are typical and differ between schools.

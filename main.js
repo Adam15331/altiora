@@ -69,30 +69,6 @@ const CATEGORIES = [
   { id: 'mathematics',  label: 'Mathematics',           icon: '∑' },
 ];
 
-const STATUS = {
-  green: { label:'Strong match', badgeCls:'badge--success', icon:'✓', cardCls:'course-card--green' },
-  amber: { label:'Possible',     badgeCls:'badge--warning', icon:'◑', cardCls:'course-card--amber' },
-  red:   { label:'Out of reach',         badgeCls:'badge--error',   icon:'✗', cardCls:'course-card--red'   },
-  grey:  { label:'Grades a stretch',     badgeCls:'badge--grey',    icon:'◯', cardCls:'course-card--grey'  },
-  // Fail-safe bucket: subjects fit, but the course's grade requirement could
-  // not be compared against the student (missing / partial / unreadable grade
-  // data). Never a confident yes — unknown fails to caution, not confidence.
-  unconfirmed: { label:'Grades not confirmed', badgeCls:'badge--grey', icon:'◔', cardCls:'course-card--unconfirmed' },
-};
-const STATUS_SORT = { green:0, amber:1, grey:2, unconfirmed:3, red:4 };
-
-// Honest labels for SUBJECT-ONLY mode (no predicted grade set): on subjects
-// alone we can only say the subjects fit — "Strong match" implies likely
-// admission, which cannot be claimed without grades. Once a grade IS set the
-// established Strong/Possible/Out-of-reach labels return. Language only:
-// status keys, colours, sort order and counts are identical in both modes.
-// grey/unconfirmed exist only in grade mode (see the grade gate), so they
-// keep their grade-language labels.
-const STATUS_SUBJECT_ONLY = {
-  green: 'Subjects fit',
-  amber: 'Partly fit',
-  red:   'Subjects don’t fit',
-};
 // Grade-aware matching is ALL-OR-NOTHING: a half-filled profile behaves
 // exactly like an empty one (subject-only language), because a slot-by-slot
 // comparison against blank slots is wrong, not merely incomplete.
@@ -138,10 +114,6 @@ function apRequirementMet(course) {
   if (best.length < need.length) return false;
   return need.every((n, i) => best[i] >= n);
 }
-function statusLabel(status) {
-  return (!gradesInformMatch() && STATUS_SUBJECT_ONLY[status]) || STATUS[status]?.label || '';
-}
-
 const TIER_LABELS = {
   'world-top-5':      'World Top 5',
   'world-top-10':     'World Top 10',
@@ -156,7 +128,7 @@ const TIER_LABELS = {
 };
 // Ultra-selective holistic tiers (QS world top 25). shortlistVerdictRaw marks
 // these as above everyone's grades; that is a ranking, not a grade fact, so
-// shortlistVerdict shows no grade comparison for them at all.
+// no page shows it (course-assessment.js says "no set grades" instead).
 const ELITE_HOLISTIC_TIERS = new Set(['world-top-5', 'world-top-10', 'world-top-25']);
 
 const SYSTEM_GRADE_KEY = {
@@ -646,29 +618,19 @@ function fieldEmptySuggestions(category, system) {
   return out.length ? out : null;
 }
 
-// Year-aware framing for Check Combination — copy only, matching untouched.
-// For a student whose subjects are set (normalised year <= 1) the tool READS
-// ("what your subjects open"); for a student still choosing it's a sandbox.
-// `counts` is the object renderCheckResults already computed for the summary
-// bar. Passing it through is what guarantees the intro and the summary quote
-// the same number; without it the intro recomputes from the same pipeline.
-function updateCheckFraming(counts = null) {
+// What the Check my subjects page says above the results. `result` is the
+// object renderCheckResults grouped, so the intro and the summary agree.
+function updateCheckFraming(result = null) {
   const retro = planIsRetro();   // the same normalised-year rule as the planner
   const intro = $('checkIntro');
   if (intro) {
-    // "At your predicted grades" may only be claimed on a COMPLETE profile —
-    // a half-filled one is subject-only, and says so.
-    const gradesSet = gradesInformMatch() && state.selectedSubjects.length > 0;
-    if (gradesSet) {
-      const n = counts ? counts.green : checkFitCount();
-      intro.textContent = `Here’s what your subjects open — ${n} strong match${n === 1 ? '' : 'es'} at your predicted grades.`;
-    } else {
-      intro.textContent = retro
-        ? (state.checkSystem === 'US_AP'
-            ? 'Here’s what your subjects open. Add your predicted grades to see how they compare where we hold requirements.'
-            : 'Here’s what your subjects open. Add your predicted grades to see which courses are strong matches.')
-        : 'Pick your subjects and instantly see which courses are open, possible, or out of reach. Your qualification system is set from your profile — change it anytime from the bar above.';
-    }
+    const have = state.selectedSubjects.length > 0;
+    const r = have ? result ?? assessPool(checkPool()) : null;
+    const compared = r ? r.total - ['ungraded', 'whole', 'unclear', 'start', 'missing'].reduce((n, k) => n + (r.groups[k]?.length ?? 0), 0) : 0;
+    const line = r ? `You have the subjects for at least ${r.subjectsOk} of these ${r.total} course${r.total === 1 ? '' : 's'}.` : '';
+    intro.textContent = !have ? `${retro ? 'Add your subjects' : 'Pick some subjects'} to see which courses they suit. Your qualification system is set from your profile. You can change it at any time in Your profile.`
+      : compared ? `${line} Your predicted grades meet ${(r.groups.fits?.length ?? 0) + (r.groups.close?.length ?? 0)} of the ${compared} offers Altiora can compare.`
+        : r.groups.ungraded?.length ? `${line} Add your predicted grades to compare them with the offers.` : line;
   }
   // "Select 3–5 subjects" is choosing language — it only shows when the
   // picker is genuinely being used to choose (2+ years out, or nothing saved
@@ -933,17 +895,6 @@ function gradeGapInfo(course, system, studentGrade) {
   return { have: String(studentGrade), need: String(need) };
 }
 
-// Human sentence for a grade gap — profile-aware where we have slot data.
-function gradeGapText(gap) {
-  if (typeof gap.shortTotal === 'number' && gap.shortTotal > 0) {
-    const mag = gap.shortTotal === 1
-      ? 'one grade short'
-      : `${gap.shortTotal} grades short${gap.shortSlots > 1 ? ` across ${gap.shortSlots} subjects` : ''}`;
-    return `You're predicted ${gap.have} — this asks ${gap.need}: ${mag}`;
-  }
-  return `You have ${gap.have}, course asks for ${gap.need}`;
-}
-
 const GRADE_CONVERSION_HINTS = {
   IB:         'IB 38 points ≈ A*AA at A-Level. Check university websites for specific conversion policies.',
   US_AP:      'US universities use holistic review – grades are one factor.',
@@ -986,8 +937,8 @@ function syncGradeCompletenessPrompt() {
   el.classList.toggle('hidden', !show);
   if (show) {
     el.textContent = missing.length === 1
-      ? 'Add a grade for 1 more subject to see which courses are strong matches.'
-      : `Add grades for ${missing.length} more subjects to see which courses are strong matches.`;
+      ? 'Add a grade for 1 more subject to compare all of them with each offer.'
+      : `Add grades for ${missing.length} more subjects to compare all of them with each offer.`;
   }
   // "Optional — leave blank to skip" is the right thing to say to someone who
   // hasn't started, and a confusing contradiction to someone mid-way through.
@@ -1026,8 +977,8 @@ function buildGradeInput(systemKey) {
   _pendingUniform = null;
   if (!systemKey) { section.classList.add('hidden'); section.innerHTML = ''; return; }
 
-  const tooltipText = "Grades affect which courses show as strong matches — it's a guide, not a hard filter.";
-  const hint        = 'Affects which courses show as strong matches';
+  const tooltipText = 'Your predicted grades are compared with each course’s offer. No course is hidden.';
+  const hint        = 'Compared with each course’s offer';
 
   // Rough cross-system conversion guidance (UK A-Level is the baseline, so
   // it has no hint). Always advise verifying with each university.
@@ -2522,9 +2473,9 @@ function renderApplyingPanel() {
     const emptyHtml = fitCount > 0
       ? `
         <div class="applying-empty">
-          <p><strong>Your subjects open ${fitCount} course${fitCount === 1 ? '' : 's'}</strong> — let's build your application list.
+          <p><strong>You have the subjects for ${fitCount} course${fitCount === 1 ? '' : 's'} on Altiora.</strong> Grades and tests matter too.
           Save the ones you're applying to, and this page becomes your checklist of what's next.</p>
-          <button class="home-next__btn home-next__btn--primary" data-go-applying>See the ${fitCount} courses your subjects fit →</button>
+          <button class="home-next__btn home-next__btn--primary" data-go-applying>See how they compare →</button>
         </div>`
       : `
         <div class="applying-empty">
@@ -2552,11 +2503,8 @@ function renderApplyingPanel() {
   const bal = shortlistBalance(savedList);
   const unis = new Set(savedList.map(c => c.university));
   const countryBits = [...new Set(savedList.map(c => c.country))].map(k => COUNTRY_LABELS[k] ?? k);
-  const diagLine = bal.classified > 0
-    ? `Your list: ${bal.countsBits.join(' · ')}`
-    : `Your list: ${savedList.length} course${savedList.length === 1 ? '' : 's'}, not compared`;
-  const usNote = savedList.some(c => c.holisticAdmission)
-    ? `<p class="applying-diag__aside">${esc(holisticNoSafetyNote(savedList))}</p>` : '';
+  const diagLine = bal.headline;
+  const usNote = bal.lines.map(l => `<p class="applying-diag__aside">${esc(l)}</p>`).join('');
 
   const diagnostic = `
     <section class="applying-diag" aria-label="Your list at a glance">
@@ -2687,27 +2635,22 @@ function buildCounselorSummaryHtml() {
   if (!saved.length) {
     shortlistHtml = none('No courses saved yet.');
   } else {
-    const { byId } = shortlistVerdicts(saved);
-    const ORDER = [['reach', 'Offer not met by predicted grades'], ['match', 'Offer met'], ['safety', 'Offer below predicted grades'], ['unknown', 'Not compared']];
-    const groups = ORDER.map(([key, label]) => ({
-      label, items: saved.filter(c => byId.get(c.id) === key),
+    const groups = AltioraAssessment.KEYS.map(key => ({
+      label: AltioraAssessment.KINDS[key].group, items: saved.filter(c => assessmentFor(c).key === key),
     })).filter(g => g.items.length);
     shortlistHtml = groups.map(g => `
       <div class="cs-group">
         <span class="cs-group__label">${esc(g.label)} (${g.items.length})</span>
         <ul class="cs-list">${g.items.map(c => `
           <li>
-            <span class="cs-list__main">${esc(c.name)} — ${esc(c.university)}<span class="cs-list__sub">${esc(COUNTRY_LABELS[c.country] ?? c.country)}</span></span>
+            <span class="cs-list__main">${esc(c.name)} — ${esc(c.university)}<span class="cs-list__sub">${esc(COUNTRY_LABELS[c.country] ?? c.country)}. ${esc(assessmentFor(c).explanation)}</span></span>
             <span class="cs-list__side"> ${esc(reqFor(c))}</span>
           </li>`).join('')}</ul>
       </div>`).join('');
     const bal = shortlistBalance(saved);
     shortlistHtml += `
-      <p class="cs-counsel"><strong>${esc(bal.classified > 0 ? `Your list: ${bal.countsBits.join(' · ')}` : `Your list: ${saved.length} course${saved.length === 1 ? '' : 's'}, not compared`)}</strong>
-        ${esc(bal.advice)} ${adviceLabelHtml()}</p>`;
-    if (saved.some(c => c.holisticAdmission)) {
-      shortlistHtml += `<p class="cs-none">${esc(holisticNoSafetyNote(saved))}</p>`;
-    }
+      <p class="cs-counsel"><strong>${esc(bal.headline)}</strong> ${esc(bal.advice)} ${adviceLabelHtml()}</p>
+      ${bal.lines.map(l => `<p class="cs-none">${esc(l)}</p>`).join('')}`;
   }
 
   /* ── Admission tests across the shortlist (typical windows only) ── */
@@ -4194,7 +4137,7 @@ function exportShortlistToCSV() {
   const reqCats = requirementsConfig()?.categories ?? [];
   const reqCycle = currentRequirementsCycle();
   const headers = ['Course Name', 'University', 'Country', 'Degree Level', 'Category', 'Admission Tests', 'Typical Grades',
-    ...(reqCycle ? ['Requirements cycle'] : []), ...reqCats.map(cat => cat.label)];
+    ...(reqCycle ? ['Requirements cycle'] : []), ...reqCats.map(cat => cat.label), 'Compared with my profile', 'What that means'];
   const cell = v => {
     const s = String(v ?? '');
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -4218,6 +4161,7 @@ function exportShortlistToCSV() {
     gradesOf(c),
     ...(reqCycle ? [reqCycle.label] : []),
     ...reqCats.map(cat => requirementText(c, cat.id)),
+    assessmentFor(c).label, assessmentFor(c).explanation,
   ].map(cell).join(','));
 
   // Leading BOM so Excel reads UTF-8 (and the ≈/£ etc.) correctly.
@@ -4278,14 +4222,6 @@ function renderShortlist() {
   wireRetiredNotice(panel);
   wireTargets(panel);
 
-  // Student's subject tags for the match badge: prefer the live Check
-  // Combination selection, else fall back to the saved profile (pure
-  // derivation — never touches the live selectedSubjectsWithLevel state).
-  const studentTags = (state.selectedTags && state.selectedTags.size)
-    ? state.selectedTags
-    : tagsFromProfile();
-  const hasSubjects = studentTags.size > 0;
-
   // Group saved courses by country, sorted by country label then university.
   const byCountry = {};
   saved.forEach(c => (byCountry[c.country] ||= []).push(c));
@@ -4304,7 +4240,7 @@ function renderShortlist() {
     const grid = document.createElement('div');
     grid.className = 'results-group__grid';
     grid.setAttribute('role', 'list');
-    list.forEach(c => grid.appendChild(buildShortlistCard(c, studentTags, hasSubjects)));
+    list.forEach(c => grid.appendChild(buildShortlistCard(c)));
     group.appendChild(grid);
     wrap.appendChild(group);
   });
@@ -4395,24 +4331,72 @@ function targetCheckFor(course) {
 }
 
 // The inline check line: status badge, last-checked date and a source
-// (trust-ui.js), plus the flag when the rows that decide a verdict are not
+// (trust-ui.js), plus the flag when the rows an assessment rests on are not
 // yet checked. The badge never says "verified" without a source link.
 function targetCheckLineHtml(course, check = targetCheckFor(course)) {
   const UI = AltioraTrustUI;
   const labels = check.uncheckedRows
     .map(id => (requirementsConfig()?.categories ?? []).find(cat => cat.id === id)?.label ?? id);
   const flag = check.verdictAllowed ? '' : `
-    <p class="card-unverified" data-target-unchecked><span aria-hidden="true">⚠</span> Not yet checked against the university’s page: ${esc(labels.join(' and '))}. Altiora shows no verdict for this course until they are.</p>`;
+    <p class="card-unverified" data-target-unchecked><span aria-hidden="true">⚠</span> Not yet checked against the university’s page: ${esc(labels.join(' and '))}.</p>`;
   const source = courseSourceLink(course);
   return `<p class="reqs__meta" data-target-check>${UI.statusBadgeHtml(check.status, { hasSource: !!source })}${UI.lastCheckedHtml(check.lastChecked)}${source ? `<span class="reqs__sources">${UI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>${flag}`;
 }
 
+// ── One reading of a course (course-assessment.js) ───────────────────
+// Check my subjects, search, the Shortlist, Home, What if, suggestions, the
+// printed summary and shared copies all ask assessmentFor(). Same profile,
+// same course, same answer. Matching functions elsewhere in this file
+// (classify) are only used to help choose subjects, never to judge a course.
+let _assessed = { sig: '', byId: new Map() };
+function assessorFor(profile) {
+  const entries = AltioraState.getState().targetEntry ?? {}, year = planningContext().entryYear;
+  const codes = tagsFromProfile(profile), hl = hlTagsFromProfile(profile), hasSubjects = (profile.subjects ?? []).length > 0;
+  return course => {
+    const records = courseRequirementRecords(course), interview = courseInterview(course.id);
+    return AltioraAssessment.assess({ course, records, codes, hasSubjects, entryYear: entries[course.id] ?? year,
+      interview: AltioraInterviewView.interviews(interview) ? { some: interview.interviewed !== 'yes' } : null,
+      result: AltioraTargetComparison.compareTarget({ profile, target: course, records, studentCodes: codes, studentHLCodes: hl }) });
+  };
+}
+function assessmentFor(course) {
+  const p = AltioraState.getProfile();
+  const sig = JSON.stringify([p.qualificationSystem, p.subjects, p.predictedGrades, p.currentGrades, p.testPlans, p.attempts, p.entryYear, p.entryUnsure, p.yearsUntilApplication, p.yearGroup, p.yearSetAt, AltioraState.getState().targetEntry, isoToday()]);
+  if (_assessed.sig !== sig) _assessed = { sig, byId: new Map(), of: assessorFor(p) };
+  if (!_assessed.byId.has(course.id)) _assessed.byId.set(course.id, _assessed.of(course));
+  return _assessed.byId.get(course.id);
+}
+const assessedCourse = c => ({ id: c.id, name: courseShortLabel(c), courseName: c.name, university: c.university, country: c.country, countryName: COUNTRY_LABELS[c.country] ?? c.country, assessment: assessmentFor(c) });
+
+// Icons by tone, so a label looks the same on every page.
+const TONE_PATHS = {
+  green: '<circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/>',
+  amber: '<path d="M10 3a7 7 0 0 1 0 14V3z"/><circle cx="10" cy="10" r="7"/>',
+  red:   '<circle cx="10" cy="10" r="7"/><path d="M8 8l4 4M12 8l-4 4"/>',
+  grey:  '<path d="M10 2.5L18.5 17H1.5L10 2.5z"/><path d="M10 8v4M10 14.5v.5"/>',
+  unconfirmed: '<circle cx="10" cy="10" r="7"/><path d="M8 8a2 2 0 1 1 2.6 1.9c-.4.15-.6.4-.6.8v.8"/><path d="M10 14.5v.2"/>',
+};
+const toneIcon = (tone, size = 13) => TONE_PATHS[tone]
+  ? `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TONE_PATHS[tone]}</svg>` : '';
+const assessmentLabelHtml = a => `<div class="card-status card-status--${a.tone}" data-assessment="${a.key}">${toneIcon(a.tone)} ${esc(a.label)}</div>`;
+const assessmentTextHtml = a => `<p class="reqs__text mt-8" data-assessment-text>${esc(a.explanation)}</p>`;
+// Where a course lists no required subjects, Altiora's own idea of what to
+// ask about. A labelled suggestion: it never changes the assessment.
+function fieldTipHtml(course, a) {
+  const field = a.subjects.state === 'none-listed' && !a.extras.some(e => e.kind === 'note') ? classify(course, tagsFromProfile()).fieldCore : null;
+  return field && FIELD_CORE_REASON[field.category] ? `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="card-field-core">${esc(FIELD_CORE_REASON[field.category])}</p></div>` : '';
+}
+const assessmentRowsHtml = a => `<dl class="reqs__facts" data-assessment-facts>${AltioraAssessment.describe(a).map(f => `<div class="reqs__fact"><dt>${esc(f.label)}</dt><dd>${esc(f.text)}</dd></div>`).join('')}</dl>`;
+// The four parts of the assessment, one tap away on a results card.
+const assessmentDetailsHtml = a => `
+    <details class="card-uni-info"><summary>Subjects, grades and what else it asks for ${CARD_CHEVRON_ICON}</summary>${assessmentRowsHtml(a)}</details>`;
+
 // ── Target comparison (target-comparison.js) ─────────────────────────
 // The student's own profile against one target's VERIFIED requirement
 // records: one check per requirement part, each met / not met / at risk /
-// insufficient data, tied to the record's id, source and date. Display
-// only: no matching verdict (checkStatusFor, classify, shortlistVerdict)
-// reads it.
+// insufficient data, tied to the record's id, source and date. Partly
+// checked records are compared too, marked as such. assessmentFor() reads the
+// same result.
 function hlTagsFromProfile(p = AltioraState.getProfile()) {
   const tags = new Set();
   if (p.qualificationSystem !== 'IB') return tags;
@@ -4459,36 +4443,42 @@ function targetCheckRowHtml(c) {
 
 // A requirement listed without a verdict: not yet verified, or verified but
 // stated in words. Its badge, date and source (or the official course page).
-function targetListedHtml(item, course) {
+// A partly checked figure is set against the student's own in words: it has
+// no status of its own, because the requirement isn't confirmed.
+const PARTLY_WORDS = { met: 'Looks met', 'not-met': 'Looks not met', 'at-risk': 'Predicted grades look right, current ones don’t yet' };
+function targetListedHtml(item, course, partly = []) {
   const UI = AltioraTrustUI;
   const shown = item.verificationStatus === 'verified' && item.sourceUrl ? 'verified'
     : item.verificationStatus === 'needs-review' && item.sourceUrl ? 'partial' : 'unverified';
   const link = item.sourceUrl ? UI.sourceLinkHtml({ url: item.sourceUrl, label: item.sourceLabel ?? 'Source' }, { short: true })
     : (courseOfficialUrl(course) ? UI.sourceLinkHtml({ url: courseOfficialUrl(course), label: 'Check the official course page' }) : '');
-  return `<li data-target-listed data-requirement-id="${esc(item.requirementId)}"><span class="reqs__item-label">${esc(item.label)}</span>${item.text ? `: ${esc(item.text)}` : ''}
+  return `<li data-target-listed data-requirement-id="${esc(item.requirementId)}"><span class="reqs__item-label">${esc(item.label)}</span>${item.text ? `: ${esc(item.text)}` : ''}${partly.map(c => ` <span data-partly="${esc(c.status)}">${esc(c.label)}: ${esc(c.required)}. Yours: ${esc(c.yours)}. ${PARTLY_WORDS[c.status]}.</span>`).join('')}
     <span class="reqs__meta-inline"> ${UI.statusBadgeHtml(shown, { hasSource: !!item.sourceUrl })}</span>${item.lastChecked && shown !== 'unverified' ? ` ${UI.lastCheckedHtml(item.lastChecked)}` : ''}${link ? ` <span class="reqs__sources">${link}</span>` : ''}</li>`;
 }
 
-function targetBreakdownHtml(course, result = targetComparisonFor(course)) {
+function targetBreakdownHtml(course, a = assessmentFor(course), result = targetComparisonFor(course)) {
   if (!result) return '';
+  const partly = new Map();
+  result.provisional.filter(c => c.status !== 'insufficient-data').forEach(c => partly.set(c.requirementId, [...(partly.get(c.requirementId) ?? []), c]));
   const T = AltioraTargetComparison;
   const rows = result.checks.map(targetCheckRowHtml).filter(Boolean);
   const shownCounts = T.STATUSES.map(st => [st, result.checks.filter(c => c.status === st && targetCheckRowHtml(c)).length])
     .filter(([, n]) => n).map(([st, n]) => `${n} ${T.STATUS_LABEL[st].toLowerCase()}`);
-  const summary = rows.length ? shownCounts.join(' · ') : 'no verified requirement to compare';
+  const summary = [...(rows.length ? shownCounts : []), partly.size ? `${[...partly.values()].flat().length} partly checked` : ''].filter(Boolean).join(' · ') || 'nothing to compare yet';
   const noSystem = !result.system
     ? `<p class="card-uni-note">Choose your curriculum in Your profile to compare grades.</p>` : '';
   const unverified = result.unverified.length ? `
-      <p class="reqs__label mt-8">Not compared: not fully verified</p>
-      <ul class="reqs__items" data-target-unverified>${result.unverified.map(x => targetListedHtml(x, course)).join('')}</ul>` : '';
+      <p class="reqs__label mt-8">Not fully checked: confirm these on the official page</p>
+      <ul class="reqs__items" data-target-unverified>${result.unverified.map(x => targetListedHtml(x, course, partly.get(x.requirementId))).join('')}</ul>` : '';
   const words = result.notCompared.length ? `
       <p class="reqs__label mt-8">Not compared: read these on the source</p>
       <ul class="reqs__items" data-target-not-compared>${result.notCompared.map(x => targetListedHtml(x, course)).join('')}</ul>` : '';
   return `
     <details class="card-uni-info" data-target-breakdown="${esc(course.id)}">
-      <summary>Your profile against the verified requirements: ${esc(summary)} ${CARD_CHEVRON_ICON}</summary>
+      <summary>Your profile against each requirement: ${esc(summary)} ${CARD_CHEVRON_ICON}</summary>
       <div>
-        <p class="card-uni-note">Grade and subject facts from your profile, compared with this course’s verified requirements only. Not a prediction of an offer.</p>
+        ${assessmentRowsHtml(a)}
+        <p class="card-uni-note mt-8">Facts from your profile next to this course’s requirements. Not a prediction of an offer.</p>
         ${noSystem}
         ${rows.length ? `<div class="reqs__list" role="list" aria-label="Requirement checks for ${esc(course.name)}, ${esc(course.university)}">${rows.join('')}</div>` : `<p class="card-uni-note">${AltioraTrustUI.insufficientDataHtml()}: no verified requirement for your curriculum to compare.</p>`}
         ${unverified}${words}
@@ -4581,6 +4571,7 @@ function targetSearchResultsHtml(query) {
       <div>
         <div class="achv-card__title">${esc(c.name)}</div>
         <div class="achv-card__meta">${esc(c.university)} · ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</div>
+        ${assessmentLabelHtml(assessmentFor(c))}
         ${targetCheckLineHtml(c)}
       </div>
       <div class="achv-card__actions">
@@ -4598,6 +4589,7 @@ function targetsSectionHtml(saved) {
         <div>
           <div class="achv-card__title">${i + 1}. ${esc(c.name)}</div>
           <div class="achv-card__meta">${esc(c.university)} · ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</div>
+          ${assessmentLabelHtml(assessmentFor(c))}
           ${targetCheckLineHtml(c)}
           <label class="achv__label mt-8">Your label
             <div class="select-wrap"><select class="achv__select" data-target-tag="${esc(c.id)}">${tagOptions(c.id)}</select></div>
@@ -4640,6 +4632,14 @@ function wireTargets(panel) {
     _targetQuery = input.value;
     const out = panel.querySelector('#targetSearchResults');
     if (out) out.innerHTML = targetSearchResultsHtml(_targetQuery);
+  });
+  panel.querySelector('[data-list-help]')?.addEventListener('click', e => {
+    const btn = e.target.closest?.('[data-target-add]');
+    if (!btn) return;
+    toggleShortlist(btn.dataset.targetAdd);
+    showToast('Saved to your shortlist');
+    $('targetsHead')?.scrollIntoView?.({ block: 'nearest' });
+    $('targetSearch')?.focus({ preventScroll: true });
   });
   panel.querySelector('#targetSearchResults')?.addEventListener('click', e => {
     const btn = e.target.closest?.('[data-target-add]');
@@ -4788,6 +4788,7 @@ function shareContext(include, now = new Date()) {
     targets: saved, tags: AltioraState.getTargetTags(),
     records: Object.fromEntries(saved.map(c => [c.id, courseRequirementRecords(c)])),
     comparisons: Object.fromEntries(saved.map(c => [c.id, targetComparisonFor(c)])),
+    assessments: Object.fromEntries(saved.map(c => [c.id, assessmentFor(c)])),
     advice: homeAdvice(now),
     planItems: AltioraState.getPlanItems(),
     deadlines: studentDeadlines(now)?.records ?? [],
@@ -5285,77 +5286,83 @@ function confirmStartAgain() {
   window.location.replace(window.location.pathname);
 }
 
-// Balance verdict: the shape of the list plus one line of counselor
-// advice. Factual and kind — about the LIST's shape, never the student.
-// The balance WORDING, computed once and shared by the on-screen verdict and
-// the printable Counselor Summary — so the two can never drift apart.
+// The shape of the saved list and what could help, from the same assessments
+// the cards show (course-assessment.js reviewList). Shared by the Shortlist,
+// Applying and the printable summary, so they always say the same thing.
 function shortlistBalance(saved) {
-  const { counts, hasGrades } = shortlistVerdicts(saved);
-  const classified = counts.reach + counts.match + counts.safety;
-  // Grade facts only: how predicted grades compare with each published offer.
-  const offers = n => `${n} ${n === 1 ? 'offer' : 'offers'}`;
-  const countsBits = [
-    `${offers(counts.reach)} not met`,
-    `${counts.match} met`,
-    `${counts.safety} below your predicted grades`,
-  ];
-  if (counts.unknown > 0 && classified > 0) countsBits.push(`${counts.unknown} not compared`);
-
-  let advice;
-  if (classified === 0) {
-    advice = hasGrades
-      ? 'None of these courses has an offer Altiora can compare with your predicted grades — check each course’s requirements directly.'
-      : 'Add predicted grades in Check Combination to compare them with each course’s offer.';
-  } else {
-    // What the list does not yet include, in grade facts. Name what's
-    // missing and how many — never a vague verdict, never a chance.
-    const gaps = [];
-    if (counts.reach === 0)  gaps.push('1–2 courses whose offers are above your predicted grades');
-    if (counts.match === 0)  gaps.push('a core of courses whose offers your predicted grades meet');
-    if (counts.safety === 0) gaps.push('1–2 courses whose offers are below your predicted grades');
-
-    let lead;
-    if (!gaps.length) {
-      lead = 'Your list has offers above, at and below your predicted grades.';
-    } else {
-      lead = `To widen it: add ${gaps.join(' and ')}.`;
-    }
-
-    // UK anchor where the list is UK-heavy — UCAS's 5 choices are the real
-    // target (a stable, factual number; nothing else numeric is claimed).
-    const ukHeavy = saved.filter(c => c.country === 'UK').length > saved.length / 2;
-    const anchor = ukHeavy ? ' UK applications give you 5 UCAS choices.' : '';
-
-    // Year-aware close: time to build long, or time to finalise.
-    const yrs = studentYears();
-    const timing =
-      (yrs != null && yrs >= 1) ? ' You have time — build a longer list (6–8) and narrow later.' :
-      (yrs === 0)               ? (ukHeavy ? ' This year, finalise toward a balanced 5.'
-                                           : ' This year, finalise toward a balanced final list.') : '';
-
-    advice = lead + anchor + timing;
-  }
-
-  return { counts, hasGrades, classified, countsBits, advice };
+  const review = AltioraAssessment.reviewList(saved.map(c => ({ id: c.id, name: courseShortLabel(c), assessment: assessmentFor(c) })));
+  const ukHeavy = saved.filter(c => c.country === 'UK').length > saved.length / 2;
+  // UCAS allows five choices: a fact about the form, said when it is being filled in.
+  return { ...review, advice: `${review.advice}${ukHeavy && studentYears() === 0 ? ' UK applications give you 5 UCAS choices.' : ''}`.trim() };
 }
 
 function buildBalanceVerdictHtml(saved) {
-  const { classified, countsBits, advice } = shortlistBalance(saved);
-
-  const countsLine = classified > 0
-    ? `<span class="shortlist-balance__counts">Your list: ${countsBits.join(' · ')}</span>`
-    : `<span class="shortlist-balance__counts">Your list: ${saved.length} course${saved.length === 1 ? '' : 's'}, not compared</span>`;
-  // Vocabulary legend — only when verdicts are actually on display.
-  const legend = classified > 0
-    ? `<span class="shortlist-legend">Your predicted grades compared with each course’s published offer.</span>`
-    : '';
+  const r = shortlistBalance(saved);
   return `
-    <p class="shortlist-balance">
-      ${countsLine}
+    <div class="shortlist-balance" data-list-review="${esc(r.kind)}">
+      <span class="shortlist-balance__counts">${esc(r.headline)}</span>
       ${adviceLabelHtml()}
-      <span class="shortlist-balance__advice">${advice}</span>
-      ${legend}
-    </p>`;
+      <span class="shortlist-balance__advice">${esc(r.advice)}</span>
+      ${r.lines.map(l => `<span class="shortlist-legend">${esc(l)}</span>`).join('')}
+    </div>`;
+}
+
+// Courses in the same field that ask for different grades. Measured from the
+// first saved course the student's grades or subjects don't reach, else the first.
+function suggestedCourses(saved) {
+  const ids = new Set(saved.map(c => c.id));
+  const target = saved.find(c => ['below', 'missing'].includes(assessmentFor(c).key)) ?? saved[0];
+  if (!target) return { target: null, list: [], within: 0, limit: null };
+  return { target, ...AltioraAssessment.alternatives({ target: assessedCourse(target), courses: courses.filter(c => c.category === target.category && !ids.has(c.id)).map(assessedCourse) }) };
+}
+
+// How many more courses in the target's field better predicted grades would
+// bring within reach. A count of published offers, not a prediction.
+function gradeLadder(target) {
+  const p = AltioraState.getProfile(), field = courses.filter(c => c.category === target.category);
+  return AltioraAssessment.ladder({ system: p.qualificationSystem, subjects: p.subjects ?? [], predicted: p.predictedGrades,
+    count: predicted => { const of = assessorFor({ ...p, predictedGrades: predicted }); return field.filter(c => ['fits', 'close'].includes(of(c).key)).map(c => ({ id: c.id, name: courseShortLabel(c) })); } });
+}
+
+// One course in a side-by-side comparison: the same four facts for each, and
+// what choosing it over the first one would trade.
+function compareBoxHtml(course, first = null, extraHtml = '') {
+  const a = assessmentFor(course), trade = first && first.id !== course.id ? AltioraAssessment.tradeoffs(assessedCourse(first), assessedCourse(course)) : [];
+  const source = courseSourceLink(course), confidence = { verified: 'verified', partly: 'partial', unchecked: 'unverified' }[a.confidence.level];
+  return `<li class="home-card" data-compare="${esc(course.id)}"><h3 class="home-card__title">${esc(courseShortLabel(course))}</h3>
+      ${assessmentLabelHtml(a)}
+      <p class="card-uni-note">${esc(course.name)}, ${esc(course.university)}, ${esc(COUNTRY_LABELS[course.country] ?? course.country)}</p>
+      <dl class="home-card__dl">${AltioraAssessment.describe(a).map(f => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.text)}</dd></div>`).join('')}</dl>
+      ${trade.length ? `<p class="reqs__item-label mt-8">Compared with ${esc(courseShortLabel(first))}</p><ul class="reqs__items">${trade.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      <p class="reqs__meta">${AltioraTrustUI.statusBadgeHtml(confidence, { hasSource: !!source })}${AltioraTrustUI.lastCheckedHtml(a.confidence.lastChecked)}${source ? `<span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>
+      ${extraHtml}</li>`;
+}
+
+// Help with the list itself: what better grades would open, courses with
+// different grades, and the saved ones side by side.
+function shortlistHelpHtml(saved) {
+  const s = suggestedCourses(saved), review = shortlistBalance(saved), first = s.target, steps = gradeLadder(first);
+  const field = (CATEGORY_LABEL_MAP[first.category] ?? '').toLowerCase(), now = predictedLabel();
+  const ladder = steps.length ? `
+      <section class="applying-section"><h3 class="home-card__title">What better grades would open</h3>
+      <ul class="reqs__items" data-ladder>${steps.map(x => `<li><strong>${esc(x.text)}</strong>${now ? ` instead of ${esc(now)}` : ''}: ${x.more} more ${esc(field)} course${x.more === 1 ? '' : 's'}, such as ${esc(x.opens[0].name)}.</li>`).join('')}</ul>
+      <p class="card-uni-note">Counted from the offers Altiora can compare. Meeting an offer’s grades isn’t the same as getting one.</p></section>` : '';
+  const ideas = s.list.length ? `
+      <section class="applying-section"><h3 class="home-card__title">${review.needsAlternative ? 'Courses with grades nearer yours' : 'Similar courses to compare'}</h3>
+      ${adviceLabelHtml()}
+      <p class="card-uni-note">Same field as ${esc(courseShortLabel(first))}. ${s.within ? '' : `${esc(s.limit)} `}Nothing on your list changes unless you save one.</p>
+      <details class="card-uni-info" data-suggested><summary>Compare ${s.list.length === 1 ? 'one course' : `${s.list.length} courses`}: ${esc(s.list.map(x => x.name).join(', '))} ${CARD_CHEVRON_ICON}</summary>
+        <ul class="home-list-plain week-compare mt-8">${s.list.map(x => { const c = courses.find(y => y.id === x.id); return compareBoxHtml(c, first, `<div class="home-next__actions"><button type="button" class="home-next__btn" data-target-add="${esc(c.id)}" aria-label="Save ${esc(c.name)}, ${esc(c.university)}">Save this course too</button></div>`); }).join('')}</ul></details></section>`
+    : review.needsAlternative ? `<p class="card-uni-note mt-8" data-coverage-limit>${esc(s.limit)}</p>` : '';
+  const side = saved.length > 1 ? `
+      <details class="card-uni-info mt-8" data-side-by-side><summary>Compare your saved courses side by side ${CARD_CHEVRON_ICON}</summary>
+        <ul class="home-list-plain week-compare mt-8">${saved.map(c => compareBoxHtml(c, saved[0])).join('')}</ul></details>` : '';
+  return ladder || ideas || side ? `<div data-list-help>${ladder}${ideas}${side}</div>` : '';
+}
+// "BBB", "38 points": the student's own predicted grades, for a sentence.
+function predictedLabel(p = AltioraState.getProfile()) {
+  const G = AltioraGradeScales, pts = G.parsePoints(p.qualificationSystem, p.predictedGrades);
+  return pts != null ? `${pts} points` : p.predictedGrades ? G.gradesFor(p.qualificationSystem, p.predictedGrades, p.subjects ?? []).join('') : '';
 }
 
 // Admission-test facts (data/admissionTestInfo.js) carry their official
@@ -5471,6 +5478,7 @@ function buildShortlistInsightsHtml(saved) {
         ${gradeHtml}
         ${countryNote}
       </ul>
+      ${shortlistHelpHtml(saved)}
     </div>`;
 }
 
@@ -5650,33 +5658,6 @@ function hasValidGrade(system, grade) {
   return false;
 }
 
-// US admissions are holistic: there is no published cutoff a student can
-// clear to make a US course a comfortable back-up. So a US course is CAPPED
-// at 'match' — it can never be labelled a safety anywhere in the app. The
-// cap lives in this one wrapper so every consumer (cards, shortlist counts,
-// balance counsel, graduation gating, the printable summary) is consistent
-// by construction rather than by remembering.
-function shortlistVerdict(course, system, predictedGrade, profile) {
-  // Elite holistic courses publish no offer to compare: the raw 'reach' for
-  // them comes from the university's ranking, which is not a grade fact.
-  if (course.holisticAdmission && system !== 'US_AP' && ELITE_HOLISTIC_TIERS.has(course.universityContext?.tier)) return 'unknown';
-  const v = shortlistVerdictRaw(course, system, predictedGrade, profile);
-  return (course.holisticAdmission && v === 'safety') ? 'match' : v;
-}
-
-// True when the honest verdict was held back by the US holistic rule — the
-// surfaces use this to show the quiet explanatory note.
-function usSafetyCapped(course, system, predictedGrade, profile) {
-  return !!course.holisticAdmission
-    && shortlistVerdictRaw(course, system, predictedGrade, profile) === 'safety';
-}
-
-const US_NO_SAFETY_NOTE = 'US admissions are holistic: grades are one part of the decision, so a US course is never shown as below your predicted grades.';
-// Holistic admission (course.holisticAdmission — all US courses and IE University):
-// no course is a safety. US-only lists keep the US sentence exactly.
-const HOLISTIC_NO_SAFETY_NOTE = 'Holistic admissions: grades are one part of the decision, so these courses are never shown as below your predicted grades.';
-const holisticNoSafetyNote = list => list.filter(c => c.holisticAdmission).every(c => c.country === 'US') ? US_NO_SAFETY_NOTE : HOLISTIC_NO_SAFETY_NOTE;
-
 function shortlistVerdictRaw(course, system, predictedGrade, profile) {
   // Same all-or-nothing rule as Check: reach/match/safety rests on the same
   // slot-by-slot comparison, so a partial profile yields no verdict at all.
@@ -5733,69 +5714,22 @@ function shortlistVerdictRaw(course, system, predictedGrade, profile) {
   return 'unknown';
 }
 
-// Verdicts for the whole saved list, from the persisted profile.
-function shortlistVerdicts(saved) {
-  const profile = (typeof AltioraState !== 'undefined') ? AltioraState.getProfile() : {};
-  const system  = profile.qualificationSystem;
-  const grade   = profile.predictedGrades || null;
-  const byId = new Map();
-  const counts = { reach: 0, match: 0, safety: 0, unknown: 0 };
-  let unchecked = 0;
-  saved.forEach(c => {
-    // A target whose deciding requirement rows are not verified gets no
-    // verdict: it is flagged instead (targetCheckFor).
-    const allowed = targetCheckFor(c).verdictAllowed;
-    if (!allowed) unchecked++;
-    const v = (system && allowed) ? shortlistVerdict(c, system, grade, profile) : 'unknown';
-    byId.set(c.id, v);
-    counts[v]++;
-  });
-  // "Grades set" means a COMPLETE profile valid in the CURRENT system — a
-  // stale cross-system value or a half-filled one counts as not set, so every
-  // surface (counts, balance counsel, graduation gating, the printable
-  // summary) shows the nudge consistently.
-  return {
-    byId, counts, system, unchecked,
-    hasGrades: !!system && gradeProfileComplete(system, grade, profile.subjects),
-  };
-}
-
-// A saved-course card: same visual system and info as a result card, plus a
-// GREEN/AMBER/RED match badge (target / possible / stretch) and a Remove
-// action. The badge needs the student's subjects; when none are known it
-// shows a neutral prompt rather than a misleading status.
-function buildShortlistCard(course, studentTags, hasSubjects) {
+// A saved course: the same assessment as everywhere else, then the
+// requirement-by-requirement comparison behind it, and a Remove action.
+function buildShortlistCard(course) {
   const flag      = COUNTRY_FLAGS[course.country] ?? '';
   const country   = COUNTRY_LABELS[course.country] ?? course.country;
   const catLabel  = CATEGORY_LABEL_MAP[course.category] ?? course.category;
   const tierLabel = course.universityContext?.tier ? (TIER_LABELS[course.universityContext.tier] ?? null) : null;
   const tests     = Array.isArray(course.admissionTests) ? course.admissionTests : [];
-
-  const check = targetCheckFor(course);
-  const status = (hasSubjects && check.verdictAllowed) ? classify(course, studentTags).status : null;
-
-  let badgeHtml;
-  if (!check.verdictAllowed) {
-    badgeHtml = `<div class="card-status card-status--none">No verdict: requirements not yet checked</div>`;
-  } else if (status) {
-    const cfg = STATUS[status];
-    badgeHtml = `<div class="card-status card-status--${status}">${cfg.icon} ${esc(statusLabel(status))}</div>`;
-  } else {
-    badgeHtml = `<div class="card-status card-status--none">Pick your subjects to see your match</div>`;
-  }
-  // Every saved course is a target: its grade comparison is the per-target
-  // breakdown below (target-comparison.js, verified records only), which
-  // replaces the engine's "Predicted grades" line here. The engine's verdict
-  // still feeds the shortlist balance and the counselor summary.
+  const a = assessmentFor(course);
 
   const card = document.createElement('div');
   card.className = 'course-card course-card--saved';
   card.setAttribute('role', 'listitem');
   card.dataset.category = course.category ?? '';
   card.innerHTML = `
-    <div class="card-status-row">${badgeHtml}</div>
-    ${targetCheckLineHtml(course, check)}
-    ${targetBreakdownHtml(course)}
+    <div class="card-status-row">${assessmentLabelHtml(a)}</div>
     <div class="card-header">
       <div class="card-title-group">
         <span class="card-flag" aria-hidden="true">${flag}</span>
@@ -5815,14 +5749,15 @@ function buildShortlistCard(course, studentTags, hasSubjects) {
       <span class="card-meta-sep">·</span>
       <span class="card-cat-badge">${esc(catLabel)}</span>
     </div>
+    ${assessmentTextHtml(a)}
+    ${fieldTipHtml(course, a)}
+    ${targetCheckLineHtml(course)}
+    ${targetBreakdownHtml(course, a)}
     ${tests.length ? `
       <div class="card-admission-tests">
         ${tests.map(t => testTagHtml(course, t)).join('')}
       </div>
       ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
-    ${(check.verdictAllowed && courseVerificationStatus(course) !== 'verified')
-      ? `<p class="card-unverified"><span aria-hidden="true">⚠</span> Requirements not yet verified — confirm with the university.</p>`
-      : ''}
     ${cardRequirementsHtml(course)}
     ${cardMoreHtml(course)}
   `;
@@ -6331,65 +6266,25 @@ function buildCountryFilterBar() {
 }
 
 /* ═══════════════════════════════════════════════════════════════
- * SUMMARY BAR
- * "You've selected 4 subjects → 8 open · 12 possible · 22 closed"
- * + segmented progress bar
+ * SUMMARY BAR — how many courses fall in each group, and a progress bar
  * ═══════════════════════════════════════════════════════════════ */
 
-function renderSummaryBar(subjectCount, counts, total) {
-  const bar = $('summaryBar');
-
-  const gPct  = total ? (counts.green / total * 100) : 0;
-  const aPct  = total ? (counts.amber / total * 100) : 0;
-  const grPct = total ? (counts.grey  / total * 100) : 0;
-  const uPct  = total ? ((counts.unconfirmed ?? 0) / total * 100) : 0;
-  const rPct  = total ? (counts.red   / total * 100) : 0;
-
-  const greySummary = counts.grey
-    ? `<span class="summary-dot">·</span><a href="#results-group-grey" class="summary-link summary-link--grey">${counts.grey} grades a stretch</a>`
-    : '';
-
-  const unconfirmedSummary = counts.unconfirmed
-    ? `<span class="summary-dot">·</span><a href="#results-group-unconfirmed" class="summary-link summary-link--unconfirmed">${counts.unconfirmed} grades not confirmed</a>`
-    : '';
-
-  // Two language modes over identical counts/colours: subject-only mode may
-  // only speak about subject FIT; grade mode keeps the match language.
-  const summaryLine = gradesInformMatch()
-    ? `Your subjects match <strong>${total}</strong> course${total !== 1 ? 's' : ''} —
-      <a href="#results-group-green" class="summary-link summary-link--green">${counts.green} strong match${counts.green !== 1 ? 'es' : ''}</a>
-      <span class="summary-dot">·</span>
-      <a href="#results-group-amber" class="summary-link summary-link--amber">${counts.amber} possible</a>
-      ${greySummary}
-      ${unconfirmedSummary}
-      <span class="summary-dot">·</span>
-      <a href="#results-group-red" class="summary-link summary-link--red">${counts.red} out of reach</a>`
-    : `Your subjects fit
-      <a href="#results-group-green" class="summary-link summary-link--green"><strong>${counts.green}</strong> course${counts.green !== 1 ? 's' : ''}</a>
-      of ${total}
-      <span class="summary-dot">·</span>
-      <a href="#results-group-amber" class="summary-link summary-link--amber">${counts.amber} partly fit</a>
-      ${greySummary}
-      ${unconfirmedSummary}
-      <span class="summary-dot">·</span>
-      <a href="#results-group-red" class="summary-link summary-link--red">${counts.red} don’t fit</a>`;
-
-  const ariaLabel = gradesInformMatch()
-    ? `Course eligibility: ${counts.green} strong matches, ${counts.amber} possible, ${counts.grey} grades a stretch, ${counts.unconfirmed ?? 0} grades not confirmed, ${counts.red} out of reach`
-    : `Subject fit: ${counts.green} fit, ${counts.amber} partly fit, ${counts.red} don’t fit`;
-
-  bar.innerHTML = `
+const GROUP_SHORT = {
+  fits: 'in line with your subjects and grades', close: 'need your current grades to rise', ungraded: 'to compare once you add grades',
+  below: 'above your predicted grades', whole: 'read the whole application', unclear: 'without enough checked information', missing: 'missing a required subject',
+};
+function renderSummaryBar({ groups, total }) {
+  const K = AltioraAssessment.KINDS, shown = AltioraAssessment.KEYS.filter(k => groups[k]?.length);
+  const tone = k => groupTone(k, groups[k]);
+  $('summaryBar').innerHTML = `
     <div class="results-new-summary">
-      ${summaryLine}
+      <strong>${total}</strong> course${total === 1 ? '' : 's'}:
+      ${shown.map(k => `<a href="#results-group-${k}" class="summary-link summary-link--${tone(k)}">${groups[k].length} ${esc(GROUP_SHORT[k] ?? K[k].group)}</a>`).join(' <span class="summary-dot">·</span> ')}
     </div>
-    <div class="summary-progress" role="img" aria-label="${ariaLabel}">
-      <div class="summary-seg summary-seg--green" style="width:${gPct.toFixed(2)}%"></div>
-      <div class="summary-seg summary-seg--amber" style="width:${aPct.toFixed(2)}%"></div>
-      <div class="summary-seg summary-seg--grey"  style="width:${grPct.toFixed(2)}%"></div>
-      <div class="summary-seg summary-seg--unconfirmed" style="width:${uPct.toFixed(2)}%"></div>
-      <div class="summary-seg summary-seg--red"   style="width:${rPct.toFixed(2)}%"></div>
+    <div class="summary-progress" role="img" aria-label="${esc(shown.map(k => `${groups[k].length} ${GROUP_SHORT[k] ?? K[k].group}`).join(', '))}">
+      ${shown.map(k => `<div class="summary-seg summary-seg--${tone(k)}" style="width:${(groups[k].length / total * 100).toFixed(2)}%"></div>`).join('')}
     </div>
-    <p class="coverage-line">Altiora checks a selected, verified set of universities — plenty of good courses exist beyond it.</p>
+    <p class="coverage-line">Altiora checks a selected set of universities. Plenty of good courses exist beyond it.</p>
   `;
 }
 
@@ -6416,7 +6311,7 @@ function applyResultSearch(rawQuery) {
     });
     // Hide a whole group when none of its cards match the search.
     sec.classList.toggle('hidden', !anyMatch);
-    // The "out of reach" group is collapsed behind a toggle; while a search
+    // The "missing a subject" group is collapsed behind a toggle; while a search
     // is active, reveal its grid so matches there are visible, then restore.
     const innerGrid = sec.querySelector('.results-group__grid');
     const toggle    = sec.querySelector('.results-group__toggle');
@@ -6529,43 +6424,27 @@ function checkPool() {
     .filter(c => state.selectedCategories.size === 0 || state.selectedCategories.has(c.category));
 }
 
-// ONE classification pass over a pool → the grouped courses and the counts.
-// Check computes this once per render and hands the SAME object to the intro
-// line and the summary bar, so the two can never quote different numbers.
-function classifyPool(pool) {
-  const byStatus = { green: [], amber: [], grey: [], unconfirmed: [], red: [] };
-  pool.forEach(course => {
-    const result = checkStatusFor(course);
-    byStatus[result.status].push({ course, result });
-  });
-  const counts = {
-    green: byStatus.green.length,
-    amber: byStatus.amber.length,
-    grey: byStatus.grey.length,
-    unconfirmed: byStatus.unconfirmed.length,
-    red: byStatus.red.length,
-  };
-  return { byStatus, counts, total: Object.values(counts).reduce((a, b) => a + b, 0) };
+// One pass over a pool: each course's assessment, grouped by what it says.
+// The intro, the summary bar and the groups all use this object.
+function assessPool(pool) {
+  const groups = {};
+  pool.forEach(course => { const a = assessmentFor(course); (groups[a.key] ??= []).push({ course, a }); });
+  return { groups, total: pool.length, subjectsOk: pool.filter(c => hasTheSubjects(assessmentFor(c))).length };
 }
+// A group is only green when every course in it is: a partly checked fit, or
+// one for another entry year, isn't something to be certain about.
+const groupTone = (key, items) => (items.every(x => x.a.tone === items[0].a.tone) ? items[0].a.tone : 'amber');
+// Nothing required is missing, as far as the course's subjects were checked.
+const hasTheSubjects = a => ['met', 'none-listed'].includes(a.subjects.state) && a.subjects.rule !== 'choice';
 
-// Live "subjects fit" count over the WHOLE dataset (no lens) — what the
-// Applying landing quotes, where no lens exists. Check's own intro uses the
-// LENSED count instead (see updateCheckFraming), because it sits directly
-// above the lensed summary bar.
+// Courses the student has the subjects for, over every course on Altiora:
+// what Applying quotes before anything is saved.
 function subjectsFitCount() {
-  if (typeof courses === 'undefined') return 0;
-  if (!state.selectedTags || !state.selectedTags.size) return 0;
-  return courses.reduce((n, c) => n + (checkStatusFor(c).status === 'green' ? 1 : 0), 0);
+  if (typeof courses === 'undefined' || !(AltioraState.getProfile().subjects ?? []).length) return 0;
+  return courses.filter(c => hasTheSubjects(assessmentFor(c))).length;
 }
 
-// The lensed green count, from the one pipeline. Passed in by
-// renderCheckResults (already computed); recomputed only when the intro is
-// refreshed on its own.
-function checkFitCount() {
-  if (!state.selectedTags || !state.selectedTags.size) return 0;
-  return classifyPool(checkPool()).counts.green;
-}
-
+const LONG_GROUP = 12;
 function renderCheckResults() {
   if (dataLoadError) return;
   const section = $('checkResultsSection');
@@ -6599,11 +6478,6 @@ function renderCheckResults() {
   const minNeeded = MIN_SUBJECTS[state.checkSystem] ?? 3;
   const tooFew    = state.selectedSubjects.length < minNeeded;
 
-  // Grades never affect the subject-based match status: strong subjects always
-  // show GREEN. Entering a grade additionally greys out courses whose typical
-  // offer is above the student (see isGradeAboveStudent below); leaving it
-  // blank simply matches on subjects alone.
-
   // Remove any existing banners before re-rendering
   section.querySelectorAll('.subject-count-warning').forEach(el => el.remove());
 
@@ -6618,30 +6492,12 @@ function renderCheckResults() {
     $('summaryBar').before(warn);
   }
 
-  // ONE classification pass. The same counts object feeds the intro line, the
-  // summary bar and the badges — the three can never disagree.
-  const { byStatus, counts, total } = classifyPool(checkPool());
+  const result = assessPool(checkPool()), { groups, total } = result;
+  Object.values(groups).forEach(list => list.sort((x, y) => x.course.university.localeCompare(y.course.university)));
 
-  // Sort each group by university name
-  ['green', 'amber', 'grey', 'unconfirmed', 'red'].forEach(s =>
-    byStatus[s].sort((a, b) => a.course.university.localeCompare(b.course.university))
-  );
-
-  updateCheckFraming(counts);
-  renderSummaryBar(state.selectedSubjects.length, counts, total);
-
-  // Pills are icon+count; their accessible names and tooltips follow the same
-  // language rule (a name, not the glyph, is what a screen reader reads).
-  const greyBadge = counts.grey ? `<span class="badge badge--grey" role="img" aria-label="${esc(statusLabel('grey'))}: ${counts.grey}" title="${esc(statusLabel('grey'))}">◯&thinsp;${counts.grey}</span>` : '';
-  const unconfirmedBadge = counts.unconfirmed ? `<span class="badge badge--grey" role="img" aria-label="${esc(statusLabel('unconfirmed'))}: ${counts.unconfirmed}" title="${esc(statusLabel('unconfirmed'))}">◔&thinsp;${counts.unconfirmed}</span>` : '';
-  $('resultSummaryBadges').innerHTML = `
-    <span class="badge badge--success" role="img" aria-label="${esc(statusLabel('green'))}: ${counts.green}" title="${esc(statusLabel('green'))}">✓&thinsp;${counts.green}</span>
-    <span class="badge badge--warning" role="img" aria-label="${esc(statusLabel('amber'))}: ${counts.amber}" title="${esc(statusLabel('amber'))}">◑&thinsp;${counts.amber}</span>
-    ${greyBadge}
-    ${unconfirmedBadge}
-    <span class="badge badge--error" role="img" aria-label="${esc(statusLabel('red'))}: ${counts.red}" title="${esc(statusLabel('red'))}">✗&thinsp;${counts.red}</span>
-    <span class="badge badge--neutral">${total} shown</span>
-  `;
+  updateCheckFraming(result);
+  renderSummaryBar(result);
+  $('resultSummaryBadges').innerHTML = `<span class="badge badge--neutral">${total} shown</span>`;
 
   const container = $('courseGrid');
   container.innerHTML = '';
@@ -6662,33 +6518,11 @@ function renderCheckResults() {
     // spinner/scroll/search handling still runs.
   }
 
-  // Section headings follow the same subject-only / grade-mode language rule
-  // as every other label (statusLabel) — colours and grouping identical.
-  const gradeMode = gradesInformMatch();
-  if (byStatus.green.length) {
-    container.appendChild(buildGroup('green', gradeMode ? 'Strong matches' : 'Subjects fit', byStatus.green, cardIndex));
-    cardIndex += byStatus.green.length;
-  }
-  if (byStatus.amber.length) {
-    container.appendChild(buildGroup('amber', gradeMode ? 'Possible' : 'Partly fit', byStatus.amber, cardIndex));
-    cardIndex += byStatus.amber.length;
-  }
-  if (byStatus.grey.length) {
-    // Visible by default (no collapse) — subject matches where the predicted
-    // grade is below the typical offer. Each card shows the grade gap.
-    container.appendChild(buildGroup('grey', 'Right subjects — but the grades are a stretch', byStatus.grey, cardIndex));
-    cardIndex += byStatus.grey.length;
-  }
-  if (byStatus.unconfirmed.length) {
-    // Fail-safe bucket: subjects fit, but we could not compare the course's
-    // grade requirement against the student (missing / partial / unreadable
-    // grade data). Never presented as a confident match.
-    container.appendChild(buildGroup('unconfirmed', 'Grades not confirmed', byStatus.unconfirmed, cardIndex));
-    cardIndex += byStatus.unconfirmed.length;
-  }
-  if (byStatus.red.length) {
-    container.appendChild(buildGroup('red', gradeMode ? 'Out of reach' : 'Subjects don’t fit', byStatus.red, cardIndex, true));
-  }
+  AltioraAssessment.KEYS.filter(k => groups[k]?.length).forEach(k => {
+    // The most useful group is open. Longer ones below it open with one tap.
+    container.appendChild(buildGroup(k, groups[k], cardIndex, cardIndex > 0 && (k === 'missing' || groups[k].length > LONG_GROUP)));
+    cardIndex += groups[k].length;
+  });
 
   // Re-apply the in-results search filter (the grid was just rebuilt, e.g.
   // after a country-filter switch) so the typed query stays in effect.
@@ -6720,33 +6554,23 @@ function renderCheckResults() {
   }); // end requestAnimationFrame
 }
 
-function buildGroup(status, headerText, items, startIndex, collapsed = false) {
+function buildGroup(key, items, startIndex, collapsed = false) {
+  const tone = groupTone(key, items);
   const section = document.createElement('section');
-  section.id        = `results-group-${status}`;
+  section.id        = `results-group-${key}`;
   section.className = 'results-group';
 
-  const groupIcons = {
-    green: `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/></svg>`,
-    amber: `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3a7 7 0 0 1 0 14V3z"/><circle cx="10" cy="10" r="7"/></svg>`,
-    red:   `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M8 8l4 4M12 8l-4 4"/></svg>`,
-    // grey (grades a stretch) — warning triangle, matching the card status icon.
-    grey:  `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5L18.5 17H1.5L10 2.5z"/><path d="M10 8v4M10 14.5v.5"/></svg>`,
-    // unconfirmed (grades not confirmed) — half-filled circle, "we don't know".
-    unconfirmed: `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M10 3a7 7 0 0 0 0 14V3z" fill="currentColor" stroke="none"/></svg>`,
-  };
   const header = document.createElement('h2');
-  header.className   = `results-group__header results-group__header--${status}`;
-  // `?? ''` guards against any status without a mapped icon — a missing key
-  // must render nothing, never the literal string "undefined".
-  header.innerHTML   = `${groupIcons[status] ?? ''} ${headerText} <span class="results-group__count">(${items.length})</span>`;
+  header.className   = `results-group__header results-group__header--${tone}`;
+  header.innerHTML   = `${toneIcon(tone, 14)} ${esc(AltioraAssessment.KINDS[key].group)} <span class="results-group__count">(${items.length})</span>`;
   section.appendChild(header);
 
   const cardsDiv = document.createElement('div');
   cardsDiv.className = 'results-group__grid';
   cardsDiv.setAttribute('role', 'list');
 
-  items.forEach(({ course, result }, i) => {
-    const card = buildCheckCard(course, result);
+  items.forEach(({ course, a }, i) => {
+    const card = buildCheckCard(course, a);
     card.style.setProperty('--card-delay', `${Math.min(startIndex + i, 16) * 0.035}s`);
     cardsDiv.appendChild(card);
   });
@@ -6758,15 +6582,14 @@ function buildGroup(status, headerText, items, startIndex, collapsed = false) {
     toggle.className = 'results-group__toggle';
     const chevSvg = `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg>`;
     toggle.setAttribute('aria-expanded', 'false');
-    // Same subject-only / grade-mode language rule as the headings.
-    const noun = gradesInformMatch() ? 'out-of-reach courses' : 'courses your subjects don’t fit';
+    const noun = `course${items.length === 1 ? '' : 's'}`;
     toggle.innerHTML = `${chevSvg} Show ${items.length} ${noun}`;
     toggle.addEventListener('click', () => {
       const nowOpen = cardsDiv.hidden;
       cardsDiv.hidden = !nowOpen;
       toggle.setAttribute('aria-expanded', String(nowOpen));
       toggle.innerHTML = nowOpen
-        ? `${chevSvg} Hide ${noun}`
+        ? `${chevSvg} Hide these ${noun}`
         : `${chevSvg} Show ${items.length} ${noun}`;
     });
     section.appendChild(toggle);
@@ -7182,9 +7005,7 @@ function wireCardMore(card) {
     }));
 }
 
-function buildCheckCard(course, result) {
-  const { status, missingEssential, missingPreferred } = result;
-  const cfg     = STATUS[status];
+function buildCheckCard(course, a) {
   const sys     = state.checkSystem;
   const flag    = COUNTRY_FLAGS[course.country] ?? '';
   const country = COUNTRY_LABELS[course.country] ?? course.country;
@@ -7201,46 +7022,6 @@ function buildCheckCard(course, result) {
 
   // Admission tests
   const tests = Array.isArray(course.admissionTests) ? course.admissionTests : [];
-
-  const isQuant = isQuantitativeCategory(course.category);
-  const missingTagsHtml = tags =>
-    requirementLabels(tags, sys, isQuant).map(l => `<span class="missing-tag">${esc(l)}</span>`).join(', ');
-
-  let footerHtml = '';
-  if (status === 'red' && missingEssential.length) {
-    footerHtml = `
-      <p class="card-missing card-missing--red">
-        <span class="missing-prefix">Needs:</span>
-        ${missingTagsHtml(missingEssential)}
-      </p>`;
-  } else if (status === 'amber' && missingPreferred.length) {
-    const topSubject = subjectTagLabel(missingPreferred[0], sys, isQuant);
-    const extras     = missingPreferred.length > 1
-      ? ` <span style="color:var(--text-faint);font-weight:400"> + ${missingPreferred.length - 1} more</span>`
-      : '';
-    footerHtml = `
-      <div data-advice="card-tip">
-        ${adviceLabelHtml(recordBasis(course, 'subjectPrerequisites'))}
-        <p class="card-tip">
-          <span class="card-tip__icon" aria-hidden="true">💡</span>
-          Add <strong>${esc(topSubject)}</strong> to open more doors${extras}
-        </p>
-      </div>`;
-  }
-
-  // Field-relevance reason — why a holistic/no-requirement course was held
-  // back from STRONG because the student lacks the field's core subjects.
-  // A subject requirement the engine can't match on (course.subjectNote, in
-  // the university's own words, quoted from its checked requirement row —
-  // npm run validate enforces that) replaces that generic line and shows on
-  // every status. Display only: no verdict reads it.
-  const subjectNote = gradeKey ? course.subjectNote?.[gradeKey] : null;
-  let fieldCoreHtml = '';
-  if (typeof subjectNote === 'string' && subjectNote) {
-    fieldCoreHtml = `<p class="card-field-core" data-subject-note>The university's page also asks for “${esc(subjectNote)}”. Altiora doesn't check this, so confirm it on the official page.</p>`;
-  } else if (result.fieldCore && FIELD_CORE_REASON[result.fieldCore.category]) {
-    fieldCoreHtml = `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="card-field-core">${esc(FIELD_CORE_REASON[result.fieldCore.category])}</p></div>`;
-  }
 
   // ── AP requirement ───────────────────────────────────────────
   // Null → the standing data-absence line. Non-null → the record's own
@@ -7289,45 +7070,15 @@ function buildCheckCard(course, result) {
         : '';
       ibHlHtml = `<div class="card-ib-hl">${hlChip}${noteChip}</div>`;
     }
-    if (result.ibHLWarning && result.ibHLWarning.length > 0) {
-      const tagWarnings = result.ibHLWarning.filter(w => !w.includes(' '));
-      const msgWarnings = result.ibHLWarning.filter(w =>  w.includes(' '));
-      const parts = [];
-      if (tagWarnings.length > 0) {
-        const subjects = tagWarnings.map(t => esc(hlTagLabel(t))).join(', ');
-        parts.push(`Check HL requirements — ${subjects} need to be at Higher Level`);
-      }
-      parts.push(...msgWarnings.map(m => esc(m)));
-      ibHlHtml += `<p class="card-ib-hl-warn"><span aria-hidden="true">⚠️</span> ${parts.join('. ')}</p>`;
-    }
   }
 
-
-  // ── Requirement-data verification caveat ──────────────────────
-  // If these grades/tests haven't been checked against a published
-  // source, say so plainly rather than presenting them as confirmed.
-  const verifyStatus = courseVerificationStatus(course);
-  const unverifiedHtml = (verifyStatus !== 'verified' && (gradeStr || tests.length))
-    ? `<p class="card-unverified"><span aria-hidden="true">⚠</span> ${verifyStatus === 'partial'
-        ? 'Some requirements not yet verified'
-        : 'Requirements not yet verified'} — confirm with the university before relying on these.</p>`
-    : '';
-
   const card = document.createElement('div');
-  card.className = `course-card ${cfg.cardCls}`;
+  card.className = `course-card course-card--${a.tone}`;
   card.setAttribute('role', 'listitem');
   card.dataset.category = course.category ?? '';
   // Lowercased haystack for the in-results search filter (uni + course name).
   card.dataset.search = `${course.university} ${course.name}`.toLowerCase();
 
-  // Status label icons (SVG, Notion-style)
-  const statusIcons = {
-    green: `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M7 10l2 2 4-4"/></svg>`,
-    amber: `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3a7 7 0 0 1 0 14V3z"/><circle cx="10" cy="10" r="7"/></svg>`,
-    red:   `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M8 8l4 4M12 8l-4 4"/></svg>`,
-    grey:  `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2.5L18.5 17H1.5L10 2.5z"/><path d="M10 8v4M10 14.5v.5"/></svg>`,
-    unconfirmed: `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7"/><path d="M8 8a2 2 0 1 1 2.6 1.9c-.4.15-.6.4-.6.8v.8"/><path d="M10 14.5v.2"/></svg>`,
-  };
   const graduationIcon = `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l7-4 7 4-7 4-7-4z"/><path d="M7 10v3.5c0 1.5 1.3 2 3 2s3-.5 3-2V10"/><path d="M17 8v4"/></svg>`;
 
   // University info now lives inside the unified "More about this course"
@@ -7335,7 +7086,7 @@ function buildCheckCard(course, result) {
   // and the official course page — one detail area instead of two.
 
   card.innerHTML = `
-    <div class="card-status card-status--${status}">${statusIcons[status] ?? ''} ${esc(statusLabel(status))}</div>
+    ${assessmentLabelHtml(a)}
     <div class="card-header">
       <div class="card-title-group">
         <span class="card-flag" aria-hidden="true">${flag}</span>
@@ -7354,10 +7105,10 @@ function buildCheckCard(course, result) {
       <span class="card-meta-sep">·</span>
       <span class="card-cat-badge">${esc(catLabel)}</span>
     </div>
+    ${assessmentTextHtml(a)}
+    ${fieldTipHtml(course, a)}
+    ${assessmentDetailsHtml(a)}
     ${gradeStr ? gradeLineHtml(gradeStr, sys) : ''}
-    ${(status === 'grey' && result.gradeGap) ? `<p class="card-grade-gap"><span aria-hidden="true">⚠️</span> ${esc(gradeGapText(result.gradeGap))}</p>` : ''}
-    ${status === 'unconfirmed' ? `<p class="card-grade-unconfirmed"><span aria-hidden="true">◔</span> Your subjects fit, but this course doesn't publish a grade requirement we can compare with your predicted grade — so we can't confirm it's a match. Check the university's official page.</p>` : ''}
-    ${fieldCoreHtml}
     ${ibHlHtml}
     ${apNoteHtml}
     ${(gradeStr || ibHlHtml || apNoteHtml) ? recordTrustHtml(qualificationRecordFor(course), qualificationTrustLabel(sys), course) : ''}
@@ -7366,8 +7117,6 @@ function buildCheckCard(course, result) {
         ${tests.map(t => testTagHtml(course, t)).join('')}
       </div>
       ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
-    ${unverifiedHtml}
-    ${footerHtml}
     ${cardRequirementsHtml(course)}
     ${cardMoreHtml(course)}
   `;
@@ -7423,29 +7172,6 @@ function renderReverseResults() {
   section.appendChild(frag);
 }
 
-// One honest sentence comparing a course's required subjects with the
-// student's own ("you have Maths and Physics — this also wants Chemistry").
-// Reuses the existing tag matching (same semantics as classify) and the
-// shared requirementLabels display logic — no new engine. Empty string when
-// the student has no subjects saved or the course lists no requirements.
-function reverseCompareHtml(course) {
-  const tags = (state.selectedTags && state.selectedTags.size) ? state.selectedTags : tagsFromProfile();
-  if (!tags.size) return '';
-  const sys = state.reverseSystem;
-  const essential = (course.requirements?.essential ?? []).filter(t => tagExistsInSystem(t, sys));
-  if (!essential.length) return '';
-  const isQuant = isQuantitativeCategory(course.category);
-  const haveL = requirementLabels(essential.filter(t => tags.has(t)),  sys, isQuant);
-  const missL = requirementLabels(essential.filter(t => !tags.has(t)), sys, isQuant);
-  if (!missL.length) {
-    return `<p class="reverse-compare reverse-compare--met">✓ You have the required subjects: ${esc(haveL.join(', '))}.</p>`;
-  }
-  if (!haveL.length) {
-    return `<p class="reverse-compare">Requires ${esc(missL.join(', '))} — not in your current subjects.</p>`;
-  }
-  return `<p class="reverse-compare">You have ${esc(haveL.join(', '))} — this also wants ${esc(missL.join(', '))}.</p>`;
-}
-
 function buildReverseCard(course) {
   const sys     = state.reverseSystem;
   const flag    = COUNTRY_FLAGS[course.country] ?? '';
@@ -7499,7 +7225,7 @@ function buildReverseCard(course) {
     </div>
     ${recordTrustHtml(courseRequirementRecord(course, 'subjectPrerequisites'), 'Subject prerequisites', course)}
     ${usefulHtml}
-    ${reverseCompareHtml(course)}
+    ${(AltioraState.getProfile().subjects ?? []).length ? `${assessmentLabelHtml(assessmentFor(course))}${assessmentTextHtml(assessmentFor(course))}` : ''}
     ${cardRequirementsHtml(course)}
     ${cardMoreHtml(course)}
     <div class="reverse-card-footer">

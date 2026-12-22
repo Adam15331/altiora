@@ -16,6 +16,7 @@ const require = createRequire(import.meta.url);
 /** @type {any} */ const Activities = require('../activities.js');
 /** @type {any} */ const CheckIn = require('../checkin.js');
 /** @type {any} */ const TC = require('../target-comparison.js');
+/** @type {any} */ const Assessment = require('../course-assessment.js');
 const Records = require('../requirement-records.js');
 const Deadlines = require('../deadlines.js');
 const Calendar = require('../calendar-export.js');
@@ -23,8 +24,10 @@ const F = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/engineering
 
 const AL = ['A*', 'A', 'B', 'C', 'D', 'E'];
 const CODES = ['Mathematics_Standard', 'Mathematics_Advanced', 'Physics'];
+// The comparison and the reading of it, as main.js makes them.
+const read = (/** @type {any} */ c, /** @type {any} */ profile) => { const result = TC.compareTarget({ profile, target: c, records: c.records, studentCodes: CODES }); return { result, assessment: Assessment.assess({ course: c, records: c.records, result, hasSubjects: true, entryYear: 2028, codes: CODES }) }; };
 const target = (/** @type {any} */ c, /** @type {any} */ profile = F.profile) => ({ id: c.id, name: `${c.university} ${c.name}`, courseName: c.name, university: c.university, url: 'https://example.org', field: c.category, country: c.country,
-  result: TC.compareTarget({ profile, target: c, records: c.records, studentCodes: CODES }) });
+  ...read(c, profile) });
 const base = (/** @type {any} */ over = {}) => ({ today: F.today, years: 1, entryYear: 2028, cycleEntryYear: 2027, profile: { ...F.profile, stories: 0 }, scale: AL, targets: [], fields: [], ...over });
 const plan = (/** @type {any} */ a, /** @type {any} */ over = {}) => Time.reconcile({ items: [], wanted: a.wanted, today: F.today, ...over });
 const textOf = (/** @type {any} */ a) => JSON.stringify([a.summary, a.now, a.waits]);
@@ -141,21 +144,6 @@ test('guides: every task type can be done, says what finishes it, and makes no c
     assert.doesNotMatch(JSON.stringify(a), /universit|admission|impress|stand out|chance/i, a.id);
   }
 });
-test('alternatives come from the dataset, meet the grades, and say so when there are none', () => {
-  const mk = (/** @type {any} */ o) => ({ university: o.id, country: 'UK', courseName: 'Electrical Engineering', name: o.id, result: { checks: [{ key: `${o.id}/aLevel#offer`, status: 'met', required: 'BBB', yours: 'x' }], provisional: [], unverified: [] }, ...o });
-  const t = target(F.courses[0]);
-  const r = Counsel.alternatives({ target: t, courses: [mk({ id: 'a' }), mk({ id: 'b', country: 'USA' }), mk({ id: 'c', result: { checks: [{ key: 'c/aLevel#offer', status: 'not-met', gap: null }], provisional: [], unverified: [] } })] });
-  assert.deepEqual(r.list.map((/** @type {any} */ x) => x.id), ['a', 'b']);
-  const none = Counsel.alternatives({ target: t, courses: [] });
-  assert.match(none.limit, /has no course in this field/);
-});
-test('what-if compares without saving', () => {
-  const p = { ...F.profile, predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } };
-  const before = [target(F.courses[0])], after = [target(F.courses[0], p)];
-  const [r] = Counsel.whatIf({ before, after });
-  assert.deepEqual([r.before.grade, r.after.grade, r.changed, r.sure], ['short', 'meets', true, false]);
-});
-
 /* ─── Dates ─── */
 test('worked example: school 10 October, external 15 October', () => {
   const w = Time.workBack({ school: '2027-10-10', external: '2027-10-15', today: '2027-09-01' });

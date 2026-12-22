@@ -14,7 +14,7 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* global $, esc, state, switchMode, courses, savedCourses, courseShortLabel, courseOfficialUrl, courseRequirementRecords, currentRequirementsCycle,
-   toggleShortlist, showToast, isoToday, profileOptions,
+   toggleShortlist, showToast, isoToday, profileOptions, suggestedCourses, compareBoxHtml,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraActivities, AltioraTrustUI, AltioraOutcomes, AltioraGuide */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, UI = AltioraTrustUI, Acts = AltioraActivities, Out = AltioraOutcomes;
@@ -66,21 +66,13 @@
         <p class="card-uni-note">This is your own note. It doesn’t change what Altiora shows as checked.</p></div>`;
     },
     compare: it => {
-      const p = G.position(), t = p.targets[0], alts = G.alternatives(p);
+      const saved = savedCourses(), s = suggestedCourses(saved), t = s.target;
       if (!t) return '<p>Save a course first, then come back to compare.</p>';
-      const mine = AltioraCounsel.readTarget(t), saved = new Set(savedCourses().map(c => c.id));
-      const box = (id, name, uni, asks, yours, sure, checked, src, own) => {
-        const c = courses.find(x => x.id === id);
-        return `<li class="home-card" data-compare="${esc(id)}"><h3 class="home-card__title">${esc(name)}</h3>
-          <dl class="home-card__dl"><div><dt>University</dt><dd>${esc(uni)}${c?.country ? `, ${esc(c.country)}` : ''}</dd></div><div><dt>Course</dt><dd>${esc(c?.name ?? '')}</dd></div>
-          <div><dt>Asks for</dt><dd>${asks ? esc(asks) : UI.insufficientDataHtml()}</dd></div><div><dt>You entered</dt><dd>${esc(yours || 'No grades yet')}</dd></div></dl>
-          <p class="reqs__meta">${UI.statusBadgeHtml(sure ? 'verified' : 'partial')}${UI.lastCheckedHtml(checked)}<span class="reqs__sources">${UI.sourceLinkHtml({ url: src || courseOfficialUrl(c), label: 'Official page' })}</span></p>
-          ${line(it, `why-${id.replace(/[^\w-]/g, '')}`.slice(0, 40), own ? 'Why you want this one' : 'Why you might want this one')}
-          ${own ? '<p class="card-uni-note">Your first choice. Nothing here removes it.</p>' : `<div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-save-course" data-id="${esc(id)}">${saved.has(id) ? 'Saved ✓' : 'Save this course too'}</button></div>`}</li>`;
-      };
-      return `<ul class="home-list-plain week-compare">${box(t.id, t.name, t.university, mine.offer?.required, mine.offer?.yours, mine.sure, mine.offer?.lastChecked, mine.offer?.sourceUrl, true)}
-        ${alts.list.map(a => box(a.id, a.name, a.university, a.required, a.yours, a.sure, a.lastChecked, a.sourceUrl, false)).join('')}</ul>
-        ${alts.list.length ? '<p class="card-uni-note">Your grades meet the grades these ask for, on what Altiora has read. Popular courses still turn down many people who meet them. Compare what you’d study, where you’d live and what it costs.</p>' : `<p class="card-uni-note" data-coverage-limit>${esc(alts.limit)}</p>`}`;
+      const why = (id, own) => line(it, `why-${id.replace(/[^\w-]/g, '')}`.slice(0, 40), own ? 'Why you want this one' : 'Why you might want this one');
+      const save = id => `<div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-save-course" data-id="${esc(id)}">Save this course too</button></div>`;
+      return `<ul class="home-list-plain week-compare">${compareBoxHtml(t, null, `${why(t.id, true)}<p class="card-uni-note">Your choice. Nothing here removes it.</p>`)}
+        ${s.list.map(a => compareBoxHtml(courses.find(c => c.id === a.id), t, why(a.id, false) + save(a.id))).join('')}</ul>
+        ${s.within ? '<p class="card-uni-note">Popular courses still turn down many people who meet their grades. Compare what you’d study, where you’d live and what it costs.</p>' : `<p class="card-uni-note" data-coverage-limit>${esc(s.limit)}</p>`}`;
     },
     activity: it => {
       const a = Acts.FIELDS[it.params.field]?.activities.find(x => x.id === it.params.activity);
@@ -104,7 +96,7 @@
     'test-reason': it => `<div class="achv__form">${area(it, 'note', 'Any other reason to keep it?')}</div><div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-pause-test" data-id="${esc(it.params.test)}">Pause my ${esc(it.params.test)} steps</button></div><p class="card-uni-note">Your scores stay saved. You can bring the steps back.</p>`,
     'ask-school': () => `${G.ownDateForm('task', G.position(), 'Add your school’s date', 'It goes in your plan next to the university’s date. Altiora plans from whichever is earlier.')}`,
     'date-check': it => `${official(it.params.url, 'Official source')}${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${G.ownDateForm('task', G.position(), 'Add the date you found', 'It’s saved as added by you. Choose who set it.')}<div class="achv__form">${followUp(it)}</div>`,
-    'exam-dates': () => `<form data-g-form="block" data-where="task" class="achv__form"><input type="hidden" name="kind" value="exams"><div class="achv__form-row">
+    'exam-dates': () => `<form data-g-form="block" data-where="task" class="achv__form"><input type="hidden" name="kind" value="finals"><div class="achv__form-row">
       <label class="achv__label" for="t-from">First exam<input id="t-from" name="from" type="date" class="achv__input" required></label>
       <label class="achv__label" for="t-to">Last exam<input id="t-to" name="to" type="date" class="achv__input" required></label></div>
       <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn">Save my exam dates</button></div></form>`,
@@ -276,8 +268,4 @@
   };
 
   G.views.task = renderTask;
-  G.alternatives = p => {
-    const t = p.targets[0], mine = new Set(p.targets.map(x => x.id));
-    return AltioraCounsel.alternatives({ target: t, courses: courses.filter(c => c.category === t.field && !mine.has(c.id)).map(G.asTarget) });
-  };
 })();

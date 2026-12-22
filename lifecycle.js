@@ -42,6 +42,10 @@
   const addMonths = (iso, n) => first(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) + n);
   /** @param {string} iso */
   const lastOf = iso => last(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)));
+  /** Whole months from one date's month to another's. @param {string} a @param {string} b */
+  const monthsApart = (a, b) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
+  /** The title of the student's own final exam dates, which tells them from mocks. */
+  const FINALS = 'Final exams';
   /** "July 2027" @param {string} iso */
   const month = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   /** @param {string} iso */
@@ -238,9 +242,14 @@
     const started = answers[`started:${E}`]?.value === 'started';
     // Final exams are usually in the entry year's own school year. Someone who moved their entry year back a year keeps the exam year they had.
     const F = E == null ? null : Number(answers[`finals:${E}`]?.value) || E;
-    const finals = F == null ? null : { year: F, from: first(F, sys.exams[0]), to: last(F, sys.exams[1]), results: [first(F, sys.results[0]), last(F, sys.results[1])], ask: `${F}-${sys.ask}` };
-    // The student's own exam weeks, once they've added them, say when these exams really are.
-    const own = !finals ? [] : (profile.availability?.blocks ?? []).filter((/** @type {any} */ b) => b.kind === 'exams' && b.to >= addDays(finals.from, -30) && b.from <= addDays(finals.to, 30));
+    const finals = F == null ? null : { year: F, from: first(F, sys.exams[0]), to: last(F, sys.exams[1]), results: [first(F, sys.results[0]), last(F, sys.results[1])], resultsKnown: true, ask: `${F}-${sys.ask}` };
+    // The student's own final exam dates say when these exams really are, in any month. Other exam weeks (mocks) count only near the usual months.
+    const blocks = !finals ? [] : (profile.availability?.blocks ?? []).filter((/** @type {any} */ b) => b.kind === 'exams');
+    const named = blocks.filter((/** @type {any} */ b) => b.title === FINALS && finals && b.to >= addMonths(finals.from, -10) && b.from <= addDays(finals.to, 60));
+    const own = named.length ? named : blocks.filter((/** @type {any} */ b) => finals && b.to >= addDays(finals.from, -30) && b.from <= addDays(finals.to, 30));
+    const shift = finals && own.length && (own[0].to < addDays(finals.from, -30) || own[0].from > addDays(finals.to, 30)) ? monthsApart(finals.from, own[0].from) : 0;
+    // A sitting in other months has other results dates. Altiora doesn't know them, so it names no month and asks later or sooner by the same gap.
+    if (finals && shift) { finals.resultsKnown = false; finals.results = [addMonths(finals.results[0], shift), lastOf(addMonths(finals.results[1], shift))]; finals.ask = addMonths(finals.ask, shift).slice(0, 8) + finals.ask.slice(8); }
     if (finals && own.length) { finals.from = own.map((/** @type {any} */ b) => b.from).sort()[0]; finals.to = own.map((/** @type {any} */ b) => b.to).sort().pop(); }
     const result = F == null ? '' : ['met', 'missed'].includes(answers[`results:${F}`]?.value) ? answers[`results:${F}`].value : '';
     const examsOn = !!finals && finals.from <= today && today <= finals.to, examsDone = !!finals && finals.to < today;
@@ -284,7 +293,7 @@
       add('answers', 'offers', 'Hear back from universities', least(hears.map(c => c.hear[0])), most(hears.map(c => c.hear[1])), 'typical', sent.length > 0 && !waitingFor.length);
       if (finals) {
         add('exams', 'finals', 'Final exams', finals.from, finals.to, own.length ? 'student' : 'typical', !!result);
-        add('results', 'finals', 'Final results', finals.results[0], finals.results[1], 'typical', !!result);
+        if (finals.resultsKnown) add('results', 'finals', 'Final results', finals.results[0], finals.results[1], 'typical', !!result);
       }
       const starts = accepted.length ? [calendar(accepted[0].country)] : calendars;
       add('start', 'enrolment', `Start university`, least(starts.map(c => c.start[0])), most(starts.map(c => c.start[1])), 'typical', started);
@@ -380,7 +389,7 @@
       }
       if (finals && today >= finals.ask && !result) {
         const q = `results:${finals.year}`;
-        ask({ id: q, text: 'Do you have your final results?', why: `They usually come out in ${month(finals.results[0]).split(' ')[0]}${finals.results[0].slice(0, 7) === finals.results[1].slice(0, 7) ? '' : ` or ${month(finals.results[1]).split(' ')[0]}`}.`, options: [
+        ask({ id: q, text: 'Do you have your final results?', why: !finals.resultsKnown ? 'Your exam board says when they come out.' : `They usually come out in ${month(finals.results[0]).split(' ')[0]}${finals.results[0].slice(0, 7) === finals.results[1].slice(0, 7) ? '' : ` or ${month(finals.results[1]).split(' ')[0]}`}.`, options: [
           { value: 'met', label: accepted.length ? 'Yes, and they meet my offer' : 'Yes, about what I expected', effects: [say(q, 'met')] }, { value: 'missed', label: accepted.length ? 'Yes, below my offer' : 'Yes, lower than I hoped', effects: [say(q, 'missed')] },
           { value: 'not-yet', label: 'Not yet', effects: [later(q, 'not-yet', 14)] }] });
       }
@@ -423,7 +432,7 @@
         needsRoute: E != null && today > apply.close && !started && live.length > 0 && !offers.length && !waitingFor.length } };
   }
 
-  const api = { RULES, STREAMS, PHASES, SYSTEMS, COUNTRIES, calendarFor, TEST_WINDOW_END, termOf, monthsTo, testTiming, testNeed, usualApplyDate, lastYearDate, build, month, nice, addDays, addMonths, lastOf, daysBetween, joinAnd };
+  const api = { RULES, FINALS, STREAMS, PHASES, SYSTEMS, COUNTRIES, calendarFor, TEST_WINDOW_END, termOf, monthsTo, testTiming, testNeed, usualApplyDate, lastYearDate, build, month, nice, addDays, addMonths, lastOf, daysBetween, joinAnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraLifecycle = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

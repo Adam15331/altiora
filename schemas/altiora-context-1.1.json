@@ -473,6 +473,29 @@
                 }
               }
             }
+          },
+          "assessment": {
+            "type": "object",
+            "description": "How Altiora reads this course for the student, in the words every page uses. Facts about subjects and grades, never a chance of an offer.",
+            "additionalProperties": false,
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "In a few words. No figure that is only partly checked is given.",
+                "x-sensitive": true
+              },
+              "requirementsForEntryYear": {
+                "type": "integer",
+                "description": "The entry year the requirements are for."
+              },
+              "studentEntryYear": {
+                "type": "integer",
+                "description": "The entry year the student plans."
+              }
+            }
           }
         }
       },

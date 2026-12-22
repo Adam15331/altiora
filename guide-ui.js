@@ -23,7 +23,7 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* global $, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
-   targetComparisonFor, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
+   targetComparisonFor, assessmentFor, suggestedCourses, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    privacyNoteHtml, showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
    AltioraLifecycle, AltioraOutcomes, AltioraInterviewView,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
@@ -44,23 +44,10 @@ const AltioraGuide = (() => {
   const MINUTES = [0, 30, 60, 120, 180, 240, 360, 480];
   const minutesOptions = (cur, blank) => profileOptions([...new Set([...MINUTES, ...(cur == null ? [] : [cur])])].sort((a, b) => a - b)
     .map(m => ({ id: String(m), label: m ? AltioraCheckIn.hours(m) : 'No time this week' })), cur == null ? '' : String(cur), blank);
-  const BLOCKS = [{ id: 'exams', label: 'Exams or mocks' }, { id: 'holiday', label: 'Holiday' }, { id: 'busy', label: 'Busy' }];
+  const BLOCKS = [{ id: 'exams', label: 'Mocks or school exams' }, { id: 'finals', label: Life.FINALS }, { id: 'holiday', label: 'Holiday' }, { id: 'busy', label: 'Busy' }];
 
   /* ─── Where the student stands ─── */
-  let _alts = { sig: '', value: null };
-  // Courses in the first target's field that suit the grades entered.
-  function alternativesFor(targets, profile) {
-    const t = targets[0];
-    if (!t) return null;
-    const sig = JSON.stringify([t.id, targets.map(x => x.id), profile.subjects, profile.predictedGrades, profile.currentGrades, profile.qualificationSystem]);
-    if (_alts.sig !== sig) {
-      const mine = new Set(targets.map(x => x.id));
-      const list = courses.filter(c => c.category === t.field && !mine.has(c.id)).map(asTarget);
-      _alts = { sig, value: Counsel.alternatives({ target: t, courses: list }) };
-    }
-    return _alts.value;
-  }
-  const asTarget = c => ({ id: c.id, name: courseShortLabel(c), courseName: c.name, university: c.university, url: courseOfficialUrl(c), field: c.category, country: c.country, result: targetComparisonFor(c) });
+  const asTarget = c => ({ id: c.id, name: courseShortLabel(c), courseName: c.name, university: c.university, url: courseOfficialUrl(c), field: c.category, country: c.country, result: targetComparisonFor(c), assessment: assessmentFor(c) });
 
   function position(now = new Date()) {
     const ctx = planningContext(now), { profile, years, today, entryYear } = ctx;
@@ -71,7 +58,7 @@ const AltioraGuide = (() => {
       today, years, entryYear, cycleEntryYear: Number(currentRequirementsCycle()?.id) || null, reason: profile.visitReason,
       profile: { ...profile, stories: AltioraState.getAchievements().length }, scale: AltioraState.GRADE_SCALES[profile.qualificationSystem] ?? [],
       targets, fields: plannerFields(), deadlines, items, availability: profile.availability,
-      testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, alternatives: alternativesFor(targets, profile),
+      testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, alternatives: suggestedCourses(savedCourses()),
       startMonth: ACADEMIC_YEAR_START_MONTH[profile.qualificationSystem] ?? 9, earlier, journey: AltioraState.getJourney(),
       interviews: targets.filter(t => AltioraInterviewView.interviews(courseInterview(t.id))).map(t => t.id),
     });
@@ -446,11 +433,12 @@ const AltioraGuide = (() => {
       </header>
       ${urgent.length ? `<section class="week-dates" aria-labelledby="homeUrgent" data-urgent><h2 class="applying-section__head" id="homeUrgent">Close dates</h2><ul class="home-list-plain">${urgent.map(e => dateRow(e, p)).join('')}</ul></section>` : ''}
       ${awayHtml(p)}
-      ${questionsHtml(l)}
+      ${now.length ? '' : questionsHtml(l)}
       ${needDate ? ownDateForm('home', p, 'Add your deadline', 'Altiora plans back from it.') : ''}
       ${now.length ? card(now[0], 0) : `<section class="home-next" aria-labelledby="homeNow"><h2 class="home-next__text" id="homeNow">${QUIET[a.quiet.kind]}</h2>
         <div data-quiet="${a.quiet.kind}"><p class="week-card__why">${esc(a.quiet.why)}</p>${a.quiet.optional ? `<p>${esc(a.quiet.optional)}</p>` : ''}
         <p class="achv-card__meta">${a.quiet.next ? `<strong>Next milestone:</strong> ${esc(a.quiet.next.title)}, ${esc(when1(a.quiet.next))}. ` : ''}<strong>Come back:</strong> around ${esc(day(a.quiet.checkIn))}, or sooner if something changes.</p></div><div class="home-next__actions">${l.facts.examsOn ? '' : btn('go-progress', 'Add a mark or a project', { primary: true })}</div></section>`}
+      ${now.length ? questionsHtml(l) : ''}
       ${waitingHtml(a.waiting, p)}
       ${now.length > 1 ? `<section aria-labelledby="homeAlso"><h2 class="applying-section__head" id="homeAlso">Also worth doing</h2><ul class="home-list-plain week-list">${now.slice(1).map((c, i) => card(c, i + 1)).join('')}</ul></section>` : ''}
       ${near.length ? `<section class="week-dates" aria-labelledby="homeDates"><h2 class="applying-section__head" id="homeDates">Coming up</h2><ul class="home-list-plain">${near.map(e => dateRow(e, p)).join('')}</ul></section>` : ''}
@@ -765,7 +753,7 @@ const AltioraGuide = (() => {
       const d = Object.fromEntries(new FormData(f));
       if (!d.from || !d.to || d.from > d.to) { fail(f, 'The end date must be on or after the start.'); return; }
       const a = AltioraState.getProfile().availability;
-      AltioraState.setAvailability({ blocks: [...a.blocks, { kind: d.kind, title: '', from: d.from, to: d.to }] });
+      AltioraState.setAvailability({ blocks: [...a.blocks, { kind: d.kind === 'finals' ? 'exams' : d.kind, title: d.kind === 'finals' ? Life.FINALS : '', from: d.from, to: d.to }] });
       if (f.dataset.where === 'task') AltioraGuide.finish(AltioraGuide.taskRoute(), ''); else keepOpen('[data-time]');
     },
   };
@@ -798,5 +786,5 @@ const AltioraGuide = (() => {
   }
 
   return { tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
-    asTarget, whyHtml, dateRow, areaLabel, fold, btn, link, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
+    whyHtml, dateRow, areaLabel, fold, btn, link, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
 })();

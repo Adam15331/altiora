@@ -30,6 +30,7 @@
     "ib-hl.js",
     "grade-scales.js",
     "target-comparison.js",
+    "course-assessment.js",
     "lifecycle.js",
     "outcomes.js",
     "timeline.js",

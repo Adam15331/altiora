@@ -202,3 +202,17 @@ test('during final exams, nothing is asked that can wait', () => {
   assert.deepEqual(asks(at('UK_A_Level', 'UK', '2027-05-20', o)), []);
   assert.deepEqual(asks(at('UK_A_Level', 'UK', '2027-07-10', o)), ['applied:UK:2027']);
 });
+
+test('final exams the student dates count in any month; mocks never do; no results month is made up', () => {
+  const at = (/** @type {string} */ today, /** @type {any[]} */ blocks) => life(today, { years: 0, entryYear: 2027, profile: { qualificationSystem: 'IB', availability: { minutes: null, blocks } } });
+  const nov = { kind: 'exams', title: Life.FINALS, from: '2026-10-28', to: '2026-11-19' };
+  const l = at('2026-11-05', [nov]);
+  assert.deepEqual([l.finals.from, l.finals.to, l.facts.examsOn, l.finals.resultsKnown], ['2026-10-28', '2026-11-19', true, false]);
+  assert.ok(!l.milestones.some((/** @type {any} */ m) => m.id === 'results'), 'no usual results month');
+  const later = at('2027-05-12', [nov]);
+  assert.deepEqual([later.facts.examsOn, later.facts.examsDone], [false, true], 'May is not an exam month for them');
+  // The same weeks as mocks change nothing, and dates near the usual months still work without a title.
+  assert.equal(at('2026-11-05', [{ ...nov, title: '' }]).facts.examsOn, false);
+  const may = at('2027-05-12', [{ kind: 'exams', title: '', from: '2027-05-04', to: '2027-05-21' }]);
+  assert.deepEqual([may.finals.from, may.finals.resultsKnown], ['2027-05-04', true]);
+});

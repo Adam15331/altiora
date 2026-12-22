@@ -142,6 +142,10 @@
         unverified: list('Requirements Altiora has not fully verified. No value is given.', obj('One requirement.', ['requirementId', 'label', 'verificationStatus'], {
           requirementId: str('The requirement.'), label: str('What it covers.'), verificationStatus: str('Its status.', { enum: ['needs-review', 'unverified', 'not-applicable'] }),
         })),
+        assessment: obj('How Altiora reads this course for the student, in the words every page uses. Facts about subjects and grades, never a chance of an offer.', ['label'], {
+          label: str('In a few words. No figure that is only partly checked is given.', PERSONAL),
+          requirementsForEntryYear: { type: 'integer', description: 'The entry year the requirements are for.' }, studentEntryYear: { type: 'integer', description: 'The entry year the student plans.' },
+        }),
       }), { ...PERSONAL, ...section('gaps') }),
       priorities: obj('Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements.', ['status', 'items'], {
         status: str('"quiet" means nothing needs doing now.', { enum: ['ranked', 'quiet'] }),

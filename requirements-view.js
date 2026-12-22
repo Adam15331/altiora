@@ -75,7 +75,7 @@
   /** Card footer: badge, date and sources for a checked record. @param {RequirementRecord} r */
   function metaHtml(r) {
     const sources = UI.sourceLinksHtml(r.sources);
-    return `<div class="reqs__meta">${UI.statusBadgeHtml(shownStatus(r), { hasSource: !!r.sourceUrl })}${UI.lastCheckedHtml(r.lastChecked, { prefix: '' })}${sources ? `<span class="reqs__sources">${sources}</span>` : ''}</div>`;
+    return `<div class="reqs__meta">${UI.statusBadgeHtml(shownStatus(r), { hasSource: !!r.sourceUrl })}${UI.lastCheckedHtml(r.lastChecked, { prefix: '' })}${r.entry?.sourceEntryYear ? `<span class="reqs__date" data-source-year>The source is for ${esc(r.entry.sourceEntryYear)} entry</span>` : ''}${sources ? `<span class="reqs__sources">${sources}</span>` : ''}</div>`;
   }
 
   /** Split on "; " outside parentheses, so "(min 720 RW; 650 M)" stays whole. @param {string} s */

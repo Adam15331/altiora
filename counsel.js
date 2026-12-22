@@ -49,6 +49,8 @@
   const Activities = node ? require('./activities.js') : root.AltioraActivities;
   /** @type {typeof import('./lifecycle.js')} */
   const Life = node ? require('./lifecycle.js') : root.AltioraLifecycle;
+  /** @type {typeof import('./course-assessment.js')} */
+  const Assessment = node ? require('./course-assessment.js') : root.AltioraAssessment;
 
   const AREAS = [
     { id: 'academics', label: 'Academics' }, { id: 'tests', label: 'Tests' }, { id: 'exploration', label: 'Exploration' },
@@ -141,21 +143,14 @@
   const uniq = l => [...new Set(l)];
 
   /**
-   * What is known about one saved course for this student.
-   * grade: 'short' | 'close' | 'meets' | 'unknown', from verified checks where
-   * there are any, otherwise from partly checked ones (sure: false).
+   * One saved course for this student, read by course-assessment.js, which every
+   * page uses. grade: 'short' | 'close' | 'meets' | 'unknown'.
    * @param {any} t
    */
   function readTarget(t) {
-    const checks = t.result?.checks ?? [], maybe = t.result?.provisional ?? [];
-    const offer = (/** @type {any[]} */ l) => l.filter(c => /#offer$/.test(c.key));
-    const pool = offer(checks).length ? offer(checks) : offer(maybe);
-    const status = pool[0]?.status;
-    const grade = !status || status === 'insufficient-data' ? 'unknown' : status === 'not-met' ? 'short' : status === 'at-risk' ? 'close' : 'meets';
-    const subject = [...checks, ...maybe].filter(c => c.gap?.kind === 'subject' && c.status === 'not-met');
-    const tests = [...checks.filter((/** @type {any} */ c) => c.gap?.kind === 'test' || /#test:/.test(c.key)).map((/** @type {any} */ c) => ({ ...c, sure: true })),
-      ...maybe.filter((/** @type {any} */ c) => /#test:/.test(c.key)).map((/** @type {any} */ c) => ({ ...c, sure: false }))];
-    return { ...t, grade, sure: offer(checks).length > 0, offer: pool[0] ?? null, subject, subjectSure: subject.length > 0 && subject.every(c => checks.includes(c)), tests, open: t.result?.unverified ?? [] };
+    const f = Assessment.facts(t.result);
+    return { ...t, grade: f.state === 'below' ? 'short' : f.state, sure: !!f.offer && f.sure(f.offer), offer: f.offer, subject: f.lacking, subjectSure: f.lacking.length > 0 && f.lacking.every(f.sure),
+      tests: f.tests.map((/** @type {any} */ c) => ({ ...c, sure: f.sure(c) })), open: t.result?.unverified ?? [] };
   }
 
   /**
@@ -167,13 +162,13 @@
    * @param {string} [s.reason]                REASONS id
    * @param {any} s.profile                    system, subjects, grades, testPlans, gradeLog, attempts, projects, stories (a count)
    * @param {string[]} s.scale                 the qualification's grades, best first
-   * @param {any[]} s.targets                  [{id, name, url, field, country, result}] in the student's order
+   * @param {any[]} s.targets                  [{id, name, url, field, country, result, assessment}] in the student's order
    * @param {string[]} s.fields                fields they are considering
    * @param {any} [s.deadlines]                deadlines.js buildDeadlines()
    * @param {any[]} [s.items]                  saved plan steps
    * @param {any} [s.availability]
    * @param {Record<string, any>} [s.testInfo]
-   * @param {{list: any[], limit: string | null}} [s.alternatives]
+   * @param {{target?: any, list: any[], limit: string | null}} [s.alternatives]
    * @param {number} [s.startMonth]            first month of the school year
    * @param {any} [s.earlier]                  { entryYear, records }: official dates of another entry year
    * @param {any} [s.journey]                  what happened to applications, and answers given
@@ -204,6 +199,8 @@
     const during = (/** @type {string} */ from, /** @type {string} */ to) => E != null && !!from && today >= from && today <= to;
     const studying = !examsOn && !examsDone, applying = E == null || ((unsent.length > 0 || !targets.length) && today <= Time.addDays(apply.close, 15));
     const usually = (/** @type {string[]} */ [from, to]) => (from.slice(0, 7) === to.slice(0, 7) ? Life.month(from).split(' ')[0] : `${Life.month(from).split(' ')[0]} or ${Life.month(to).split(' ')[0]}`);
+    // When results come out: the usual month, or no month for a sitting Altiora has no dates for.
+    const comeOut = life.finals?.resultsKnown === false ? 'come out on the day your exam board gives' : life.finals ? `usually come out in ${usually(life.finals.results)}` : '';
     // The end of the month a window closes in: a step left open after it is marked as passed.
     const until = (/** @type {number} */ months) => (E == null ? '' : new Date(Date.UTC(E, 8 - Math.floor(months), 0)).toISOString().slice(0, 10));
     const since = (/** @type {any[]} */ l) => l.map(i => i.doneOn || i.dueDate).sort().pop() ?? '';
@@ -477,12 +474,14 @@
     }
     const alts = s.alternatives?.list ?? [];
     const ambitious = targets.length > 0 && targets.every(t => t.grade !== 'meets');
+    // The list as a whole, in the words the Shortlist uses for it.
+    const review = Assessment.reviewList(targets.filter(t => t.assessment));
     // One comparison at a time: changing the list isn't a reason to compare again the same week.
     const compared = items.filter(i => i.type === 'compare' && i.done);
-    if (applying && targets.length && (targets.length === 1 || ambitious) && !(compared.length && Time.daysBetween(since(compared), today) < RULES.spacingDays)) {
-      const t = targets[0];
+    if (applying && targets.length && (targets.length === 1 || ambitious || review.needsAlternative) && !(compared.length && Time.daysBetween(since(compared), today) < RULES.spacingDays)) {
+      const t = targets.find(x => x.id === s.alternatives?.target?.id) ?? targets[0];
       add({ key: `compare:${targets.map(x => x.id).sort().join(',')}`, stream: 'shortlist', area: 'universities', title: 'Compare a course with different grades',
-        why: `${targets.length === 1 ? 'You’ve saved one course.' : `${targets.length === 2 ? 'Both' : `All ${targets.length}`} of your courses look ambitious or aren’t clear yet.`} Keep ${targets.length === 1 ? 'it' : 'them'}, and look at one you’d also be glad to do.${alts.length ? '' : ` ${s.alternatives?.limit ?? ''}`}`,
+        why: `${targets.length === 1 && !ambitious ? 'You’ve saved one course.' : review.headline} Keep ${targets.length === 1 ? 'it' : 'them'}, and look at one you’d also be glad to do.${alts.length ? '' : ` ${s.alternatives?.limit ?? ''}`}`,
         claim: { kind: 'altiora', text: 'Meeting the grades isn’t the same as an offer.' }, either: 'Two good options are better than one, however your grades go.', targetIds: targets.map(x => x.id).slice(0, 2),
         change: 'Saving a course whose grades you already meet.', consequence: ambitious ? 3 : 2, time: years === 0 ? 3 : 1, unlocks: 0,
         tasks: [{ key: `compare:${targets.map(x => x.id).sort().join(',')}`, type: 'compare', text: `Compare ${t.name} with another course`, minutes: 20, params: { alternatives: alts.map((/** @type {any} */ x) => x.id).join(',') } }] });
@@ -652,7 +651,7 @@
         tasks: [{ key: `exams:${x}:less`, type: 'exam-plan', text: 'Cut my plan down to what’s worth most', minutes: 25, params: { until: finals.from } }] });
       if (to > 5 && to <= 40) add({ key: `exams:${x}:timed`, area: 'academics', stream: 'finals', title: 'Sit one full paper to time', why: 'Timing goes wrong more often than knowledge in the last month, and it’s easy to fix once you’ve seen it.', claim: { kind: 'altiora', text: 'A suggestion, not a requirement.' }, either: 'It shows you what the day will feel like.', targetIds, change: 'Your teacher suggesting something else.', consequence: 2, time: 3,
         tasks: [{ key: `exams:${x}:timed`, type: 'practice', text: 'Do one full past paper to time, then mark it', minutes: 120, params: { until: finals.from } }] });
-      if (today >= Time.addDays(finals.to, -14) && today <= finals.results[1] && !result) add({ key: `results:${x}`, area: 'applications', stream: 'finals', title: 'Get ready for results day', why: `Results usually come out in ${usually(finals.results)}${resultsFirst ? ', and you apply after that' : ''}. ${hold.length ? 'Knowing who to call matters most if they’re not what you expected.' : 'Deciding calmly now is easier than deciding on the day.'}`, claim: { kind: 'typical', text: 'Your exam board sets the date.' }, either: 'You can enjoy the time before it.', targetIds, change: 'Recording your results.', consequence: 2, time: 2,
+      if (today >= Time.addDays(finals.to, -14) && today <= finals.results[1] && !result) add({ key: `results:${x}`, area: 'applications', stream: 'finals', title: 'Get ready for results day', why: `Results ${comeOut}${resultsFirst ? ', and you apply after that' : ''}. ${hold.length ? 'Knowing who to call matters most if they’re not what you expected.' : 'Deciding calmly now is easier than deciding on the day.'}`, claim: { kind: 'typical', text: 'Your exam board sets the date.' }, either: 'You can enjoy the time before it.', targetIds, change: 'Recording your results.', consequence: 2, time: 2,
         tasks: [{ key: `results:${x}`, type: 'results-check', text: 'Find out how and when I get my results', minutes: 10, params: { until: finals.results[1] } }, ...(examsDone ? [{ key: `results:${x}:ifs`, type: 'results-plan', text: 'Decide what I’d do with each result', minutes: 20, after: `results:${x}`, params: { until: finals.results[1] } }] : [])] });
     }
     // "UK applications usually close by January 2028."
@@ -672,7 +671,7 @@
       if (life.facts.started) return is('on-track', 'You’ve started university. Your plan stays here if you want to look back.');
       if (examsOn) return is('on-track', `Your final exams come first now, so there’s nothing else to do here.${targets.length && !sent.length && today > apply.close ? ' Altiora will ask about your applications afterwards.' : ''}`);
       if (life.questions.length) return is('information', `${recent ? 'What’s useful now is done. ' : ''}Your answer to the question${one ? '' : 's'} above decides what comes next.`);
-      if (finals && examsDone && !result) return is('external', `You’re waiting for your results, usually in ${usually(finals.results)}. Nothing you do now changes them.`, 'Rest. It counts.');
+      if (finals && examsDone && !result) return is('external', `You’re waiting for your results${finals.resultsKnown ? `, usually in ${usually(finals.results)}` : '. Your exam board says when they come out'}. Nothing you do now changes them.`, 'Rest. It counts.');
       if (still.length) return is('external', `You’re waiting to hear from ${still.length === 1 ? still[0].name : `${still.length} universities`}. ${still.length === 1 ? 'It answers' : 'They answer'} in ${still.length === 1 ? 'its' : 'their'} own time, usually by ${Life.month(still.map((/** @type {any} */ t) => Life.calendarFor(t.country, profile.qualificationSystem, E ?? 0).hear[1]).sort().pop() ?? today)}.`, studying ? 'If you have an hour: one past paper on your weakest topic.' : '');
       if (waiting.length) return is('external', `You’re waiting on ${waiting.length === 1 ? 'one thing' : `${waiting.length} things`}, and nothing else is due.`);
       if (life.facts.elsewhere) return is('on-track', 'You’re doing something other than university for now. Your plan stays here if that changes.');
@@ -759,13 +758,13 @@
       if (sent.length && !unsent.length) return life.facts.waitingFor.length ? `You’ve applied to ${n(sent.length, 'course')} and you’re waiting to hear.${waitLine()}` : 'Your applications have been answered, and none led to a place. There are still routes.';
       if (E == null || !finals) return '';
       if (life.facts.elsewhere) return 'You’re doing something other than university for now.';
-      const open = today <= apply.close, came = usually(finals.results);
+      const open = today <= apply.close;
       if (sent.length && unsent.length) return `You’ve applied to ${sent.length} of your ${targets.length} courses${open ? `, with ${unsent.length} still to send` : ''}.`;
       if (result && !sent.length) return `Your results are in${result === 'missed' ? ', and they’re lower than you hoped. There are still routes.' : `. ${open ? 'You can apply with them now.' : 'What’s left is deciding where they take you.'}`}`;
-      if (resultsFirst && examsDone && open) return `Your exams are over. Results usually come out in ${came}, and you apply after that.`;
+      if (resultsFirst && examsDone && open) return `Your exams are over. Results ${comeOut}, and you apply after that.`;
       if (resultsFirst && examsOn) return 'Your final exams are on. They come before your applications.';
       if (targets.length && !sent.length && !open) return !examsOn && !examsDone ? `Applications have usually closed by now, and Altiora doesn’t know whether you applied. ${Time.daysBetween(today, finals.from) > 45 ? 'Your final exams matter either way.' : `Either way, exams usually start in ${examMonth()}.`}`
-        : examsOn ? 'Your final exams come first now. Whether you applied can wait until they’re over.' : today < finals.ask ? `Your exams are over, and results usually come out in ${came}.` : m != null && m > 0 ? 'Results have usually come out by now. Yours, and whether you applied, decide what comes next.' : 'University usually starts around now. If you’re not starting this year, there are still good routes.';
+        : examsOn ? 'Your final exams come first now. Whether you applied can wait until they’re over.' : today < finals.ask ? `Your exams are over, and results ${comeOut}.` : m != null && m > 0 ? `${finals.resultsKnown ? 'Results have usually come out by now' : 'You may have your results by now'}. They, and whether you applied, decide what comes next.` : 'University usually starts around now. If you’re not starting this year, there are still good routes.';
       if (E != null && years != null && years >= 1 && m != null && m > Life.RULES.checkRequirements && targets.length && !short.length) return `You have time: applications usually go in about ${Math.max(1, Math.round(toOpening() - 10.5))} months from now, and it’s early to check requirements for ${E} entry.`;
       return '';
     }
@@ -778,7 +777,7 @@
     // What waiting is for, at this point of the year.
     function waitLine() {
       if (!finals || result) return result && !resultsFirst ? ' You already have your results.' : '';
-      return examsOn ? ' Your final exams come first now.' : examsDone ? ` Your exams are over, and results usually come out in ${usually(finals.results)}.` : today < finals.from && Time.daysBetween(today, finals.from) <= 60 ? ` Your final exams start in ${examMonth()}, so they matter most now.` : '';
+      return examsOn ? ' Your final exams come first now.' : examsDone ? ` Your exams are over, and results ${comeOut}.` : today < finals.from && Time.daysBetween(today, finals.from) <= 60 ? ` Your final exams start in ${examMonth()}, so they matter most now.` : '';
     }
     // What has moved since the last few weeks, in the student's own record.
     function progressLine() {
@@ -826,34 +825,7 @@
   /** @param {TaskPlan[]} l */
   const dedupe = l => { const seen = new Set(); return l.filter(t => !seen.has(t.key) && seen.add(t.key)); };
 
-  /**
-   * Courses in the same field whose grades the student meets, from the dataset.
-   * Checked records first, then partly checked ones (marked). Same country
-   * first. With none, `limit` says so and what to look for instead.
-   * @param {{target: any, courses: any[], max?: number}} p  courses: [{id, name, university, country, field, result}]
-   */
-  function alternatives({ target, courses, max = 3 }) {
-    const words = (/** @type {string} */ n) => new Set(n.toLowerCase().split(/[^a-z]+/).filter(w => w.length > 3));
-    const mine = words(target.courseName ?? target.name);
-    const list = courses.filter(c => c.id !== target.id && c.university !== target.university).map(c => ({ ...c, read: readTarget(c) }))
-      .filter(c => ['meets', 'close'].includes(c.read.grade) && !c.read.subject.length)
-      .map(c => ({ id: c.id, name: c.name, university: c.university, country: c.country, sure: c.read.sure, required: c.read.offer.required, yours: c.read.offer.yours, sourceUrl: c.read.offer.sourceUrl, lastChecked: c.read.offer.lastChecked,
-        near: [...words(c.courseName ?? c.name)].filter(w => mine.has(w)).length, home: c.country === target.country }))
-      .sort((a, b) => Number(b.home) - Number(a.home) || Number(b.sure) - Number(a.sure) || b.near - a.near || a.id.localeCompare(b.id));
-    return { list: list.slice(0, max), limit: list.length ? null : 'Altiora has no course in this field that it can compare with your grades yet. Look on official sites for the same subject with a foundation year, a different university, or a related degree.' };
-  }
-
-  /**
-   * What a change would do to saved courses. Nothing is saved.
-   * @param {{before: any[], after: any[]}} p  the same courses, compared before and after
-   */
-  function whatIf({ before, after }) {
-    const was = before.map(readTarget);
-    return after.map(readTarget).map((t, i) => ({ id: t.id, name: t.name, before: { grade: was[i].grade, missing: was[i].subject.map((/** @type {any} */ c) => c.gap.name) }, after: { grade: t.grade, missing: t.subject.map((/** @type {any} */ c) => c.gap.name) },
-      sure: t.sure, changed: was[i].grade !== t.grade || was[i].subject.length !== t.subject.length }));
-  }
-
-  const api = { AREAS, REASONS, RULES, GUIDES, advise, alternatives, whatIf, readTarget, niceDate, inDays, joinAnd };
+  const api = { AREAS, REASONS, RULES, GUIDES, advise, readTarget, niceDate, inDays, joinAnd };
   if (node) module.exports = api;
   else root.AltioraCounsel = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

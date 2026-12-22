@@ -23,7 +23,8 @@
  *   - Missing student data gives "insufficient-data", never "not-met".
  *   - Grades are compared by grade-scales.js (one rule per curriculum).
  *   - Required subjects come from the curriculum's own record
- *     (subjects.required; IB also subjects.higherLevel). A subject is
+ *     (subjects.required; IB also subjects.higherLevel), or from the
+ *     course's subject record when that one isn't checked. A subject is
  *     "not-met" only when the student has entered subjects and it is not
  *     among them; with no subjects entered it is "insufficient-data".
  *   - IB Higher Level grade conditions ("776 at HL") need per-subject HL
@@ -38,8 +39,8 @@
  *     does not).
  *
  * Deterministic and pure: no network, no clock, no randomness; the same
- * inputs always give the same result. Display only: no matching verdict
- * (checkStatusFor, classify, shortlistVerdict) reads it.
+ * inputs always give the same result. What a student is shown about a
+ * course is course-assessment.js reading this result.
  * Browser: classic script, exposes `AltioraTargetComparison`. Node: module.exports.
  * ═══════════════════════════════════════════════════════════════ */
 
@@ -112,9 +113,9 @@
 
   /**
    * The offer in the student's own curriculum record.
-   * @param {any} r @param {any} profile @param {string} system @param {Check[]} checks @param {NotCompared[]} notCompared
+   * @param {any} r @param {any} profile @param {any} target @param {string} system @param {Check[]} checks @param {NotCompared[]} notCompared
    */
-  function compareOffer(r, profile, system, checks, notCompared) {
+  function compareOffer(r, profile, target, system, checks, notCompared) {
     const rule = Scales.ruleFor(system);
     const e = r.entry ?? {};
     const subjects = Array.isArray(profile.subjects) ? profile.subjects : [];
@@ -122,18 +123,21 @@
       notCompared.push({ ...listed(r), text: `Whether ${rule.label} is accepted: read the source.` });
       return;
     }
-    const raw = rule.offer?.kind === 'grades' ? e[rule.offer.field] : null;
+    const raw = rule.offer?.kind !== 'grades' ? null : rule.offer.from !== 'course' ? e[rule.offer.field]
+      : system === 'US_AP' ? (target?.apRequirement?.grades ?? []).join('') : target?.grades?.[rule.offer.field];
     const offer = rule.offer?.kind === 'grades' ? Scales.parseOffer(system, raw) : null;
     if (rule.offer?.kind === 'grades' && !offer) {
       if (typeof raw === 'string' && raw.trim()) notCompared.push({ ...listed(r), text: `Offer stated in words: ${raw.trim()}` });
     } else if (offer) {
       const offerText = offer.join('');
-      const predicted = Scales.gradesFor(system, profile.predictedGrades, subjects);
+      // AP subjects this course doesn't count are left out.
+      const counted = system === 'US_AP' ? subjects.filter((/** @type {string} */ s) => !(target?.apRequirement?.excluded ?? []).includes(s)) : subjects;
+      const predicted = Scales.gradesFor(system, profile.predictedGrades, counted);
       let status = Scales.compareGrades(system, predicted, offer);
       let yours = predicted.length ? `Predicted ${predicted.join('')}` : 'No predicted grades entered';
       if (status === 'insufficient-data' && predicted.length) yours += ` (${offer.length} needed)`;
       /** @type {Gap | null} */
-      let gap = status === 'not-met' ? { kind: 'grades', subjects: Scales.shortfalls(system, profile.predictedGrades, subjects, offer) } : null;
+      let gap = status === 'not-met' ? { kind: 'grades', subjects: Scales.shortfalls(system, profile.predictedGrades, counted, offer) } : null;
       if (status === 'met' && rule.current === 'per-subject') {
         const current = Scales.gradesFor(system, profile.currentGrades, subjects);
         if (Scales.compareGrades(system, current, offer) === 'not-met') {
@@ -164,20 +168,30 @@
     }
   }
 
+  /** What an AP requirement asks for besides scores. @param {any} target @returns {string[]} */
+  function apConditions(target) {
+    const ap = target?.apRequirement;
+    if (!ap?.grades?.length) return [];
+    return [ap.gpaMin != null ? `a GPA of at least ${ap.gpaMin}` : '', ap.mustInclude?.length ? joinAnd(ap.mustInclude) : '', ...(ap.mustIncludeOneOf ?? []).map((/** @type {string[]} */ l) => `one of ${l.join(' or ')}`)]
+      .filter(Boolean).map(text => `Further condition: ${text}.`);
+  }
+
   /**
    * Required subjects (and IB Higher Level subjects) from the same record.
    * @param {any} r @param {any} profile @param {string} system @param {Set<string>} codes @param {Set<string>} hlCodes @param {Check[]} checks
    */
-  function compareSubjects(r, profile, system, codes, hlCodes, checks) {
+  function compareSubjects(r, profile, system, codes, hlCodes, checks, generalRow = false) {
     const subs = r.entry?.subjects ?? {};
     const entered = Array.isArray(profile.subjects) && profile.subjects.length > 0;
     const have = new Set(codes);
     if (have.has('Mathematics_Advanced')) have.add('Mathematics_Standard');   // the same rule as the matching engine
     for (const s of subs.required ?? []) {
       if (!s?.code) continue;
-      const status = !entered ? 'insufficient-data' : have.has(s.code) ? 'met' : 'not-met';
+      // A row not written for this qualification can ask for a level ("advanced mathematics") that the student's own subject may already reach.
+      const level = generalRow && !have.has(s.code) && have.has(s.code.replace(/_Advanced$/, '_Standard'));
+      const status = !entered || level ? 'insufficient-data' : have.has(s.code) ? 'met' : 'not-met';
       checks.push(check(r, `subject:${s.code}`, `Subject: ${s.name}`, status, `${s.name} (required)`,
-        !entered ? 'No subjects entered' : have.has(s.code) ? 'In your subjects' : 'Not in your subjects',
+        !entered ? 'No subjects entered' : have.has(s.code) ? 'In your subjects' : level ? 'You take this subject. Altiora hasn’t checked which level counts for your qualification' : 'Not in your subjects',
         status === 'not-met' ? { kind: 'subject', code: s.code, name: s.name, higherLevel: false } : null));
     }
     if (system === 'IB') {
@@ -217,7 +231,7 @@
   /**
    * @param {object} p
    * @param {{qualificationSystem?: string | null, subjects?: string[], predictedGrades?: any, currentGrades?: any, testPlans?: any[]}} p.profile
-   * @param {{id: string, admissionTestRelations?: Record<string, string>}} p.target
+   * @param {{id: string, admissionTestRelations?: Record<string, string>, requirements?: any, grades?: any, apRequirement?: any}} p.target
    * @param {any[]} p.records             requirement-records.js records for the target
    * @param {Iterable<string>} [p.studentCodes]    subject codes of the student's subjects
    * @param {Iterable<string>} [p.studentHLCodes]  IB: subject codes taken at Higher Level
@@ -245,7 +259,8 @@
         if (isPartly(r)) {
           if (r.category === 'admissionsTests') compareTests(r, profile, target, provisional, []);
           else if (rule && r.category === rule.recordCategory && rule.offer) {
-            compareOffer(r, profile, /** @type {string} */ (system), provisional, []);
+            compareOffer(r, profile, target, /** @type {string} */ (system), provisional, []);
+            if (system === 'US_AP') apConditions(target).forEach(text => notCompared.push({ ...listed(r), text }));
             compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, provisional);
           }
         }
@@ -254,12 +269,24 @@
       if (r.category === 'admissionsTests') {
         compareTests(r, profile, target, checks, notCompared);
       } else if (rule && r.category === rule.recordCategory && rule.offer) {
-        compareOffer(r, profile, /** @type {string} */ (system), checks, notCompared);
+        compareOffer(r, profile, target, /** @type {string} */ (system), checks, notCompared);
+        if (system === 'US_AP') apConditions(target).forEach(text => notCompared.push({ ...listed(r), text }));
+        if (rule.offer.from === 'course') notCompared.push({ ...listed(r), text: 'Stated in words: read it on the source.' });
         compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, checks);
       } else if (TEXT_ONLY.has(r.category) || r.category === rule?.recordCategory) {
         if (r.entry?.none) continue;   // the record states there is nothing to meet
         notCompared.push({ ...listed(r), text: 'Stated in words: read it on the source.' });
       }
+    }
+    // With no checked row for the student's own qualification that lists subjects,
+    // the course's subject row says which ones it needs.
+    const own = rule ? records.find(r => r.category === rule.recordCategory) : null, prereq = (records ?? []).find(r => r.category === 'subjectPrerequisites');
+    const ownLists = own && ['aLevel', 'ib'].includes(own.category) && (isVerified(own) || isPartly(own));
+    const essential = target?.requirements?.essential ?? [];
+    if (system && !ownLists && prereq && essential.length && (isVerified(prereq) || isPartly(prereq))) {
+      const named = (/** @type {string} */ code) => (records ?? []).flatMap(r => Object.values(r.entry?.subjects ?? {}).flat()).find((/** @type {any} */ s) => s.code === code)?.name ?? code.replace(/_(Standard|Advanced)$/, '').replace(/_/g, ' ');
+      compareSubjects({ ...prereq, entry: { subjects: { required: essential.map((/** @type {string} */ code) => ({ code, name: named(code) })) } } },
+        profile, '', codes, hlCodes, isVerified(prereq) ? checks : provisional, true);
     }
     const counts = /** @type {Record<CheckStatus, number>} */ (Object.fromEntries(STATUSES.map(s => [s, checks.filter(c => c.status === s).length])));
     return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts };

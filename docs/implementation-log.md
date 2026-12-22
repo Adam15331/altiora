@@ -251,7 +251,72 @@ wording. `journey()` also checks which phase, milestone and steps appear between
 - Most dates outside the UK are typical months, marked as not confirmed. Exam months for
   A-Levels, the IB and Singapore, and US application months, have no official page behind
   them yet. `docs/calendars.md` says which.
-- The IB's November exams and national service in Singapore aren't covered.
-- With two questions after a long absence, the first step is still below the first screen
+- National service in Singapore isn’t covered.
+- (Fixed since: the first step now comes before the questions.) After a long absence, the first step was below the first screen
   on a phone. The questions are on it.
 - After an offer, conditions are the student's own note. Altiora doesn't compare grades with them.
+
+---
+
+# One assessment of every course (Prompt 2, 22 December 2026)
+
+## The fault
+
+A Year 12 student predicted BBB in Maths, Further Maths and Physics saved Imperial
+Electrical & Electronic Engineering and Cambridge Engineering. Home called them
+ambitious. The Shortlist called both "Strong match". The two pages worked it out
+separately: the Shortlist badge read subjects only, and Home read the grades too.
+
+## What changed
+
+`course-assessment.js` reads each course once. It keeps four things apart: subjects,
+grades, what else is asked for, and how sure Altiora is and for which year. `main.js`
+calls it in one place. Results, search, the Shortlist, Applying, Home, What if, the
+printed summary, the CSV and shared copies all show its label and its sentences.
+
+Every course, for that student, in the old Shortlist and the new one:
+
+| Old label | New reading | Courses |
+| --- | --- | --- |
+| Strong match | Grades below the offer | 86 |
+| Strong match | No set grades: the whole application is read | 102 |
+| Strong match | Subjects and grades in line with the offer | 3 |
+
+Removed: "Strong match", "Possible", "Out of reach", "Grades a stretch", "No verdict",
+"Offer met / not met / above", and red for a course only because of Altiora's own idea of
+what its field needs. A course is red only when it requires a subject the student doesn't take.
+
+Green needs all of these: verified subjects and grades, no unread subject rule, and
+requirements for the student's own entry year.
+
+## Found while testing
+
+- **Subject rules in words.** 33 courses ask for "Chemistry plus one of…" or similar, which no
+  subject code can hold. 14 of them, Manchester and Trinity Medicine included, name no fixed
+  subject, so they looked as if they required none. They now say there is a rule to read. Both
+  lists are pinned in `tests/course-assessment.test.mjs`.
+- **89 US courses** have subject guidance Altiora doesn't compare. They say so.
+- **Levels.** A row not written for the student's qualification can ask for "advanced
+  mathematics". A student who takes the subject is told to ask, never that it is missing.
+- **HKDSE and AP grades** are compared where a course publishes them. A general entrance minimum
+  (332A33) is no longer read as a course's grades. Singapore figures are unchecked and some
+  describe past applicants, so none is used.
+- **11 rows** quote a page for 2026 entry. They now say so (`sourceEntryYear`).
+
+## The list as a whole
+
+`reviewList` names a list that is very ambitious, says to keep the choices, and asks for one or two
+more. `alternatives` finds courses in the same field with nearer grades, `ladder` counts what
+better grades would open, and `tradeoffs` compares two courses. Nothing is ever removed.
+
+## Carried over from the last round
+
+- Final exams the student dates count in any month, such as the IB's November sitting. Mocks don't.
+  Altiora names no results month it doesn't know.
+- Home shows the first step before its questions.
+
+## Known limits
+
+- With Singapore A-Levels, HKDSE or AP, most courses have no checked grades to compare, and say so.
+- Canadian universities mostly publish no comparable A-Level grades.
+- `checkStatusFor` and `shortlistVerdictRaw` are unchanged, and no page uses their result.

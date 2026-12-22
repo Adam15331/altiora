@@ -455,11 +455,14 @@ test('a target shows no verdict when a row that decides it is not verified', () 
   assert.equal(none.status, 'unverified');
 });
 
-test('main.js gives an unchecked target no verdict and words comparisons as grade facts, never chances', () => {
+test('one assessment for every page: no page judges a course from subjects alone, or states a chance', () => {
   const main = read('main.js');
-  // The verdicts for the saved list read the rule before comparing anything.
-  assert.match(main, /const allowed = targetCheckFor\(c\)\.verdictAllowed;[\s\S]{0,40}if \(!allowed\) unchecked\+\+;[\s\S]{0,40}\(system && allowed\) \? shortlistVerdict/);
-  assert.match(main, /const status = \(hasSubjects && check\.verdictAllowed\) \? classify/);
+  // course-assessment.js is called from one place, and the labels it replaced are gone.
+  assert.equal((['main.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'counsel.js'].map(read).join('').match(/AltioraAssessment\.assess\(/g) ?? []).length, 1);
+  for (const f of ['main.js', 'app.html', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js']) assert.doesNotMatch(read(f), /label: ?'(Strong match|Possible|Out of reach|Grades a stretch)'|strong matches|out of reach/i, f);
+  // The old engine's status is worked out only inside itself: no page shows it.
+  assert.equal((main.match(/checkStatusFor\(/g) ?? []).length, 2, 'its definition, and shortlistVerdictRaw');
+  assert.equal((main.match(/shortlistVerdictRaw\(/g) ?? []).length, 1, 'its definition');
   // No likelihood wording in what the student reads.
   const strings = [...main.matchAll(/(['`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)].map(m => m[2]);
   for (const s of strings) {

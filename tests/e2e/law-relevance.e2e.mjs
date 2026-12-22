@@ -80,7 +80,7 @@ test('the Law card asks the student to check; no card says what Law "expects"', 
   const card = p.locator('#panel-check .course-card:not(.hidden)', { hasText: 'Law LLB' }).filter({ hasText: 'University of Warwick' }).first();
   await card.waitFor();
   assert.equal((await card.locator('.card-field-core').innerText()).trim(), 'Check whether this course prefers particular subjects.');
-  assert.match(await card.innerText(), /^\s*Possible/i);
+  assert.doesNotMatch(await card.innerText(), /strong match|possible\b/i);
   await p.fill('#resultSearchInput', '');
   // Every card on the page, hidden ones included.
   const all = await p.locator('#panel-check').evaluate((/** @type {any} */ el) => el.textContent);

@@ -4873,3 +4873,14 @@ Format:
 - Left out because the page does not state the year: Purdue first-year
   engineering, MIT test dates, Leeds international deadline.
 - `source-hosts.json`: added UCAS, UCAT, UAT-UK, LNAT and OCR.
+
+## 2026-12-22 — 2027 entry — rows whose source is for 2026 entry are marked
+
+- New optional field `sourceEntryYear`. No requirement value, status, source or
+  date changed. Each row's own note already said its page is for 2026 entry; now
+  the site shows that year beside it.
+- `uk-cs-manchester`, `uk-maths-manchester` · Other qualifications: 2026.
+- `uk-economics-warwick`, `uk-maths-warwick`, `uk-cs-warwick`, `uk-law-warwick`,
+  `uk-engineering-warwick` · English language: 2026.
+- `us-cs-caltech`, `us-physics-caltech`, `us-engineering-caltech`,
+  `us-maths-caltech` · Other qualifications: 2026.

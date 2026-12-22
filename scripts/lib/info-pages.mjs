@@ -180,7 +180,7 @@ const terms = {
     { head: 'How requirements are labelled',
       body: p('Each requirement in Altiora is labelled <strong>verified</strong>, <strong>partly verified</strong> or <strong>not verified</strong>, with the date it was checked and a link to the official source where there is one. Some requirements are only partly verified or have not yet been checked; they are marked that way so you know to check them yourself.') },
     { head: 'No guarantees',
-      body: p('We work to keep the information accurate, but we cannot guarantee that it is complete, correct or up to date. A result in Altiora, such as a “strong match”, is not a prediction or a promise of an offer or of admission. Only universities make admissions decisions.') },
+      body: p('We work to keep the information accurate, but we cannot guarantee that it is complete, correct or up to date. A result in Altiora, such as “Subjects and grades fit”, is not a prediction or a promise of an offer or of admission. Only universities make admissions decisions.') },
     { head: 'Your information',
       body: p('What you enter is saved only in your own browser. The <a href="privacy.html">privacy policy</a> explains what the site does with information.') },
     { head: 'Who runs Altiora',
@@ -251,21 +251,28 @@ const howItWorks = {
       ]) +
         p('Altiora never shows “Verified” without a link to the source and the date it was checked. Requirements change every year, so always confirm them on the university’s own page before you apply.') },
     { head: 'How your subjects are compared', id: 'matching',
-      // Audit: main.js classify() (essential / preferred tags, the field-relevance
-      // guard for courses with no required subjects) and the grade comparison.
-      body: p('The Check my subjects page compares the subjects you take with the subjects each course requires or prefers, and your predicted grades with the grades the course asks for. Labels such as “Strong match” describe that comparison only.') +
-        p('For courses that name no required subjects, Altiora also looks for subjects it considers core to the field (for example Mathematics for Engineering). If you have none or only some of them, it holds the course back from “Strong match”. That is Altiora’s own check, not the university’s rule, and the card says so.') +
+      // Audit: course-assessment.js (assess), fed by target-comparison.js. main.js
+      // assessmentFor() is the only caller, so every page says the same thing.
+      body: p('Altiora reads each course in the same way on every page. It looks at four things separately:') +
+        list([
+          '<strong>Subjects:</strong> whether you take the ones it requires, and any it prefers.',
+          '<strong>Grades:</strong> whether your predicted grades meet the published offer. If you’ve added current grades, it says when those are lower.',
+          '<strong>What else it asks for:</strong> admissions tests, interviews, a portfolio, English language and other conditions.',
+          '<strong>How sure Altiora is:</strong> whether the requirements were checked, and which entry year they are for.',
+        ]) +
+        p('Having the right subjects is never enough for Altiora to say a course fits. The label also covers your grades. It says “look” when a figure is only partly checked, and names the year when the requirements are for a different entry year from yours.') +
+        p('Some universities set no grades because they read the whole application. Altiora says so instead of guessing. Some rules, such as “one of these five subjects”, can’t be compared yet, so the card tells you to read them. Where a course lists no required subjects, a card may suggest what to ask about. That is Altiora’s own suggestion, not the university’s rule.') +
         p('Altiora never tells you how likely you are to get an offer. Only universities make admissions decisions.') },
     { head: 'How your targets are compared', id: 'comparison',
       // Audit: target-comparison.js (compareTarget) and grade-scales.js (RULES).
-      body: p('On your Shortlist, each target course shows your profile against that course’s <strong>verified</strong> requirements, one requirement at a time. Each line links to the requirement it refers to and to its source, and says one of four things:') +
+      body: p('On your Shortlist, each target course also shows your profile against that course’s <strong>verified</strong> requirements, one requirement at a time. Each line links to the requirement it refers to and to its source, and says one of four things:') +
         list([
           '<strong>Met:</strong> your profile meets this requirement.',
           '<strong>Not met:</strong> your profile does not meet it, for example a required subject you have not chosen.',
           '<strong>At risk:</strong> your predicted grades meet it but the current grades you entered do not, or you plan to sit a required admissions test that you have not taken yet.',
           '<strong>Insufficient data:</strong> your profile does not hold what is needed to compare, for example no predicted grades, no plan for a test, or IB Higher Level grades.',
         ]) +
-        p('A-Level grades are compared grade by grade, best against best. IB predictions are compared as a points total. A requirement that is not yet verified, or that is stated only in words, is listed without a comparison so you can read it on the source. The comparison is a fact about grades and subjects, never a prediction of an offer.') },
+        p('A-Level grades are compared grade by grade, best against best. IB predictions are compared as a points total. A partly verified requirement is compared too, but it is listed separately and says “looks met” or “looks not met”. A requirement that is not verified, or that is stated only in words, is listed without a comparison so you can read it on the source. The comparison is a fact about grades and subjects, never a prediction of an offer.') },
     { head: 'Where deadlines come from', id: 'deadlines',
       // Audit: data/deadlines/2027.js, deadlines.js (buildDeadlines), scripts/lib/validate-deadlines.mjs.
       body: p('Home and My plan show two kinds of fixed date and always say which is which:') +

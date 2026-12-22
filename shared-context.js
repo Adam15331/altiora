@@ -72,11 +72,12 @@
    * @param {Record<string, string>} [p.tags]
    * @param {Record<string, any[]>} [p.records]      requirement records by course id
    * @param {Record<string, any>} [p.comparisons]    compareTarget() results by course id
+   * @param {Record<string, any>} [p.assessments]    course-assessment.js readings by course id
    * @param {any} [p.advice]                         main.js homeAdvice(): what Home shows
    * @param {any[]} [p.planItems]
    * @param {any[]} [p.deadlines]                    AltioraDeadlines records
    */
-  function buildContext({ include, createdAt, profile, targets, tags = {}, records = {}, comparisons = {}, advice = null, planItems = [], deadlines = [] }) {
+  function buildContext({ include, createdAt, profile, targets, tags = {}, records = {}, comparisons = {}, assessments = {}, advice = null, planItems = [], deadlines = [] }) {
     const parts = included(include);
     const has = (/** @type {string} */ id) => parts.includes(id);
     const refs = (/** @type {any} */ x) => tidy({
@@ -118,6 +119,7 @@
           checks: r.checks.map((/** @type {any} */ k) => ({ requirementId: k.requirementId, label: k.label, status: k.status, required: k.required, yours: k.yours })),
           notCompared: r.notCompared.map((/** @type {any} */ k) => ({ requirementId: k.requirementId, label: k.label, text: k.text })),
           unverified: r.unverified.map((/** @type {any} */ k) => ({ requirementId: k.requirementId, label: k.label, verificationStatus: k.verificationStatus })),
+          ...(assessments[c.id] ? { assessment: tidy({ label: assessments[c.id].label, requirementsForEntryYear: assessments[c.id].confidence.forYear, studentEntryYear: assessments[c.id].confidence.yourYear }) } : {}),
         };
       });
     }

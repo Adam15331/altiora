@@ -18,7 +18,7 @@ which rewrites the schema files and the tables below.
 - `version` is `<major>.<minor>`. A new optional field raises the minor number.
   Anything else raises the major number.
 - A published schema file never changes. A new version is a new file.
-- Context 1.1 adds `journey` and `progress`, and `priorities` now holds exactly what Home shows.
+- Context 1.1 adds `journey` and `progress`, `priorities` now holds exactly what Home shows, and each `gapAnalysis` entry can carry `assessment`: the label every page shows for that course, with the entry year the requirements are for.
   Because `priorities.status` has new values, a reader of 1.0 should check `version` first. The 1.0 file
   stays published for copies already made.
 - Altiora reads proposals in the current version only, and says so otherwise.
@@ -125,6 +125,10 @@ visit times are never offered.
 | `gapAnalysis[].unverified[].requirementId` | text | Required | Sensitive | `gaps` | The requirement. |
 | `gapAnalysis[].unverified[].label` | text | Required | Sensitive | `gaps` | What it covers. |
 | `gapAnalysis[].unverified[].verificationStatus` | `needs-review`, `unverified`, `not-applicable` | Required | Sensitive | `gaps` | Its status. |
+| `gapAnalysis[].assessment` | object | Optional | Sensitive | `gaps` | How Altiora reads this course for the student, in the words every page uses. Facts about subjects and grades, never a chance of an offer. |
+| `gapAnalysis[].assessment.label` | text | Required | Sensitive | `gaps` | In a few words. No figure that is only partly checked is given. |
+| `gapAnalysis[].assessment.requirementsForEntryYear` | integer | Optional | Sensitive | `gaps` | The entry year the requirements are for. |
+| `gapAnalysis[].assessment.studentEntryYear` | integer | Optional | Sensitive | `gaps` | The entry year the student plans. |
 | `priorities` | object | Optional | Sensitive | `priorities` | Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements. |
 | `priorities.status` | `ranked`, `quiet` | Required | Sensitive | `priorities` | "quiet" means nothing needs doing now. |
 | `priorities.summary` | text | Optional | Sensitive | `priorities` | Where the student stands, as Home says it. |
