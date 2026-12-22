@@ -44,6 +44,14 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   again (`loadProblem` / `startAgain`). A target shows no verdict while the rows that decide it are
   not verified (`targetCheck` in `requirements-view.js`), and nothing anywhere states a chance of an
   offer. Tests: `tests/student-data.test.mjs` and `tests/e2e/student-data.e2e.mjs`.
+- Deadlines have two sources, never mixed: official dates in `data/deadlines/<entry year>.js` (each with
+  its official URL, a verbatim quote stating the day, month and year, and the day it was read;
+  `npm run validate` fails otherwise), and the student's own, saved in `state.js`. `deadlines.js` merges
+  them for the student's saved courses and entry year, and `calendar-export.js` turns them into an .ics
+  file with permanent UIDs. A record's `id` is its calendar UID: never rename or reuse one. When the
+  2028-entry dates are published, add `data/deadlines/2028.js` and load it in `app.html`. Tests:
+  `tests/deadlines.test.mjs`, `tests/calendar-export.test.mjs` (read back with `ical.js`) and
+  `tests/e2e/calendar.e2e.mjs`.
 - Requirements are read through one typed model, `requirement-records.js` (`AltioraRequirementRecords`):
   each record has its course, institution, requirement type, value, sources (official or secondary),
   verification status (verified / needs-review / unverified), last-checked date and conditions. An

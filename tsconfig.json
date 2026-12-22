@@ -24,6 +24,8 @@
     "requirements-view.js",
     "statement-review.js",
     "calendar-export.js",
+    "deadlines.js",
+    "data/deadlines/2027.js",
     "interview-view.js",
     "ib-hl.js",
     "grade-scales.js",

@@ -33,6 +33,11 @@ const PROFILE_FILLED = with_({
   targetTags: { 'uk-medicine-oxford': 'dream', 'uk-cs-cambridge': 'likely' },
   deadlines: [{ id: 'd1', title: 'School reference request for the UCAS form', date: '2026-09-30', courseId: 'uk-medicine-oxford', done: false }],
 });
+// Official dates show while 2027 entry is the student's own year; the own one is always there.
+const DEADLINES = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApplication: 0 }, {
+  shortlist: ['uk-law-ucl', 'uk-maths-cambridge', 'us-cs-mit'],
+  deadlines: [{ id: 'd1', title: 'School reference request', date: '2030-01-10', courseId: 'uk-law-ucl', done: false }],
+});
 
 // ── Guards: is the surface this view checks actually on screen? ──
 const visible = (/** @type {string} */ sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)});
@@ -69,6 +74,9 @@ const VIEWS = [
   ['Home (priorities and plan)', '/app.html', PROFILE_FILLED, 'home',
     async (/** @type {any} */ p) => { await p.click('[data-plan-build]'); await p.locator('[data-plan-done]').first().check(); },
     `${appView('home')} && ${visible('#panel-home [data-priority]')} && ${visible('#panel-home [data-plan-item]')}`],
+  ['Home (deadlines: official and own, folds open)', '/app.html', DEADLINES, 'home',
+    async (/** @type {any} */ p) => p.evaluate(() => document.querySelectorAll('#panel-home [data-deadlines] details').forEach(d => { /** @type {any} */ (d).open = true; })),
+    `${appView('home')} && ${visible('#panel-home [data-deadlines] [data-source-type="student"]')}`],
   ['Home (editing a plan step)', '/app.html', PROFILE_FILLED, 'home',
     async (/** @type {any} */ p) => { await p.click('[data-plan-project]'); await p.locator('[data-plan-edit]').first().click(); }, visible('#planEditText')],
   ['Check', '/app.html', st, 'check', null, appView('check')],

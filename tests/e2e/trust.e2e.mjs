@@ -34,16 +34,20 @@ after(async () => { await browser?.close(); await new Promise(r => server.close(
 
 const SUBJECTS = ['Mathematics', 'Further Mathematics', 'Physics', 'Chemistry'];
 const STATE = {
-  profile: { stage: 'applying', qualificationSystem: 'UK_A_Level', subjects: SUBJECTS, predictedGrades: Object.fromEntries(SUBJECTS.map(s => [s, 'A'])), interests: [], candidateFields: ['engineering', 'cs'], achievements: [{ id: 'a1', title: 'Robot club', type: 'project', fields: ['engineering'] }], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: 'Year 13', yearsUntilApplication: 0, yearSetAt: new Date().toISOString() },
+  profile: { stage: 'applying', qualificationSystem: 'UK_A_Level', subjects: SUBJECTS, predictedGrades: Object.fromEntries(SUBJECTS.map(s => [s, 'A'])), interests: [], candidateFields: ['engineering', 'cs'], achievements: [{ id: 'a1', title: 'Robot club', type: 'project', fields: ['engineering'] }], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: 'Year 13', yearsUntilApplication: 0, yearSetAt: '2026-10-01T09:00:00.000Z' },
   shortlist: ['uk-engineering-cambridge', 'uk-cs-oxford', 'uk-medicine-kcl', 'uk-law-glasgow'], progress: {}, meta: { hasOnboarded: true },
 };
 
-/** @param {string} mode */
-async function open(mode) {
+// The page clock is fixed: official dates belong to 2027 entry.
+const TODAY = new Date('2026-12-22T12:00:00Z');
+
+/** @param {string} mode @param {object} [extra]  more saved state */
+async function open(mode, extra = {}) {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 800 } });
   await ctx.route('**/*', (/** @type {any} */ r) => (r.request().url().startsWith(base) ? r.continue() : r.abort()));
   const p = await ctx.newPage();
-  await p.addInitScript((/** @type {string} */ s) => localStorage.setItem('altiora_state_v1', s), JSON.stringify(STATE));
+  await p.clock.setFixedTime(TODAY);
+  await p.addInitScript((/** @type {string} */ s) => localStorage.setItem('altiora_state_v1', s), JSON.stringify({ ...STATE, ...extra }));
   await p.goto(`${base}/app.html`);
   // @ts-ignore -- browser globals
   await p.waitForFunction(() => typeof switchMode === 'function' && typeof courses !== 'undefined');
@@ -77,7 +81,7 @@ test('every advice screen labels Altiora\'s advice, each label with a basis link
 });
 
 test('"Verified" never shows without a source link beside it; badges are labelled, not colour alone', async () => {
-  for (const mode of ['check', 'shortlist']) {
+  for (const mode of ['home', 'check', 'shortlist', 'month']) {
     const { ctx, p } = await open(mode);
     // Open every requirements panel so its rows render.
     // @ts-ignore -- browser globals
@@ -88,16 +92,47 @@ test('"Verified" never shows without a source link beside it; badges are labelle
       label: b.getAttribute('aria-label'),
       text: (b.textContent ?? '').trim(),
       source: !!b.closest('.reqs__meta, [data-record-trust], [data-target-check], .reqs__row, li')?.querySelector('a[data-source-link]'),
+      date: !!b.closest('[data-deadline-record], .reqs__meta, [data-record-trust], .reqs__row, li')?.querySelector('[data-last-checked] time'),
     })), panelOf(mode));
     assert.ok(result.length > 0, `${mode}: no badges`);
     for (const b of result) {
       assert.equal(b.role, 'img', mode);
       assert.match(b.label ?? '', /^Verification status: /, mode);
       assert.ok(b.text.length > 0, `${mode}: badge with no text`);
-      if (b.status === 'verified') assert.ok(b.source, `${mode}: verified without a source`);
+      if (b.status === 'verified') assert.ok(b.source && b.date, `${mode}: verified without a source or last-checked date`);
     }
     await ctx.close();
   }
+});
+
+test('the advice itself sits in a labelled section, not just somewhere on the same screen', async () => {
+  const { ctx, p } = await open('applying');
+  const advice = p.locator('#panel-applying .applying-diag:has(.applying-diag__advice)');
+  assert.equal(await advice.locator('[data-recommendation] a[data-source-link]').count(), 1);
+  await ctx.close();
+});
+
+test('every test row in Applying has a last-checked date and an official page', async () => {
+  const { ctx, p } = await open('applying');
+  const rows = await p.locator('#applyingChecklist .applying-task').evaluateAll((/** @type {any[]} */ els) => els.filter(e => /^(Register for|Sit) /.test(e.querySelector('.applying-task__label')?.textContent ?? ''))
+    .map(e => ({ date: !!e.querySelector('[data-last-checked] time'), official: /https:\/\/(www\.ucat|esat-tmua|lnat|www\.ocr)/.test(Array.from(e.querySelectorAll('a')).map((/** @type {any} */ a) => a.href).join(' ')) })));
+  assert.ok(rows.length >= 4);
+  for (const r of rows) assert.deepEqual(r, { date: true, official: true });
+  await ctx.close();
+});
+
+test('deadlines: an official date has a badge, source and date; the student\'s own is never "Verified"', async () => {
+  const { ctx, p } = await open('home', { deadlines: [{ id: 'd1', title: 'Reference', date: '2027-01-05', courseId: 'uk-law-glasgow', done: false }] });
+  const rows = await p.locator('#panel-home [data-deadline-record]').evaluateAll((/** @type {any[]} */ els) => els.map(e => ({
+    type: e.dataset.sourceType, status: e.querySelector('.reqs__badge')?.dataset.status, date: !!e.querySelector('[data-last-checked] time'), source: !!e.querySelector('a[data-source-link]'), text: e.textContent })));
+  assert.ok(rows.some(r => r.type === 'official') && rows.some(r => r.type === 'student'));
+  for (const r of rows) {
+    assert.equal(r.status, r.type === 'official' ? 'verified' : 'unverified');
+    assert.equal(r.date, r.type === 'official');
+    assert.match(r.text ?? '', r.type === 'official' ? /Official date/ : /Added by you/);
+    if (r.type === 'official') assert.ok(r.source);
+  }
+  await ctx.close();
 });
 
 test('the privacy page is linked from the dashboard and the profile', async () => {
