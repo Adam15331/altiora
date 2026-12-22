@@ -28,6 +28,8 @@
     "ib-hl.js",
     "grade-scales.js",
     "target-comparison.js",
+    "plan-templates.js",
+    "priorities.js",
     "scripts/lib/**/*.mjs",
     "scripts/validate-requirements.mjs",
     "scripts/requirements-report.mjs",

@@ -36,7 +36,7 @@ const p = text => `<p class="fo-prose">${text}</p>`;
 const privacy = {
   file: 'privacy.html',
   // Its own date, so a change here does not move the date on terms.html (which uses LAST_UPDATED).
-  updated: { iso: '2026-12-18', text: '18 December 2026' },
+  updated: { iso: '2026-12-22', text: '22 December 2026' },
   title: 'Privacy policy · Altiora',
   eyebrow: 'Privacy',
   h1: 'Privacy policy',
@@ -68,6 +68,7 @@ const privacy = {
           'your interests and the fields you’ve kept;',
           'the courses on your shortlist, in your order, with any label you give them;',
           'deadlines you add yourself;',
+          'your 30/90-day plan: each step’s text, dates, whether you ticked it, and the priority, requirements and courses it is for;',
           'your story bank entries and application checklist ticks;',
           'your personal statement drafts;',
           'the date and time of your first and most recent visit.',
@@ -88,7 +89,7 @@ const privacy = {
       body: p('Nothing you enter in Altiora leaves your device unless you move it yourself. Altiora does not send any of these to us, to Cloudflare or to anyone else:') +
         list([
           'your subjects, current grades and predicted grades;',
-          'your test plans, notes, deadlines and checklist ticks;',
+          'your test plans, notes, deadlines, plan steps and checklist ticks;',
           'your shortlist and targets, and the labels you give them;',
           'your story bank and your personal statement drafts.',
         ]) +
@@ -212,7 +213,7 @@ const howItWorks = {
   title: 'How Altiora works · Altiora',
   eyebrow: 'How it works',
   h1: 'How Altiora works',
-  updated: { iso: '2026-12-18', text: '18 December 2026' },
+  updated: { iso: '2026-12-22', text: '22 December 2026' },
   intro: 'Where Altiora’s entry requirements come from, what the labels next to them mean, and how its own suggestions differ from a university’s requirements.',
   description: 'Where Altiora’s requirements come from, what verified, partly verified and not verified mean, and how its suggestions differ from requirements.',
   sections: [
@@ -247,8 +248,20 @@ const howItWorks = {
           '<strong>Insufficient data:</strong> your profile does not hold what is needed to compare, for example no predicted grades, no plan for a test, or IB Higher Level grades.',
         ]) +
         p('A-Level grades are compared grade by grade, best against best. IB predictions are compared as a points total. A requirement that is not yet verified, or that is stated only in words, is listed without a comparison so you can read it on the source. The comparison is a fact about grades and subjects, never a prediction of an offer.') },
+    { head: 'How your priorities and plan are made', id: 'priorities',
+      // Audit: priorities.js (RULES, rankPriorities, testAvailability) and plan-templates.js (TEMPLATES, generatePlan).
+      body: p('Home shows at most three things to focus on. They come from two places only: gaps between your profile and the <strong>verified</strong> requirements of the courses on your Shortlist, and deadlines you added yourself. If there is not enough verified data to rank, Altiora says so and ranks nothing.') +
+        p('Each one gets an order score, which is three numbers multiplied together:') +
+        list([
+          '<strong>Impact on your targets:</strong> your first target counts 5, your second 4, your third 3, your fourth 2 and every other target 1. That is multiplied by 2 when a requirement is not met or a test is not planned, and by 1 when it is at risk or already planned, then added up over the targets it affects. Your own deadlines count 2.',
+          '<strong>Urgency, 1 to 3:</strong> from the date when there is one (3 within 30 days, 2 within 90), otherwise from how close you are to applying. Subject choices count most in the two years before your application year.',
+          '<strong>Data confidence, 1 to 3:</strong> 3 when a verified requirement is set against something you entered, and 2 when you have not entered it or the date is your own. It drops by 1 when a requirement was last checked more than 180 days ago.',
+        ]) +
+        p('The score only puts the list in order. Your Dream, Reach and Likely labels are not used. “Why this priority?” shows the numbers for each one.') +
+        p('An admissions test is ranked only in the year before you apply or your application year, and only while its typical window is open. A test sat after offers, such as STEP, is ranked only in your application year.') +
+        p('The 30/90-day plan is made from fixed templates, not AI. The same priorities, year group and date always give the same steps. You can edit, tick or remove any step, and you can add a project plan, which no requirement asks for. Plan steps are suggestions, never a university’s rule.') },
     { head: 'Suggestions are not requirements', id: 'suggestions',
-      body: p('Some of what Altiora shows is its own guidance: next steps, subjects that may be useful, field guides, subject plans, timelines and feedback on your personal statement. Each of these is labelled <strong>Recommendation, not a requirement</strong>.') +
+      body: p('Some of what Altiora shows is its own guidance: next steps, priorities and plans, subjects that may be useful, field guides, subject plans, timelines and feedback on your personal statement. Each of these is labelled <strong>Recommendation, not a requirement</strong>.') +
         p('A suggestion is general guidance. Where it mentions a requirement, the requirement comes from the checked records above. A suggestion is never a university’s rule, and you can ignore it.') },
     { head: 'Found a mistake?',
       body: p(`If a requirement looks wrong or out of date, email ${mail} with the course and the page you checked. We check every report against the university’s own page.`) },

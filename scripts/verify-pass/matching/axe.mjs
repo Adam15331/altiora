@@ -66,6 +66,11 @@ const restoreDialog = async (p) => {
 const VIEWS = [
   ['Landing', '/index.html', null, null, null, page()],
   ['Home', '/app.html', st, 'home', null, appView('home')],
+  ['Home (priorities and plan)', '/app.html', PROFILE_FILLED, 'home',
+    async (/** @type {any} */ p) => { await p.click('[data-plan-build]'); await p.locator('[data-plan-done]').first().check(); },
+    `${appView('home')} && ${visible('#panel-home [data-priority]')} && ${visible('#panel-home [data-plan-item]')}`],
+  ['Home (editing a plan step)', '/app.html', PROFILE_FILLED, 'home',
+    async (/** @type {any} */ p) => { await p.click('[data-plan-project]'); await p.locator('[data-plan-edit]').first().click(); }, visible('#planEditText')],
   ['Check', '/app.html', st, 'check', null, appView('check')],
   ['Shortlist', '/app.html', st, 'shortlist', null, appView('shortlist')],
   ['Shortlist (retired courses notice)', '/app.html', RETIRED_SAVED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-retired-notice]')}`],

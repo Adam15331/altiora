@@ -6,7 +6,9 @@
  * returns, for one target course:
  *   checks      one entry per requirement part Altiora compares, each with
  *               a status — met / not-met / at-risk / insufficient-data —
- *               the requirement record's id, its source and its date
+ *               the requirement record's id, its source and its date, plus
+ *               `gap`: what falls short, as data (subjects and grades, a
+ *               points total, a missing subject, a test), or null
  *   unverified  records that are not verified (needs review or not yet
  *               checked): listed, never compared
  *   notCompared verified requirements stated in words (English tests,
@@ -51,7 +53,11 @@
   /**
    * @typedef {'met' | 'not-met' | 'at-risk' | 'insufficient-data'} CheckStatus
    * @typedef {{key: string, requirementId: string, category: string, label: string, status: CheckStatus,
-   *   required: string, yours: string, sourceUrl: string, sourceLabel: string, lastChecked: string}} Check
+   *   required: string, yours: string, sourceUrl: string, sourceLabel: string, lastChecked: string, gap: Gap | null}} Check
+   * @typedef {{kind: 'grades', subjects: Array<{subject: string, have: string, need: string}>}
+   *   | {kind: 'points', have: number, need: number}
+   *   | {kind: 'subject', code: string, name: string, higherLevel: boolean}
+   *   | {kind: 'test', test: string, planStatus: string | null, targetDate: string}} Gap
    * @typedef {{requirementId: string, category: string, label: string, verificationStatus: string,
    *   sourceUrl: string | null, sourceLabel: string | null, lastChecked: string | null}} Listed
    * @typedef {Listed & {text: string}} NotCompared
@@ -92,11 +98,11 @@
   /**
    * One check, tied to its record (always verified: the caller ensures it).
    * @param {any} r @param {string} part @param {string} label @param {CheckStatus} status
-   * @param {string} required @param {string} yours @returns {Check}
+   * @param {string} required @param {string} yours @param {Gap | null} [gap] @returns {Check}
    */
-  const check = (r, part, label, status, required, yours) => ({
+  const check = (r, part, label, status, required, yours, gap = null) => ({
     key: `${r.id}#${part}`, requirementId: r.id, category: r.category, label, status, required, yours,
-    sourceUrl: r.sourceUrl, sourceLabel: r.sources?.[0]?.label ?? 'Source', lastChecked: r.lastChecked,
+    sourceUrl: r.sourceUrl, sourceLabel: r.sources?.[0]?.label ?? 'Source', lastChecked: r.lastChecked, gap,
   });
 
   /** @param {string[]} list */
@@ -124,20 +130,25 @@
       let status = Scales.compareGrades(system, predicted, offer);
       let yours = predicted.length ? `Predicted ${predicted.join('')}` : 'No predicted grades entered';
       if (status === 'insufficient-data' && predicted.length) yours += ` (${offer.length} needed)`;
+      /** @type {Gap | null} */
+      let gap = status === 'not-met' ? { kind: 'grades', subjects: Scales.shortfalls(system, profile.predictedGrades, subjects, offer) } : null;
       if (status === 'met' && rule.current === 'per-subject') {
         const current = Scales.gradesFor(system, profile.currentGrades, subjects);
         if (Scales.compareGrades(system, current, offer) === 'not-met') {
           status = 'at-risk';
           yours += `; current ${current.join('')}`;
+          gap = { kind: 'grades', subjects: Scales.shortfalls(system, profile.currentGrades, subjects, offer) };
         }
       }
-      checks.push(check(r, 'offer', `${rule.label} offer`, status, offerText, yours));
+      checks.push(check(r, 'offer', `${rule.label} offer`, status, offerText, yours, gap));
     } else if (rule.offer?.kind === 'points') {
       const need = e[rule.offer.field];
       if (typeof need !== 'number') return;
       const pts = Scales.parsePoints(system, profile.predictedGrades);
-      checks.push(check(r, 'offer', `${rule.label} points`, Scales.comparePoints(pts, need), `${need} points`,
-        pts == null ? 'No predicted total entered' : `Predicted ${pts} points`));
+      const status = Scales.comparePoints(pts, need);
+      checks.push(check(r, 'offer', `${rule.label} points`, status, `${need} points`,
+        pts == null ? 'No predicted total entered' : `Predicted ${pts} points`,
+        status === 'not-met' ? { kind: 'points', have: /** @type {number} */ (pts), need } : null));
     }
     // A further written condition: IB Higher Level grades cannot be checked
     // (the profile holds one predicted total); anything else is listed.
@@ -164,7 +175,8 @@
       if (!s?.code) continue;
       const status = !entered ? 'insufficient-data' : have.has(s.code) ? 'met' : 'not-met';
       checks.push(check(r, `subject:${s.code}`, `Subject: ${s.name}`, status, `${s.name} (required)`,
-        !entered ? 'No subjects entered' : have.has(s.code) ? 'In your subjects' : 'Not in your subjects'));
+        !entered ? 'No subjects entered' : have.has(s.code) ? 'In your subjects' : 'Not in your subjects',
+        status === 'not-met' ? { kind: 'subject', code: s.code, name: s.name, higherLevel: false } : null));
     }
     if (system === 'IB') {
       const satisfied = IbHl.satisfiedHLTags(hlCodes);
@@ -172,7 +184,8 @@
         if (!s?.code) continue;
         const status = !entered ? 'insufficient-data' : satisfied.has(s.code) ? 'met' : 'not-met';
         checks.push(check(r, `hl:${s.code}`, `Higher Level: ${s.name}`, status, `${s.name} at Higher Level`,
-          !entered ? 'No subjects entered' : satisfied.has(s.code) ? 'In your Higher Level subjects' : 'Not among your Higher Level subjects'));
+          !entered ? 'No subjects entered' : satisfied.has(s.code) ? 'In your Higher Level subjects' : 'Not among your Higher Level subjects',
+          status === 'not-met' ? { kind: 'subject', code: s.code, name: s.name, higherLevel: true } : null));
       }
     }
   }
@@ -192,7 +205,8 @@
       const yours = !plan ? `No plan for ${code} entered`
         : plan.status === 'taken' ? 'Taken'
         : `${PLAN_LABEL[plan.status] ?? 'Not yet taken'}${plan.targetDate ? `, ${plan.targetDate}` : ''}: not yet taken`;
-      checks.push(check(r, `test:${code}`, `Admissions test: ${code}`, status, `${code} (required)`, yours));
+      checks.push(check(r, `test:${code}`, `Admissions test: ${code}`, status, `${code} (required)`, yours,
+        status === 'met' ? null : { kind: 'test', test: code, planStatus: plan?.status ?? null, targetDate: plan?.targetDate ?? '' }));
     }
     if (optional.length) notCompared.push({ ...listed(r), text: `${joinAnd(optional)}: optional, can lower the offer.` });
   }

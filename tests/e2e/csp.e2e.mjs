@@ -199,7 +199,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#planDialog[open]').waitFor();
     assert.equal(await p.locator('#planDialogTitle').innerText(), 'Erase your plan from this device?');
     assert.equal((await p.locator('#planDialogBody').innerText()).trim(),
-      'This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.');
+      'This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, plan steps, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.');
     assert.deepEqual(await p.locator('#planDialog .plan-dialog__actions button:visible').allInnerTexts(), ['Cancel', 'Erase everything']);
     assert.equal(await p.evaluate(() => document.activeElement?.hasAttribute('data-plan-cancel')), true, 'focus starts on Cancel');
     // Cancel changes nothing.
@@ -228,7 +228,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#planDialog[open]').waitFor();
     await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
     await p.locator('#systemSelect:not(.hidden)').waitFor();
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 3);
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 4);
   });
   await flow('/app.html?mode=strengths', async () => {
     await p.goto(`${base}/app.html?mode=strengths`);

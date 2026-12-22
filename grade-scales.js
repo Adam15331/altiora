@@ -128,6 +128,23 @@
   }
 
   /**
+   * Which subjects fall short of an offer, under the same rule: the i-th
+   * best grade against the offer's i-th grade. Equal grades keep the order
+   * the student's subjects are in. Subjects without a grade on the scale
+   * are left out.
+   * @param {string} system @param {Record<string, string> | null | undefined} map @param {string[]} subjects @param {string[]} offer
+   * @returns {Array<{subject: string, have: string, need: string}>}
+   */
+  function shortfalls(system, map, subjects, offer) {
+    if (!map || typeof map !== 'object') return [];
+    const best = subjects.map(subject => ({ subject, have: map[subject] }))
+      .filter(x => rank(system, x.have) >= 0)
+      .sort((a, b) => rank(system, a.have) - rank(system, b.have));
+    return offer.flatMap((need, i) => (best[i] && rank(system, best[i].have) > rank(system, need)
+      ? [{ ...best[i], need }] : []));
+  }
+
+  /**
    * A predicted points total: a whole number within the rule's min–max, or null.
    * @param {string} system @param {unknown} value
    */
@@ -146,7 +163,7 @@
     return student >= required ? 'met' : 'not-met';
   }
 
-  const api = { RULES, ruleFor, rank, parseOffer, gradesFor, compareGrades, parsePoints, comparePoints };
+  const api = { RULES, ruleFor, rank, parseOffer, gradesFor, compareGrades, shortfalls, parsePoints, comparePoints };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraGradeScales = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

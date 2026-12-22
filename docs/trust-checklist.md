@@ -32,7 +32,7 @@ advice surfaces exist.
 
 | Screen | Advice (labelled) | Facts (badge, source, date) | Privacy |
 | --- | --- | --- | --- |
-| Home (dashboard) | Your next step; stage-complete card | Shortlist count only | Note with a link to `privacy.html#never-sent` |
+| Home (dashboard) | Top priorities (each labelled, basis: `#priorities`); 30/90-day plan; your next step (only when nothing is ranked); stage-complete card | Each priority's linked requirements: badge, date, source and requirement id. The student's own deadlines are marked "Your own deadline". With nothing to rank, the reason is given | Note with a link to `privacy.html#never-sent` |
 | Check my subjects: cards | "Add X to open more doors" (basis: the subject record's source); Altiora's field check (basis: `#matching`); empty-state suggestions | Grade line, IB HL and AP lines, admission tests: badge, date, source. Entry requirements panel: every row, plus "What this means". Unverified rows: "Insufficient verified data" and the official course page. | n/a |
 | Subject planner | Essential subjects, critical pairs, combinations, AP guidance | Counts come only from courses whose subject record is checked ("required by N of M checked courses"); a pair shows only if checked courses need both | n/a |
 | Explore fields (Strengths) | Field matches | "Checked requirements" counts per field (replaces the authored "Typically needs") | n/a |
