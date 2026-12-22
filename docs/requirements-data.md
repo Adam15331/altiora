@@ -81,6 +81,32 @@ use structured fields instead of `items` / `none` / `codes`:
 | `practicalEndorsement`, `contextualOffer`, `coreNote` (TOK / EE / CAS), `testsInterview` | Free text, only when the official source states it. None are populated yet — the repo holds no structured data for them. |
 | `withheld` | Values the engine holds that are deliberately **not shown** (`typicalOffer`, `overallScore`, `detail`) — e.g. an IB note that quotes admitted-student figures, which are not requirements. Needs a `note` saying why; the panel shows "Not shown — see note". |
 
+#### Subject rules
+
+`rules` (optional, A-Level and IB rows) holds what a flat subject list can't: a choice of subjects, or a grade in a
+named one. Each rule says: take `take` of the subjects in `of`.
+
+```js
+"rules": [
+  { "take": 1, "of": ["Biology", "Physics", "Mathematics_Standard"], "quote": "Chemistry and one from Biology, Physics or Maths" },
+  { "take": 1, "of": ["Mathematics_Standard"], "grades": ["A*"], "quote": "A* in Mathematics" }
+]
+```
+
+| Field | Rule |
+|---|---|
+| `take`, `of` | How many, and the subject codes to choose from. Every rule in the row must hold. |
+| `grades` | A-Level only: one grade for each subject taken. `["A*","A"]` for two subjects means either way round. |
+| `also` | Something else the page accepts that has no code, in words ("Geology", "AS Mathematics at A"). |
+| `when` | The rule only applies sometimes, in words ("if your school offers it"). |
+| `quote` | Word for word from this row's own `sourceSnippet`. It must name every subject and grade in the rule. |
+
+A rule with `also` or `when`, or a subject Altiora doesn't recognise, is never "not met": it becomes a question.
+"Mathematics required, Further Mathematics preferred" needs no rule: use `subjects.required` and `subjects.preferred`.
+If the wording is unclear, add no rule. The course then keeps saying there is a rule to read. IB rules count Higher
+Level subjects only. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
+(`compareRules`) compares it.
+
 `notApplicable` means the official source was checked and the qualification
 is not an entry route (e.g. a graduate-entry law or medicine programme). It
 needs `accepted: "no"`, a source, a date and a `note`, and carries no values.

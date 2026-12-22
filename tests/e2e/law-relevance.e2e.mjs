@@ -1,5 +1,5 @@
 // @ts-check
-/* global localStorage, courses, checkStatusFor, switchMode -- used only inside page.evaluate / addInitScript (run in the browser: top-level names of main.js and the data files) */
+/* global localStorage, courses, assessmentFor, switchMode -- used only inside page.evaluate / addInitScript (run in the browser: top-level names of main.js and the data files) */
 // End-to-end: a student with no humanities subject. A Law course that names no required subject is never
 // "not a match" because of Altiora's own idea of Law's core subjects, in any qualification system, and
 // its card asks the student to check instead of saying what Law expects.
@@ -48,7 +48,7 @@ async function open(ctx, f) {
   await p.addInitScript((/** @type {string} */ s) => localStorage.setItem('altiora_state_v1', s), JSON.stringify(st));
   await p.goto(`${base}/app.html`);
   // @ts-ignore -- browser globals
-  await p.waitForFunction(() => typeof checkStatusFor === 'function' && typeof courses !== 'undefined');
+  await p.waitForFunction(() => typeof assessmentFor === 'function' && typeof courses !== 'undefined');
   // @ts-ignore -- browser globals
   await p.evaluate(() => switchMode('check'));
   await p.locator('#panel-check .course-card').first().waitFor();
@@ -62,13 +62,13 @@ test('no humanities subject: a Law course with no required subject is never red,
     // @ts-ignore -- browser globals
     const rows = await p.evaluate(() => courses.filter((/** @type {any} */ c) => c.category === 'law')
       // @ts-ignore -- browser globals
-      .map((/** @type {any} */ c) => ({ id: c.id, essential: c.requirements.essential ?? [], status: checkStatusFor(c).status })));
+      .map((/** @type {any} */ c) => ({ id: c.id, essential: c.requirements.essential ?? [], status: assessmentFor(c).tone, state: assessmentFor(c).subjects.state })));
     assert.ok(rows.length >= 26, `${name}: ${rows.length} Law courses`);
     const open_ = rows.filter((/** @type {any} */ r) => !r.essential.length);
     assert.ok(open_.length >= 21, `${name}: ${open_.length} Law courses with no required subject`);
     for (const r of open_) assert.notEqual(r.status, 'red', `${name}: ${r.id} is red`);
-    // A Law course that DOES require a subject the student lacks is still red: that is the course's rule, not the guard.
-    for (const r of rows.filter((/** @type {any} */ r) => r.essential.length)) assert.equal(r.status, 'red', `${name}: ${r.id}`);
+    // A Law course that DOES require a subject the student lacks is told so: that is the course's rule, not Altiora's idea of Law.
+    for (const r of rows.filter((/** @type {any} */ r) => r.essential.length)) assert.equal(r.state, 'missing', `${name}: ${r.id}`);
     await ctx.close();
   }
 });

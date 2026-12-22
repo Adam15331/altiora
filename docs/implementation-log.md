@@ -319,4 +319,55 @@ better grades would open, and `tradeoffs` compares two courses. Nothing is ever 
 
 - With Singapore A-Levels, HKDSE or AP, most courses have no checked grades to compare, and say so.
 - Canadian universities mostly publish no comparable A-Level grades.
-- `checkStatusFor` and `shortlistVerdictRaw` are unchanged, and no page uses their result.
+- `checkStatusFor` and `shortlistVerdictRaw` were unchanged at this point. They have since been removed (see below).
+
+# Refinements to the assessment (December 2026)
+
+## Colours
+
+| Colour | Means |
+|---|---|
+| Green | Verified subjects and grades for the student's own entry year, all met, with no rule left to read |
+| Amber | Grades below the offer, a possible subject gap, something unconfirmed, or another year's requirements |
+| Red | A verified, required subject the student doesn't take, for their own entry year |
+| Grey | Nothing to compare |
+
+A missing subject that isn't confirmed for the student's year is its own amber state (`gap`). It names the subject and
+the year. Most Year 12s start in 2028, so 2027 requirements are never red or green for them.
+No colour, label or sentence says anything about the chance of an offer.
+
+## Subject rules
+
+`rules` on a requirement row holds "one of Biology, Physics or Mathematics" and "A* in Mathematics" as data
+(`docs/requirements-data.md`). There is no code for any single course. Anything open-ended ("if your school offers
+it", a GCSE alternative, a subject Altiora doesn't recognise) is a question, never "not met". Some maths, law,
+architecture and pharmacy wordings aren't clear enough to hold, so they stay in words. The current list is in `tests/course-assessment.test.mjs`. The requirements tables show each rule as "Also needed".
+
+## What better grades open
+
+`ladder` tries one grade higher in each subject, in any one, in all, and so on. For each step it says which courses
+open, which subject made the difference and why. It counts only courses whose verified requirements could be compared in full, and says
+which entry year they are for. Courses blocked by a missing subject are counted apart: grades don't change them.
+The subject that opens the most goes into the teacher-meeting step of the plan, and "Work on this with a teacher" opens it.
+
+## One engine
+
+`checkStatusFor`, `classify`, `shortlistVerdictRaw` and everything only they used (about 490 lines) are gone from
+`main.js`. The audit found no saved data, public page or shared copy that read them. Two things still did, and now read
+the shared assessment: suggested subject combinations, and the field coverage line.
+`CORE_FIELD_GROUPS` stays for the field-check tip and the order of combinations. It never judges a course.
+`scripts/verify-pass/matching/hash.mjs` now hashes the assessment.
+
+New baseline, from `hash.mjs` (a student starting in 2027). Later changes compare against these:
+
+| Student | Hash | Green | Amber | Red | Not compared |
+|---|---|---|---|---|---|
+| UK, 4 A* | `35d7fedc` | 68 | 138 | 16 | 106 |
+| IB 38 | `8cf46ce9` | 52 | 152 | 18 | 106 |
+| Singapore, all A | `16cf2c68` | 0 | 206 | 16 | 106 |
+| HKDSE, all 5** | `ce9a8817` | 0 | 206 | 16 | 106 |
+| AP, nine 5s | `95b02e7a` | 1 | 221 | 0 | 106 |
+
+For the same students before these refinements, no course turned from green or amber to red. Three or four courses
+went from red to amber because their subject requirement is only partly verified. St Andrews Medicine left red because
+its data was wrong. Two Trinity Dublin courses turned green because their rule can now be read.

@@ -76,7 +76,8 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   results, search, Shortlist, Applying, Home, What if, the printed summary, the CSV and shared copies.
   `main.js` calls it in one place, `assessorFor(profile)`; a page that needs a verdict asks `assessmentFor(course)`
   and never works one out. `reviewList`, `alternatives`, `ladder` and `tradeoffs` give the Shortlist its advice.
-  `checkStatusFor` and `shortlistVerdictRaw` are the older engine: unchanged, and no page shows their result.
+  It is the only engine: the older one in `main.js` was removed in December 2026. Subject rules such as "one of these
+  three" are data (`docs/requirements-data.md`, "Subject rules").
   Tests: `tests/course-assessment.test.mjs` and `tests/e2e/assessment.e2e.mjs`.
 - Target comparison: `target-comparison.js` (`AltioraTargetComparison.compareTarget`) compares the
   student's profile with one target's verified records and returns one check per requirement part

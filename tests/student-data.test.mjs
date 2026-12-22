@@ -460,9 +460,8 @@ test('one assessment for every page: no page judges a course from subjects alone
   // course-assessment.js is called from one place, and the labels it replaced are gone.
   assert.equal((['main.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'counsel.js'].map(read).join('').match(/AltioraAssessment\.assess\(/g) ?? []).length, 1);
   for (const f of ['main.js', 'app.html', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js']) assert.doesNotMatch(read(f), /label: ?'(Strong match|Possible|Out of reach|Grades a stretch)'|strong matches|out of reach/i, f);
-  // The old engine's status is worked out only inside itself: no page shows it.
-  assert.equal((main.match(/checkStatusFor\(/g) ?? []).length, 2, 'its definition, and shortlistVerdictRaw');
-  assert.equal((main.match(/shortlistVerdictRaw\(/g) ?? []).length, 1, 'its definition');
+  // The engine it replaced is gone, from every script the site loads.
+  for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.js'))) assert.doesNotMatch(read(f), /\b(checkStatusFor|shortlistVerdictRaw|compareGradeToStudent|compareProfileToOffer|gradeGapInfo|apRequirementMet|function classify)\b/, f);
   // No likelihood wording in what the student reads.
   const strings = [...main.matchAll(/(['`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)].map(m => m[2]);
   for (const s of strings) {

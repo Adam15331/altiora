@@ -30,9 +30,8 @@
  *   The course's official page explicitly states that no specific subjects
  *   are required (not merely silent). essential and preferred must be empty,
  *   and the current cycle's subjectPrerequisites row must be verified and
- *   quote that statement (enforced by npm run validate). Exempts the course
- *   from the field-relevance guard in classify(): a student is not demoted
- *   for lacking the field's usual core subjects when the course asks for none.
+ *   quote that statement (enforced by npm run validate). The course then says
+ *   it requires no subjects, and never shows Altiora's own field check.
  *
  * ADDITIVE — retiredCourses (separate list, after the records):
  *   { id, name, university, reason, retired, evidence: { source, accessed,
@@ -1300,8 +1299,8 @@ const courses = [
   {
     id: "uk-medicine-standrews", name: "Medicine MBChB",
     university: "University of St Andrews", country: "UK", degreeLevel: "MBChB", category: "medicine",
-    requirements: { essential: ["Chemistry","Biology"], preferred: ["Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Chemistry", "Biology"], ibHLNote: "666 at HL incl Chemistry + one of Biology/Maths/Physics" },
+    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "666 at HL incl Chemistry + one of Biology/Maths/Physics" },
     admissionTests: ["UCAT"],
     universityContext: {
       tier: "national-leading",

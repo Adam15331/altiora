@@ -40,7 +40,7 @@
   const NOT_APPLICABLE_TEXT = Records.NOT_APPLICABLE_TEXT;
   const NOT_RECORDED_TEXT = 'Not recorded';
   const WITHHELD_TEXT = 'Not shown — see note';
-  const { SUBJECT_FACTS, TEXT_FACTS } = Records;
+  const { SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, rulesText } = Records;
 
   /** @param {string} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -134,6 +134,7 @@
       const list = subjects[/** @type {string} */ (group)];
       if (list?.length) facts.push(factHtml(label, esc(list.map(x => x.name).join(', '))));
     }
+    if (entry.rules?.length) facts.push(factHtml(RULE_LABEL, esc(rulesText(entry))));
     for (const [key, label] of TEXT_FACTS) {
       const v = entry[key];
       if (typeof v === 'string' && v) facts.push(factHtml(label, esc(v)));

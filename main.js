@@ -2,7 +2,7 @@
  * Altiora — main.js
  *
  * Three modes:
- *   "check"   – pick subjects → instant GREEN / AMBER / RED classification
+ *   "check"   – pick subjects → what each course's published requirements say (course-assessment.js)
  *   "reverse" – search a degree → see required subjects per qualification system
  *   "plan"    – pick a subject area → see which subjects to take
  *
@@ -32,7 +32,6 @@ const state = {
   planCategory:       '',
   planSystem:         '',
   selectedSubjects:   [],
-  selectedTags:       new Set(),
   countryFilter:      'All',
   selectedCategories: new Set(),
   searchQuery:        '',
@@ -46,8 +45,8 @@ const state = {
 const COUNTRY_FLAGS  = { UK:'🇬🇧', US:'🇺🇸', CA:'🇨🇦', SG:'🇸🇬', HK:'🇭🇰', IE:'🇮🇪', ES:'🇪🇸' };
 const COUNTRY_LABELS = { UK:'UK',  US:'US',  CA:'Canada', SG:'Singapore', HK:'Hong Kong', IE:'Ireland', ES:'Spain' };
 
-// Minimum number of subjects required before results can show as GREEN.
-// Below this threshold results are capped at AMBER — no university admits on 1-2 subjects alone.
+// How many subjects a full set usually has. Only used to suggest adding more:
+// it never changes what a course says.
 const MIN_SUBJECTS = {
   UK_A_Level:   3,
   IB:           5,
@@ -69,51 +68,6 @@ const CATEGORIES = [
   { id: 'mathematics',  label: 'Mathematics',           icon: '∑' },
 ];
 
-// Grade-aware matching is ALL-OR-NOTHING: a half-filled profile behaves
-// exactly like an empty one (subject-only language), because a slot-by-slot
-// comparison against blank slots is wrong, not merely incomplete.
-function gradesInformMatch() {
-  return gradeProfileComplete(state.checkSystem, state.predictedGrade, state.selectedSubjects);
-}
-
-// True only when the student's AP grades exist PER SUBJECT (scores 1–5 keyed
-// by AP name) — the shape a real AP comparison needs. Derived from state, not
-// hardcoded: the current entry UI stores a single average letter, so this is
-// false for every profile today and every course caps at amber; when
-// per-subject AP entry ships, the cap lifts here without another edit.
-function apStudentGradesComparable() {
-  const g = state.predictedGrade;
-  return !!g && typeof g === 'object' && !Array.isArray(g)
-    && Object.values(g).some(v => AP_SCORE_RE.test(String(v)));
-}
-
-// Does the student's per-subject AP profile satisfy this course's HELD
-// apRequirement grade data? Conservative on every axis:
-//   - only a requirement carrying a grades[] array is comparable at all —
-//     framework records without grades (Durham/Edinburgh/UCL) never pass;
-//   - excluded APs are removed before anything is counted;
-//   - mustInclude / mustIncludeOneOf are checked against the canonical
-//     picker names the data was normalised to;
-//   - the required grades, best-first, must each be met slot-by-slot.
-// NOT checked (no student data is held for it): gpaMin. A pass here is a
-// pass on the AP-grade portion of the requirement only.
-function apRequirementMet(course) {
-  const ar = course?.apRequirement;
-  if (!ar || !Array.isArray(ar.grades) || !ar.grades.length) return false;
-  const g = state.predictedGrade;
-  if (!g || typeof g !== 'object') return false;
-  const excluded = new Set(Array.isArray(ar.excluded) ? ar.excluded : []);
-  const have = new Map(Object.entries(g)
-    .filter(([subj, v]) => !excluded.has(subj) && AP_SCORE_RE.test(String(v)))
-    .map(([subj, v]) => [subj, Number(v)]));
-  if (Array.isArray(ar.mustInclude) && !ar.mustInclude.every(s => have.has(s))) return false;
-  if (Array.isArray(ar.mustIncludeOneOf)
-      && !ar.mustIncludeOneOf.every(set => !Array.isArray(set) || set.some(s => have.has(s)))) return false;
-  const need = ar.grades.slice().sort((a, b) => b - a);
-  const best = [...have.values()].sort((a, b) => b - a);
-  if (best.length < need.length) return false;
-  return need.every((n, i) => best[i] >= n);
-}
 const TIER_LABELS = {
   'world-top-5':      'World Top 5',
   'world-top-10':     'World Top 10',
@@ -126,11 +80,6 @@ const TIER_LABELS = {
   'national-leading': 'Leading National University',
   'regional':         'Regional University',
 };
-// Ultra-selective holistic tiers (QS world top 25). shortlistVerdictRaw marks
-// these as above everyone's grades; that is a ranking, not a grade fact, so
-// no page shows it (course-assessment.js says "no set grades" instead).
-const ELITE_HOLISTIC_TIERS = new Set(['world-top-5', 'world-top-10', 'world-top-25']);
-
 const SYSTEM_GRADE_KEY = {
   UK_A_Level: 'aLevels',
   IB:         'ib',
@@ -535,22 +484,13 @@ const IB_MUTUAL_EXCLUSION_GROUPS = [
  * TAG DERIVATION
  * ═══════════════════════════════════════════════════════════════ */
 
-// Store selected subjects with their level information
-let selectedSubjectsWithLevel = new Map(); // subjectName -> { tag, isHL }
-
 function deriveTagsFromSubjects(subjects, systemKey) {
   const forward = qualificationMappings[systemKey]?.subjects ?? {};
   const tags = new Set();
-  selectedSubjectsWithLevel.clear();
 
   for (const name of subjects) {
     const tag = forward[name];
-    if (tag) {
-      tags.add(tag);
-      // Detect HL level for IB subjects
-      const isHL = systemKey === 'IB' && (name.includes(' HL') || name.includes('Higher Level'));
-      selectedSubjectsWithLevel.set(name, { tag, isHL });
-    }
+    if (tag) tags.add(tag);
   }
 
   // Advanced maths always satisfies a standard maths requirement
@@ -626,7 +566,7 @@ function updateCheckFraming(result = null) {
   if (intro) {
     const have = state.selectedSubjects.length > 0;
     const r = have ? result ?? assessPool(checkPool()) : null;
-    const compared = r ? r.total - ['ungraded', 'whole', 'unclear', 'start', 'missing'].reduce((n, k) => n + (r.groups[k]?.length ?? 0), 0) : 0;
+    const compared = r ? r.total - ['ungraded', 'whole', 'unclear', 'start', 'missing', 'gap'].reduce((n, k) => n + (r.groups[k]?.length ?? 0), 0) : 0;
     const line = r ? `You have the subjects for at least ${r.subjectsOk} of these ${r.total} course${r.total === 1 ? '' : 's'}.` : '';
     intro.textContent = !have ? `${retro ? 'Add your subjects' : 'Pick some subjects'} to see which courses they suit. Your qualification system is set from your profile. You can change it at any time in Your profile.`
       : compared ? `${line} Your predicted grades meet ${(r.groups.fits?.length ?? 0) + (r.groups.close?.length ?? 0)} of the ${compared} offers Altiora can compare.`
@@ -764,135 +704,6 @@ function systemRank(system) {
 
 function parseALevelGrades(str) {
   return (str ?? '').match(/A\*|[A-E]/g) ?? [];
-}
-
-function parseDseGrades(str) {
-  return (str ?? '').match(/5\*\*|5\*|[1-5]/g) ?? [];
-}
-
-function parseOfferGrades(system, str) {
-  return (system === 'HK_DSE' ? parseDseGrades(str) : parseALevelGrades(str)).slice(0, 3);
-}
-
-// The student's predicted-grade LIST for a letter system. Accepts BOTH
-// shapes: the per-subject map {subject → grade} (current), and the legacy
-// single-average string, which expands to a uniform profile over the offer's
-// slots — exactly what "average X" claimed. Returns null when unusable.
-function studentGradeList(system, studentGrade, slots) {
-  const rank = systemRank(system);
-  if (typeof studentGrade === 'string') {
-    return Object.prototype.hasOwnProperty.call(rank, studentGrade)
-      ? Array(Math.max(1, slots)).fill(studentGrade) : null;
-  }
-  if (studentGrade && typeof studentGrade === 'object') {
-    const vals = Object.values(studentGrade).filter(g => Object.prototype.hasOwnProperty.call(rank, g));
-    return vals.length ? vals : null;
-  }
-  return null;
-}
-
-// THE letter-system comparison: sort both profiles descending and compare
-// slot-by-slot (student's best vs the offer's highest requirement, and so
-// on). Meets = every compared slot satisfied. Every letter-system consumer
-// (checkStatusFor, shortlist verdicts, graduation balance) flows through
-// here — one pipeline, no parallel logic.
-function compareProfileToOffer(system, studentGrade, offerGrades) {
-  const rank = systemRank(system);
-  const o = offerGrades.map(g => rank[g]).filter(v => v != null).sort((a, b) => b - a);
-  if (!o.length) return 'unknown';
-  const sList = studentGradeList(system, studentGrade, o.length);
-  if (!sList) return 'unknown';
-  const s = sList.map(g => rank[g]).sort((a, b) => b - a);
-  const n = Math.min(s.length, o.length);
-  for (let i = 0; i < n; i++) if (s[i] < o[i]) return 'above';
-  return 'met';
-}
-
-// "Comfortably below your level": STRICTLY above the offer in every compared
-// slot (the per-subject generalisation of the old "a full grade above the
-// offer's top grade" rule — identical for uniform profiles).
-function profileComfortablyAbove(system, studentGrade, offerGrades) {
-  const rank = systemRank(system);
-  const o = offerGrades.map(g => rank[g]).filter(v => v != null).sort((a, b) => b - a);
-  if (!o.length) return false;
-  const sList = studentGradeList(system, studentGrade, o.length);
-  if (!sList) return false;
-  const s = sList.map(g => rank[g]).sort((a, b) => b - a);
-  const n = Math.min(s.length, o.length);
-  for (let i = 0; i < n; i++) if (s[i] <= o[i]) return false;
-  return true;
-}
-
-// Tri-state grade comparison in the student's own qualification system.
-// Returns one of:
-//   'above'   — the course's typical grade requirement is ABOVE the student
-//   'met'     — the student's grade meets (or exceeds) the requirement
-//   'unknown' — the requirement CANNOT be compared (missing / partial /
-//               unreadable grade data for this system). This is the honest
-//               fail-safe answer: callers must NOT treat it as a pass.
-// Crucially, absence of data returns 'unknown', never 'met' — a course whose
-// grades we can't read must never fall through to a strong match.
-function compareGradeToStudent(course, system, studentGrade) {
-  if (!studentGrade) return 'unknown';
-  // Letter-profile systems (UK/SG A-Levels, HK DSE): offer profile vs the
-  // student's per-subject predictions, slot-by-slot. Legacy single-average
-  // strings still compare (as a uniform profile) — no save left behind.
-  if (LETTER_GRADE_SYSTEMS.has(system)) {
-    const raw = course.grades?.[SYSTEM_GRADE_KEY[system]];
-    if (!raw) return 'unknown';
-    return compareProfileToOffer(system, studentGrade, parseOfferGrades(system, raw));
-  }
-  if (system === 'IB') {
-    // grades.ib is an integer points total (e.g. 39); US/holistic courses
-    // and others without a published total have ib === null → unknown.
-    const ibVal = course.grades?.ib;
-    if (ibVal == null) return 'unknown';
-    const studentPts = parseInt(studentGrade, 10);
-    if (isNaN(studentPts)) return 'unknown';
-    const need = typeof ibVal === 'number'
-      ? ibVal
-      : parseInt(String(ibVal).match(/\d+/)?.[0], 10);
-    if (isNaN(need)) return 'unknown';
-    return studentPts < need ? 'above' : 'met';
-  }
-  // US_AP deliberately has no branch here: AP comparison does not run
-  // through this function. AP requirements live in course.apRequirement.
-  return 'unknown';
-}
-
-// Back-compat boolean wrapper: "is the course's typical offer above the
-// student?" Only true on a genuine, comparable 'above' result — an
-// uncomparable ('unknown') requirement is NOT "above".
-function isGradeAboveStudent(course, system, studentGrade) {
-  return compareGradeToStudent(course, system, studentGrade) === 'above';
-}
-
-// For a grey course (predictions below the typical offer), describe the gap.
-// Letter systems get a PROFILE-aware gap: { have: "A*AA", need: "A*A*A",
-// shortTotal, shortSlots } computed slot-by-slot, so "one grade short in one
-// subject" (the near-miss tier) reads exactly as the comparison found it.
-// IB keeps its points strings.
-function gradeGapInfo(course, system, studentGrade) {
-  if (!studentGrade) return null;
-  const need = course.grades?.[SYSTEM_GRADE_KEY[system]] ?? null;
-  if (!need) return null;
-  if (system === 'IB') return { have: `${studentGrade} points`, need: `${need} points` };
-  if (LETTER_GRADE_SYSTEMS.has(system)) {
-    const rank  = systemRank(system);
-    const offer = parseOfferGrades(system, need);
-    const sList = studentGradeList(system, studentGrade, offer.length);
-    if (sList && offer.length) {
-      const sorted = sList.slice().sort((a, b) => (rank[b] ?? -9) - (rank[a] ?? -9));
-      const o = offer.map(g => rank[g]).sort((a, b) => b - a);
-      const s = sorted.map(g => rank[g]);
-      let shortSlots = 0, shortTotal = 0;
-      for (let i = 0; i < Math.min(s.length, o.length); i++) {
-        if (s[i] < o[i]) { shortSlots++; shortTotal += o[i] - s[i]; }
-      }
-      return { have: sorted.slice(0, Math.max(offer.length, sorted.length)).join(''), need: String(need), shortSlots, shortTotal };
-    }
-  }
-  return { have: String(studentGrade), need: String(need) };
 }
 
 const GRADE_CONVERSION_HINTS = {
@@ -1068,25 +879,16 @@ function buildGradeInput(systemKey) {
   wire();
 }
 
-// Shared wiring for the select-based grade inputs (all systems except IB).
-// Leaving the select on its blank option = no grade = subject-only matching.
-function wireSelectGrade(selectId) {
-  $(selectId).addEventListener('change', e => {
-    state.predictedGrade = e.target.value || null;
-    renderCheckResults();
-  });
-}
-
 /* ═══════════════════════════════════════════════════════════════
- * ELIGIBILITY ENGINE
+ * SUBJECTS THAT SUIT A FIELD
+ * Altiora's own idea of what each field builds on. It orders suggested
+ * subject combinations that open equally many courses, and gives the
+ * "field check" tip on a course that lists no required subjects. It never
+ * says whether a course fits: only course-assessment.js does that.
  * ═══════════════════════════════════════════════════════════════ */
 
-// ── Field-relevance core subjects ────────────────────────────────
-// Holistic admissions (and minimal essential[] requirements) must NOT mean
-// "everything matches everything". For every field there are CORE subjects a
-// credible applicant is expected to have. Each entry is a list of GROUPS;
-// a group is satisfied if the student has ANY tag in it. Tags cover all
-// systems (e.g. AP US Government maps to 'Sociology', Calculus BC →
+// Each field has a list of GROUPS; a group is covered by ANY tag in it. Tags
+// cover all systems (e.g. AP US Government maps to 'Sociology', Calculus BC →
 // Mathematics_Advanced, Calculus AB → Mathematics_Standard).
 const MATHS_TAGS = [MATHS_STD, MATHS_ADV];
 const CORE_FIELD_GROUPS = {
@@ -1102,10 +904,9 @@ const CORE_FIELD_GROUPS = {
   architecture: [ [...MATHS_TAGS, 'Art_Design', 'Physics'] ],
 };
 
-// Field-tailored reason shown when a course is demoted for lacking core
-// subjects. The core lists (FIELD_CORE_SUBJECTS) are Altiora's own check,
-// not something a university states, so each line says so and is shown
-// with the recommendation label (how-altiora-works.html#matching).
+// The tip for each field. The lists above are Altiora's own check, not
+// something a university states, so each line says so and is shown with the
+// recommendation label (how-altiora-works.html#matching).
 const FIELD_CORE_REASON = {
   mathematics:  "Altiora's field check looks for calculus for Maths.",
   engineering:  "Altiora's field check looks for calculus and physics for Engineering.",
@@ -1119,12 +920,6 @@ const FIELD_CORE_REASON = {
   architecture: "Altiora's field check looks for maths and a design or art subject for Architecture.",
 };
 
-// Fields whose core list above is Altiora's own expectation, not something the
-// universities' pages state. For these the guard may hold a course back from
-// STRONG, but it can never say "not a match": at most amber, with a line that
-// asks the student to check, never one that asserts what the course expects.
-const FIELD_CORE_ADVISORY_ONLY = new Set(['law']);
-
 // How many of a field's core subject GROUPS the student satisfies.
 function fieldRelevance(category, userTags) {
   const groups = CORE_FIELD_GROUPS[category];
@@ -1134,34 +929,19 @@ function fieldRelevance(category, userTags) {
   return { satisfied, total: groups.length, category };
 }
 
-function classify(course, userTags) {
-  const { essential = [], preferred = [] } = course.requirements;
-  const missingEssential = essential.filter(t => !userTags.has(t));
-  if (missingEssential.length) return { status:'red', missingEssential, missingPreferred:[] };
-  const missingPreferred = preferred.filter(t => !userTags.has(t));
-  let status = missingPreferred.length ? 'amber' : 'green';
-
-  // Field-relevance guard: only when the course didn't gate this student out
-  // on subjects (base GREEN). A course with no hard subject requirements must
-  // still require the field's CORE subjects before counting as a STRONG match
-  // — otherwise holistic/empty-requirement courses (e.g. US) match everyone.
-  // Exempt: the official page states no specific subjects are required
-  // (course.noSubjectRequirements — sourced, enforced by npm run validate).
-  if (status === 'green' && !course.noSubjectRequirements) {
-    const fr = fieldRelevance(course.category, userTags);
-    if (fr && fr.satisfied < fr.total) {
-      // None of the field's core subjects → weak (not a match); some but not
-      // all → possible. Never strong without the expected core preparation.
-      // Advisory-only fields (Law) never go red here: at most amber.
-      return {
-        status: fr.satisfied === 0 && !FIELD_CORE_ADVISORY_ONLY.has(course.category) ? 'red' : 'amber',
-        missingEssential: [],
-        missingPreferred,
-        fieldCore: fr,
-      };
-    }
-  }
-  return { status, missingEssential:[], missingPreferred };
+// The two readings suggested combinations need: how many of these courses ask
+// for nothing beyond the named subjects, and how much of the field they cover.
+function combinationFit(list, category, tags, system) {
+  const fr = fieldRelevance(category, tags);
+  return {
+    opens: list.filter(c => AltioraAssessment.opensWith(c, tags, ownRequirementRow(c, system)?.rules)).length,
+    suits: fr ? fr.satisfied / fr.total : 1,
+  };
+}
+// The checked record for one qualification: where a course's subject rules are kept.
+function ownRequirementRow(course, system) {
+  const id = AltioraGradeScales.ruleFor(system)?.recordCategory;
+  return id ? courseRequirementRecords(course).find(x => x.category === id)?.entry : null;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -1915,9 +1695,7 @@ function applyProfileSystem(sys) {
   state.reverseSystem = sys;
   state.planSystem    = sys;
   state.selectedSubjects = [];
-  state.selectedTags     = new Set();
   state.predictedGrade   = null;
-  selectedSubjectsWithLevel.clear();
   ['checkSystemSelect', 'reverseSystemSelect', 'planSystemSelect'].forEach(id => {
     const el = $(id); if (el) el.value = sys;
   });
@@ -2467,8 +2245,7 @@ function renderApplyingPanel() {
   if (!savedList.length) {
     // Subjects-aware landing: a student who just told onboarding their
     // subjects shouldn't be greeted by a cold empty state. The count is the
-    // LIVE subjects-fit number (checkStatusFor — the exact Check pipeline,
-    // unfiltered), not a parallel calculation.
+    // same one the Check page's assessment gives, over every course.
     const fitCount = subjectsFitCount();
     const emptyHtml = fitCount > 0
       ? `
@@ -4346,8 +4123,7 @@ function targetCheckLineHtml(course, check = targetCheckFor(course)) {
 // ── One reading of a course (course-assessment.js) ───────────────────
 // Check my subjects, search, the Shortlist, Home, What if, suggestions, the
 // printed summary and shared copies all ask assessmentFor(). Same profile,
-// same course, same answer. Matching functions elsewhere in this file
-// (classify) are only used to help choose subjects, never to judge a course.
+// same course, same answer. There is no other matching code in this file.
 let _assessed = { sig: '', byId: new Map() };
 function assessorFor(profile) {
   const entries = AltioraState.getState().targetEntry ?? {}, year = planningContext().entryYear;
@@ -4356,7 +4132,7 @@ function assessorFor(profile) {
     const records = courseRequirementRecords(course), interview = courseInterview(course.id);
     return AltioraAssessment.assess({ course, records, codes, hasSubjects, entryYear: entries[course.id] ?? year,
       interview: AltioraInterviewView.interviews(interview) ? { some: interview.interviewed !== 'yes' } : null,
-      result: AltioraTargetComparison.compareTarget({ profile, target: course, records, studentCodes: codes, studentHLCodes: hl }) });
+      result: AltioraTargetComparison.compareTarget({ profile, target: course, records, studentCodes: codes, studentHLCodes: hl, codeOf: qualificationMappings[profile.qualificationSystem]?.subjects }) });
   };
 }
 function assessmentFor(course) {
@@ -4383,8 +4159,9 @@ const assessmentTextHtml = a => `<p class="reqs__text mt-8" data-assessment-text
 // Where a course lists no required subjects, Altiora's own idea of what to
 // ask about. A labelled suggestion: it never changes the assessment.
 function fieldTipHtml(course, a) {
-  const field = a.subjects.state === 'none-listed' && !a.extras.some(e => e.kind === 'note') ? classify(course, tagsFromProfile()).fieldCore : null;
-  return field && FIELD_CORE_REASON[field.category] ? `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="card-field-core">${esc(FIELD_CORE_REASON[field.category])}</p></div>` : '';
+  if (a.subjects.state !== 'none-listed' || a.subjects.preferred.length || course.noSubjectRequirements || a.extras.some(e => e.kind === 'note')) return '';
+  const field = fieldRelevance(course.category, tagsFromProfile());
+  return field && field.satisfied < field.total && FIELD_CORE_REASON[field.category] ? `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="card-field-core">${esc(FIELD_CORE_REASON[field.category])}</p></div>` : '';
 }
 const assessmentRowsHtml = a => `<dl class="reqs__facts" data-assessment-facts>${AltioraAssessment.describe(a).map(f => `<div class="reqs__fact"><dt>${esc(f.label)}</dt><dd>${esc(f.text)}</dd></div>`).join('')}</dl>`;
 // The four parts of the assessment, one tap away on a results card.
@@ -4415,6 +4192,7 @@ function targetComparisonFor(course) {
     records: courseRequirementRecords(course),
     studentCodes: tagsFromProfile(),
     studentHLCodes: hlTagsFromProfile(),
+    codeOf: qualificationMappings[AltioraState.getProfile().qualificationSystem]?.subjects,
   });
 }
 
@@ -5311,17 +5089,30 @@ function buildBalanceVerdictHtml(saved) {
 // first saved course the student's grades or subjects don't reach, else the first.
 function suggestedCourses(saved) {
   const ids = new Set(saved.map(c => c.id));
-  const target = saved.find(c => ['below', 'missing'].includes(assessmentFor(c).key)) ?? saved[0];
+  const target = saved.find(c => ['below', 'missing', 'gap'].includes(assessmentFor(c).key)) ?? saved[0];
   if (!target) return { target: null, list: [], within: 0, limit: null };
   return { target, ...AltioraAssessment.alternatives({ target: assessedCourse(target), courses: courses.filter(c => c.category === target.category && !ids.has(c.id)).map(assessedCourse) }) };
 }
 
-// How many more courses in the target's field better predicted grades would
-// bring within reach. A count of published offers, not a prediction.
+// What better predicted grades would open in the target's field, counting only
+// courses checked in full. A count of published requirements, not a prediction.
+let _ladder = { key: '', value: null };
 function gradeLadder(target) {
-  const p = AltioraState.getProfile(), field = courses.filter(c => c.category === target.category);
-  return AltioraAssessment.ladder({ system: p.qualificationSystem, subjects: p.subjects ?? [], predicted: p.predictedGrades,
-    count: predicted => { const of = assessorFor({ ...p, predictedGrades: predicted }); return field.filter(c => ['fits', 'close'].includes(of(c).key)).map(c => ({ id: c.id, name: courseShortLabel(c) })); } });
+  const p = AltioraState.getProfile();
+  assessmentFor(target);   // brings _assessed.sig up to date with the profile
+  const key = `${target.category}|${_assessed.sig}`;
+  if (_ladder.key !== key) {
+    const field = courses.filter(c => c.category === target.category);
+    _ladder = { key, value: AltioraAssessment.ladder({ system: p.qualificationSystem, subjects: p.subjects ?? [], predicted: p.predictedGrades,
+      assessAll: predicted => { const of = assessorFor({ ...p, predictedGrades: predicted }); return field.map(c => ({ id: c.id, name: courseShortLabel(c), assessment: of(c) })); } }) };
+  }
+  return _ladder.value;
+}
+// The single subject that makes the most difference, for the plan's academic
+// step. Null when no one subject stands out.
+function bestLift() {
+  const target = suggestedCourses(savedCourses()).target, one = target && gradeLadder(target).steps.find(x => x.id === 'one' && !x.anyOne);
+  return one ? { ...one.changes[0], courses: one.more, field: (CATEGORY_LABEL_MAP[target.category] ?? '').toLowerCase(), years: [...new Set(one.earlier.map(o => o.forYear))] } : null;
 }
 
 // One course in a side-by-side comparison: the same four facts for each, and
@@ -5341,12 +5132,19 @@ function compareBoxHtml(course, first = null, extraHtml = '') {
 // Help with the list itself: what better grades would open, courses with
 // different grades, and the saved ones side by side.
 function shortlistHelpHtml(saved) {
-  const s = suggestedCourses(saved), review = shortlistBalance(saved), first = s.target, steps = gradeLadder(first);
+  const s = suggestedCourses(saved), review = shortlistBalance(saved), first = s.target, better = gradeLadder(first);
   const field = (CATEGORY_LABEL_MAP[first.category] ?? '').toLowerCase(), now = predictedLabel();
-  const ladder = steps.length ? `
+  // The plan's own academic step, when it has one: where this turns into work.
+  const step = AltioraGuide.position().advice.all.find(c => /^review/.test(c.key)), blocked = better.blocked[0];
+  // The entry year is said once when it is the same for every step.
+  const rungs = better.steps.map(x => ({ id: x.id, ...AltioraAssessment.ladderText(x, field, now) })), when = rungs.every(w => w.when === rungs[0].when) ? rungs[0]?.when : '';
+  const ladder = better.steps.length ? `
       <section class="applying-section"><h3 class="home-card__title">What better grades would open</h3>
-      <ul class="reqs__items" data-ladder>${steps.map(x => `<li><strong>${esc(x.text)}</strong>${now ? ` instead of ${esc(now)}` : ''}: ${x.more} more ${esc(field)} course${x.more === 1 ? '' : 's'}, such as ${esc(x.opens[0].name)}.</li>`).join('')}</ul>
-      <p class="card-uni-note">Counted from the offers Altiora can compare. Meeting an offer’s grades isn’t the same as getting one.</p></section>` : '';
+      <ul class="reqs__items" data-ladder>${rungs.map(w => `<li data-rung="${esc(w.id)}"><strong>${esc(w.lead)}</strong>: ${esc(w.count)} ${esc([w.why, when ? '' : w.when, w.unsure].filter(Boolean).join(' '))}</li>`).join('')}</ul>
+      ${when ? `<p class="card-uni-note" data-ladder-year>${esc(when)}</p>` : ''}
+      ${blocked ? `<p class="card-uni-note" data-ladder-blocked>Better grades won’t change this: ${blocked.courses} ${esc(field)} course${blocked.courses === 1 ? ' requires' : 's require'} ${esc(blocked.name)}, which you don’t take.</p>` : ''}
+      <p class="card-uni-note">Counted from courses whose grades and subjects Altiora has checked in full. Meeting the requirements isn’t the same as getting an offer.</p>
+      ${step ? `<div class="home-next__actions" data-ladder-plan>${AltioraGuide.btn('advice', 'Work on this with a teacher', { id: step.key })}</div>` : ''}</section>` : '';
   const ideas = s.list.length ? `
       <section class="applying-section"><h3 class="home-card__title">${review.needsAlternative ? 'Courses with grades nearer yours' : 'Similar courses to compare'}</h3>
       ${adviceLabelHtml()}
@@ -5590,14 +5388,6 @@ function aLevelOfferStrength(str) {
     .reduce((sum, g) => sum + (A_LEVEL_RANK[g] ?? 0), 0);
 }
 
-/* ═══════════════════════════════════════════════════════════════
- * REACH / MATCH / SAFETY — shortlist verdicts.
- * Classifies a saved course against the student's predicted grades in
- * their own system, reusing the same machinery as Check Combination
- * (isGradeAboveStudent, the grade parsers). UNKNOWN is the
- * honest answer whenever the signal is thin — never force a bucket.
- * ═══════════════════════════════════════════════════════════════ */
-
 // A grade only counts as "set" when it is present AND valid in the
 // student's CURRENT system — a stale value left over from a previous
 // system (e.g. IB points after switching to A-Level) must never feed a
@@ -5616,19 +5406,6 @@ function missingGradeSubjects(system, grade, subjects) {
   if (system === 'US_AP') return subs.filter(s => !AP_SCORE_RE.test(String(map[s] ?? '')));
   const rank = systemRank(system);
   return subs.filter(s => !Object.prototype.hasOwnProperty.call(rank, map[s]));
-}
-
-// Slot-by-slot offer comparison is only meaningful against a COMPLETE grade
-// profile: with some subjects blank there is nothing to put in those slots, so
-// a partial profile yields a WRONG answer rather than a partial one. Letter
-// systems therefore need a grade for EVERY selected subject; IB and AP are a
-// single input and are complete the moment a valid value is entered.
-function gradeProfileComplete(system, grade, subjects) {
-  if (!hasValidGrade(system, grade)) return false;
-  if (!PER_SUBJECT_GRADE_SYSTEMS.has(system)) return true;
-  const subs = Array.isArray(subjects) ? subjects : [];
-  if (!subs.length) return false;
-  return missingGradeSubjects(system, grade, subs).length === 0;
 }
 
 function hasValidGrade(system, grade) {
@@ -5656,62 +5433,6 @@ function hasValidGrade(system, grade) {
     return !isNaN(n) && n >= 24 && n <= 45;
   }
   return false;
-}
-
-function shortlistVerdictRaw(course, system, predictedGrade, profile) {
-  // Same all-or-nothing rule as Check: reach/match/safety rests on the same
-  // slot-by-slot comparison, so a partial profile yields no verdict at all.
-  const gradeSet = gradeProfileComplete(system, predictedGrade, profile?.subjects);
-
-  if (system === 'US_AP') {
-    // ONE PIPELINE: read the status Check itself computes — no second AP
-    // rule here. That status is capped below green until per-subject AP
-    // grades exist (apStudentGradesComparable), so today every course is
-    // not assessable. A genuinely green course (full comparison run and
-    // met) reads as a match; no reach/match is manufactured short of that.
-    return checkStatusFor(course).status === 'green' ? 'match' : 'unknown';
-  }
-
-  // No valid grade in the current system → no verdicts anywhere. The
-  // elite-tier rule is deliberately BELOW this gate: with no grades,
-  // even elite courses show nothing — one consistent mental model.
-  if (!gradeSet) return 'unknown';
-
-  // Elite-tier holistic US courses are reaches for everyone with grades set.
-  if (course.holisticAdmission && ELITE_HOLISTIC_TIERS.has(course.universityContext?.tier)) return 'reach';
-
-  if (system === 'UK_A_Level' || system === 'SG_A_Level' || system === 'HK_DSE') {
-    const gradeStr = course.grades?.[SYSTEM_GRADE_KEY[system]];
-    if (!gradeStr) return 'unknown';
-    const offer = parseOfferGrades(system, gradeStr);
-    const cmp = compareProfileToOffer(system, predictedGrade, offer);
-    if (cmp === 'unknown') return 'unknown';
-    if (cmp === 'above')   return 'reach';
-    // Strictly above the offer in every compared slot = comfortably below
-    // your level (the per-subject form of the old top-grade rule).
-    return profileComfortablyAbove(system, predictedGrade, offer) ? 'safety' : 'match';
-  }
-
-  if (system === 'IB') {
-    const ibVal = course.grades?.ib;
-    const need = typeof ibVal === 'number' ? ibVal : parseInt(String(ibVal ?? '').match(/\d+/)?.[0], 10);
-    if (isNaN(need)) return 'unknown';
-    const pts = parseInt(predictedGrade, 10);
-    if (isNaN(pts)) return 'unknown';
-    if (pts < need) return 'reach';
-    // Respect the HL logic where we have live HL selections (the same
-    // signal Check Combination uses): a required HL the student isn't
-    // taking makes the course a reach regardless of points.
-    const reqHL = course.grades?.ibHL ?? [];
-    if (reqHL.length && typeof selectedSubjectsWithLevel !== 'undefined' && selectedSubjectsWithLevel.size) {
-      const haveHL = [...selectedSubjectsWithLevel.values()].filter(x => x.isHL).map(x => x.tag);
-      if (AltioraIbHl.missingHLTags(reqHL, haveHL).length) return 'reach';
-    }
-    return pts >= need + 3 ? 'safety' : 'match';
-  }
-
-
-  return 'unknown';
 }
 
 // A saved course: the same assessment as everywhere else, then the
@@ -5863,8 +5584,6 @@ function buildSubjectPicker(systemKey) {
     return;
   }
 
-  // The picker hint states the SAME minimum the verdict logic enforces
-  // (checkStatusFor demotes below MIN_SUBJECTS) — one number, one pipeline.
   const hint = $('subjectPickerHint');
   if (hint) hint.textContent = `Select at least ${MIN_SUBJECTS[systemKey] ?? 3} subjects for best results. Results update instantly.`;
 
@@ -5893,7 +5612,6 @@ function buildSubjectPicker(systemKey) {
   }
 
   // Reset category state when the system changes.
-  selectedSubjectsWithLevel.clear();
   hideMathsWarningBanner();
   state.selectedCategories.clear();
   $$('#categoryPicker .category-chip').forEach(b => b.classList.remove('active'));
@@ -6137,8 +5855,6 @@ function onSubjectToggle(e = null) {
     }
   }
 
-  state.selectedTags = deriveTagsFromSubjects(state.selectedSubjects, state.checkSystem);
-
   if (changedValue) {
     logEvent('subject_toggle', {
       system:   state.checkSystem,
@@ -6271,7 +5987,7 @@ function buildCountryFilterBar() {
 
 const GROUP_SHORT = {
   fits: 'in line with your subjects and grades', close: 'need your current grades to rise', ungraded: 'to compare once you add grades',
-  below: 'above your predicted grades', whole: 'read the whole application', unclear: 'without enough checked information', missing: 'missing a required subject',
+  below: 'above your predicted grades', whole: 'read the whole application', unclear: 'without enough checked information', gap: 'that may need a subject you don’t take', missing: 'missing a required subject',
 };
 function renderSummaryBar({ groups, total }) {
   const K = AltioraAssessment.KINDS, shown = AltioraAssessment.KEYS.filter(k => groups[k]?.length);
@@ -6342,79 +6058,6 @@ function applyResultSearch(rawQuery) {
   }
 }
 
-// The FULL per-course Check status pipeline — classify plus every demotion
-// (too-few-subjects, AP-count holdback, grade gate, IB HL), reading the same
-// live state the Check render reads. EXTRACTED (verbatim, from the render
-// loop) so other surfaces can reuse the exact live number — never a parallel
-// approximation that could disagree with what Check shows.
-function checkStatusFor(course) {
-  const minNeeded = MIN_SUBJECTS[state.checkSystem] ?? 3;
-  const tooFew    = state.selectedSubjects.length < minNeeded;
-  const apCount   = state.selectedSubjects.length;
-
-  const result = classify(course, state.selectedTags);
-  if (tooFew && result.status === 'green') result.status = 'amber';
-  // AP: no course may show a STRONG match until the comparison actually
-  // RUNS AND PASSES — which needs per-subject AP grades on the student side
-  // AND held apRequirement grade data on the course, met slot-by-slot.
-  // Everything else stays capped at amber: subject fit alone is never a
-  // strong match, and half a check must never render as a full verdict.
-  if (state.checkSystem === 'US_AP' && result.status === 'green'
-      && !(apStudentGradesComparable() && apRequirementMet(course))) {
-    result.status = 'amber';
-  }
-  // Grade gate. A subject-strong course only KEEPS a green/amber verdict when
-  // its grade requirement can actually be compared against the student and
-  // is met. Three outcomes:
-  //   'above'   → grades are a stretch (grey)
-  //   'met'     → keep the subject verdict (green/amber)
-  //   'unknown' → requirement can't be read → fail safe to 'unconfirmed',
-  //               NEVER a strong/possible match built on absent data.
-  // US_AP is exempt from the grade gate entirely: AP comparison does not
-  // run through compareGradeToStudent (which would always answer 'unknown'
-  // for it), and entering the average AP score must never demote a result
-  // below its blank-score status. The apRequirement cap above is the sole
-  // AP-specific gate.
-  // Gated on a COMPLETE profile — with some subjects blank we stay in
-  // subject-only mode and never produce grey/unconfirmed at all.
-  if (state.checkSystem !== 'US_AP'
-      && gradesInformMatch() && (result.status === 'green' || result.status === 'amber')) {
-    const cmp = compareGradeToStudent(course, state.checkSystem, state.predictedGrade);
-    if (cmp === 'above') {
-      result.status = 'grey';
-      result.gradeGap = gradeGapInfo(course, state.checkSystem, state.predictedGrade);
-    } else if (cmp === 'unknown') {
-      result.status = 'unconfirmed';
-    }
-  }
-  if (state.checkSystem === 'IB' && (result.status === 'green' || result.status === 'amber')) {
-    const requiredHLTags = course.grades?.ibHL ?? [];
-    if (requiredHLTags.length > 0) {
-      // Get student's HL subjects as tags
-      const studentHLTags = Array.from(selectedSubjectsWithLevel.values())
-        .filter(item => item.isHL === true)
-        .map(item => item.tag);
-
-      // Find which required HL tags are missing (HL Maths AA satisfies a
-      // Mathematics_Standard requirement; see ib-hl.js)
-      const missingHL = AltioraIbHl.missingHLTags(requiredHLTags, studentHLTags);
-
-      // Only downgrade and warn for ACTUAL missing HL subjects this course
-      // lists. Courses with no ibHL requirements get no HL warning at all —
-      // no blanket "expect 3 HLs" message and no GREEN→AMBER demotion.
-      if (missingHL.length > 0) {
-        if (result.status === 'green') result.status = 'amber';
-        result.ibHLWarning = missingHL;
-      } else {
-        result.ibHLWarning = null;
-      }
-    } else {
-      result.ibHLWarning = null;
-    }
-  }
-  return result;
-}
-
 // The course set Check is currently rendering — the country/category lens
 // applied. ONE definition, so nothing can count a different population.
 function checkPool() {
@@ -6469,7 +6112,7 @@ function renderCheckResults() {
   section.classList.remove('hidden');
   showLoadingSpinner('courseGrid');
 
-  // Yield one frame so the spinner paints before synchronous classification work.
+  // Yield one frame so the spinner paints before the synchronous assessment work.
   requestAnimationFrame(() => {
   // Guard the whole synchronous render: if anything throws, the spinner must
   // still be cleared (otherwise it hangs forever) and the error surfaced.
@@ -6520,7 +6163,7 @@ function renderCheckResults() {
 
   AltioraAssessment.KEYS.filter(k => groups[k]?.length).forEach(k => {
     // The most useful group is open. Longer ones below it open with one tap.
-    container.appendChild(buildGroup(k, groups[k], cardIndex, cardIndex > 0 && (k === 'missing' || groups[k].length > LONG_GROUP)));
+    container.appendChild(buildGroup(k, groups[k], cardIndex, cardIndex > 0 && (['missing', 'gap'].includes(k) || groups[k].length > LONG_GROUP)));
     cardIndex += groups[k].length;
   });
 
@@ -7466,11 +7109,11 @@ function getCombinations(arr, size) {
   return out;
 }
 
-// Rank subject combinations for a category by how many of its courses
-// they unlock (green then amber), reading live from the course data.
-// Shared by Subject Planner and the Field Overview screen. Returns
-// [{ combo: tags[], green, amber }], strongest first.
-function rankCategoryCombinations(category, limit = 5) {
+// Rank subject combinations for a category by how many of its courses ask for
+// nothing beyond them, reading live from the course data and its subject
+// rules. Shared by Subject Planner and the Field Overview screen. Returns
+// [{ combo: tags[], opens }], strongest first.
+function rankCategoryCombinations(category, system, limit = 5) {
   const catCourses = courses.filter(c => c.category === category);
   if (!catCourses.length) return [];
 
@@ -7494,28 +7137,17 @@ function rankCategoryCombinations(category, limit = 5) {
     }
   }
 
-  // Score each combo: which courses it opens (green/amber), as a set.
-  const scored = [...byKey.values()].map(tags => {
-    const tagSet = new Set(tags);
-    const opened = new Set();
-    let green = 0, amber = 0;
-    catCourses.forEach(course => {
-      const r = classify(course, tagSet);
-      if (r.status === 'green') { green++; opened.add(course.id); }
-      else if (r.status === 'amber') { amber++; opened.add(course.id); }
-    });
-    return { tags, green, amber, total: green + amber };
-  }).filter(s => s.total > 0);
+  const scored = [...byKey.values()].map(tags => ({ tags, ...combinationFit(catCourses, category, new Set(tags), system) })).filter(s => s.opens > 0);
 
   // Drop redundant supersets: if combo B's tags are a superset of a simpler
-  // combo A and they open the same number of courses, B's extra subject
-  // adds nothing — keep only the simpler, genuinely-distinct A.
+  // combo A, opens no more courses and suits the field no better, B's extra
+  // subject adds nothing — keep only the simpler, genuinely-distinct A.
   const kept = scored.filter(b =>
     !scored.some(a =>
       a !== b &&
       a.tags.length < b.tags.length &&
       a.tags.every(t => b.tags.includes(t)) &&
-      a.total === b.total
+      a.opens === b.opens && a.suits >= b.suits
     )
   );
 
@@ -7523,8 +7155,8 @@ function rankCategoryCombinations(category, limit = 5) {
   // then the rest.
   const order = t => t === MATHS_STD ? 0 : t === MATHS_ADV ? 1 : 2;
   return kept
-    .sort((a, b) => b.green - a.green || b.amber - a.amber)
-    .map(({ tags, green, amber }) => ({ combo: [...tags].sort((x, y) => order(x) - order(y)), green, amber }))
+    .sort((a, b) => b.opens - a.opens || b.suits - a.suits || a.tags.length - b.tags.length)
+    .map(({ tags, opens }) => ({ combo: [...tags].sort((x, y) => order(x) - order(y)), opens }))
     .slice(0, limit);
 }
 
@@ -7593,7 +7225,7 @@ function planComboNoteHtml(combos, system, isQuant) {
 function combosForDisplay(category, system, isQuant, limit) {
   const seen = new Set();
   const out = [];
-  for (const c of rankCategoryCombinations(category, 16)) {
+  for (const c of rankCategoryCombinations(category, system, 16)) {
     // Skip combos that rely on a subject not offered in this system.
     if (!c.combo.every(t => tagExistsInSystem(t, system))) continue;
     const key = comboLabels(c.combo, system, isQuant).join(' + ');
@@ -7617,20 +7249,15 @@ function combosForDisplay(category, system, isQuant, limit) {
  * and the UI says so honestly rather than pretending 3 always works.
  * ═══════════════════════════════════════════════════════════════ */
 
-// Per-field opened-course counts for a tag set (green/amber via classify —
-// the same "subject requirements satisfied" metric used everywhere).
-function perFieldOpened(perField, tagSet) {
+// Per-field counts for a tag set: the same count every combination row uses.
+function perFieldOpened(perField, tagSet, system) {
   return perField.map(f => {
-    let opened = 0;
-    f.courses.forEach(c => {
-      const s = classify(c, tagSet).status;
-      if (s === 'green' || s === 'amber') opened++;
-    });
-    return { cat: f.cat, opened, total: f.courses.length };
+    const { opens, suits } = combinationFit(f.courses, f.cat, tagSet, system);
+    return { cat: f.cat, opened: opens, suits, total: f.courses.length };
   });
 }
 
-function rankMultiFieldCombinations(cats, limit = 16) {
+function rankMultiFieldCombinations(cats, system, limit = 16) {
   const perField = cats.map(cat => ({
     cat,
     courses: courses.filter(c => c.category === cat),
@@ -7666,10 +7293,11 @@ function rankMultiFieldCombinations(cats, limit = 16) {
 
   const nFields = cats.length;
   const scored = [...byKey.values()].map(tags => {
-    const per = perFieldOpened(perField, new Set(tags));
+    const per = perFieldOpened(perField, new Set(tags), system);
     const covered = per.filter(p => p.opened > 0).length;
     const frac = per.reduce((s, p) => s + (p.total ? p.opened / p.total : 0), 0);
-    return { tags, per, covered, frac };
+    const suits = per.reduce((s, p) => s + p.suits, 0);
+    return { tags, per, covered, frac, suits };
   }).filter(s => s.covered > 0);
 
   // A field only counts as genuinely KEPT OPEN when the combo achieves at
@@ -7690,13 +7318,13 @@ function rankMultiFieldCombinations(cats, limit = 16) {
     !scored.some(a =>
       a !== b && a.tags.length < b.tags.length &&
       a.tags.every(t => b.tags.includes(t)) &&
-      a.wellKept >= b.wellKept && a.covered >= b.covered && a.frac >= b.frac - 1e-9
+      a.wellKept >= b.wellKept && a.covered >= b.covered && a.frac >= b.frac - 1e-9 && a.suits >= b.suits - 1e-9
     )
   );
 
   const order = t => t === MATHS_STD ? 0 : t === MATHS_ADV ? 1 : 2;
   const combos = kept
-    .sort((a, b) => b.wellKept - a.wellKept || b.covered - a.covered || b.frac - a.frac || a.tags.length - b.tags.length)
+    .sort((a, b) => b.wellKept - a.wellKept || b.covered - a.covered || b.frac - a.frac || b.suits - a.suits || a.tags.length - b.tags.length)
     .map(({ tags, per, covered, wellKept }) => ({ combo: [...tags].sort((x, y) => order(x) - order(y)), per, covered, wellKept }))
     .slice(0, limit);
 
@@ -7705,7 +7333,7 @@ function rankMultiFieldCombinations(cats, limit = 16) {
 
 // System-display dedupe for multi-field combos (mirrors combosForDisplay).
 function multiCombosForDisplay(cats, system, isQuant, limit) {
-  const ranked = rankMultiFieldCombinations(cats, 24);
+  const ranked = rankMultiFieldCombinations(cats, system, 24);
   const seen = new Set();
   const out = [];
   for (const c of ranked.combos) {
@@ -7920,11 +7548,9 @@ function renderSingleFieldPlan(category) {
     $('planCombinations').innerHTML = '';
   } else {
     // Subjects-only screen: report a single, plain course count — how many
-    // courses this combination satisfies the SUBJECT requirements for
-    // (green + amber from classify; red = missing an essential subject). The
-    // grade-aware GREEN/AMBER/RED split lives only in Check Combination.
-    const rowsHtml = top5.map(({ combo, green, amber }) => {
-      const opens = green + amber;
+    // courses ask for nothing beyond this combination. Grades and what is
+    // confirmed are read on the Check my subjects page.
+    const rowsHtml = top5.map(({ combo, opens }) => {
       const tags = comboLabels(combo, state.planSystem, isQuant).map(l => `<span class="plan-combo-tag">${esc(l)}</span>`).join('');
       // Incomplete sets get a visible free-choice slot so no row reads as a
       // complete application on fewer subjects than universities require.
@@ -7978,8 +7604,8 @@ function renderSingleFieldPlan(category) {
 // Factual and calm: the numbers, then the consequence.
 function dropAnalysisHtml(comboTags, dropTags, label, cats) {
   const perField = cats.map(cat => ({ cat, courses: courses.filter(c => c.category === cat) }));
-  const before = perFieldOpened(perField, new Set(comboTags));
-  const after  = perFieldOpened(perField, new Set(comboTags.filter(t => !dropTags.includes(t))));
+  const before = perFieldOpened(perField, new Set(comboTags), state.planSystem);
+  const after  = perFieldOpened(perField, new Set(comboTags.filter(t => !dropTags.includes(t))), state.planSystem);
   const bits = before.map((b, i) => {
     const a = after[i];
     const zeroed = b.opened > 0 && a.opened === 0;
@@ -8210,7 +7836,6 @@ function switchToPlanCombo(tags, systemKey, opts = {}) {
   switchMode('check');
   state.checkSystem      = systemKey;
   state.selectedSubjects = [];
-  state.selectedTags     = new Set();
   // Arriving from the Planner: the planned category is the intent, so drop any
   // stale field-exploration context. Otherwise buildSubjectPicker →
   // applyExploreFieldFilter would re-apply the old field's category (wrong chip
@@ -8445,15 +8070,13 @@ function renderStrengthsResults() {
 
   // Late-year framing: a student one year out or in their application year has
   // their subjects set — the open question is the FIELD, not the subjects. On
-  // each card, connect the field to their EXISTING subjects (how many courses
-  // those subjects already open), reusing the Check-Combination classifier.
+  // each card, connect the field to their EXISTING subjects.
   const _yrs = studentYears();
   const lateYear = _yrs != null && _yrs <= 1;
-  const studentTags = tagsFromProfile();
-  const showCoverage = lateYear && studentTags.size > 0;
+  const showCoverage = lateYear && tagsFromProfile().size > 0;
 
   resultsDiv.innerHTML = `${adviceLabelHtml()}<div class="field-cards">${
-    fieldIds.map(id => buildFieldCardHtml(id, { showCoverage, studentTags })).join('')
+    fieldIds.map(id => buildFieldCardHtml(id, { showCoverage })).join('')
   }</div>`;
   section.classList.remove('hidden');
 
@@ -8479,48 +8102,19 @@ function renderStrengthsResults() {
   });
 }
 
-// How many courses in a field the student's SAVED subjects already open —
-// reusing the Check-Combination classifier, no new engine. A course "opens"
-// when the subjects clear its match (green/amber); grades are deliberately
-// out of scope here (this answers "do my subjects fit the field?"). When
-// coverage is thin, name the subject most of the remaining courses require,
-// so a poor fit is stated honestly rather than hidden.
-function fieldSubjectCoverage(category, studentTags, systemKey) {
-  const pool = (typeof courses !== 'undefined' ? courses : []).filter(c => c.category === category);
-  if (!pool.length) return null;
-  let open = 0;
-  const missCount = new Map();
-  pool.forEach(course => {
-    const r = classify(course, studentTags);
-    if (r.status === 'green' || r.status === 'amber') { open++; return; }
-    (course.requirements?.essential ?? [])
-      .filter(t => !studentTags.has(t))
-      .forEach(t => missCount.set(t, (missCount.get(t) || 0) + 1));
-  });
-  let topMissing = null;
-  if (missCount.size) {
-    const [tag] = [...missCount.entries()].sort((a, b) => b[1] - a[1])[0];
-    topMissing = tagToLocal(tag, systemKey);
-  }
-  return { open, total: pool.length, topMissing };
-}
-
-// The honest one-liner shown under a field card for late-year explorers.
-function fieldCoverageLineHtml(cov) {
-  if (!cov) return '';
-  const { open, total, topMissing } = cov;
-  const frac = total ? open / total : 0;
-  const gap  = topMissing ? ` — most need ${esc(topMissing)}` : '';
-  let text, mod;
-  if (open === 0) {
-    text = `Your subjects open few courses here${gap}`; mod = ' field-card__coverage--thin';
-  } else if (open <= 2 || frac < 0.2) {
-    text = `Your subjects open ${open} course${open === 1 ? '' : 's'} here — few${topMissing ? `, and most others need ${esc(topMissing)}` : ''}`;
-    mod = ' field-card__coverage--thin';
-  } else {
-    text = `Your subjects open ${open} course${open === 1 ? '' : 's'} in this field`; mod = '';
-  }
-  return `<p class="field-card__coverage${mod}"><span class="field-card__label">From your subjects</span>${text}.</p>`;
+// What the student's own subjects do in a field, from the same assessment every
+// page shows. Courses that list no required subjects are counted apart: nothing
+// is missing there, but nothing says the subjects suit it either.
+function fieldCoverageLineHtml(category) {
+  const read = courses.filter(c => c.category === category).map(c => assessmentFor(c).subjects);
+  if (!read.length) return '';
+  const have = read.filter(s => s.state === 'met' && s.rule !== 'choice').length, none = read.filter(s => s.state === 'none-listed' && s.rule !== 'choice').length;
+  const count = new Map();
+  read.filter(s => s.state === 'missing').flatMap(s => s.missing).forEach(m => count.set(m, (count.get(m) ?? 0) + 1));
+  const [top] = [...count].sort((a, b) => b[1] - a[1]), n = x => `${x} course${x === 1 ? '' : 's'}`;
+  const thin = have + none <= 2 || (have + none) / read.length < 0.2;
+  const text = `${have ? `You take the required subjects for ${n(have)} here.` : 'You don’t take the required subjects for any course here that lists them.'}${none ? ` ${have ? `${none} more` : n(none)} list${none === 1 ? 's' : ''} no required subjects.` : ''}${top ? ` ${n(top[1])} ask${top[1] === 1 ? 's' : ''} for ${top[0]}, which you don’t take.` : ''}`;
+  return `<p class="field-card__coverage${thin ? ' field-card__coverage--thin' : ''}" data-field-coverage><span class="field-card__label">From your subjects</span>${esc(text)}</p>`;
 }
 
 function buildFieldCardHtml(fieldId, opts = {}) {
@@ -8529,7 +8123,7 @@ function buildFieldCardHtml(fieldId, opts = {}) {
   const pinned = (typeof AltioraState !== 'undefined')
     && AltioraState.getCandidateFields().includes(f.category);
   const coverageHtml = opts.showCoverage
-    ? fieldCoverageLineHtml(fieldSubjectCoverage(f.category, opts.studentTags, AltioraState.getProfile().qualificationSystem))
+    ? fieldCoverageLineHtml(f.category)
     : '';
   return `
     <article class="field-card" data-category="${esc(f.category)}"
@@ -8753,14 +8347,14 @@ function renderFieldOverview(fieldId) {
   // ── Strong combinations (reused planner ranking) ────────────────
   const combos = combosForDisplay(cat, sys, isQuant, 3);
   const combosHtml = combos.length
-    ? combos.map(({ combo, green, amber }) => {
+    ? combos.map(({ combo, opens }) => {
         // Same honest sizing as the planner: a partial set shows a visible
         // free-choice slot so it never reads as a complete application.
         const free = freeChoiceChipHtml(comboFreeSlots(combo, sys, isQuant));
         return `
         <button type="button" class="fo-combo fo-combo--action" data-combo-tags="${esc(JSON.stringify(combo))}">
           <span class="fo-combo__subjects">${comboLabels(combo, sys, isQuant).map(l => `<span class="fo-chip fo-chip--accent">${esc(l)}</span>`).join('')}${free ? `<span class="fo-chip fo-chip--free">${esc(freeSlotText(comboFreeSlots(combo, sys, isQuant)))}</span>` : ''}</span>
-          <span class="fo-combo__count">opens ${green + amber} course${green + amber === 1 ? '' : 's'}<span class="fo-combo__go" aria-hidden="true">→</span></span>
+          <span class="fo-combo__count">opens ${opens} course${opens === 1 ? '' : 's'}<span class="fo-combo__go" aria-hidden="true">→</span></span>
         </button>`;
       }).join('') + planComboNoteHtml(combos, sys, isQuant)
     : `<p class="fo-muted">No standout combinations — most courses here are flexible on subjects.</p>`;

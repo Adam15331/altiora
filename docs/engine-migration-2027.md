@@ -1,5 +1,9 @@
 # Engine migration to 2027 entry (UK)
 
+> **History.** The matching engine described here (`checkStatusFor`, `classify`) was removed from `main.js` in
+> December 2026. `course-assessment.js` is now the only reading of a course. The hashes below can't be
+> reproduced: `hash.mjs` and `grid.mjs` now read the assessment. See `docs/implementation-log.md`.
+
 On 19 Oct 2026 the matching engine (`data/courseRequirements.js`) was moved
 to the official 2027-entry values for 103 UK courses at 17 universities.
 Before the migration, each of those values appeared only in the requirement

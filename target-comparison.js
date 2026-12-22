@@ -27,6 +27,8 @@
  *     course's subject record when that one isn't checked. A subject is
  *     "not-met" only when the student has entered subjects and it is not
  *     among them; with no subjects entered it is "insufficient-data".
+ *   - Subject rules (entry.rules): choices from a list, and grades in named
+ *     subjects. See compareRules().
  *   - IB Higher Level grade conditions ("776 at HL") need per-subject HL
  *     predicted grades, which the profile does not hold: always
  *     "insufficient-data".
@@ -55,9 +57,9 @@
    * @typedef {'met' | 'not-met' | 'at-risk' | 'insufficient-data'} CheckStatus
    * @typedef {{key: string, requirementId: string, category: string, label: string, status: CheckStatus,
    *   required: string, yours: string, sourceUrl: string, sourceLabel: string, lastChecked: string, gap: Gap | null}} Check
-   * @typedef {{kind: 'grades', subjects: Array<{subject: string, have: string, need: string}>}
+   * @typedef {{kind: 'grades', subjects: Array<{subject: string, have: string, need: string}>, named?: boolean}
    *   | {kind: 'points', have: number, need: number}
-   *   | {kind: 'subject', code: string, name: string, higherLevel: boolean}
+   *   | {kind: 'subject', code: string, name: string, higherLevel: boolean, from?: string[], take?: number}
    *   | {kind: 'test', test: string, planStatus: string | null, targetDate: string}} Gap
    * @typedef {{requirementId: string, category: string, label: string, verificationStatus: string,
    *   sourceUrl: string | null, sourceLabel: string | null, lastChecked: string | null}} Listed
@@ -207,6 +209,52 @@
   }
 
   /**
+   * The subject rules a qualification row holds as data (docs/requirements-data.md, "Subject rules"):
+   * take `take` of the subjects in `of`, at `grades` if it names any. One shape covers "plus one of
+   * Biology, Physics or Mathematics", "A* in Mathematics" and "two of these at A*A".
+   *   also  accepted too, but nothing Altiora can look for: a subject it has no code for, or a GCSE
+   *   when  the rule only applies sometimes ("if your school offers it")
+   * Either one turns "you don't have it" into a question, and so does a subject Altiora doesn't
+   * recognise: only a plain, complete rule can be not met.
+   * @param {any} r @param {any} profile @param {string} system @param {Set<string>} hlCodes @param {Record<string, string>} codeOf @param {Check[]} checks
+   */
+  function compareRules(r, profile, system, hlCodes, codeOf, checks) {
+    const scale = Scales.ruleFor(system), names = Array.isArray(profile.subjects) ? profile.subjects : [], ib = system === 'IB';
+    const satisfied = ib ? IbHl.satisfiedHLTags(hlCodes) : new Set(), unknown = names.some((/** @type {string} */ n) => !codeOf[n]);
+    for (const [i, rule] of (r.entry?.rules ?? []).entries()) {
+      // One subject for each code, the best grade where two subjects share one.
+      const best = new Map();
+      for (const s of names) {
+        const own = codeOf[s], rank = Scales.rank(system, profile.predictedGrades?.[s]);
+        // Higher maths stands in for maths only when maths isn't one of their subjects.
+        const code = !rule.of.includes(own) && own === 'Mathematics_Advanced' && !names.some((/** @type {string} */ n) => codeOf[n] === 'Mathematics_Standard') ? 'Mathematics_Standard' : own;
+        if (!rule.of.includes(code) || (ib && !(satisfied.has(code) && isHigher(s)))) continue;
+        const had = best.get(code);
+        if (!had || (rank >= 0 && (had.rank < 0 || rank < had.rank))) best.set(code, { subject: s, have: profile.predictedGrades?.[s] ?? '', rank });
+      }
+      const mine = [...best.values()], text = Records.ruleText(rule, ib), open = !!(rule.also?.length || rule.when) || unknown;
+      const add = (/** @type {CheckStatus} */ status, /** @type {string} */ yours, /** @type {any} */ gap = null) => checks.push(check(r, `rule:${i}`, `Subject rule: ${text}`, status, text, yours, gap));
+      if (!names.length) { add('insufficient-data', 'No subjects entered'); continue; }
+      const short = rule.take - mine.length;
+      if (short > 0) {
+        const have = joinAnd(mine.map(m => m.subject)), left = rule.of.filter((/** @type {string} */ c) => !best.has(c));
+        if (open) add('insufficient-data', `${have ? `You take ${have}` : 'None of these are in your subjects'}. Altiora can’t tell whether that’s enough`);
+        else add('not-met', have ? `You take ${have}` : 'None of these are in your subjects', { kind: 'subject', code: rule.of.length === 1 ? rule.of[0] : '', from: left, take: short, name: Records.ruleText({ ...rule, take: short, of: left, grades: undefined, also: undefined, when: undefined }, false, mine.length > 0), higherLevel: ib });
+        continue;
+      }
+      if (!rule.grades?.length || scale?.predicted !== 'per-subject') { add('met', `You take ${joinAnd(mine.map(m => m.subject))}`); continue; }
+      const graded = mine.filter(m => m.rank >= 0).sort((a, b) => a.rank - b.rank).slice(0, rule.take);
+      if (graded.length < rule.take) { add('insufficient-data', 'No predicted grade entered'); continue; }
+      const need = [...rule.grades].sort((a, b) => Scales.rank(system, a) - Scales.rank(system, b));
+      const low = graded.flatMap((m, k) => (m.rank > Scales.rank(system, need[k]) ? [{ subject: m.subject, have: m.have, need: need[k] }] : []));
+      const yours = `Predicted ${joinAnd(graded.map(m => `${m.have} in ${m.subject}`))}`;
+      if (low.length && (rule.also?.length || rule.when)) add('insufficient-data', `${yours}. Altiora can’t tell whether something else you have counts`);
+      else add(low.length ? 'not-met' : 'met', yours, low.length ? { kind: 'grades', subjects: low, named: true } : null);
+    }
+  }
+
+  const isHigher = (/** @type {string} */ s) => / HL$|Higher Level/.test(s);
+  /**
    * Admissions tests the record names, against the student's test plans.
    * @param {any} r @param {any} profile @param {any} target @param {Check[]} checks @param {NotCompared[]} notCompared
    */
@@ -235,9 +283,10 @@
    * @param {any[]} p.records             requirement-records.js records for the target
    * @param {Iterable<string>} [p.studentCodes]    subject codes of the student's subjects
    * @param {Iterable<string>} [p.studentHLCodes]  IB: subject codes taken at Higher Level
+   * @param {Record<string, string>} [p.codeOf]    subject name → code, for rules about named subjects
    * @returns {TargetResult}
    */
-  function compareTarget({ profile, target, records, studentCodes = [], studentHLCodes = [] }) {
+  function compareTarget({ profile, target, records, studentCodes = [], studentHLCodes = [], codeOf = {} }) {
     const system = profile?.qualificationSystem ?? null;
     const rule = system ? Scales.ruleFor(system) : null;
     /** @type {Check[]} */ const checks = [];
@@ -262,6 +311,7 @@
             compareOffer(r, profile, target, /** @type {string} */ (system), provisional, []);
             if (system === 'US_AP') apConditions(target).forEach(text => notCompared.push({ ...listed(r), text }));
             compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, provisional);
+            compareRules(r, profile, /** @type {string} */ (system), hlCodes, codeOf, provisional);
           }
         }
         continue;
@@ -273,6 +323,7 @@
         if (system === 'US_AP') apConditions(target).forEach(text => notCompared.push({ ...listed(r), text }));
         if (rule.offer.from === 'course') notCompared.push({ ...listed(r), text: 'Stated in words: read it on the source.' });
         compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, checks);
+        compareRules(r, profile, /** @type {string} */ (system), hlCodes, codeOf, checks);
       } else if (TEXT_ONLY.has(r.category) || r.category === rule?.recordCategory) {
         if (r.entry?.none) continue;   // the record states there is nothing to meet
         notCompared.push({ ...listed(r), text: 'Stated in words: read it on the source.' });

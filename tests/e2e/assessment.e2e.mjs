@@ -135,7 +135,15 @@ test('(e) a better predicted grade changes the card, the list, the count, Home a
 test('the list helps: what better grades open, courses with nearer grades, nothing removed, one tap to save', async () => {
   const t = await open(), { p, show } = t;
   await show('shortlist');
-  assert.match(await p.locator('[data-ladder]').innerText(), /ABB instead of BBB: \d+ more engineering course/);
+  // What better grades open: which grades, in which subjects, how sure it is, and one tap to work on it.
+  const ladder = await p.locator('[data-ladder]').innerText();
+  assert.match(ladder, /One grade higher in any one subject \(ABB\): \d+ more engineering course/);
+  assert.match(await p.locator('[data-ladder-year]').innerText(), /^From 2027 entry requirements/, 'the year is said once, for all of them');
+  assert.doesNotMatch(ladder, /2027/);
+  await p.locator('[data-ladder-plan] button').click();
+  // It opens the plan's own teacher step, with the subject that opens the most first on the agenda.
+  assert.match(await p.locator('#panel-task').innerText(), /Prepare my teacher meeting[\s\S]*Your agenda: Mathematics, /);
+  await show('shortlist');
   const box = p.locator('[data-suggested]');
   await box.locator('summary').first().click();
   assert.ok(await box.locator('[data-compare]').count() >= 1);

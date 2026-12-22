@@ -2,7 +2,7 @@
 // Unit tests for the requirements validator — each rule against small fixtures.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateEntry, validateCycle, validateConfig, isIsoDate, subjectNoteProblems } from '../scripts/lib/validate-requirements.mjs';
+import { validateEntry, validateCycle, validateConfig, isIsoDate, subjectNoteProblems, ruleProblems } from '../scripts/lib/validate-requirements.mjs';
 
 const TODAY = '2026-10-19';
 const SRC = [{ url: 'https://www.example.ac.uk/course', label: 'Official source' }];
@@ -19,6 +19,21 @@ test('isIsoDate accepts real dates and rejects impossible ones', () => {
   assert.equal(isIsoDate('2026-02-30'), false);
   assert.equal(isIsoDate('16/08/2026'), false);
   assert.equal(isIsoDate(''), false);
+});
+
+test('a subject rule must be complete and quoted word for word from its own row', () => {
+  const quote = 'A in Chemistry and one of Biology, Physics or Mathematics';
+  const of = ['Biology', 'Physics', 'Mathematics_Standard'];
+  const say = (/** @type {any} */ rule, sourceSnippet = `We ask for ${quote}.`) => ruleProblems(/** @type {any} */ ({ sourceSnippet, rules: [rule] })).join();
+  assert.equal(say({ take: 1, of, quote }), '');
+  assert.equal(say({ take: 1, of: ['Chemistry'], grades: ['A'], quote }), '');
+  assert.match(say({ take: 1, of, quote: 'one of Biology or Physics' }), /word for word/);
+  assert.match(say({ take: 1, of: [...of, 'Geography'], quote }), /names Geography, which its quote doesn’t/);
+  assert.match(say({ take: 1, of: ['Chemistry'], grades: ['A*'], quote }), /asks for A\*, which its quote doesn’t/);
+  assert.match(say({ take: 4, of, quote }), /needs "take"/);
+  assert.match(say({ take: 2, of, grades: ['A'], quote }), /one A-Level grade for each subject/);
+  assert.match(say({ take: 1, of, quote, min: 2 }), /unknown field "min"/);
+  assert.match(ruleProblems(/** @type {any} */ ({ rules: [] })).join(), /non-empty/);
 });
 
 test('a complete verified entry passes', () => {

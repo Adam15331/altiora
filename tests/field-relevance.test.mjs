@@ -1,7 +1,7 @@
 // @ts-check
-// Field relevance for Law. Altiora's list of "core" Law subjects is its own expectation, not something
-// the universities' pages state, so it may hold a Law course back from a strong match but never call it
-// "not a match", and the line on the card asks the student to check instead of asserting what Law expects.
+// Field relevance. Altiora's list of "core" subjects for a field is its own idea, not something the
+// universities' pages state: it gives a labelled tip and orders suggested combinations, and never
+// decides what a course's assessment says. The line for Law asks the student to check.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,17 +25,17 @@ test('"expect strong humanities" appears nowhere in user-facing copy', () => {
   }
 });
 
-test('Law: the card line asks the student to check, and the guard can never give red', () => {
+test('Law: the card line asks the student to check, and no field list can judge a course', () => {
   const main = read('main.js');
   const reasons = /const FIELD_CORE_REASON = \{([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
   assert.match(reasons, /\n {2}law: {10}'Check whether this course prefers particular subjects\.',\n/);
   // No other line in the table makes a claim about Law or the humanities.
   assert.equal((reasons.match(/\blaw\b/gi) ?? []).length, 1);
   assert.doesNotMatch(reasons, /humanit/i);
-  // The guard: red only when the field is not advisory-only, and Law is advisory-only.
-  assert.match(main, /const FIELD_CORE_ADVISORY_ONLY = new Set\(\['law'\]\);/);
-  assert.match(main, /status: fr\.satisfied === 0 && !FIELD_CORE_ADVISORY_ONLY\.has\(course\.category\) \? 'red' : 'amber',/);
-  assert.equal((main.match(/fr\.satisfied === 0/g) ?? []).length, 1);   // the one place the guard can say red
+  // The lists are read by the tip and the combination order only, and course-assessment.js never sees them.
+  assert.equal((main.match(/\bfieldRelevance\(/g) ?? []).length, 3, 'its definition, the tip and combinationFit');
+  assert.doesNotMatch(main, /status: fr\.|FIELD_CORE_ADVISORY_ONLY/);
+  assert.doesNotMatch(read('course-assessment.js'), /CORE_FIELD_GROUPS|fieldRelevance/);
 });
 
 test('Trinity Law: the subject row is unverified (its source is silent), with the reason on file', () => {
