@@ -49,6 +49,8 @@
   const Activities = node ? require('./activities.js') : root.AltioraActivities;
   /** @type {typeof import('./lifecycle.js')} */
   const Life = node ? require('./lifecycle.js') : root.AltioraLifecycle;
+  /** @type {typeof import('./roadmap.js')} */
+  const Road = node ? require('./roadmap.js') : root.AltioraRoadmap;
   /** @type {typeof import('./course-assessment.js')} */
   const Assessment = node ? require('./course-assessment.js') : root.AltioraAssessment;
 
@@ -191,8 +193,10 @@
     const testIds = uniq([...tests.keys(), ...plans.map((/** @type {any} */ p) => p.test), ...attempts.map((/** @type {any} */ a) => a.test)]);
     // Confirmed for this entry year: by a checked record, or by what the student found on the page.
     const needOf = (/** @type {string} */ id) => { const own = Life.testNeed(items, id, E), uses = tests.get(id) ?? []; return own || (uses.length && E != null && E === cycleEntryYear && uses.every(u => u.c.sure) ? 'required' : ''); };
+    // Oxford and Cambridge need the first sitting, so a list with one of them plans for it.
+    const earlyFor = (/** @type {string} */ id) => (tests.get(id) ?? []).some(u => Life.EARLY_UNIVERSITIES.includes(u.t.university));
     const life = Life.build({ today, startMonth: s.startMonth ?? 9, years, entryYear, profile, targets, items, deadlines: s.deadlines, earlier: s.earlier, testInfo,
-      tests: testIds.filter(id => tests.has(id) || plans.some((/** @type {any} */ p) => p.test === id && p.status !== 'considering')), asked: [...tests.keys()], required: testIds.filter(id => needOf(id) === 'required'), interviews: s.interviews ?? [], journey: s.journey });
+      tests: testIds.filter(id => tests.has(id) || plans.some((/** @type {any} */ p) => p.test === id && p.status !== 'considering')), asked: [...tests.keys()], early: testIds.filter(earlyFor), required: testIds.filter(id => needOf(id) === 'required'), interviews: s.interviews ?? [], journey: s.journey });
     const { sent, unsent, offers, accepted, result, examsOn, examsDone, resultsFirst } = life.facts, { apply, finals, calendars, chosenBy: CB } = life, m = life.months, term = life.term, answers = s.journey?.answers ?? {};
     // Between two points before starting, counted in months. Without an entry year, the years until applying decide.
     const within = (/** @type {number} */ from, /** @type {number} */ to) => m != null && m <= from && m > to;
@@ -349,7 +353,7 @@
     for (const id of testIds) {
       const uses = tests.get(id) ?? [];
       const plan = plans.find((/** @type {any} */ p) => p.test === id);
-      const need = needOf(id);
+      const need = needOf(id), early = earlyFor(id);
       if (plan?.status === 'taken' || need === 'not-required') continue;
       const ids = uniq(uses.map(u => u.t.id)), links = uses.map(u => link(u.t, u.c));
       const sum = Progress.testSummary(attempts, id);
@@ -360,7 +364,7 @@
           tasks: [{ key: `test-reason:${id}`, type: 'test-reason', text: `Decide whether to keep the ${id}`, minutes: 10, params: { test: id } }] });
         continue;
       }
-      const T = Life.testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines: s.deadlines, today });
+      const T = Life.testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines: s.deadlines, today, early });
       if (T?.afterOffers && E != null && !offers.length && need !== 'required') continue;   // only some offers ask for it, so it waits for one
       if (sum && !(T && T.sitEnd < today)) {
         const last = sum.last;
@@ -575,7 +579,15 @@
     const waits = rest.map(c => ({ key: c.key, title: c.title, why: waitWhy(c) }));
     const waiting = items.filter(i => parked(i.key) && (unsent.length || !['date-check', 'ask-school', 'reference'].includes(i.type))).map(i => ({ id: i.id, key: i.key, text: i.text, outcome: i.outcome, type: i.type, on: i.dueDate })).sort((a, b) => a.on.localeCompare(b.on));
     const wanted = [...now, ...rest].slice(0, RULES.planned).flatMap(c => c.tasks.map(t => ({ ...t, origin: 'altiora', status: 'open', priorityKey: c.key, priorityTitle: c.title })));
-    return { now, waits, all, wanted: dedupe(wanted), valid: new Set([...all.flatMap(c => c.tasks.map(t => t.key)), ...waiting.map(i => i.key)]), areas: areas(), summary: summary(), exams, life, waiting, quiet: now.length ? null : quietly() };
+    return { now, waits, all, wanted: dedupe(wanted), roadmap: roadmap(), valid: new Set([...all.flatMap(c => c.tasks.map(t => t.key)), ...waiting.map(i => i.key)]), areas: areas(), summary: summary(), exams, life, waiting, quiet: now.length ? null : quietly() };
+
+    // The same facts, further ahead: the steps between now and starting, and the dates the plan may not be ready for.
+    function roadmap() {
+      const about = testIds.map(id => ({ id, need: needOf(id), timing: Life.testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines: s.deadlines, today, early: earlyFor(id) }), targetIds: uniq((tests.get(id) ?? []).map(u => u.t.id)) }))
+        .filter(t => tests.has(t.id) || plans.some((/** @type {any} */ p) => p.test === t.id && p.status !== 'considering'));
+      return { ...Road.build({ today, startMonth: s.startMonth ?? 9, entryYear: E, profile, targets: inPlay, fields: s.fields, items, life, tests: about, deadlines: s.deadlines, earlier: s.earlier, interviews: s.interviews ?? [], focus: gapSubjects }),
+        risks: Road.risks({ today, entryYear: E, deadlines: s.deadlines, items, availability, life, profile }) };
+    }
 
     // The key of a check that belongs to one entry year. Finished for another year, it is asked again under a new key.
     /** @param {string} base */
@@ -647,7 +659,7 @@
       const start = sure ? `They start on ${niceDate(finals.from)}.` : `They usually start in ${Life.month(finals.from)}.`;
       const depends = hold.length ? 'Your offer depends on them.' : resultsFirst ? 'You apply with these results.' : 'They count wherever you go next.';
       if (to > 0 && to <= 130) add({ key: `exams:${x}`, area: 'academics', stream: 'finals', title: 'Plan your final exams', why: `${start} ${depends}`, claim: typical, either: 'A plan made now is lighter than one made in the last month.', targetIds, change: 'Your timetable.', consequence: 3, time: to <= 75 ? 3 : 2,
-        tasks: [{ key: `exams:${x}:plan`, type: 'exam-plan', text: 'Plan my revision, paper by paper', minutes: 40, params: { until: finals.from } }, { key: `exams:${x}:paper`, type: 'practice', text: 'Do one past paper on my weakest topic', minutes: 90, after: `exams:${x}:plan`, week: 3, params: { until: finals.to } }] });
+        tasks: [{ key: `exams:${x}:plan`, type: 'exam-plan', text: 'Plan my revision, paper by paper', minutes: 40, params: { until: finals.from } }, ...(inReview || all.some(c => c.key === rv) ? [] : [{ key: `exams:${x}:paper`, type: 'practice', text: 'Do one past paper on my weakest topic', minutes: 90, after: `exams:${x}:plan`, week: 3, params: { until: finals.to } }])] });
       if (to > 0 && to <= 90 && !sure) add({ key: `exams:${x}:dates`, area: 'applications', stream: 'finals', title: 'Put your exam dates in the plan', why: 'Altiora only knows the usual months. With your own dates, it keeps those weeks clear.', claim: typical, either: 'Nothing will be suggested on top of an exam.', targetIds, change: 'Adding the dates.', consequence: 2, time: to <= 60 ? 3 : 2, tasks: [{ key: `exams:${x}:dates`, type: 'exam-dates', text: 'Add my exam dates', minutes: 5, params: { until: finals.from } }] });
       if (to > 7 && to <= 60) add({ key: `exams:${x}:check`, area: 'academics', stream: 'finals', title: 'Check that your revision plan is working', why: `There are about ${Math.round(to / 7)} weeks until your exams${sure ? '' : ' usually'} start. It’s still early enough to change the plan.`, claim: typical, either: 'A plan you don’t follow is worth changing, not feeling bad about.', targetIds, change: 'Your answer.', consequence: 3, time: 3, unlocks: 1,
         tasks: [{ key: `exams:${x}:check`, type: 'exam-check', text: 'Check whether my revision plan is working', minutes: 10, params: { until: finals.from } }] });

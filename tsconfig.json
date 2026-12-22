@@ -32,6 +32,7 @@
     "target-comparison.js",
     "course-assessment.js",
     "lifecycle.js",
+    "roadmap.js",
     "outcomes.js",
     "timeline.js",
     "progress.js",

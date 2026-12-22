@@ -128,7 +128,7 @@
 
   /**
    * Deadlines as all-day calendar events (calendar-export.js builds the file).
-   * The published time is in the title: a timed event would move with the
+   * Every title says whose date it is. The published time is in the title: a timed event would move with the
    * student's time zone. The student's own dates say so in the title.
    * @param {Deadline[]} deadlines
    */
@@ -138,7 +138,8 @@
       const own = d.sourceType === 'student';
       return {
         uid: d.uid, date: compact(d.date), end: compact(nextDay(lastDay(d))),
-        summary: own ? `${d.title} (added by you)` : `${d.title}${d.time ? `, ${d.time}` : ''}`,
+        summary: own ? `${d.title} (${d.owner === 'school' ? 'school date, ' : d.owner === 'university' ? 'university date, ' : ''}added by you)` : `${d.title}${d.time ? `, ${d.time}` : ''} (official date)`,
+        category: own ? 'Your date' : 'Official date',
         description: [
           own ? 'You added this date in Altiora. Altiora has not checked it.' : `Official date. Last checked ${d.lastChecked}. Confirm it on the official page before relying on it.`,
           names ? `For: ${names}` : '', d.note ?? '',

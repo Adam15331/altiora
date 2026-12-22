@@ -371,3 +371,39 @@ New baseline, from `hash.mjs` (a student starting in 2027). Later changes compar
 For the same students before these refinements, no course turned from green or amber to red. Three or four courses
 went from red to amber because their subject requirement is only partly verified. St Andrews Medicine left red because
 its data was wrong. Two Trinity Dublin courses turned green because their rule can now be read.
+
+# One roadmap to enrolment (Prompt 3, December 2026)
+
+## What was already there
+
+Prompt 1B had milestones in the right order, one list for dates and steps, and work planned back from a deadline.
+The enrolment view the brief describes, with enrolment listed before applying, was the older version. A test now guards the order.
+
+What was missing: steps between this month and the milestones, a school-year view, what each step depends on, any plan for the
+SAT or ACT, the October sitting for Cambridge, moving steps out of a holiday added later, and a heading that matched the view.
+
+## What changed
+
+- `roadmap.js` is new and pure. It adds no ranking and no second list: `counsel.js` calls it, `timeline.js` holds the result.
+- Six views, all ranges of one list. A step belongs to one school year. The whole journey is grouped by term, with the
+  milestones readable without opening anything.
+- Four kinds of date, named the same way on Home, My plan and in the calendar file.
+- Too little time leaves steps out. Only the ones that matter most stay, marked as late.
+- A date to check becomes a step with its own time, 150 days before a usual closing date or 30 days before booking usually opens.
+- Weeks off: free steps are proposed new days inside the student's weekly time, with the reason. Nothing moves until the student agrees.
+- Dates at risk: up to three, with what is left and the time there is. It is a sum, never a prediction.
+- Steps towards one piece of work share a row in the longer views.
+- Every step has a time estimate. A saved one without its own shows 30 minutes.
+- Calendar titles say "(official date)", "added by you" or "Suggested:". Event identifiers didn't change, so a new file updates the old events.
+
+## Found while testing
+
+- Adding a school's own application date hid the usual application windows for every country, because it was read as
+  the closing date. Now it comes before them.
+- A step set aside from the longer views came back, because it was looked up under the wrong key.
+
+## Known limits
+
+- The lead times are Altiora's suggestions (`RULES` in `roadmap.js`). They are not from any university.
+- Altiora doesn't know when a school holds exams, so it asks for the dates and names no month.
+- Deleting something from the plan doesn't remove it from a calendar that already has it. The student deletes that event.

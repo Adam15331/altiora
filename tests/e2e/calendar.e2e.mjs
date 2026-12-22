@@ -111,7 +111,7 @@ const uids = (/** @type {string} */ ics) => [...ics.matchAll(/\r\nUID:(.*)\r\n/g
 
 const DURHAM_OXFORD_UPCOMING = [
   'TMUA booking closes (January sitting), 18:00 UK time', 'TMUA January test sitting',
-  'UCAS application deadline, 18:00 UK time', 'STEP registration closes', 'STEP paper 2', 'STEP paper 3'];
+  'UCAS application deadline, 18:00 UK time', 'STEP registration closes', 'STEP paper 2', 'STEP paper 3'].map(t => `${t} (official date)`);
 
 test('Year 13: official dates on My plan, each with badge, source and date; the file holds them and no guesses', async () => {
   const { ctx, p, requests, errors } = await student('Year 13');
@@ -159,11 +159,12 @@ test('a date the student adds is visibly its own: who set it, "Not verified", da
   assert.equal(await border(official), 'solid');
   // The school date binds: the steps move only once the student says so.
   await p.locator('[data-pending] [data-g="pending-yes"]').click();
+  await p.locator('[data-agenda] details').evaluateAll((/** @type {any[]} */ l) => l.forEach(d => { d.open = true; }));
   // the draft is planned 14 days before it, not before the later UCAS date.
   assert.match(await p.locator('[data-task-row]', { hasText: 'Finish a full draft' }).innerText(), /26 Nov[\s\S]*Planned back from 10 Dec 2026/);
 
   const first = await addToCalendar(p, requests);
-  assert.equal(summaries(first.text)[0], 'School application date; Mr Khan (added by you)');
+  assert.equal(summaries(first.text)[0], 'School application date; Mr Khan (school date, added by you)');
   assert.match(uids(first.text)[0], /^own-[A-Za-z0-9_-]+@usealtiora\.com$/);
   // The same date keeps its UID after a reload, so importing again updates it.
   await p.reload();

@@ -56,6 +56,7 @@ test('official and student-added dates are told apart in the file, and an offici
   for (const e of events.filter(x => !x.uid.startsWith('own-'))) {
     assert.match(e.description, /^Official date\. Last checked 2026-\d\d-\d\d\./);
     assert.match(e.description, /\nhttps:\/\/(?!usealtiora)/);
+    assert.match(e.summary, /\(official date\)$/);
     assert.doesNotMatch(e.summary, /typical|added by you/);
   }
 });
@@ -104,7 +105,7 @@ test('Google Calendar link: same title, all-day dates and description', () => {
   const e = build().find((/** @type {any} */ x) => x.uid === 'cambridge-interviews-2026@usealtiora.com');
   const u = new URL(C.googleCalendarUrl(e));
   assert.equal(`${u.origin}${u.pathname}`, 'https://calendar.google.com/calendar/render');
-  assert.equal(u.searchParams.get('text'), 'Cambridge main interview period');
+  assert.equal(u.searchParams.get('text'), 'Cambridge main interview period (official date)');
   assert.equal(u.searchParams.get('dates'), '20261207/20261219');
   assert.equal(u.searchParams.get('details'), e.description);
 });

@@ -71,6 +71,13 @@
     UCAT: { register: 9, sit: 9 }, TMUA: { register: 9, sit: 1 }, ESAT: { register: 9, sit: 1 },
     TARA: { register: 12, sit: 1 }, LNAT: { register: 1, sit: 1 }, STEP: { register: 5, sit: 6 },
   };
+  // The first month each test can usually be sat, from the same file.
+  /** @type {Record<string, number>} */
+  const TEST_SIT_FROM = { UCAT: 7, TMUA: 10, ESAT: 10, TARA: 10, LNAT: 9, STEP: 6 };
+  // Oxford and Cambridge need the October sitting (admissionTestInfo.js notes, data/deadlines/), so the later months don't apply.
+  /** @type {Record<string, {register: number, sit: number}>} */
+  const TEST_EARLY = { TMUA: { register: 9, sit: 10 }, ESAT: { register: 9, sit: 10 }, TARA: { register: 9, sit: 10 }, LNAT: { register: 9, sit: 10 } };
+  const EARLY_UNIVERSITIES = ['University of Oxford', 'University of Cambridge'];
   /* Usual months, by qualification and by country. Read on official pages in
    * December 2026: docs/calendars.md has each page and what it says. Months
    * count from January of the entry year, so 0 is the December before and −2
@@ -161,10 +168,11 @@
   /**
    * When a test is registered for and sat, for one entry year: official dates
    * where Altiora has them, otherwise the usual months.
-   * @param {{test: string, info: any, entryYear: number | null, deadlines?: any, today: string}} p
+   * early: a saved course needs the first sitting.
+   * @param {{test: string, info: any, entryYear: number | null, deadlines?: any, today: string, early?: boolean}} p
    */
-  function testTiming({ test, info, entryYear, deadlines = null, today }) {
-    const end = TEST_WINDOW_END[test];
+  function testTiming({ test, info, entryYear, deadlines = null, today, early = false }) {
+    const end = (early && TEST_EARLY[test]) || TEST_WINDOW_END[test];
     if (!info || !end || info.requiredStatus === 'postgraduate' || entryYear == null) return null;
     const afterOffers = info.requiredStatus === 'offer-condition', year = entryYear - 1;
     const at = (/** @type {number} */ m) => year + (afterOffers || m < info.regOpensMonth ? 1 : 0);
@@ -174,7 +182,7 @@
     };
     const reg = dated('test-registration'), sit = dated('test');
     return { afterOffers, opens: first(year + (afterOffers ? 1 : 0), info.regOpensMonth),
-      closes: reg?.date ?? last(at(end.register), end.register), closesSure: !!reg, sitEnd: sit?.endDate ?? sit?.date ?? last(at(end.sit), end.sit), sitSure: !!sit };
+      closes: reg?.date ?? last(at(end.register), end.register), closesSure: !!reg, sitFrom: sit?.date ?? first(at(TEST_SIT_FROM[test]), TEST_SIT_FROM[test]), sitEnd: sit?.endDate ?? sit?.date ?? last(at(end.sit), end.sit), sitSure: !!sit };
   }
 
   /**
@@ -224,12 +232,13 @@
    * @param {Record<string, any>} [s.testInfo]
    * @param {string[]} [s.tests]       tests that saved courses ask for, or the student plans
    * @param {string[]} [s.asked]       of those, the ones a saved course required in an earlier year
+   * @param {string[]} [s.early]       of those, the ones a saved course needs in the first sitting
    * @param {string[]} [s.required]    of those, the ones confirmed for this entry year
    * @param {string[]} [s.interviews]  saved courses that hold interviews
    * @param {any} [s.journey]          state.js journey: applications and answers
    */
   function build(s) {
-    const { today, startMonth = 9, entryYear: E, profile, targets, items = [], deadlines = null, earlier = null, testInfo = {}, tests = [], asked = [], required = [], interviews = [] } = s;
+    const { today, startMonth = 9, entryYear: E, profile, targets, items = [], deadlines = null, earlier = null, testInfo = {}, tests = [], asked = [], early = [], required = [], interviews = [] } = s;
     const apps = s.journey?.applications ?? {}, answers = s.journey?.answers ?? {};
     const system = profile.qualificationSystem, sys = systemOf(system), m = monthsTo(today, E), ay = termOf(today, startMonth, system).year;
     const app = (/** @type {string} */ id) => apps[id] ?? {};
@@ -272,23 +281,30 @@
       if (!settled) add('subjects', 'subjects', 'Settle your subjects', first(E, sys.choose[0]), last(E, sys.choose[1]), 'typical', settled);
       add('first-courses', 'research', 'Save a few real courses', first(y, 1), last(y, 6), 'typical', targets.length >= 2);
       for (const id of tests) {
-        const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today }), p = plan(id);
+        const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today, early: early.includes(id) }), p = plan(id);
         if (!t || testNeed(items, id, E) === 'not-required') continue;
         if (!t.afterOffers || offers.length) {
           add(`register:${id}`, 'tests', `Register for the ${id}`, t.closesSure ? t.closes : t.opens, t.closes, t.closesSure ? 'official' : 'typical', ['registered', 'taken'].includes(p?.status), { test: id });
           const mine = p?.targetDate;
-          add(`sit:${id}`, 'tests', `Sit the ${id}`, mine || (t.sitSure ? t.sitEnd : first(Number(t.sitEnd.slice(0, 4)), Number(t.sitEnd.slice(5, 7)))), mine || t.sitEnd, mine ? 'student' : t.sitSure ? 'official' : 'typical', p?.status === 'taken', { test: id });
+          add(`sit:${id}`, 'tests', `Sit the ${id}`, mine || t.sitFrom, mine || t.sitEnd, mine ? 'student' : t.sitSure ? 'official' : 'typical', p?.status === 'taken', { test: id });
         }
       }
       add('list', 'shortlist', 'Settle the list you’ll apply to', addMonths(apply.open, -3), lastOf(apply.open), 'typical', items.some(i => i.type === 'settle-list' && i.outcome === 'settled') || (sent.length > 0 && !unsent.length));
       const dates = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.done && !d.round && (d.kind === 'application' || (d.kind === 'own' && ['school', 'university'].includes(d.owner))));
       for (const d of dates) add(`date:${d.id}`, 'submission', d.title, d.date, d.endDate ?? d.date, d.sourceType === 'official' ? 'official' : 'student', d.targets.length > 0 && d.targets.every((/** @type {any} */ t) => app(t.id).status === 'submitted'));
       // One line for each country that has no date of its own, in the months it usually takes applications.
+      // A school's own date comes before a university's: it never stands for one.
+      const closes = dates.filter((/** @type {any} */ d) => !(d.kind === 'own' && d.owner === 'school'));
       for (const c of calendars) {
-        if (dates.some((/** @type {any} */ d) => !d.targets.length || d.targets.some((/** @type {any} */ t) => live.some(l => l.id === t.id && l.country === c.country)))) continue;
+        if (closes.some((/** @type {any} */ d) => (!d.targets.length && calendars.length === 1) || d.targets.some((/** @type {any} */ t) => live.some(l => l.id === t.id && l.country === c.country)))) continue;
         const mine = live.filter(t => t.country === c.country), usual = usualApplyDate(earlier, E, mine.map(t => t.id));
         add(calendars.length > 1 ? `apply:${c.country}` : 'apply', 'submission', calendars.length > 1 ? `Send your ${c.label} applications` : 'Send your applications', usual ?? c.open, usual ? lastOf(usual) : c.close, 'typical', mine.length > 0 && !mine.some(t => unsent.includes(t)), { country: c.country });
       }
+      // Mocks and school exams the student has put in, and interviews in the months they were held last year.
+      for (const b of blocks.filter((/** @type {any} */ x) => !own.includes(x) && x.title !== FINALS)) add(`mocks:${b.id}`, 'academics', b.title || 'Mocks or school exams', b.from, b.to, 'student');
+      const called = interviews.filter(id => live.some(t => t.id === id) && !app(id).decision);
+      const held = called.length && earlier ? earlier.records.filter((/** @type {any} */ d) => d.kind === 'interview' && d.targets.some((/** @type {any} */ t) => called.includes(t.id))).map((/** @type {any} */ d) => [d.date, d.endDate ?? d.date].map(x => `${Number(x.slice(0, 4)) + E - earlier.entryYear}${x.slice(4)}`)) : [];
+      if (held.length) add('interviews', 'selection', 'Interviews', `${least(held.map((/** @type {string[]} */ h) => h[0])).slice(0, 7)}-01`, lastOf(most(held.map((/** @type {string[]} */ h) => h[1]))), 'typical');
       const hears = (sent.length ? [...new Set(sent.map(t => t.country))].map(calendar) : calendars);
       add('answers', 'offers', 'Hear back from universities', least(hears.map(c => c.hear[0])), most(hears.map(c => c.hear[1])), 'typical', sent.length > 0 && !waitingFor.length);
       if (finals) {
@@ -300,7 +316,9 @@
     }
     ms.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || (a.id < b.id ? -1 : 1));
     // What has already begun counts from today, and final exams and results lead what shares their time.
-    const from = (/** @type {any} */ x) => (x.from > today ? x.from : today), last1 = (/** @type {any} */ x) => (x.stream === 'finals' ? 0 : 1);
+    // Nobody answers before something is sent, however early others hear.
+    const sending = sent.length ? '' : least(ms.filter(x => x.stream === 'submission' && !x.done && x.to >= today).map(x => (x.from > today ? x.from : today)));
+    const from = (/** @type {any} */ x) => { const d = x.from > today ? x.from : today; return x.id === 'answers' && sending > d ? sending : d; }, last1 = (/** @type {any} */ x) => (x.stream === 'finals' ? 0 : 1);
     const ahead = ms.filter(x => !x.done && x.to >= today).sort((a, b) => from(a).localeCompare(from(b)) || last1(a) - last1(b) || a.to.localeCompare(b.to) || (a.id < b.id ? -1 : 1));
 
     /* ─── Streams: what is current ─── */
@@ -343,7 +361,7 @@
     if (E != null && !started) {
       // A test date the student gave, or the last usual day, has gone by.
       for (const id of tests) {
-        const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today }), p = plan(id), need = testNeed(items, id, E) || (required.includes(id) ? 'required' : ''), q = `sat:${id}:${E}`;
+        const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today, early: early.includes(id) }), p = plan(id), need = testNeed(items, id, E) || (required.includes(id) ? 'required' : ''), q = `sat:${id}:${E}`;
         if (p?.status === 'taken' || need === 'not-required') continue;
         const mine = p?.status !== 'considering' ? p?.targetDate : '', over = mine ? mine < today : !!t && t.sitEnd < today && (p?.status === 'registered' || p?.status === 'planned' || need === 'required');
         if (over) ask({ id: q, text: `Did you sit the ${id}?`, why: mine ? `You planned it for ${nice(mine)}.` : `The usual time to sit it for ${E} entry has passed.`, options: [
@@ -432,7 +450,7 @@
         needsRoute: E != null && today > apply.close && !started && live.length > 0 && !offers.length && !waitingFor.length } };
   }
 
-  const api = { RULES, FINALS, STREAMS, PHASES, SYSTEMS, COUNTRIES, calendarFor, TEST_WINDOW_END, termOf, monthsTo, testTiming, testNeed, usualApplyDate, lastYearDate, build, month, nice, addDays, addMonths, lastOf, daysBetween, joinAnd };
+  const api = { RULES, FINALS, STREAMS, PHASES, SYSTEMS, COUNTRIES, calendarFor, TEST_WINDOW_END, TEST_SIT_FROM, TEST_EARLY, EARLY_UNIVERSITIES, termOf, monthsTo, testTiming, testNeed, usualApplyDate, lastYearDate, build, month, nice, addDays, addMonths, lastOf, daysBetween, joinAnd };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraLifecycle = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

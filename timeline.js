@@ -8,6 +8,8 @@
  *             its page), or a school, university or personal date the
  *             student typed in. Never moved by Altiora.
  *   task      something to do, with a suggested date the student can move
+ *   step      a roadmap.js step that comes later: the window it falls in,
+ *             and whose it is (expected, or Altiora’s suggestion)
  *   check     a question with no date yet, such as next year's deadline.
  *             Shown without a date or a countdown.
  *
@@ -35,6 +37,7 @@
   const RULES = {
     defaultMinutes: 120,        // a week, until the student says otherwise
     weeks: 13,                  // how far ahead new tasks are placed
+    guess: 30,                  // minutes for a step nobody has given a time
     soonDays: 14,               // a fixed date this close is shown above everything else
     // Suggested lead times, in days before the date that binds. Editable
     // suggestions: no university or school sets them.
@@ -44,20 +47,39 @@
       { id: 'review', days: 7, minutes: 30, text: 'Have your draft read, and make the changes' },
     ],
   };
-  const VIEWS = { week: 6, month: 30, quarter: 90, all: Infinity };
+  // How far each view looks. The school years come from range(): they start when the student's does.
+  const VIEWS = { week: 6, month: 30, quarter: 90 };
 
   /**
    * @typedef {{id: string, title: string, from: string, to: string}} Block  days the student can't work
    * @typedef {{minutes?: number | null, blocks?: Block[]}} Availability
    * @typedef {any} Task   a saved plan step (state.js planItems)
-   * @typedef {{id: string, kind: 'fixed' | 'task' | 'check', owner: 'official' | 'school' | 'university' | 'me' | 'altiora', title: string,
+   * @typedef {{id: string, kind: 'fixed' | 'task' | 'check' | 'step', owner: 'official' | 'school' | 'university' | 'me' | 'altiora', title: string,
    *   date: string | null, endDate: string | null, time: string | null, area: string, group: string, status: string, late: boolean,
    *   minutes: number, targets: Array<{id: string, name: string}>, source: {url: string, label: string} | null, lastChecked: string | null,
-   *   note: string | null, item?: Task, deadline?: any}} Entry
+   *   note: string | null, dateType: 'official' | 'typical' | 'student' | 'suggested', item?: Task, deadline?: any, step?: any}} Entry
+   *   step: a roadmap.js step that isn't in the saved plan. Its date and endDate are the window it falls in.
    */
 
   /** Is the day blocked? @param {string} iso @param {Block[]} blocks */
   const blocked = (iso, blocks) => blocks.some(b => b.from <= iso && iso <= b.to);
+  /** How many days are blocked between two dates. @param {string} from @param {string} to @param {Block[]} blocks */
+  const blockedDays = (from, to, blocks) => { let n = 0; for (let d = from; d <= to; d = addDays(d, 1)) if (blocked(d, blocks)) n += 1; return n; };
+  /**
+   * The nearest free day to one inside a week off: before it when the step leads
+   * to a date, after it otherwise. The same day when nothing is free in time.
+   * @param {string} iso @param {Block[]} blocks @param {string} today @param {string | null} [by]  the date it leads to
+   */
+  function freeDay(iso, blocks, today, by = null) {
+    if (!blocked(iso, blocks)) return iso;
+    if (by) {
+      for (let d = addDays(iso, -1); d >= today; d = addDays(d, -1)) if (!blocked(d, blocks)) return d;
+      for (let d = addDays(iso, 1); d < by; d = addDays(d, 1)) if (!blocked(d, blocks)) return d;
+      return iso;
+    }
+    for (let i = 1; i < 400; i++) if (!blocked(addDays(iso, i), blocks)) return addDays(iso, i);
+    return iso;
+  }
   /** Minutes free in the 7 days from `start`: blocked days take their share. @param {string} start @param {Availability} a */
   function capacity(start, a) {
     const minutes = a.minutes ?? RULES.defaultMinutes;
@@ -116,7 +138,7 @@
     for (const t of items) if (isOpen(t) && t.dueDate) take(t, t.dueDate); else if (t.done) placedOn.set(t.key, t.doneOn ?? t.dueDate);
     /** @type {Task[]} */ const placed = [], waiting = [];
     // Steps tied to a date go in first, so the rest is planned around them.
-    for (const t of tasks) if (t.date) { take(t, t.date); placed.push({ ...t, dueDate: t.date }); }
+    for (const t of tasks) if (t.date) { const on = freeDay(t.date, availability.blocks ?? [], today, t.anchorDate ?? null); take(t, on); placed.push({ ...t, dueDate: on }); }
     for (const t of tasks) {
       if (t.date) continue;
       const follows = t.after ? placedOn.get(t.after) : null;
@@ -169,19 +191,41 @@
    * @param {{items: Task[], wanted: Task[], availability?: Availability, today: string, valid?: Set<string>}} p
    */
   function reconcile({ items, wanted, availability = {}, today, valid = new Set() }) {
-    const want = new Map(wanted.map(t => [t.key, t]));
+    const want = new Map(wanted.map(t => [t.key, t])), blocks = availability.blocks ?? [];
     /** @type {Task[]} */ const kept = [], removed = [], moved = [];
     for (const it of items) {
       const w = want.get(it.key);
       if (!w && isFree(it) && !valid.has(it.key)) { removed.push(it); continue; }
       // A step tied to a deadline follows that deadline when it changes.
       if (w?.date && isFree(it) && w.anchorDate !== it.anchorDate) {
-        const to = { dueDate: w.date, anchorId: w.anchorId ?? null, anchorDate: w.anchorDate, params: w.params ?? it.params };
-        moved.push({ ...it, from: it.dueDate, ...to });
+        const to = { dueDate: freeDay(w.date, blocks, today, w.anchorDate), anchorId: w.anchorId ?? null, anchorDate: w.anchorDate, params: w.params ?? it.params };
+        moved.push({ ...it, from: it.dueDate, ...to, reason: 'date' });
         kept.push({ ...it, ...to });
         continue;
       }
       kept.push(it);
+    }
+    // Weeks off added since: free steps inside them move out, and what follows them moves too.
+    // Dates other people set, and steps the student placed, stay where they are.
+    const movedNow = (/** @type {Task} */ t) => moved.some(m => m.id === t.id);
+    const move = (/** @type {Task} */ t, /** @type {string} */ on, /** @type {string} */ reason) => {
+      if (on === t.dueDate) return;
+      moved.push({ ...t, from: t.dueDate, dueDate: on, reason });
+      kept[kept.findIndex(k => k.id === t.id)] = { ...t, dueDate: on };
+    };
+    // Placed again inside the student's weekly time, so a holiday doesn't pile everything onto the first day back.
+    const again = (/** @type {Task[]} */ list, /** @type {string} */ reason) => {
+      const others = kept.filter(k => !list.some(t => t.id === k.id));
+      const tasks = [...list].sort((x, y) => x.dueDate.localeCompare(y.dueDate)).map(t => ({ ...t, after: kept.some(k => k.key === want.get(t.key)?.after && (k.done || isOpen(k))) ? want.get(t.key)?.after : undefined, week: Math.floor(daysBetween(today, t.dueDate) / 7) }));
+      for (const p of schedule({ tasks, items: others, availability, today }).placed) move(/** @type {Task} */ (list.find(t => t.id === p.id)), p.dueDate, reason);
+    };
+    const off = kept.filter(t => isFree(t) && t.dueDate >= today && blocked(t.dueDate, blocks) && !movedNow(t));
+    for (const t of off) if (t.anchorId) move(t, freeDay(t.dueDate, blocks, today, t.anchorDate || null), 'off');
+    if (off.some(t => !t.anchorId)) again(off.filter(t => !t.anchorId), 'off');
+    for (let n = 0; n < 4; n++) {
+      const behind = kept.filter(t => { const b = kept.find(k => k.key === want.get(t.key)?.after); return !!b && isOpen(b) && movedNow(b) && isFree(t) && !t.anchorId && !movedNow(t) && t.dueDate <= b.dueDate; });
+      if (!behind.length) break;
+      again(behind, 'after');
     }
     const have = new Set(items.map(t => t.key));
     const { placed, waiting } = schedule({ tasks: wanted.filter(t => !have.has(t.key)), items: kept, availability, today });
@@ -199,10 +243,10 @@
    * @param {any} [p.earlier]    { entryYear, records }: official dates of an earlier entry year that apply to the same courses
    * @param {Task[]} p.items
    * @param {number | null} [p.entryYear]
-   * @param {Array<{id: string, title: string, note: string, group?: string}>} [p.stages]  what comes after, with no dates
+   * @param {any[]} [p.steps]    roadmap.js build(): what comes later, with the window each step falls in
    * @param {string} p.today
    */
-  function build({ deadlines, earlier = null, items, entryYear = null, stages = [], today }) {
+  function build({ deadlines, earlier = null, items, entryYear = null, steps = [], today }) {
     /** @type {Entry[]} */ const entries = [];
     for (const d of deadlines?.records ?? []) {
       const owner = d.sourceType === 'official' ? 'official' : (d.owner ?? 'me');
@@ -210,7 +254,7 @@
         id: d.id, kind: 'fixed', owner, title: d.title, date: d.date, endDate: d.endDate ?? null, time: d.time ?? null,
         area: 'applications', group: KIND_GROUP[d.kind] ?? 'applications',
         status: d.done ? 'done' : (d.endDate ?? d.date) < today ? 'passed' : 'open', late: false, minutes: 0,
-        targets: d.targets, source: d.source, lastChecked: d.lastChecked, note: d.note, deadline: d,
+        targets: d.targets, source: d.source, lastChecked: d.lastChecked, note: d.note, deadline: d, dateType: d.sourceType === 'official' ? 'official' : 'student',
       });
     }
     // Last year's dates: facts about that year, so a question about this one.
@@ -223,7 +267,7 @@
       entries.push({
         id: `check:${d.id}`, kind: 'check', owner: 'official', title: `${what}: not confirmed for ${entryYear ?? 'your'} entry`, date: null, endDate: null, time: null,
         area: 'applications', group: KIND_GROUP[d.kind] ?? 'applications', status: 'open', late: false, minutes: 0,
-        targets: d.targets, source: d.source, lastChecked: d.lastChecked, note: null, deadline: { ...d, forEntryYear: earlier.entryYear },
+        targets: d.targets, source: d.source, lastChecked: d.lastChecked, note: null, deadline: { ...d, forEntryYear: earlier.entryYear }, dateType: 'typical',
       });
     }
     for (const t of items) {
@@ -231,34 +275,54 @@
       entries.push({
         id: t.id, kind: 'task', owner: 'altiora', title: t.text, date: t.dueDate, endDate: null, time: null,
         area: t.area ?? 'applications', group: AREA_GROUP[t.area] ?? 'academics',
-        status: t.done ? 'done' : 'open', late: !t.done && t.dueDate < today && !t.outcome, minutes: t.minutes ?? 0,
-        targets: [], source: null, lastChecked: null, note: null, item: t,
+        status: t.done ? 'done' : 'open', late: !t.done && t.dueDate < today && !t.outcome, minutes: t.minutes || RULES.guess,
+        targets: [], source: null, lastChecked: null, note: null, item: t, dateType: t.pinned || t.origin === 'student' ? 'student' : 'suggested',
       });
     }
-    for (const s of stages) {
-      entries.push({ id: `stage:${s.id}`, kind: 'check', owner: 'altiora', title: s.title, date: null, endDate: null, time: null, area: 'applications', group: s.group ?? 'applications',
-        status: 'open', late: false, minutes: 0, targets: [], source: null, lastChecked: null, note: s.note });
+    // A date the student or a university set is already in the list, so only windows and suggestions are added.
+    for (const s of steps) {
+      if (s.sure === 'official' || s.id.startsWith('date:') || (s.sure === 'student' && !s.major)) continue;
+      entries.push({ id: `step:${s.id}`, kind: 'step', owner: s.sure === 'student' ? 'me' : 'altiora', title: s.title, date: s.from, endDate: s.to, time: null, area: s.area, group: AREA_GROUP[s.area] ?? 'applications',
+        status: 'open', late: false, minutes: s.minutes, targets: [], source: null, lastChecked: null, note: s.note || null, dateType: s.sure, step: s });
     }
-    entries.sort((a, b) => (a.date ?? '9999').localeCompare(b.date ?? '9999') || (a.kind === 'fixed' ? 0 : 1) - (b.kind === 'fixed' ? 0 : 1) || a.id.localeCompare(b.id));
+    // What has begun counts from today, and starting university is always last. Steps keep the order roadmap.js worked out.
+    const order = new Map(steps.map((x, i) => [`step:${x.id}`, i])), begin = (/** @type {Entry} */ e) => (!e.date ? '9999' : e.step ? e.step.place : e.date);
+    const rank = (/** @type {Entry} */ e) => (e.id === 'step:start' ? 3 : e.kind === 'fixed' ? 0 : e.kind === 'step' ? 2 : 1);
+    entries.sort((a, b) => Number(a.id === 'step:start') - Number(b.id === 'step:start') || begin(a).localeCompare(begin(b)) || rank(a) - rank(b) || (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0) || a.id.localeCompare(b.id));
     return entries;
   }
 
   /**
-   * One view of the list. Late tasks show in every view; undated checks only
-   * in the two longer ones and in `checks`.
-   * @param {Entry[]} entries @param {'week' | 'month' | 'quarter' | 'all'} view @param {string} today @param {string} [group]
+   * The days a view covers. The school years start in the student's own month.
+   * @param {'week' | 'month' | 'quarter' | 'year' | 'next' | 'all'} view @param {string} today @param {number} [startMonth]
    */
-  function view(entries, view, today, group = 'all') {
-    const list = entries.filter(e => group === 'all' || e.group === group);
-    const span = VIEWS[view];
-    const end = span === Infinity ? '9999-12-31' : addDays(today, span);
-    const open = list.filter(e => e.status === 'open');
+  function range(view, today, startMonth = 9) {
+    if (view === 'all') return { from: today, to: '9999-12-31' };
+    if (view === 'year' || view === 'next') {
+      const y = Number(today.slice(0, 4)) + (Number(today.slice(5, 7)) >= startMonth ? 1 : 0);
+      const starts = (/** @type {number} */ n) => new Date(Date.UTC(n, startMonth - 1, 1)).toISOString().slice(0, 10);
+      return view === 'year' ? { from: today, to: addDays(starts(y), -1) } : { from: starts(y), to: addDays(starts(y + 1), -1) };
+    }
+    return { from: today, to: addDays(today, VIEWS[view]) };
+  }
+
+  /**
+   * One view of the one list: the entries that fall in its days. Late tasks show
+   * in every view but next year's.
+   *   dated   dates and planned tasks
+   *   steps   windows listed in these days (roadmap.js `place`), so each is in one school year only
+   * @param {Entry[]} entries @param {'week' | 'month' | 'quarter' | 'year' | 'next' | 'all'} view @param {string} today @param {string} [group] @param {number} [startMonth]
+   */
+  function view(entries, view, today, group = 'all', startMonth = 9) {
+    const list = entries.filter(e => group === 'all' || e.group === group), { from, to } = range(view, today, startMonth);
+    const open = list.filter(e => e.status === 'open'), point = open.filter(e => e.date && e.kind !== 'step' && !e.late);
     return {
-      late: open.filter(e => e.late),
-      dated: open.filter(e => e.date && !e.late && (e.endDate ?? e.date) >= today && e.date <= end),
-      later: open.filter(e => e.date && e.date > end).length,
-      checks: open.filter(e => !e.date && !e.id.startsWith('stage:')),
-      stages: view === 'all' ? open.filter(e => e.id.startsWith('stage:')) : [],
+      from, to,
+      late: view === 'next' ? [] : open.filter(e => e.late),
+      dated: point.filter(e => /** @type {string} */ (e.endDate ?? e.date) >= from && /** @type {string} */ (e.date) <= to),
+      steps: open.filter(e => e.kind === 'step' && e.step.place >= from && e.step.place <= to),
+      later: open.filter(e => e.date && (e.step?.place ?? e.date) > to).length,
+      checks: open.filter(e => !e.date),
       passed: list.filter(e => e.status === 'passed'),
       done: list.filter(e => e.status === 'done'),
     };
@@ -286,17 +350,6 @@
     } catch { return ''; }
   }
 
-  /* ─── After applying: order only, never a date ─── */
-  /**
-   * What comes after, without a confirmed date: the usual months from
-   * lifecycle.js. Dated milestones are already in the list as dates.
-   * @param {any[]} ahead  lifecycle.js milestones still to come, in order
-   */
-  function stages(ahead) {
-    const group = /** @type {Record<string, string>} */ ({ subjects: 'academics', academics: 'academics', finals: 'academics', tests: 'tests', 'test-prep': 'tests' });
-    return ahead.filter(m => m.sure === 'typical').map((m, i) => ({ id: `${String(i).padStart(2, '0')}-${m.id}`, title: m.title, note: `${m.when.charAt(0).toUpperCase()}${m.when.slice(1)}.`, group: group[m.stream] ?? 'applications' }));
-  }
-
   /* ─── Calendar ─── */
   /**
    * Chosen entries as all-day events for calendar-export.js. Preparation steps
@@ -307,12 +360,12 @@
     const compact = (/** @type {string} */ iso) => iso.replace(/-/g, '');
     return entries.filter(e => e.kind === 'task' && e.date && e.status === 'open').map(e => ({
       uid: `task-${e.id.replace(/[^A-Za-z0-9_-]/g, '-')}@usealtiora.com`, date: compact(/** @type {string} */ (e.date)), end: compact(addDays(/** @type {string} */ (e.date), 1)),
-      summary: `Suggested: ${e.title}`, description: `A preparation step from your Altiora plan${e.minutes ? `, about ${e.minutes} minutes` : ''}. Not a deadline: move it if you need to.\nhttps://usealtiora.com/app.html`,
+      summary: `Suggested: ${e.title}`, category: 'Altiora suggestion', description: `A preparation step from your Altiora plan${e.minutes ? `, about ${e.minutes} minutes` : ''}. Not a deadline: move it if you need to.\nhttps://usealtiora.com/app.html`,
       url: 'https://usealtiora.com/app.html',
     }));
   }
 
-  const api = { RULES, VIEWS, addDays, daysBetween, capacity, isOpen, isFree, workBack, schedule, load, reconcile, build, view, urgent, stages, localTime, taskEvents };
+  const api = { RULES, VIEWS, addDays, daysBetween, capacity, blocked, blockedDays, freeDay, isOpen, isFree, workBack, schedule, load, reconcile, build, range, view, urgent, localTime, taskEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraTimeline = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

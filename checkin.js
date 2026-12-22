@@ -63,10 +63,10 @@
       }
       const prev = d.after ? next.find(x => x.key === d.after) : null;
       const okAfter = !prev || prev.done || prev.dueDate < t.dueDate;
-      const ahead = !isNew && t.dueDate >= today;
+      const ahead = !isNew && t.dueDate >= today, off = ahead && Time.blocked(t.dueDate, blocks);
       const week = ahead ? Math.floor(Time.daysBetween(today, t.dueDate) / 7) : 0;
       const tooMany = restart && week === 0 && placedNow >= RULES.restartNow;
-      if (ahead && okAfter && !tooMany && room(next, week, t.minutes)) { next.push(t); kept.push({ ...t, reason: '' }); }
+      if (ahead && !off && okAfter && !tooMany && room(next, week, t.minutes)) { next.push(t); kept.push({ ...t, reason: '' }); }
       else {
         const minWeek = Math.max(week, restart && placedNow >= RULES.restartNow ? 1 : 0, isNew ? (d.week ?? 0) : 0);
         const r = Time.schedule({ tasks: [{ ...t, date: d.date, after: d.after, week: minWeek }], items: next.filter(x => x.status !== 'paused'), availability, today });
@@ -79,7 +79,7 @@
         next.push(isNew ? { ...clean, addedOn: today } : clean);
         if (isNew) added.push(clean);
         else if (p.dueDate === t.dueDate) kept.push({ ...t, reason: '' });
-        else moved.push({ ...clean, from: t.dueDate, reason: t.dueDate < today ? 'It was late, so it has a new date.' : okAfter ? 'There isn’t room for it that week.' : 'The step before it moved.' });
+        else moved.push({ ...clean, from: t.dueDate, reason: t.dueDate < today ? 'It was late, so it has a new date.' : off ? 'It was in a week you can’t work.' : okAfter ? 'There isn’t room for it that week.' : 'The step before it moved.' });
       }
       placedAll += 1;
       if (Math.floor(Time.daysBetween(today, next[next.length - 1].dueDate) / 7) === 0) placedNow += 1;

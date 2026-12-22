@@ -4,7 +4,7 @@
 country (`COUNTRIES`). This page says where each came from. All pages were read on
 22 December 2026 with plain requests.
 
-These months are for planning only. Home shows them as "usually" and "not confirmed", and
+These months are for planning only. Home and My plan call them "Expected window, not official", and
 they never go into a calendar file. When Altiora has an official date (`data/deadlines/`)
 or the student adds their own, that date is used instead.
 
@@ -34,6 +34,15 @@ qualification has no calendar, or isn't listed here.
 | `ES` | In rounds | Each round | [IE University](https://www.ie.edu/university/admission/admission-process/), "undergraduate admissions are organized into different admission rounds, each with its own application deadline." Every Spanish course in Altiora is at IE University. |
 
 A course in a country that isn't listed gets a neutral calendar that names no country.
+
+## Admissions tests
+
+`TEST_SIT_FROM` and `TEST_WINDOW_END` hold the first and last month each test is usually sat, from
+`data/admissionTestInfo.js`. Courses at Oxford and Cambridge need the October sitting, so a list with one of them uses
+`TEST_EARLY`. A test with an official date for the student's year uses that date instead.
+
+Altiora has no dates for the SAT or ACT. When a verified US record says one is required, the roadmap suggests sitting it
+60 days before applications usually close. That is labelled as Altiora's suggestion, never as an expected window.
 
 ## Not covered
 
