@@ -25,7 +25,7 @@ Altiora as it is now: no account, everything on the device, no new requests.
 | Notes, story bank, statement drafts | Only if ticked separately | The most personal writing, and UCAS advises against sharing drafts |
 | Visit times, a save that can't be read | No | Only about this device |
 | Shared copies and suggestions under review | No | They exist only while the page is open |
-| Gap analysis and priorities | No | Worked out again on each device |
+| Gap analysis, phase, milestones and priorities | No | Worked out again on each device |
 
 ## Encryption
 

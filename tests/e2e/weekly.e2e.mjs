@@ -107,7 +107,9 @@ for (const size of SIZES) {
     await home.locator('[data-g="advice"]').first().click();
     assert.ok(await p.locator('#panel-task ol li').count() >= 2, 'concrete steps');
     await p.locator('#panel-task [data-t-field]').first().fill('I liked finding where it broke.');
-    await p.locator('#panel-task [data-g="done"]').first().click();
+    // Finishing it means saying whether they'd do more of it: the plan needs that, not a tick.
+    assert.equal(await p.locator('#panel-task [data-g="done"]').count(), 0);
+    await p.locator('#panel-task [data-outcome]').getByRole('button', { name: 'Yes' }).click();
     assert.match(await text(p.locator('#panel-task')), /^Done:/);
     const s = await saved(p);
     assert.ok(s.planItems.some((/** @type {any} */ i) => i.type === 'reflect' && i.dueDate > '2026-12-22'), 'a dated reflection');
@@ -219,9 +221,14 @@ test('a mark changes the plan and says so; a teacher meeting done with no outcom
   assert.match(await text(p.locator('#panel-task')), /Done: Prepare my teacher meeting/);
   await p.getByRole('button', { name: 'Open the next step' }).click();
   await p.locator('#panel-task h1', { hasText: 'Meet your teacher' }).waitFor();
-  await p.click('#panel-task [data-g="done"]');
-  assert.match(await text(p.locator('#panel-task [data-reflect]')), /What came of it\? \(optional/i);
-  assert.match(await text(p.locator('#panel-task')), /doesn’t assume anything improved/);
+  // Still waiting: the step stays open, and Home says what it waits for.
+  await p.locator('#panel-task [data-outcome]').getByRole('button', { name: 'I’m waiting for a time' }).click();
+  await p.locator('#panel-home:not(.hidden)').waitFor();
+  assert.match(await text(p.locator('#panel-home [data-waiting]')), /Meet your teacher.*I’m waiting for a time\. Comes back/);
+  assert.deepEqual((await saved(p)).planItems.filter((/** @type {any} */ i) => i.type === 'meeting').map((/** @type {any} */ i) => [i.done, i.outcome]), [[false, 'waiting']]);
+  await p.click('#panel-home [data-waiting] [data-g="task"]');
+  await p.locator('#panel-task [data-outcome]').getByRole('button', { name: 'Yes, but nothing was agreed' }).click();
+  assert.match(await text(p.locator('#panel-task')), /^Done:/);
   assert.deepEqual((await saved(p)).profile.predictedGrades.Physics, 'B', 'a tick is not an improvement');
   await close();
 });

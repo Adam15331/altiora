@@ -80,9 +80,21 @@ const restoreDialog = async (p) => {
 
 /** @param {any} p */
 const shareAll = async p => {
-  for (const id of ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'plan', 'deadlines', 'priorities']) await p.check(`#share-${id}`);
+  for (const id of ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'journey', 'progress', 'plan', 'deadlines', 'priorities']) await p.check(`#share-${id}`);
   await p.click('[data-share-make]');
 };
+/** Later in the same student's life: the page's clock and save move on together. @param {string} at @param {any} o */
+const later = (at, o) => async (/** @type {any} */ p) => {
+  const subjects = ['Mathematics', 'Further Mathematics', 'Physics'];
+  await p.clock.setFixedTime(new Date(at));
+  await p.evaluate((/** @type {string} */ save) => localStorage.setItem('altiora_state_v1', save), JSON.stringify({ schemaVersion: 7,
+    profile: { stage: 'applying', qualificationSystem: 'UK_A_Level', subjects, predictedGrades: Object.fromEntries(subjects.map(x => [x, 'B'])), candidateFields: ['engineering'], yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2028, yearSetAt: '2027-09-20T09:00:00Z' },
+    shortlist: ['uk-electrical-imperial', 'uk-engineering-cambridge'], meta: { hasOnboarded: true, firstVisit: '2026-12-22T09:00:00Z', lastVisit: '2026-12-22T09:00:00Z' }, ...o }));
+  await p.reload();
+  await p.locator('#panel-home:not(.hidden)').waitFor();
+};
+const AWAY = later('2027-10-12T09:00:00Z', {});
+const OFFER = later('2028-02-12T09:00:00Z', { meta: { hasOnboarded: true, firstVisit: '2026-12-22T09:00:00Z', lastVisit: '2028-02-01T09:00:00Z' }, journey: { applications: { 'uk-electrical-imperial': { status: 'submitted', on: '2027-12-10', decision: 'conditional' }, 'uk-engineering-cambridge': { status: 'submitted', on: '2027-10-10' } }, answers: {} } });
 /** @param {any} p */
 const openSuggestions = async p => {
   const subject = await p.evaluate(() => AltioraState.getProfile().subjects[0]);
@@ -98,6 +110,10 @@ const VIEWS = [
   ['Landing', '/index.html', null, null, null, page()],
   ['Home', '/app.html', st, 'home', null, appView('home')],
   ['Home (dates close by, a school date)', '/app.html', DEADLINES, 'home', null, `${appView('home')} && ${visible('#panel-home [data-advice]')}`],
+  ['Home (back after months, with a question)', '/app.html', st, null, AWAY, `${visible('#panel-home [data-questions]')} && /Welcome back/.test(document.querySelector('#panel-home')?.textContent)`],
+  ['Home (an offer, questions waiting)', '/app.html', st, null, OFFER, visible('#panel-home [data-questions]')],
+  ['A step (asks what came of it)', '/app.html', st, null, async (/** @type {any} */ p) => { await AWAY(p); await openTask(p); }, visible('#panel-task [data-outcome]')],
+  ['Applying (where each application stands)', '/app.html', st, null, async (/** @type {any} */ p) => { await OFFER(p); await p.evaluate(() => switchMode('applying')); }, visible('#panel-applying [data-applications] select')],
   ['Change note (a course was saved)', '/app.html', st, 'shortlist', async (/** @type {any} */ p) => { await p.evaluate(() => AltioraState.addToShortlist('uk-maths-durham')); await p.locator('#changeNote:not(.hidden)').waitFor(); }, visible('#changeNote')],
   ['Menu open', '/app.html', st, 'home', async (/** @type {any} */ p) => { if (await p.locator('#navMenuBtn').isVisible()) await p.click('#navMenuBtn'); }, visible('#mainNav [data-dest="plan"]')],
   ['My plan (this week)', '/app.html', st, 'timeline', null, `${appView('timeline')} && ${visible('#panel-timeline [data-task-row]')}`],

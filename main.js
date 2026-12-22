@@ -1843,6 +1843,9 @@ function wireBackupControls() {
 // stage is NEVER changed automatically.
 function changeYear(label, years) {
   if (label === AltioraState.getProfile().yearGroup) return;
+  // The entry year that came with the old year group goes with it. One they chose themselves stays.
+  const ctx = planningContext();
+  if (ctx.suggestedEntry != null && ctx.profile.entryYear === ctx.suggestedEntry) AltioraState.setEntryYear(null);
   AltioraState.setProfile({
     yearGroup: label,
     yearsUntilApplication: years,
@@ -2372,7 +2375,7 @@ function renderApplyingChecklist() {
   // urgency. Actionable-in-preview items are the genuinely live ones.
   const isLive = t => applyingTaskIsLive(t, yrs);
   const actionable = tasks.filter(isLive);
-  const doneCount = actionable.filter(t => AltioraState.isApplicationTaskDone(t.id)).length;
+  const doneCount = actionable.filter(t => AltioraGuide.checklistDone(t.id)).length;
 
   const countEl = $('applyingChecklistCount');
   if (countEl) countEl.textContent = preview
@@ -2415,7 +2418,7 @@ function applyingTaskIsLive(t, yrs) {
 // One checklist item, exactly as the Applying panel shows it. Live items are
 // tickable (the delegated [data-app-task] handler saves the tick).
 function applyingTaskHtml(t, live) {
-  const done = live && AltioraState.isApplicationTaskDone(t.id);
+  const done = live && AltioraGuide.checklistDone(t.id);   // the same record as My plan and Your profile
   const cls = `applying-task${done ? ' applying-task--done' : ''}${live ? '' : ' applying-task--preview'}`;
   const box = live
     ? `<input type="checkbox" class="applying-task__box" data-app-task="${esc(t.id)}"${done ? ' checked' : ''}>`
@@ -2497,7 +2500,7 @@ function wireApplyingChecklist() {
   document.addEventListener('change', e => {
     const box = e.target.closest?.('[data-app-task]');
     if (!box) return;
-    AltioraState.setApplicationTask(box.dataset.appTask, box.checked);
+    AltioraGuide.tickChecklist(box.dataset.appTask, box.checked);
   });
   document.addEventListener('click', e => {
     const btn = e.target.closest?.('.applying-task__action');
@@ -2586,6 +2589,7 @@ function renderApplyingPanel() {
       </header>
 
       ${diagnostic}
+      ${AltioraGuide.applicationsHtml()}
 
       <section class="applying-section">
         <div class="applying-section__headrow">
@@ -4784,7 +4788,7 @@ function shareContext(include, now = new Date()) {
     targets: saved, tags: AltioraState.getTargetTags(),
     records: Object.fromEntries(saved.map(c => [c.id, courseRequirementRecords(c)])),
     comparisons: Object.fromEntries(saved.map(c => [c.id, targetComparisonFor(c)])),
-    priorities: homePriorities(),
+    advice: homeAdvice(now),
     planItems: AltioraState.getPlanItems(),
     deadlines: studentDeadlines(now)?.records ?? [],
   });
@@ -4805,6 +4809,8 @@ function shareSummaryRows(c) {
     requirements: () => n((c.requirements ?? []).length, 'requirement', 'requirements'),
     gaps: () => n(checks, 'comparison', 'comparisons'),
     priorities: () => n((c.priorities?.items ?? []).length, 'priority', 'priorities'),
+    journey: () => [c.journey?.phase, n((c.journey?.milestones ?? []).length, 'milestone', 'milestones')].filter(Boolean).join(', '),
+    progress: () => [n((c.progress?.finished ?? []).length, 'finished step', 'finished steps'), n((c.progress?.applications ?? []).length, 'application', 'applications'), n((c.progress?.unresolved ?? []).length, 'open question', 'open questions')].join(', '),
     plan: () => n((c.plan ?? []).length, 'step', 'steps'),
     deadlines: () => n((c.deadlines ?? []).length, 'date', 'dates'),
   };
@@ -4858,7 +4864,7 @@ function proposalContext() {
 const proposalStudent = () => ({ profile: AltioraState.getProfile(), deadlines: AltioraState.getDeadlines(), planItems: AltioraState.getPlanItems() });
 const reviewItems = () => AltioraProposals.reviewProposal({ proposal: _proposal, student: proposalStudent(), context: proposalContext() });
 // The gap analysis and priorities as they stand now.
-const planResults = () => ({ targets: savedCourses().map(c => ({ id: c.id, name: courseShortLabel(c), result: targetComparisonFor(c) })), priorities: homePriorities() });
+const planResults = () => ({ targets: savedCourses().map(c => ({ id: c.id, name: courseShortLabel(c), result: targetComparisonFor(c) })), priorities: homeAdvice() });
 
 function readProposal(text) {
   const res = AltioraProposals.parseProposal(text);
@@ -5862,18 +5868,16 @@ function planningContext(now = new Date()) {
   return { profile, years, today: isoToday(now), entryYear, suggestedEntry, applicationYear: entryYear == null ? null : entryYear - 1 };
 }
 
-// The strict ranking (priorities.js: verified requirements only). It is what a
-// shared copy carries; Home uses the broader advice in counsel.js.
-function homePriorities(ctx = planningContext()) {
-  if (typeof AltioraPriorities === 'undefined') return null;
-  const saved = savedCourses();
-  const targets = saved.map(c => ({ id: c.id, name: courseShortLabel(c), result: targetComparisonFor(c) }));
-  const deadlines = AltioraState.getState().deadlines;
-  const result = AltioraPriorities.rankPriorities({ ...ctx, targets, deadlines, testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {} });
-  // "Find your application deadlines" is only for targets with no verified one.
-  const dates = studentDeadlines();
-  const undated = new Set((dates?.noOfficialDate ?? []).map(t => t.id));
-  return { ...result, deadlineCheck: AltioraPriorities.deadlineCheck({ ...ctx, targets: dates?.officialState === 'ok' ? targets.filter(t => undated.has(t.id)) : targets, deadlines }) };
+// Home's advice (counsel.js), as a shared copy and a reviewed suggestion carry
+// it: the same steps, in the same order, for the same reasons.
+function homeAdvice(now = new Date()) {
+  const p = AltioraGuide.position(now), a = p.advice, l = p.life;
+  return {
+    entryYear: p.entryYear,
+    status: a.now.length ? 'ranked' : 'quiet', summary: a.summary, quiet: a.quiet, life: l, waiting: a.waiting, items: p.items, applications: AltioraState.getJourney().applications,
+    priorities: a.now.map(c => ({ key: c.key, type: c.area, title: c.title, rationale: c.why, objective: c.objective, milestone: c.milestone,
+      requirementIds: [...new Set(c.tasks.flatMap(t => t.requirementIds ?? []))], targetIds: c.targetIds, nextActions: c.tasks.filter(t => !p.items.some(i => i.key === t.key && i.done)).map(t => t.text) })),
+  };
 }
 
 // Open the Shortlist at one target's requirement row.
@@ -9539,7 +9543,8 @@ function init() {
   else if (!_savedSystem) showSystemSelect();
   else if (_profile.yearsUntilApplication == null) showYearSelect();
   // A new school year has started since the year group was set: ask, never advance it silently.
-  else if (yearNeedsConfirm(_profile)) showYearSelect({ confirm: true });
+  // Someone whose entry year has arrived has left school: Home asks about results and starting instead.
+  else if (yearNeedsConfirm(_profile) && !(_profile.entryYear && _profile.entryYear <= academicYearStart(_savedSystem).getFullYear())) showYearSelect({ confirm: true });
   else {
     showWorkspaceHome();
     if (_strengthsLinkPending || _linkedView) finishOnboarding();

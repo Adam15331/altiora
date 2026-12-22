@@ -64,7 +64,7 @@ const privacy = {
         list([
           'your qualification system, year group, intended entry year and the stage you’re at;',
           'what brought you to Altiora, the time you have each week, any weeks off or exam weeks, and your time zone;',
-          'your subjects, with your current and predicted grades, and the marks you log: date, topic, what your teacher said and what made it hard;',
+          'your subjects, with your current and predicted grades and when you last changed the predicted ones, and the marks you log: date, topic, what your teacher said and what made it hard;',
           'your test plans (which test, how far you’ve got, and a target date), your practice and official scores, and your notes;',
           'projects you’re working on, with your notes about them;',
           'your interests and the fields you’ve kept;',
@@ -72,9 +72,10 @@ const privacy = {
           'deadlines you add yourself;',
           'your plan: each step’s text, dates, what you wrote in it, whether you finished, paused or turned it down, and the courses and requirements it is for (or who suggested it);',
           'your check-ins: the dates, the time you had, what got in the way, and the plan as it was before your last change, so you can undo it;',
+          'what came of a step where the plan needs to know (for example “required”, “waiting for someone” or “sent”), your answers to the questions on Home, and where each application stands: sent, its answer and your reply;',
           'your story bank entries and application checklist ticks;',
           'your personal statement drafts;',
-          'the date and time of your first and most recent visit.',
+          'the date and time of your first and most recent visit, and of the one before it, so Altiora can tell when you’ve been away.',
         ]) +
         // Audit: state.js _init() — a first load stamps meta.firstVisit / lastVisit and saves, before any input.
         p('The entry is created the first time you open the Check my subjects page, with only those visit times, before you enter anything.') +
@@ -117,7 +118,7 @@ const privacy = {
         list([
           'You tick what to include. Nothing is ticked for you, and personal parts are marked.',
           'You see the full text before you download or copy it. It holds nothing else.',
-          'Your story bank, statement drafts, interests, logged marks and scores, projects, check-ins, available time, checklist ticks and visit times can’t be included. Nor can what you write inside a plan step, or steps you paused.',
+          'Your story bank, statement drafts, interests, logged marks and scores, projects, check-ins, available time, checklist ticks and visit times can’t be included. Nor can what you write inside a plan step, or steps you paused. “Progress and outcomes” includes what you answered and where your applications stand, and says so before you tick it.',
           'You decide who gets it. Whoever you give it to can read and keep it, and Altiora can’t take it back. If you put it into an AI assistant or another website, that company’s privacy policy applies.',
         ]) +
         p('If someone sends you suggestions back, the file is read in your browser and is not uploaded. Nothing changes until you accept a change. If you accept a new plan step, the name given in the file is saved with it.') },
@@ -272,13 +273,18 @@ const howItWorks = {
           '<strong>Official date:</strong> Altiora read it on the official page of a university, UCAS or a test provider. It shows “Verified”, a link to that page and the date it was checked. Altiora adds an official date only when the page states the day, month and year.',
           '<strong>Added by you:</strong> a date you typed in, such as one from your school. It has a dashed border and says “Not verified”, because Altiora does not check it.',
         ]) +
-        p('Official dates show only for courses you have saved and only for your own entry year. If Altiora has no verified date for your entry year, it says so and links to the official page. It never fills the gap with a typical date or last year’s. The windows in the Applying checklist are typical times of year, so they are never put in your calendar.') +
+        p('Official dates show only for courses you have saved and only for your own entry year. If Altiora has no verified date for your entry year, it says so and links to the official page. It can tell you the date a course had the year before, always named as that year’s, so you know when to look. It never shows that as your deadline. The windows in the Applying checklist are typical times of year, so they are never put in your calendar.') +
         p('The calendar file holds the upcoming dates you choose, and preparation steps only if you add them, marked “Suggested”. Altiora cannot send reminders: your own calendar does that. If a date changes, download the file again and open it in the same calendar, and it updates the events you already have. Dates can change, so always confirm them on the official page.') },
     { head: 'How your weekly plan is made', id: 'weekly-plan',
-      // Audit: counsel.js (RULES, advise), timeline.js (RULES, schedule, reconcile, workBack), checkin.js (RULES), plus priorities.js for shared copies.
+      // Audit: counsel.js (RULES, advise), lifecycle.js (build), outcomes.js, timeline.js (RULES, schedule, reconcile, workBack), checkin.js (RULES).
       body: p('Home answers one question: what should I work on this week? It shows one step to do first and up to two more, from fixed rules, not AI. The same details always give the same steps.') +
-        p('Altiora looks at your grades and marks, tests, subjects, saved courses, projects and dates. Each possible step gets an order score: three times how much it matters, twice how soon it matters, plus a little for helping more than one goal, opening the way to other steps, being quick, and matching what you came for. “Why this, and how sure?” shows the numbers. They only sort the list. They are not a grade or a chance.') +
+        p('Altiora looks at your grades and marks, tests, subjects, saved courses, projects and dates. Each possible step gets an order score: three times how much it matters, twice how soon it matters, plus a little for helping more than one goal, opening the way to other steps, being quick, and matching what you came for. A step you’ve left unopened for eight weeks or more moves down. “Why this, and how sure?” shows the numbers. They only sort the list. They are not a grade or a chance.') +
+        p('The date is part of the answer. Altiora knows roughly where you are between choosing subjects and starting university, and what usually comes next. So the advice changes as the year goes on, even if you add nothing new. Usual months are always called usual.') +
         list([
+          '<strong>Some steps end with an answer, not a tick.</strong> If a step was meant to find something out, Altiora asks what you found. You can say it isn’t clear yet or that you’re waiting for someone. It then stays open, comes back later, and is never counted as done.',
+          '<strong>Finished steps stay finished.</strong> Something similar comes back only for a reason: a new term, a new mark, a date you set, your decision to keep going, or a different entry year.',
+          '<strong>If you’ve been away,</strong> Altiora sets aside what ran out of time, asks one or two short questions about what it can’t know, and plans again from today. It never assumes you did something because time has passed.',
+          '<strong>Sometimes there’s nothing to do.</strong> Then Altiora says why that’s fine, what comes next and when to look again.',
           '<strong>Partly checked details still count.</strong> If a requirement is only partly verified, or is for another entry year, Altiora can still suggest a step that helps either way, such as talking to a teacher. It says how sure it is, and never calls you eligible or not.',
           '<strong>Suggested dates are Altiora’s.</strong> You can move them. If you haven’t said how much time you have, Altiora assumes about two hours a week.',
           '<strong>Official dates never move by themselves.</strong> A date from another entry year is never shown as yours. My plan lists it as “not confirmed” and offers a reminder to look again.',
@@ -286,7 +292,7 @@ const howItWorks = {
           '<strong>Your changes come first.</strong> New steps are added with a note and an Undo. Altiora asks before it pauses or moves a step, and never changes one you wrote, moved or started.',
         ]) +
         p('A check-in takes about two minutes, once a week or whenever you like. It suggests a revised week, and only the changes you accept are saved. Altiora can’t remind you: it looks at your plan again when you open it.') +
-        p('If you share a copy of your plan, the priorities in it follow a stricter rule: they use only verified requirements and your own deadlines.') },
+        p('If you share a copy of your plan, it can carry the same assessment and the same suggestions as Home. Requirements in it are still only the verified ones.') },
     { head: 'Suggestions are not requirements', id: 'suggestions',
       body: p('Some of what Altiora shows is its own guidance: weekly steps and plans, subjects that may be useful, field guides, subject plans, timelines and feedback on your personal statement. Each of these is labelled <strong>Recommendation, not a requirement</strong>.') +
         p('A suggestion is general guidance. Where it mentions a requirement, the requirement comes from the checked records above. A suggestion is never a university’s rule, and you can ignore it.') },
@@ -299,7 +305,7 @@ const howItWorks = {
           'You see each change next to what you have now, and accept or reject it. Altiora doesn’t check who wrote it or whether it is right.',
           'When you apply changes, Altiora compares your targets again and works out your plan from the new details.',
         ]) +
-        p('For developers: the formats are published as JSON Schema, for <a href="schemas/altiora-context-1.0.json">the shared copy</a> and for <a href="schemas/altiora-proposal-1.0.json">suggestions</a>.') },
+        p('For developers: the formats are published as JSON Schema, for <a href="schemas/altiora-context-1.1.json">the shared copy</a> and for <a href="schemas/altiora-proposal-1.0.json">suggestions</a>.') },
     { head: 'Found a mistake?',
       body: p(`If a requirement looks wrong or out of date, email ${mail} with the course and the page you checked. We check every report against the university’s own page.`) },
     { head: 'Who runs Altiora',

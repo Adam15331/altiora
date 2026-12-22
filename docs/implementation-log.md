@@ -70,8 +70,8 @@ some students. Plan steps were created once and never revised.
 | `checkin.js` | The weekly review: what to keep, add, move and pause |
 | `guide-ui.js`, `guide-tasks.js`, `guide-progress.js` | Browser only: Home and My plan; steps and What if?; My progress and check-in |
 
-`priorities.js` still ranks gaps against verified requirements. `counsel.js`
-builds on it. `checkStatusFor` and the requirement data are not touched.
+`priorities.js` and `plan-templates.js` were retired later (see "One record,
+time and outcomes" below). `checkStatusFor` and the requirement data are not touched.
 
 ## Decisions
 
@@ -148,7 +148,6 @@ UK and US). The rules were changed, not the expectations.
 - Not tried with a screen reader, on a real iPhone or in Safari.
 - All requirements are for 2027 entry, so most Year 12 advice starts with a check.
 - Almost all official dates are for the UK and its tests. Most other countries show a check instead.
-- Offers and replies appear as a stage in the plan. There is no tracker for each offer.
 - Changes are noticed when the page is opened. There are no reminders except the calendar file.
 - The full `a11y:release` sweep of the older screens at desktop width was not re-run.
 
@@ -156,4 +155,55 @@ UK and US). The rules were changed, not the expectations.
 
 1. Run the five-student test and fix where they hesitate.
 2. Confirm 2028 requirements for the most-saved courses as pages publish them.
-3. Add an offers and replies tracker under Applications.
+3. Ask real students whether the questions on Home feel useful or like homework.
+
+# One record, time and outcomes (December 2026)
+
+## What changed
+
+- **One activity, one record.** A plan step is the only record of an activity. The
+  Applications checklist, Home, My plan, the check-in and shared copies read it.
+  Ticking a checklist line finishes the step, and finishing the step ticks the line.
+- **Facts that look alike stay apart.** A mock is not a working grade, a working grade is
+  not a prediction, a practice score is not an official one, and a page the student
+  checked is not a requirement Altiora verified.
+- **Time is an input.** `lifecycle.js` turns today's date and the entry year into a phase,
+  milestones, questions and a check-in date.
+- **Some steps end with an answer.** `outcomes.js` lists them. "Not sure" and "waiting"
+  keep the step open. It comes back later, less often each time.
+- **One engine.** `priorities.js` and `plan-templates.js` are gone. `counsel.js` is the only
+  place advice is ranked.
+
+## Saved data
+
+Version 6 goes to 7. New fields start empty and none is removed. Older saves and
+files load through the same steps. Rolling back has the same effect as before: keep `state.js`.
+
+## Decisions
+
+- A quiet week is a result. Home gives the reason, the next milestone and optional work.
+- Last year's date for a course can be quoted, always with its year. It is never a deadline.
+- At most two questions show at once, only about things a date can't answer.
+- Every rule for the simulated students is in `check()` in `tests/e2e/longitudinal.e2e.mjs`.
+  A summary that stays the same for more than 92 days fails.
+
+## Before and after
+
+The three simulations that started this work, run the same way on the old and new engine:
+
+| Student | Visits | Nothing to do, before | Nothing to do, after |
+| --- | --- | --- | --- |
+| Year 11, adds little, 20 months | 22 | 16 | 4 |
+| Year 12, BBB, 14 months | 20 | 11 | 4 |
+| Year 13, never says whether they applied | 14 | 4 | 7 |
+
+The third went up on purpose. Before, it kept asking for a closing date that had passed.
+Now Home asks whether they applied, and says that the answer is what's missing.
+
+## Known limits
+
+- The simulated students are scripts. They show that advice is timely and consistent, not
+  that a real student finds it useful.
+- Phases count back from a start in August or September of the entry year. Most dates outside the UK are typical
+  months, marked as not confirmed.
+- After an offer, conditions are the student's own note. Altiora doesn't compare grades with them.

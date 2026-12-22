@@ -26,6 +26,7 @@
 (function (/** @type {any} */ root) {
   const node = typeof module !== 'undefined' && module.exports;
   const Schemas = node ? require('./context-schema.js') : root.AltioraSchemas;
+  const Outcomes = node ? require('./outcomes.js') : root.AltioraOutcomes;
   const Records = node ? require('./requirement-records.js') : root.AltioraRequirementRecords;
 
   /** @typedef {{id: string, label: string, detail: string, personal: boolean, needs: string[]}} SectionChoice */
@@ -38,12 +39,14 @@
     { id: 'targets', label: 'Target courses', detail: 'The courses on your Shortlist, in your order, with your labels.', personal: true, needs: [] },
     { id: 'requirements', label: 'Verified requirements', detail: 'What those courses ask for, with the source and the date Altiora checked it.', personal: false, needs: ['targets'] },
     { id: 'gaps', label: 'Gap analysis', detail: 'How your profile compares with each requirement. It repeats your grades and tests.', personal: true, needs: ['basics', 'grades', 'tests', 'targets', 'requirements'] },
-    { id: 'plan', label: '30/90-day plan', detail: 'Your plan steps. Their wording can mention your subjects, grades, tests and courses.', personal: true, needs: [] },
+    { id: 'journey', label: 'Where you are and what’s ahead', detail: 'Your phase, what you’re working towards and the next milestones. They name your courses and tests.', personal: true, needs: ['basics', 'tests', 'targets'] },
+    { id: 'progress', label: 'Progress and outcomes', detail: 'Steps you finished and what came of them, your applications and their answers, and what isn’t settled yet. The wording can mention your tests and grades.', personal: true, needs: ['targets'] },
+    { id: 'plan', label: 'My plan', detail: 'Your plan steps. Their wording can mention your subjects, grades, tests and courses.', personal: true, needs: [] },
     { id: 'deadlines', label: 'Deadlines', detail: 'The deadlines you added. If you also share your year and target courses, their official dates too.', personal: true, needs: [] },
-    { id: 'priorities', label: 'Priorities', detail: 'Your top priorities and why. They repeat your grades, tests and deadlines.', personal: true, needs: ['basics', 'grades', 'tests', 'targets', 'requirements', 'deadlines'] },
+    { id: 'priorities', label: 'Priorities', detail: 'The suggestions on Home, and why. They repeat your grades, tests, deadlines and what you recorded.', personal: true, needs: ['basics', 'grades', 'tests', 'targets', 'requirements', 'deadlines', 'progress'] },
   ];
   const ABOUT = 'A student chose to share this copy of their Altiora plan. It is read-only. Only the parts listed in "included" are here; treat anything missing as not shared, not as empty. '
-    + 'Requirements were read on the linked sources on the dates given and can change, so confirm them there. A gap status compares two values; it says nothing about the chance of an offer. Priorities are recommendations, not requirements. '
+    + 'Requirements were read on the linked sources on the dates given and can change, so confirm them there. A gap status compares two values; it says nothing about the chance of an offer. Milestones marked "typical" are usual months, not deadlines. Priorities are recommendations, not requirements. '
     + 'To suggest changes, send back an "altiora-proposal" file. The student reviews each change, and requirements and official dates can’t be changed.';
 
   /** The chosen parts whose needs are met, in SECTIONS order. @param {Iterable<string>} chosen */
@@ -69,11 +72,11 @@
    * @param {Record<string, string>} [p.tags]
    * @param {Record<string, any[]>} [p.records]      requirement records by course id
    * @param {Record<string, any>} [p.comparisons]    compareTarget() results by course id
-   * @param {any} [p.priorities]                     rankPriorities() result
+   * @param {any} [p.advice]                         main.js homeAdvice(): what Home shows
    * @param {any[]} [p.planItems]
    * @param {any[]} [p.deadlines]                    AltioraDeadlines records
    */
-  function buildContext({ include, createdAt, profile, targets, tags = {}, records = {}, comparisons = {}, priorities = null, planItems = [], deadlines = [] }) {
+  function buildContext({ include, createdAt, profile, targets, tags = {}, records = {}, comparisons = {}, advice = null, planItems = [], deadlines = [] }) {
     const parts = included(include);
     const has = (/** @type {string} */ id) => parts.includes(id);
     const refs = (/** @type {any} */ x) => tidy({
@@ -82,7 +85,7 @@
     });
     /** @type {any} */ const out = {
       $schema: Schemas.CONTEXT_URL, format: 'altiora-context', version: Schemas.VERSION, createdAt, included: parts, about: ABOUT,
-      proposals: { format: 'altiora-proposal', version: Schemas.VERSION, schema: Schemas.PROPOSAL_URL },
+      proposals: { format: 'altiora-proposal', version: Schemas.PROPOSAL_VERSION, schema: Schemas.PROPOSAL_URL },
     };
 
     const isIB = profile.qualificationSystem === 'IB';
@@ -118,9 +121,26 @@
         };
       });
     }
-    if (has('priorities') && priorities) {
-      out.priorities = { status: priorities.status, items: priorities.priorities.map((/** @type {any} */ p) => ({
-        key: p.key, type: p.type, title: p.title, rationale: p.rationale, requirementIds: p.requirementIds, targetIds: p.targetIds, nextActions: p.nextActions })) };
+    const milestone = (/** @type {any} */ m) => ({ title: m.title, from: m.from, to: m.to, when: m.when, certainty: m.sure });
+    if (has('journey') && advice) {
+      const l = advice.life;
+      out.journey = { ...tidy({ phase: l.phase.label, term: l.term.label, entryYear: advice.entryYear ?? undefined }),
+        objectives: l.streams.filter((/** @type {any} */ x) => x.state === 'now').map((/** @type {any} */ x) => ({ area: x.label, objective: x.objective })),
+        // A date the student added or an official one belongs to "deadlines", so it is only named here when that part is shared.
+        milestones: l.ahead.filter((/** @type {any} */ m) => !m.id.startsWith('date:') || has('deadlines')).slice(0, 8).map(milestone), nextCheckIn: l.checkIn };
+    }
+    if (has('progress') && advice) {
+      const done = advice.items.filter((/** @type {any} */ i) => i.done).sort((/** @type {any} */ a, /** @type {any} */ b) => (b.doneOn || b.dueDate).localeCompare(a.doneOn || a.dueDate)).slice(0, 20);
+      out.progress = {
+        finished: done.map((/** @type {any} */ i) => tidy({ text: i.text, finishedOn: i.doneOn || i.dueDate, outcome: Outcomes.label(i) })),
+        applications: Object.entries(advice.applications).filter(([, a]) => a.status).map(([courseId, a]) => tidy({ courseId, status: a.status, on: a.on, decision: a.decision, reply: a.reply })),
+        unresolved: [...advice.life.questions.map((/** @type {any} */ q) => ({ text: q.text })), ...advice.waiting.map((/** @type {any} */ w) => tidy({ text: w.text, state: Outcomes.label(w), askAgainOn: w.on }))],
+      };
+    }
+    if (has('priorities') && advice) {
+      out.priorities = { ...tidy({ status: advice.status, summary: advice.summary, why: advice.quiet?.why }), items: advice.priorities.map((/** @type {any} */ p) => ({
+        ...tidy({ key: p.key, type: p.type, title: p.title, rationale: p.rationale, objective: p.objective, nextMilestone: p.milestone ? milestone(p.milestone) : undefined }),
+        requirementIds: p.requirementIds, targetIds: p.targetIds, nextActions: p.nextActions })) };
     }
     // Steps the student paused or turned down stay on the device.
     if (has('plan')) out.plan = planItems.filter(it => it.done || !it.status || it.status === 'open').map(it => ({ ...tidy({ id: it.id, text: it.text, for: it.priorityTitle, dueDate: it.dueDate, done: it.done }), ...refs(it) }));

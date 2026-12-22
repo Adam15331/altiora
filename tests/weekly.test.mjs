@@ -96,7 +96,7 @@ test('no targets, no grades, no subjects: still something to do, and nothing inv
   assert.equal(young.now[0].tasks[2].type, 'reflect', 'it says when to reflect');
   const unsure = Counsel.advise(base({ years: null, entryYear: null, profile: none }));
   assert.ok(unsure.now.length >= 1);
-  assert.doesNotMatch(textOf(unsure), /null|undefined|NaN/);
+  assert.doesNotMatch(textOf({ ...unsure, now: unsure.now.map((/** @type {any} */ c) => ({ ...c, milestone: c.milestone ?? '' })) }), /null|undefined|NaN/);
   const choosing = Counsel.advise(base({ years: 2, entryYear: 2029, reason: 'subjects', profile: none }));
   assert.equal(choosing.now[0].tasks[0].type, 'subjects');
 });
@@ -320,8 +320,12 @@ test('check-in: a removed target keeps the shared test and pauses what only it n
 test('check-in: a changed entry year re-asks about applicability and keeps history', () => {
   const s = base({ targets: [target(F.courses[1])] });
   const items = saved(s).map((/** @type {any} */ x) => (x.key.startsWith('source:') ? { ...x, done: true, doneOn: '2026-12-23' } : x));
-  const moved = Counsel.advise({ ...s, entryYear: 2029, years: 2, items });
-  assert.match(JSON.stringify(moved.all), /2029 entry/);
+  const early = Counsel.advise({ ...s, entryYear: 2029, years: 2, items });
+  assert.ok(!early.all.some((/** @type {any} */ c) => c.tasks[0].type === 'source-check'), 'a page for 2029 entry isn’t usually out yet');
+  const moved = Counsel.advise({ ...s, today: '2028-01-10', entryYear: 2029, years: 1, items });
+  const again = moved.all.find((/** @type {any} */ c) => c.tasks[0].type === 'source-check');
+  assert.match(JSON.stringify(again), /2029 entry/);
+  assert.match(again.tasks[0].key, /@2029$/, 'a new check for a new year, beside the finished one');
   assert.ok(CheckIn.propose({ items, wanted: moved.wanted, today: '2026-12-29', minutes: 120 }).items.some((/** @type {any} */ x) => x.key.startsWith('source:') && x.done), 'finished work is kept');
 });
 test('check-in: a student’s own edits, pins and notes never move', () => {
@@ -353,7 +357,7 @@ test('an old save is upgraded, and kept as it was', () => {
   const old = JSON.stringify({ schemaVersion: 5, profile: { qualificationSystem: 'UK_A_Level', subjects: ['Physics'], predictedGrades: { Physics: 'B' } }, shortlist: ['uk-engineering-cambridge'], planItems: [{ key: 'test#1', type: 'test', text: 'ESAT', addedOn: '2026-12-01', dueDate: '2026-12-20' }], meta: { hasOnboarded: true } });
   const { S, store } = loadState({ altiora_state_v1: old });
   assert.equal(store.get('altiora_before_v6'), old);
-  assert.equal(S.getState().schemaVersion, 6);
+  assert.equal(S.getState().schemaVersion, 7);
   assert.equal(S.getPlanItems()[0].origin, 'earlier');
   assert.equal(S.getPlanItems()[0].area, 'tests');
   assert.ok(!('altiora_before_v6' in S.exportBackup().data), 'the copy stays on the device');

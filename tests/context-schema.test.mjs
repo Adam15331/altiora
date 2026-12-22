@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import vm from 'node:vm';
 import { createRequire } from 'node:module';
@@ -30,18 +31,23 @@ test('the published schema files and the docs tables are current', () => {
   for (const [file, text] of Object.entries(buildSchemaFiles())) assert.equal(read(file), text, `${file} is stale: run npm run build-schemas`);
 });
 
+test('a published version never changes: context 1.0 is still served as it was', () => {
+  const old = read('schemas/altiora-context-1.0.json');
+  assert.equal(crypto.createHash('sha256').update(old).digest('hex'), '8d00e4fa6546bf847d3854bdcb933d98abab3d2d5468ceee7e6740669757d779');
+});
+
 test('both schemas are valid, versioned, and say what is required and sensitive', () => {
   for (const s of [Schemas.CONTEXT, Schemas.PROPOSAL]) {
     assert.equal(s.$schema, 'https://json-schema.org/draft/2020-12/schema');
-    assert.match(s.$id, /^https:\/\/usealtiora\.com\/schemas\/altiora-(context|proposal)-1\.0\.json$/);
-    assert.equal(s.properties.version.const, Schemas.VERSION);
+    assert.match(s.$id, /^https:\/\/usealtiora\.com\/schemas\/altiora-(context-1\.1|proposal-1\.0)\.json$/);
+    assert.equal(s.properties.version.const, s === Schemas.PROPOSAL ? Schemas.PROPOSAL_VERSION : Schemas.VERSION);
     assert.equal(s.additionalProperties, false);
   }
   const p = Schemas.CONTEXT.properties;
   assert.ok(Object.values(p.profile.properties).every((/** @type {any} */ f) => f['x-sensitive'] === true), 'every profile field is marked sensitive');
-  for (const k of ['targets', 'gapAnalysis', 'priorities', 'plan', 'deadlines']) assert.equal(p[k]['x-sensitive'], true, k);
+  for (const k of ['targets', 'gapAnalysis', 'journey', 'progress', 'priorities', 'plan', 'deadlines']) assert.equal(p[k]['x-sensitive'], true, k);
   assert.notEqual(p.requirements['x-sensitive'], true, 'requirements are public facts');
-  for (const k of ['profile', 'targets', 'requirements', 'gapAnalysis', 'priorities', 'plan', 'deadlines']) assert.ok(!Schemas.CONTEXT.required.includes(k), `${k} is optional`);
+  for (const k of ['profile', 'targets', 'requirements', 'gapAnalysis', 'journey', 'progress', 'priorities', 'plan', 'deadlines']) assert.ok(!Schemas.CONTEXT.required.includes(k), `${k} is optional`);
   assert.doesNotMatch(JSON.stringify([Schemas.CONTEXT, Schemas.PROPOSAL]), /openai|chatgpt|claude|gemini|copilot|anthropic/i);
 });
 

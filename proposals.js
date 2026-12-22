@@ -75,7 +75,7 @@
     if (data.format === 'altiora-context') return no('This is a shared copy of a plan, not a file of suggestions.');
     if (data.app === 'altiora') return no('This is a saved plan. Use “Restore my plan from a file” on Your profile.');
     if (data.format !== 'altiora-proposal') return no('This isn’t an Altiora suggestions file: its “format” should be “altiora-proposal”.');
-    if (data.version !== Schemas.VERSION) return no(`This uses version ${typeof data.version === 'string' ? data.version.slice(0, 20) : 'unknown'} of the format. Altiora reads version ${Schemas.VERSION}.`);
+    if (data.version !== Schemas.PROPOSAL_VERSION) return no(`This uses version ${typeof data.version === 'string' ? data.version.slice(0, 20) : 'unknown'} of the format. Altiora reads version ${Schemas.PROPOSAL_VERSION}.`);
     const found = Schemas.validate(Schemas.PROPOSAL, data);
     if (found.length) {
       const words = [...new Set(found.map((/** @type {any} */ e) => explain(e, data)))];

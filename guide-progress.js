@@ -15,7 +15,7 @@
 
 /* global $, esc, state, courses, savedCourses, courseShortLabel, courseRequirementRecords, tagsFromProfile, hlTagsFromProfile, plannerFields,
    qualificationMappings, adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, afterEntry, markRoute, CATEGORY_LABEL_MAP,
-   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraTargetComparison, AltioraGuide */
+   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraTargetComparison, AltioraOutcomes, applyProfileSystem, AltioraGuide */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn;
   const profile = () => AltioraState.getProfile();
@@ -56,10 +56,10 @@
     if (d.score !== '' && Number(d.score) > Number(d.outOf)) { G.fail(f, 'The score is higher than the total.'); return; }
     const id = AltioraState.addRecord('gradeLog', { subject: d.subject, kind: d.kind, grade: d.grade, score: d.score === '' ? null : Number(d.score), outOf: d.outOf === '' ? null : Number(d.outOf), date: d.date, topic: d.topic, feedback: d.feedback, difficulty: d.difficulty });
     if (!id) { G.fail(f, 'Add a grade, or a score and what it’s out of.'); return; }
-    if (d.use && d.grade && d.kind === 'working') AltioraState.setCurrentGrade(d.subject, d.grade);
-    if (d.use && d.grade && d.kind === 'predicted' && p.qualificationSystem !== 'IB') AltioraState.setProfile({ predictedGrades: { ...(p.predictedGrades && typeof p.predictedGrades === 'object' ? p.predictedGrades : {}), [d.subject]: d.grade } });
+    // state.js made it the current or predicted grade. The Check page reads the same one.
+    if (d.kind === 'predicted') applyProfileSystem(p.qualificationSystem);
     if (d.review) G.quiet(() => AltioraState.addPlanItems([{ key: `mark-review:${id}`, type: 'log-grade', area: 'academics', text: `Add your next ${d.subject} mark`, minutes: 10, addedOn: isoToday(), dueDate: d.review, origin: 'student', status: 'open', pinned: true }]));
-    if (f.dataset.where === 'task') { G.finish(G.taskRoute()); return; }
+    if (f.dataset.where === 'task') { G.finish(G.taskRoute(), ''); return; }
     renderProgress();
     $('progGrades')?.focus();
   };
@@ -98,7 +98,7 @@
     if (a.total == null && !Object.keys(sections).length && !a.note.trim()) { G.fail(f, 'Add a score or a note.'); return; }
     const ok = id ? AltioraState.updateRecord('attempts', id, a) : AltioraState.addRecord('attempts', a);
     if (!ok) { G.fail(f, 'Check the date and scores.'); return; }
-    if (state.mode === 'task') { G.finish(G.taskRoute()); return; }
+    if (state.mode === 'task') { G.finish(G.taskRoute(), ''); return; }
     renderProgress();
     $('progTests')?.focus();
   };
@@ -190,7 +190,7 @@
       <form class="achv__form" data-g-form="checkin">
         ${doneSince.length ? `<p class="card-uni-note">Already finished: ${esc(doneSince.slice(-5).map(i => i.text).join('; '))}.</p>` : ''}
         ${list.length ? `<fieldset class="week-pick"><legend class="home-card__title">What did you finish?</legend>${list.map(i => `<label class="applying-task"><input type="checkbox" class="applying-task__box" data-ci-done="${esc(i.id)}"${draft.done[i.id] ? ' checked' : ''}><span class="applying-task__body"><span class="applying-task__label">${esc(i.text)}</span><span class="applying-task__detail">${i.dueDate < p.today ? 'Late, ' : ''}${esc(G.day(i.dueDate))}</span></span></label>
-          <label class="achv__label${draft.done[i.id] ? '' : ' hidden'}" data-ci-note="${esc(i.id)}" for="ci-${esc(i.id)}">What came of it? <span class="achv__opt">(optional)</span><input id="ci-${esc(i.id)}" class="achv__input" maxlength="300" data-ci-text="${esc(i.id)}" value="${esc(draft.notes[i.id] ?? '')}"></label>`).join('')}</fieldset>` : ''}
+          <label class="achv__label${draft.done[i.id] ? '' : ' hidden'}" data-ci-note="${esc(i.id)}" for="ci-${esc(i.id)}">${AltioraOutcomes.needsAnswer(i.type) ? `${esc(AltioraOutcomes.OUTCOMES[i.type].ask)}<div class="select-wrap"><select id="ci-${esc(i.id)}" class="achv__select" data-ci-text="${esc(i.id)}">${opts(AltioraOutcomes.OUTCOMES[i.type].options, draft.notes[i.id] ?? AltioraOutcomes.implied(i.type), 'Not said')}</select></div>` : `What came of it? <span class="achv__opt">(optional)</span><input id="ci-${esc(i.id)}" class="achv__input" maxlength="300" data-ci-text="${esc(i.id)}" value="${esc(draft.notes[i.id] ?? '')}">`}</label>`).join('')}</fieldset>` : ''}
         ${select('ciMinutes', 'How much time do you have this week?', G.minutesOptions(draft.minutes === '' ? null : draft.minutes, 'Not sure'), 'data-ci="minutes"')}
         ${select('ciBlocker', 'What got in the way?', opts(BLOCKERS, draft.blocker), 'data-ci="blocker"')}
         <div class="achv__form-row${draft.blocker === 'exams' ? '' : ' hidden'}" data-ci-exams>${input('ciFrom', 'Exams from', `type="date" data-ci="from" value="${esc(draft.from)}"`)}${input('ciTo', 'to', `type="date" data-ci="to" value="${esc(draft.to)}"`)}</div>
@@ -207,12 +207,19 @@
     if (el.dataset.ciText) draft.notes[el.dataset.ciText] = el.value;
     if (el.dataset.ci) { draft[el.dataset.ci] = el.dataset.ci === 'minutes' && el.value !== '' ? Number(el.value) : el.value; if (el.dataset.ci === 'blocker') document.querySelector('[data-ci-exams]')?.classList.toggle('hidden', el.value !== 'exams'); }
   });
+  // Finished in the check-in: the same record, with the same answer, as finishing it on its own page.
+  function finishItem(it, said, today) {
+    const asks = AltioraOutcomes.needsAnswer(it.type), outcome = asks ? said || AltioraOutcomes.implied(it.type) : '', o = AltioraOutcomes.option(it.type, outcome);
+    if (o?.again) { AltioraState.updatePlanItem(it.id, AltioraOutcomes.reopen(it, o, today)); return; }
+    AltioraState.updatePlanItem(it.id, { done: true, doneOn: today, outcome, data: !asks && said ? { ...it.data, note: said } : it.data });
+    if (outcome) G.applyEffects(AltioraOutcomes.effects(it, outcome, { today, entryYear: planningContext().entryYear }).filter(e => e.do !== 'go').map(e => ({ ...e, not: it.id })));
+  }
   G.forms.checkin = f => {
     if (draft.blocker === 'exams' && (draft.from || draft.to) && !(draft.from && draft.to && draft.from <= draft.to)) { G.fail(f, 'Give both exam dates, the start before the end.'); return; }
     const before = G.position(), today = before.today, r = AltioraState.getReview();
     // The answers that are facts are saved now: they stay true whatever plan is chosen.
     G.quiet(() => {
-      for (const [id, on] of Object.entries(draft.done)) if (on) { const it = G.item(id); if (it && !it.done) AltioraState.updatePlanItem(id, { done: true, doneOn: today, data: draft.notes[id] ? { ...it.data, note: draft.notes[id] } : it.data }); }
+      for (const [id, on] of Object.entries(draft.done)) if (on) { const it = G.item(id); if (it && !it.done) finishItem(it, draft.notes[id], today); }
       if (draft.blocker === 'stuck') before.items.filter(i => Time.isOpen(i) && i.dueDate <= today && !draft.done[i.id]).forEach(i => AltioraState.updatePlanItem(i.id, { data: { ...i.data, small: 'yes' } }));
       if (draft.reason) AltioraState.setProfile({ visitReason: draft.reason });
       if (draft.blocker === 'exams' && draft.from) AltioraState.setAvailability({ blocks: [...before.profile.availability.blocks, { kind: 'exams', title: '', from: draft.from, to: draft.to }] });

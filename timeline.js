@@ -165,14 +165,15 @@
    * Bring saved tasks in line with what is wanted now. Adds new tasks with a
    * date, and removes suggestions that no longer apply. Everything the student
    * touched stays. Returns the change in words the page can show, and undo.
-   * @param {{items: Task[], wanted: Task[], availability?: Availability, today: string}} p
+   * `valid`: keys that still make sense though they aren't wanted right now.
+   * @param {{items: Task[], wanted: Task[], availability?: Availability, today: string, valid?: Set<string>}} p
    */
-  function reconcile({ items, wanted, availability = {}, today }) {
+  function reconcile({ items, wanted, availability = {}, today, valid = new Set() }) {
     const want = new Map(wanted.map(t => [t.key, t]));
     /** @type {Task[]} */ const kept = [], removed = [], moved = [];
     for (const it of items) {
       const w = want.get(it.key);
-      if (!w && isFree(it)) { removed.push(it); continue; }
+      if (!w && isFree(it) && !valid.has(it.key)) { removed.push(it); continue; }
       // A step tied to a deadline follows that deadline when it changes.
       if (w?.date && isFree(it) && w.anchorDate !== it.anchorDate) {
         const to = { dueDate: w.date, anchorId: w.anchorId ?? null, anchorDate: w.anchorDate, params: w.params ?? it.params };
@@ -226,11 +227,11 @@
       });
     }
     for (const t of items) {
-      if (['dismissed', 'paused'].includes(t.status)) continue;
+      if (['dismissed', 'paused', 'missed'].includes(t.status)) continue;
       entries.push({
         id: t.id, kind: 'task', owner: 'altiora', title: t.text, date: t.dueDate, endDate: null, time: null,
         area: t.area ?? 'applications', group: AREA_GROUP[t.area] ?? 'academics',
-        status: t.done ? 'done' : 'open', late: !t.done && t.dueDate < today, minutes: t.minutes ?? 0,
+        status: t.done ? 'done' : 'open', late: !t.done && t.dueDate < today && !t.outcome, minutes: t.minutes ?? 0,
         targets: [], source: null, lastChecked: null, note: null, item: t,
       });
     }
@@ -287,22 +288,13 @@
 
   /* ─── After applying: order only, never a date ─── */
   /**
-   * The rest of the route to enrolment, for the countries saved.
-   * @param {{countries: string[], years: number | null, tests: string[], choosing: boolean}} p
+   * What comes after, without a confirmed date: the usual months from
+   * lifecycle.js. Dated milestones are already in the list as dates.
+   * @param {any[]} ahead  lifecycle.js milestones still to come, in order
    */
-  function stages({ countries, years, tests, choosing }) {
-    const out = [];
-    if (choosing) out.push({ id: 'subjects', title: 'Settle your subjects', note: 'Your school sets when you choose.', group: 'academics' });
-    if (years == null || years >= 1) out.push({ id: 'predicted', title: 'Predicted grades agreed', note: 'Your school decides when, and what evidence counts.', group: 'academics' });
-    if (tests.length) out.push({ id: 'tests', title: `Admissions test: register, book, sit, get results (${tests.join(', ')})`, note: 'Four separate dates. Some tests also need scores sent.', group: 'tests' });
-    out.push({ id: 'reference', title: 'Reference written', note: 'Ask early: your school may set its own date.' });
-    if (countries.includes('UK')) out.push({ id: 'ucas', title: 'UCAS application sent', note: 'One application covers up to five courses.' });
-    for (const c of countries.filter(x => x !== 'UK')) out.push({ id: `apply-${c.toLowerCase().replace(/[^a-z]+/g, '-')}`, title: `${c} applications sent`, note: 'Each university or portal has its own form and date.' });
-    out.push({ id: 'interviews', title: 'Interviews, where a course holds them', note: 'Dates come with an invitation.' });
-    out.push({ id: 'offers', title: 'Offers, and your replies', note: 'Reply dates depend on when offers arrive.' });
-    out.push({ id: 'results', title: 'Final results', note: 'Set by your exam board.', group: 'academics' });
-    out.push({ id: 'enrol', title: 'Enrolment', note: 'Housing, finance and visas, if you need them.' });
-    return out;
+  function stages(ahead) {
+    const group = /** @type {Record<string, string>} */ ({ subjects: 'academics', academics: 'academics', finals: 'academics', tests: 'tests', 'test-prep': 'tests' });
+    return ahead.filter(m => m.sure === 'typical').map((m, i) => ({ id: `${String(i).padStart(2, '0')}-${m.id}`, title: m.title, note: `${m.when.charAt(0).toUpperCase()}${m.when.slice(1)}.`, group: group[m.stream] ?? 'applications' }));
   }
 
   /* ─── Calendar ─── */

@@ -41,8 +41,11 @@ const AltioraState = (() => {
   //      student came, grade and test histories, projects, check-ins, and
   //      more detail on each plan step. The save as it was before this step
   //      is kept once under RECOVERY_KEY.
+  //   7  plan steps keep what came of them (outcome); adds the journey: what
+  //      happened to each application, and answers to the questions Altiora
+  //      asks when a date has passed; the date predicted grades last changed
   // A HIGHER number was written by a newer build and is refused.
-  const SCHEMA_VERSION = 6;
+  const SCHEMA_VERSION = 7;
   // A plan file is a few KB to a few hundred KB; anything far larger is not one.
   const MAX_PLAN_FILE_BYTES = 5 * 1024 * 1024;
 
@@ -99,17 +102,22 @@ const AltioraState = (() => {
   const DEADLINE_TITLE_MAX = 120;
   const MAX_TEST_PLANS = 20;
   const MAX_DEADLINES = 100;
-  // The kinds of plan step: plan-templates.js TEMPLATES (tests keep them in step),
-  // plus 'suggested' for a step the student accepted from a proposal (proposals.js).
+  // The kinds of plan step: kinds only older plans have, 'suggested' for a step
+  // accepted from a proposal (proposals.js), 'own' for the student's own, and
+  // counsel.js GUIDES (tests keep those in step).
   const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested',
-    // counsel.js GUIDES (tests keep the two in step), plus the student's own.
     'agenda', 'meeting', 'practice', 'log-grade', 'fix-concepts', 'fix-application', 'fix-timing', 'fix-technique', 'error-pattern',
     'subject-check', 'source-check', 'compare', 'find-course', 'activity', 'reflect', 'project-feedback', 'project-change', 'project-reflect', 'story',
     'test-check', 'test-try', 'test-book', 'test-timed', 'test-sections', 'test-review', 'test-reason', 'ask-school', 'date-check', 'missed-date',
-    'reference', 'draft', 'review', 'own'];
+    'reference', 'draft', 'review', 'own',
+    'term-review', 'decide', 'field-review', 'visit', 'settle-list', 'test-late', 'notes', 'predicted', 'final-check', 'submit',
+    'interview-check', 'interview-practise', 'offer-conditions', 'compare-offers', 'next-route', 'exam-plan', 'results-check', 'enrol'];
   const PLAN_AREAS = ['academics', 'tests', 'exploration', 'projects', 'universities', 'applications'];
-  const PLAN_STATUSES = ['open', 'dismissed', 'paused'];
+  const PLAN_STATUSES = ['open', 'dismissed', 'paused', 'missed'];   // missed: its date went by while it was open
   const PLAN_ORIGINS = ['altiora', 'student', 'earlier'];   // earlier: made before version 6
+  const APPLICATION_STATUSES = ['', 'submitted', 'not-applying'];
+  const DECISIONS = ['', 'offer', 'conditional', 'rejected', 'waitlist'];
+  const REPLIES = ['', 'accepted', 'declined'];
   const DEADLINE_OWNERS = ['me', 'school', 'university'];
   const VISIT_REASONS = ['undecided', 'subjects', 'courses', 'improve', 'deadline', 'other'];
   const GRADE_KINDS = ['assessment', 'working', 'predicted', 'target', 'final'];
@@ -183,6 +191,7 @@ const AltioraState = (() => {
         testPlans:            [],     // [{ id, test (TESTS), status (TEST_STATUSES), targetDate ('' | YYYY-MM-DD) }]
         notes:                '',     // the student's own notes, at most NOTES_MAX characters
         // Version 6. None of these is in a shared file unless shared-context.js says so.
+        predictedOn:          null,   // YYYY-MM-DD the predicted grades last changed or were confirmed
         entryYear:            null,   // the year they start; null follows the year group
         entryUnsure:          false,  // "I'm not sure": no entry year is assumed
         visitReason:          null,   // VISIT_REASONS: what brought them here
@@ -198,11 +207,15 @@ const AltioraState = (() => {
       deadlines:  [],                 // the student's own deadlines: [{ id, title, date (YYYY-MM-DD), courseId | null, done, owner (DEADLINE_OWNERS) }]
       planItems:  [],                 // the plan: see _cleanPlanItem for the shape
       targetEntry: {},                // { courseId → entry year } where one course is for another year
+      // What happened next. applications: { courseId: { status (APPLICATION_STATUSES), on, decision (DECISIONS), decidedOn, reply (REPLIES) } }.
+      // answers: { question id (lifecycle.js) → { value, on, again } }; `again` is when to ask once more.
+      journey: { applications: {}, answers: {} },
       review: { lastOn: '', nextOn: '', log: [], undo: null },   // weekly check-ins; undo: the plan before the last revision
       progress:  {},                  // keyed by course id or milestone
       meta: {
         firstVisit:  null,            // ISO timestamp
         lastVisit:   null,            // ISO timestamp
+        prevVisit:   null,            // ISO timestamp of the last visit on an earlier day: how long they were away
         hasOnboarded: false,
       },
     };
@@ -245,6 +258,7 @@ const AltioraState = (() => {
     // being edited, so they are marked 'earlier' and only change with approval.
     5: s => ({ ...s, schemaVersion: 6, planItems: Array.isArray(s.planItems) ? s.planItems.map(x => (x && typeof x === 'object' ? { ...x, origin: 'earlier' } : x)) : s.planItems }),
   };
+  MIGRATIONS[6] = s => ({ ...s, schemaVersion: 7 });   // 6 → 7: the new fields start empty
   function stateVersion(parsed) {
     return (parsed && Object.prototype.hasOwnProperty.call(parsed, 'schemaVersion')) ? parsed.schemaVersion : 2;
   }
@@ -348,6 +362,7 @@ const AltioraState = (() => {
       .map(_cleanTestPlan).filter(Boolean).slice(0, MAX_TEST_PLANS);
     profile.notes = typeof profile.notes === 'string' ? profile.notes.slice(0, NOTES_MAX) : '';
     const list = (v, clean, max) => (Array.isArray(v) ? v : []).map(clean).filter(Boolean).slice(-max);
+    profile.predictedOn = isIsoDate(profile.predictedOn) ? profile.predictedOn : null;
     if (!_entryYearOk(profile.entryYear)) profile.entryYear = null;
     profile.entryUnsure = profile.entryUnsure === true;
     if (!VISIT_REASONS.includes(profile.visitReason)) profile.visitReason = null;
@@ -392,6 +407,7 @@ const AltioraState = (() => {
       deadlines,
       planItems,
       targetEntry: Object.fromEntries(Object.entries(isObj(parsed.targetEntry) ? parsed.targetEntry : {}).filter(([id, y]) => shortlist.includes(id) && _entryYearOk(y))),
+      journey: _cleanJourney(parsed.journey),
       review: _cleanReview(parsed.review),
       progress:  isObj(parsed.progress) ? { ...parsed.progress } : base.progress,
       // Note: any unknown top-level keys in old saves (from removed/experimental
@@ -461,6 +477,19 @@ const AltioraState = (() => {
     return { id: _text(e.id, 40) || _newId('gr_'), subject, kind: e.kind, grade, score, outOf: score == null ? null : outOf, date: e.date,
       topic: _text(e.topic, 120).trim(), feedback: _text(e.feedback), difficulty: DIFFICULTIES.includes(e.difficulty) ? e.difficulty : '' };
   }
+  const _short = v => (typeof v === 'string' && /^[\w:.+-]{1,120}$/.test(v) ? v : '');
+  function _cleanApplication(a) {
+    if (!_isObj(a)) return null;
+    const pick = (v, list) => (list.includes(v) ? v : '');
+    const out = { status: pick(a.status, APPLICATION_STATUSES), on: _iso(a.on), decision: pick(a.decision, DECISIONS), decidedOn: _iso(a.decidedOn), reply: pick(a.reply, REPLIES) };
+    return out.status || out.decision || out.reply ? out : null;
+  }
+  function _cleanJourney(j) {
+    const src = _isObj(j) ? j : {};
+    const map = (m, clean, max) => Object.fromEntries(Object.entries(_isObj(m) ? m : {}).map(([k, v]) => [_short(k), clean(v)]).filter(([k, v]) => k && v).slice(-max));
+    return { applications: map(src.applications, _cleanApplication, 200),
+      answers: map(src.answers, a => (_isObj(a) && _short(a.value) && isIsoDate(a.on) ? { value: a.value, on: a.on, again: _iso(a.again) } : null), 400) };
+  }
   function _cleanAttempt(a) {
     if (!_isObj(a) || !_TEST_IDS.has(a.test) || !isIsoDate(a.date)) return null;
     return { id: _text(a.id, 40) || _newId('at_'), test: a.test, official: a.official === true, date: a.date, version: _text(a.version, 80), total: _num(a.total, 0, 10000),
@@ -515,6 +544,7 @@ const AltioraState = (() => {
       doneOn: _iso(it.doneOn), followUp: _iso(it.followUp),
       anchorId: typeof it.anchorId === 'string' && it.anchorId ? it.anchorId : null, anchorDate: _iso(it.anchorDate),
       blocker: _text(it.blocker, 200),
+      outcome: _short(it.outcome),  // version 7: what came of it (outcomes.js). Set on an open step when the answer isn't known yet.
       params: _strMap(it.params),   // what the step is about: a test, an activity
       data: _strMap(it.data),       // what the student wrote while doing it
     };
@@ -562,6 +592,17 @@ const AltioraState = (() => {
    * Hydrate from storage if present, else start fresh with firstVisit
    * stamped. Either way, lastVisit is refreshed on every load.
    * ───────────────────────────────────────────────────────────── */
+  function _noteVisit(now) {
+    const m = _state.meta;
+    if (m.lastVisit && m.lastVisit.slice(0, 10) !== now.slice(0, 10)) m.prevVisit = m.lastVisit;
+    m.lastVisit = now;
+  }
+  // A page left open is visited again when it is next used on another day.
+  function markVisit() {
+    const now = new Date().toISOString();
+    if ((_state.meta.lastVisit ?? '').slice(0, 10) !== now.slice(0, 10)) { _noteVisit(now); _persist(); }
+    return _state.meta.prevVisit;
+  }
   function _init() {
     let raw = null;
     try { raw = _storageOK ? window.localStorage.getItem(STORAGE_KEY) : null; } catch (_) { raw = null; }
@@ -586,7 +627,7 @@ const AltioraState = (() => {
         if (stateVersion(JSON.parse(raw)) < 6 && window.localStorage.getItem(RECOVERY_KEY) == null) window.localStorage.setItem(RECOVERY_KEY, raw);
       } catch (_) { /* no room for a copy */ }
       _state = saved.state;
-      _state.meta.lastVisit = now;
+      _noteVisit(now);
     } else {
       _state = freshState();
       _state.meta.firstVisit  = now;
@@ -679,7 +720,7 @@ const AltioraState = (() => {
   // The plan as it goes into a file: everything the student made, without the
   // device-only visit times. Pure; the same shape importBackup reads back.
   function planData(s) {
-    const { firstVisit: _f, lastVisit: _l, ...meta } = s.meta || {};
+    const { firstVisit: _f, lastVisit: _l, prevVisit: _p, ...meta } = s.meta || {};
     return { ...s, meta };
   }
 
@@ -712,6 +753,8 @@ const AltioraState = (() => {
           && optional(x, 'status', v => PLAN_STATUSES.includes(v)) && optional(x, 'origin', v => PLAN_ORIGINS.includes(v))
           && optional(x, 'params', _isObj) && optional(x, 'data', _isObj)))) return 'planItems';
     if ('targetEntry' in inner && !(isObj(inner.targetEntry) && Object.values(inner.targetEntry).every(_entryYearOk))) return 'targetEntry';
+    if ('journey' in inner && !(isObj(inner.journey) && optional(inner.journey, 'applications', m => isObj(m) && Object.values(m).every(_cleanApplication))
+        && optional(inner.journey, 'answers', isObj))) return 'journey';
     if ('review' in inner && !(isObj(inner.review) && optional(inner.review, 'log', Array.isArray) && optional(inner.review, 'undo', isObj))) return 'review';
     const p = inner.profile || {};
     const sys = KNOWN_SYSTEMS.includes(p.qualificationSystem) ? p.qualificationSystem : null;
@@ -736,6 +779,7 @@ const AltioraState = (() => {
                                     && _TEST_IDS.has(x.test) && _TEST_STATUS_IDS.has(x.status)
                                     && (x.targetDate === '' || x.targetDate == null || isIsoDate(x.targetDate))),
       notes:                 v => typeof v === 'string' && v.length <= NOTES_MAX,
+      predictedOn:           isIsoDate,
       entryYear:             _entryYearOk,
       entryUnsure:           v => typeof v === 'boolean',
       visitReason:           v => VISIT_REASONS.includes(v),
@@ -837,6 +881,7 @@ const AltioraState = (() => {
       attempts: p.attempts.length,
       projects: p.projects.length,
       checkIns: s.review.log.length,
+      applications: Object.keys(s.journey.applications).length,
     };
   }
 
@@ -851,6 +896,7 @@ const AltioraState = (() => {
     const next = _hydrateFromRaw(raw);
     // Visit times belong to this device, not to the file.
     next.meta.firstVisit = _state.meta.firstVisit;
+    next.meta.prevVisit = _state.meta.prevVisit;
     next.meta.lastVisit = new Date().toISOString();
     _state = next;
     _loadProblem = null;   // restoring a file is one of the ways out of an unreadable save
@@ -893,7 +939,7 @@ const AltioraState = (() => {
     if (!partial || typeof partial !== 'object') return;
     const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'candidateFields',
                      'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks', 'visitReason'];
-    const prevSystem = _state.profile.qualificationSystem;
+    const prevSystem = _state.profile.qualificationSystem, before = _state.profile.predictedGrades;
     allowed.forEach(key => {
       if (key in partial) _state.profile[key] = partial[key];
     });
@@ -906,8 +952,62 @@ const AltioraState = (() => {
       _state.profile.currentGrades = Object.fromEntries(Object.entries(_state.profile.currentGrades || {})
         .filter(([s]) => partial.subjects.includes(s)));
     }
+    if ('predictedGrades' in partial) _notePredicted(before, prevSystem === _state.profile.qualificationSystem);
     _commit();
   }
+
+  /* ─── One record for grades and tests ─────────────────────────
+   * The history on My progress and the values on the profile are the same
+   * facts, so each write keeps the other in step:
+   *   working grade in the log   = the current grade (latest by date)
+   *   predicted grade in the log = the predicted grade (latest by date)
+   *   official test attempt      = the test plan is 'taken'
+   * A mock, a target or a practice paper changes neither.
+   * ───────────────────────────────────────────────────────────── */
+  const _today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
+  const _latest = (kind, subject) => _state.profile.gradeLog.filter(e => e.kind === kind && e.subject === subject && e.grade).pop() ?? null;
+  // Log a grade the student set on their profile: one entry a day for each subject.
+  function _logGrade(kind, subject, grade, date) {
+    const log = _state.profile.gradeLog, same = log.find(e => e.kind === kind && e.subject === subject && e.date === date);
+    if (same) { same.grade = grade; same.score = same.outOf = null; return; }
+    const e = log.length < MAX_LOG ? _cleanGradeEntry({ kind, subject, grade, date }) : null;
+    if (e) { log.push(e); log.sort((a, b) => a.date.localeCompare(b.date)); }
+  }
+  function _notePredicted(before, sameSystem) {
+    const p = _state.profile, now = p.predictedGrades;
+    if (JSON.stringify(before ?? null) === JSON.stringify(now ?? null)) return;
+    const today = _today(), was = p.predictedOn;
+    // A first grade is a starting point; a changed one is history worth keeping.
+    if (sameSystem && _isObj(before) && _isObj(now)) for (const [s, g] of Object.entries(now)) {
+      if (!before[s] || before[s] === g || !gradeOnScale(p.qualificationSystem, g)) continue;
+      if (was && was < today && !_latest('predicted', s)) _logGrade('predicted', s, before[s], was);
+      _logGrade('predicted', s, g, today);
+    }
+    p.predictedOn = now == null ? null : today;
+  }
+  // After the log changes: the latest working or predicted grade is the current value.
+  function _syncGrade(kind, subject) {
+    const p = _state.profile, e = _latest(kind, subject);
+    if (!e || !p.subjects.includes(subject) || !gradeOnScale(p.qualificationSystem, e.grade)) return;
+    if (kind === 'working') p.currentGrades = { ...p.currentGrades, [subject]: e.grade };
+    if (kind === 'predicted' && p.qualificationSystem !== 'IB') {   // the IB prediction is one total, not a grade for each subject
+      p.predictedGrades = { ...(_isObj(p.predictedGrades) ? p.predictedGrades : {}), [subject]: e.grade };
+      if (!p.predictedOn || e.date > p.predictedOn) p.predictedOn = e.date;
+    }
+  }
+  function _syncAttempt(test, was = null) {
+    const p = _state.profile, last = p.attempts.filter(a => a.official && a.test === test).pop();
+    const plan = p.testPlans.find(x => x.test === test && x.status !== 'taken') ?? p.testPlans.find(x => x.test === test);
+    if (last) {
+      if (!plan) { if (p.testPlans.length < MAX_TEST_PLANS) p.testPlans.push(_cleanTestPlan({ test, status: 'taken', targetDate: last.date })); }
+      else if (!plan.targetDate || plan.targetDate <= last.date || plan.status === 'taken') { plan.status = 'taken'; plan.targetDate = last.date; }
+    } else if (was && plan?.status === 'taken' && plan.targetDate === was.date) { plan.status = 'planned'; plan.targetDate = ''; }
+  }
+  function _syncRecord(kind, now, was) {
+    if (kind === 'gradeLog') for (const e of [now, was]) { if (e) _syncGrade(e.kind, e.subject); }
+    if (kind === 'attempts') for (const t of new Set([now?.test, was?.test].filter(Boolean))) _syncAttempt(t, was?.official ? was : null);
+  }
+  function confirmGrades() { _state.profile.predictedOn = _today(); _commit(); }
 
   /* ─── Profile details: current grades, test plans, notes ──────
    * Each setter takes values from the controlled lists only and returns
@@ -922,6 +1022,7 @@ const AltioraState = (() => {
     else if (gradeOnScale(_state.profile.qualificationSystem, grade)) map[subject] = grade;
     else return false;
     _state.profile.currentGrades = map;
+    if (map[subject]) _logGrade('working', subject, grade, _today());
     _commit();
     return true;
   }
@@ -960,6 +1061,12 @@ const AltioraState = (() => {
     list.splice(i, 1);
     _commit();
     return true;
+  }
+  // The plan for one test, whatever asks: the checklist, a finished step or an answer.
+  function setTestPlan(test, status, targetDate) {
+    const plan = (_state.profile.testPlans || []).find(p => p.test === test);
+    if (!plan) return addTestPlan({ test, status, targetDate: targetDate ?? '' }) != null;
+    return updateTestPlan(plan.id, targetDate === undefined ? { status } : { status, targetDate });
   }
   // Notes are the student's own words: kept verbatim, cut at NOTES_MAX.
   function setNotes(text) {
@@ -1032,7 +1139,7 @@ const AltioraState = (() => {
   }
 
   /* ─── The 30/90-day plan ──────────────────────────────────────
-   * Steps made by plan-templates.js and kept here, so the student can edit,
+   * Steps made by counsel.js and kept here, so the student can edit,
    * tick and remove them. A step's key says which template step and priority
    * it came from: adding the same step twice changes nothing, so an edited
    * or ticked step is never overwritten.
@@ -1058,7 +1165,7 @@ const AltioraState = (() => {
     const entry = _state.planItems.find(x => x.id === id);
     if (!entry || !partial || typeof partial !== 'object') return false;
     const next = { ...entry };
-    ['text', 'dueDate', 'done', 'status', 'started', 'edited', 'pinned', 'doneOn', 'followUp', 'blocker', 'data', 'minutes'].forEach(k => { if (k in partial) next[k] = partial[k]; });
+    ['text', 'dueDate', 'done', 'status', 'started', 'edited', 'pinned', 'doneOn', 'followUp', 'blocker', 'data', 'minutes', 'outcome'].forEach(k => { if (k in partial) next[k] = partial[k]; });
     const clean = _cleanPlanItem(next);
     if (!clean) return false;
     Object.assign(entry, clean);
@@ -1106,6 +1213,7 @@ const AltioraState = (() => {
     if (!e) return null;
     _state.profile[kind].push(e);
     if (e.date) _state.profile[kind].sort((a, b) => a.date.localeCompare(b.date));
+    _syncRecord(kind, e, null);
     _commit();
     return e.id;
   }
@@ -1114,17 +1222,46 @@ const AltioraState = (() => {
     const i = clean ? _state.profile[kind].findIndex(x => x.id === id) : -1;
     const e = i < 0 ? null : clean({ ..._state.profile[kind][i], ...(_isObj(partial) ? partial : {}), id });
     if (!e) return false;
+    const was = _state.profile[kind][i];
     _state.profile[kind][i] = e;
+    if (e.date) _state.profile[kind].sort((a, b) => a.date.localeCompare(b.date));
+    _syncRecord(kind, e, was);
     _commit();
     return true;
   }
   function removeRecord(kind, id) {
     const i = _lists[kind] ? _state.profile[kind].findIndex(x => x.id === id) : -1;
     if (i < 0) return false;
-    _state.profile[kind].splice(i, 1);
+    const [was] = _state.profile[kind].splice(i, 1);
+    _syncRecord(kind, null, was);
     _commit();
     return true;
   }
+  /* ─── What happened (version 7) ─── */
+  function getJourney() { return _clone(_state.journey); }
+  // Record what happened to one or more applications.
+  function setApplication(ids, patch) {
+    if (!Array.isArray(ids) || !_isObj(patch)) return false;
+    const apps = _state.journey.applications;
+    for (const id of ids) {
+      if (!_state.shortlist.includes(id)) continue;
+      const a = _cleanApplication({ ...(apps[id] ?? {}), ...patch });
+      if (a) apps[id] = a; else delete apps[id];
+      // One place can be accepted: the rest are no longer accepted.
+      if (patch.reply === 'accepted') for (const k of Object.keys(apps)) if (k !== id && apps[k].reply === 'accepted') apps[k].reply = 'declined';
+    }
+    _commit();
+    return true;
+  }
+  // Answer one of the questions lifecycle.js asks. again: ask once more on that day.
+  function setAnswer(id, value, again = '') {
+    if (!_short(id) || !_short(value)) return false;
+    _state.journey.answers[id] = { value, on: _today(), again: _iso(again) };
+    _commit();
+    return true;
+  }
+  function clearAnswer(id) { if (_state.journey.answers[id]) { delete _state.journey.answers[id]; _commit(); } }
+
   // Replace the plan with a revision, keeping the plan before it for one undo.
   // All or nothing: a step that isn't valid leaves the plan as it was.
   // `review`: this revision is a finished check-in.
@@ -1194,7 +1331,10 @@ const AltioraState = (() => {
       out[key] = next[key].map(clean);
       if (out[key].some(x => !x)) return false;
     }
+    const before = p.predictedGrades;
     ['predictedGrades', 'currentGrades', 'testPlans'].forEach(k => { if (k in out) p[k] = out[k]; });
+    if ('predictedGrades' in out) _notePredicted(before, true);
+    if ('currentGrades' in out) for (const [s, g] of Object.entries(out.currentGrades)) if (_latest('working', s)?.grade !== g) _logGrade('working', s, g, _today());
     ['deadlines', 'planItems'].forEach(k => { if (k in out) _state[k] = out[k]; });
     _commit();
     return true;
@@ -1459,6 +1599,7 @@ const AltioraState = (() => {
     let changed = _state.shortlist.length !== before;
     drop.forEach(id => {
       if (Object.prototype.hasOwnProperty.call(_state.progress, id)) { delete _state.progress[id]; changed = true; }
+      if (Object.prototype.hasOwnProperty.call(_state.journey.applications, id)) { delete _state.journey.applications[id]; changed = true; }
       if (Object.prototype.hasOwnProperty.call(_state.targetTags, id)) { delete _state.targetTags[id]; changed = true; }
     });
     if (changed) _commit();
@@ -1577,6 +1718,7 @@ const AltioraState = (() => {
     startAgain,
     planData,
     savingWorks,
+    markVisit, setTestPlan, confirmGrades, getJourney, setApplication, setAnswer, clearAnswer, APPLICATION_STATUSES: APPLICATION_STATUSES.slice(), DECISIONS: DECISIONS.slice(),
     setEntryYear, setTargetEntry, setAvailability, setTimeZone, addRecord, updateRecord, removeRecord, revisePlan, undoRevision, setNextCheckIn, getReview,
     PLAN_AREAS: PLAN_AREAS.slice(), DEADLINE_OWNERS: DEADLINE_OWNERS.slice(), VISIT_REASONS: VISIT_REASONS.slice(), GRADE_KINDS: GRADE_KINDS.slice(),
     DIFFICULTIES: DIFFICULTIES.slice(), PROJECT_STAGES: PROJECT_STAGES.slice(), BLOCK_KINDS: BLOCK_KINDS.slice(), MINUTES_MAX, TEXT_MAX,

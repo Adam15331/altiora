@@ -64,7 +64,7 @@ export function buildSchemaFiles() {
   }
   return {
     [`schemas/altiora-context-${Schemas.VERSION}.json`]: `${JSON.stringify(Schemas.CONTEXT, null, 2)}\n`,
-    [`schemas/altiora-proposal-${Schemas.VERSION}.json`]: `${JSON.stringify(Schemas.PROPOSAL, null, 2)}\n`,
+    [`schemas/altiora-proposal-${Schemas.PROPOSAL_VERSION}.json`]: `${JSON.stringify(Schemas.PROPOSAL, null, 2)}\n`,
     [DOC]: doc,
   };
 }

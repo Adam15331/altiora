@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 /** @type {any} */ const P = require('../proposals.js');
 /** @type {any} */ const Records = require('../requirement-records.js');
 /** @type {any} */ const Comparison = require('../target-comparison.js');
-/** @type {any} */ const Priorities = require('../priorities.js');
+/** @type {any} */ const Counsel = require('../counsel.js');
 const KEY = 'altiora_state_v1';
 const TODAY = '2026-12-22';
 const OXFORD = 'uk-cs-oxford';   // A-Level A*AA, verified
@@ -48,7 +48,9 @@ const results = (/** @type {any} */ S) => {
   const profile = plain(S.getProfile());
   const result = Comparison.compareTarget({ profile, target: course, records, studentCodes: ['MATH', 'PHYS', 'CHEM'], studentHLCodes: [] });
   const targets = [{ id: OXFORD, name: 'Oxford CS', result }];
-  return { targets, priorities: Priorities.rankPriorities({ targets, profile, years: 1, applicationYear: 2027, today: TODAY, deadlines: [] }) };
+  const a = Counsel.advise({ today: TODAY, years: 1, entryYear: 2028, cycleEntryYear: 2027, reason: null, profile, scale: S.GRADE_SCALES.UK_A_Level, items: plain(S.getPlanItems()), availability: { minutes: null, blocks: [] },
+    targets: [{ ...targets[0], university: course.university, country: course.country, field: course.category, url: '' }], journey: plain(S.getJourney()) });
+  return { targets, priorities: { priorities: a.now.map((/** @type {any} */ c) => ({ key: c.key, title: c.title })) } };
 };
 const accept = (/** @type {any} */ S, /** @type {any} */ proposal, /** @type {string[]} */ acceptedIds) => {
   const res = P.applyAccepted({ proposal, student: student(S), context, acceptedIds });
@@ -61,7 +63,7 @@ test('accept: a better grade is saved, and the gap analysis and priorities chang
   const { S, store } = loadState();
   const before = results(S);
   assert.equal(before.targets[0].result.checks.find((/** @type {any} */ c) => /#offer$/.test(c.key)).status, 'not-met');
-  assert.ok(before.priorities.priorities.some((/** @type {any} */ p) => p.key === 'grades'));
+  assert.ok(before.priorities.priorities.some((/** @type {any} */ p) => p.key === 'review'));
   accept(S, parse(file([set('1', 'Physics', 'A')])), ['1']);
   assert.equal(JSON.parse(store.get(KEY)).profile.predictedGrades.Physics, 'A');
   const after = P.compareResults(before, results(S));
@@ -70,8 +72,8 @@ test('accept: a better grade is saved, and the gap analysis and priorities chang
   assert.equal(after.checks[0].from, 'not-met');
   // Predicted grades now meet A*AA. One current grade alone is too few to set against it.
   assert.equal(after.checks[0].to, 'met');
-  assert.deepEqual(after.dropped.map((/** @type {any} */ p) => p.key), ['grades']);
-  assert.ok(!results(S).priorities.priorities.some((/** @type {any} */ p) => p.key === 'grades'));
+  assert.ok(after.dropped.some((/** @type {any} */ p) => p.key === 'review'));
+  assert.ok(!results(S).priorities.priorities.some((/** @type {any} */ p) => p.key === 'review'));
 });
 
 test('reject: nothing accepted changes nothing', () => {
@@ -105,8 +107,10 @@ test('partial accept: only the accepted changes are made, in one write', () => {
   assert.equal(now.planItems[0].text, 'Old step');
   const added = now.planItems[1];
   assert.deepEqual([added.type, added.priorityTitle, added.requirementIds, added.targetIds, added.done], ['suggested', 'Suggested by Study helper', [], [], false]);
+  // An accepted grade is one fact: the profile and its history say the same.
+  assert.deepEqual(now.profile.gradeLog.filter((/** @type {any} */ e) => e.kind === 'predicted').map((/** @type {any} */ e) => [e.subject, e.grade]), [['Physics', 'A']]);
   // Everything a proposal can't reach is exactly as it was.
-  for (const k of Object.keys(before.profile)) if (!['predictedGrades', 'testPlans'].includes(k)) assert.deepEqual(now.profile[k], before.profile[k], k);
+  for (const k of Object.keys(before.profile)) if (!['predictedGrades', 'testPlans', 'predictedOn', 'gradeLog'].includes(k)) assert.deepEqual(now.profile[k], before.profile[k], k);
   // The same file again: what was applied has nothing left to do.
   const again = P.reviewProposal({ proposal, student: now, context });
   assert.deepEqual(again.map((/** @type {any} */ r) => r.state), ['no-change', 'ready', 'no-change', 'ready', 'no-change', 'no-change', 'ready']);
@@ -185,7 +189,9 @@ test('a proposal cannot reach requirements, courses or anything else', () => {
   S.applyReviewed({ currentGrades: { Physics: 'A' }, shortlist: [], profile: { notes: 'x' }, meta: null, requirements: {}, notes: 'x', subjects: [] });
   const now = JSON.parse(store.get(KEY));
   assert.deepEqual(now.profile.currentGrades, { Physics: 'A' });
+  assert.deepEqual(now.profile.gradeLog.map((/** @type {any} */ e) => [e.kind, e.subject, e.grade]), [['working', 'Physics', 'A']], 'the grade and its history are one fact');
   now.profile.currentGrades = was.profile.currentGrades;
+  now.profile.gradeLog = was.profile.gradeLog;
   assert.deepEqual(now, was);
   // The data files are only ever read here.
   for (const f of ['proposals.js', 'shared-context.js']) assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), 'utf8'), /requirementsCycle|AltioraOfficialDates|courseRequirements/, f);

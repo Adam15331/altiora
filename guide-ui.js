@@ -3,7 +3,9 @@
  *
  * The page side of the weekly experience. It gathers what the student has
  * saved, asks the pure modules what follows from it, and shows the answer:
+ *   lifecycle.js where they are, what is ahead, and what time has raised
  *   counsel.js   what to work on, and why
+ *   outcomes.js  what an answer or a finished step changes
  *   timeline.js  the one list of dates and tasks
  * guide-tasks.js adds the task page; guide-progress.js adds My progress,
  * the check-in and "What if?".
@@ -12,6 +14,8 @@
  * opens, when the day changes, and when anything it depends on is edited:
  *   - new steps are added at once, with a note of what changed and Undo
  *   - a step that would move or go is only PROPOSED (My plan shows it)
+ *   - a step whose time has passed is set aside as passed, never as done
+ *   - after four weeks or more away, late steps are planned again, with Undo
  *   - nothing the student pinned, edited, started or finished is touched
  *
  * Classic script, browser only. Uses main.js's helpers when called, so it is
@@ -20,11 +24,12 @@
 
 /* global $, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
    targetComparisonFor, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
-   privacyNoteHtml, showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo,
+   privacyNoteHtml, showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
+   AltioraLifecycle, AltioraOutcomes, AltioraInterviewView,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
 /* exported AltioraGuide */
 const AltioraGuide = (() => {
-  const Time = AltioraTimeline, Counsel = AltioraCounsel, UI = AltioraTrustUI;
+  const Time = AltioraTimeline, Counsel = AltioraCounsel, UI = AltioraTrustUI, Life = AltioraLifecycle, Out = AltioraOutcomes;
   const BASIS = { url: 'how-altiora-works.html#weekly-plan', label: 'How Altiora chooses' };
   const fmt = iso => AltioraRequirementsView.formatDate(iso);
   const day = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -61,17 +66,17 @@ const AltioraGuide = (() => {
     const ctx = planningContext(now), { profile, years, today, entryYear } = ctx;
     const entries = AltioraState.getState().targetEntry;
     const targets = savedCourses().map(c => ({ ...asTarget(c), entryYear: entries[c.id] ?? null }));
-    const deadlines = studentDeadlines(now), items = AltioraState.getPlanItems();
+    const deadlines = studentDeadlines(now), items = AltioraState.getPlanItems(), earlier = earlierDeadlines(now);
     const advice = Counsel.advise({
       today, years, entryYear, cycleEntryYear: Number(currentRequirementsCycle()?.id) || null, reason: profile.visitReason,
       profile: { ...profile, stories: AltioraState.getAchievements().length }, scale: AltioraState.GRADE_SCALES[profile.qualificationSystem] ?? [],
       targets, fields: plannerFields(), deadlines, items, availability: profile.availability,
       testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, alternatives: alternativesFor(targets, profile),
+      startMonth: ACADEMIC_YEAR_START_MONTH[profile.qualificationSystem] ?? 9, earlier, journey: AltioraState.getJourney(),
+      interviews: targets.filter(t => AltioraInterviewView.interviews(courseInterview(t.id))).map(t => t.id),
     });
-    const tests = [...new Set([...targets.flatMap(t => Counsel.readTarget(t).tests.map(c => c.key.split('#test:')[1])), ...(profile.testPlans ?? []).filter(p => p.status !== 'taken').map(p => p.test)])];
-    const all = Time.build({ deadlines, earlier: earlierDeadlines(now), items, entryYear, today,
-      stages: Time.stages({ countries: [...new Set(targets.map(t => t.country))], years, tests, choosing: profile.visitReason === 'subjects' || !(profile.subjects ?? []).length }) });
-    return { ...ctx, targets, deadlines, items, advice, entries: all, load: Time.load({ items, availability: profile.availability, today }) };
+    const all = Time.build({ deadlines, earlier, items, entryYear, today, stages: Time.stages(advice.life.ahead) });
+    return { ...ctx, targets, deadlines, items, advice, life: advice.life, entries: all, load: Time.load({ items, availability: profile.availability, today }) };
   }
 
   /* ─── Keeping the plan up to date ─── */
@@ -84,28 +89,114 @@ const AltioraGuide = (() => {
   const inputs = () => {
     const s = AltioraState.getState(), p = s.profile;
     return { shortlist: s.shortlist, subjects: [...(p.subjects ?? [])].sort(), predicted: p.predictedGrades, current: p.currentGrades, tests: p.testPlans, entry: [p.entryYear, p.entryUnsure, p.yearsUntilApplication, s.targetEntry],
-      deadlines: s.deadlines, gradeLog: p.gradeLog, attempts: p.attempts, projects: p.projects, reason: p.visitReason, time: p.availability, stories: (p.achievements ?? []).length, fields: p.candidateFields, system: p.qualificationSystem };
+      deadlines: s.deadlines, gradeLog: p.gradeLog, attempts: p.attempts, projects: p.projects, reason: p.visitReason, time: p.availability, stories: (p.achievements ?? []).length, fields: p.candidateFields, system: p.qualificationSystem, journey: s.journey };
   };
+
+  const daysAway = today => { const v = AltioraState.getState().meta.prevVisit; return v ? Math.max(0, Time.daysBetween(localIso(v), today)) : 0; };
+  const localIso = stamp => isoToday(new Date(stamp));
+
+  /* One activity, one record. Whatever the student recorded elsewhere finishes
+   * the step it answers; a step whose time has gone is marked as passed. */
+  function settle(p) {
+    const J = AltioraState.getJourney().applications, prof = p.profile, log = prof.gradeLog ?? [], today = p.today;
+    const set = (i, patch) => AltioraState.updatePlanItem(i.id, patch), done = (i, outcome = '', data) => set(i, { done: true, status: 'open', doneOn: today, ...(outcome ? { outcome } : {}), ...(data ? { data: { ...i.data, ...data } } : {}) });
+    const plan = t => (prof.testPlans ?? []).find(x => x.test === t)?.status;
+    let n = 0;
+    for (const i of p.items) {
+      if (i.done || ['dismissed', 'paused'].includes(i.status)) continue;
+      const open = Time.isOpen(i), test = i.params?.test, sent = i.targetIds.length > 0 && i.targetIds.every(id => J[id]?.status === 'submitted');
+      let did = true;
+      if (open && i.type === 'find-course' && p.targets.length) done(i, '', { note: `Saved ${p.targets[0].name}.` });
+      else if (open && i.type === 'log-grade' && markAnswers(i, p.items, log)) done(i);
+      else if (open && i.type === 'test-timed' && (prof.attempts ?? []).some(a => a.test === test && a.date >= i.addedOn)) done(i);
+      else if (i.type === 'test-book' && ['registered', 'taken'].includes(plan(test))) done(i, 'booked');
+      else if (open && test && plan(test) === 'taken' && !['test-sections', 'test-review', 'test-reason'].includes(i.type)) set(i, { status: 'dismissed' });
+      else if (i.type === 'submit' && sent) done(i, 'submitted');
+      else if (open && i.type === 'missed-date' && sent) done(i, 'applied');
+      else if (open && i.type === 'predicted' && prof.predictedOn && prof.predictedOn > i.addedOn) done(i);
+      else if (open && i.type === 'compare' && /^compare:/.test(i.key) && p.targets.length > i.key.slice(8).split(',').length) done(i, 'saved');
+      else if (open && i.type === 'date-check' && /^date-check:/.test(i.key) && !p.advice.valid.has(i.key) && (p.deadlines?.records ?? []).some(d => d.sourceType === 'student' && d.owner === 'university' && !d.done)) done(i);
+      else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today))) set(i, { status: 'missed' });
+      else if (open && Time.isFree(i) && !i.outcome && i.dueDate < Time.addDays(today, -7) && !p.advice.valid.has(i.key)) set(i, { status: 'missed' });
+      else did = false;
+      if (did) n += 1;
+    }
+    return n > 0;
+  }
+  // Does a mark logged since the step was planned answer it? A mark that should follow practice only counts once that is done.
+  function markAnswers(i, items, log) {
+    if (i.key === 'marks:log') return log.length >= 2;
+    const fix = /^fix:(.+):log$/.exec(i.key), start = fix ? log.findIndex(e => e.id === fix[1]) : -1;
+    if (start >= 0) return log.slice(start + 1).some(e => e.subject === log[start].subject && e.kind !== 'target');
+    const before = items.filter(x => x.id !== i.id && x.priorityKey === i.priorityKey && i.priorityKey && x.key.split(':').slice(0, -1).join(':') === i.key.split(':').slice(0, -1).join(':'));
+    if (before.some(x => !x.done)) return false;
+    const since = [i.addedOn, ...before.map(x => x.doneOn)].sort().pop(), subject = /^Add your next (.+) mark$/.exec(i.text)?.[1];
+    return log.some(e => ['assessment', 'mock', 'working'].includes(e.kind) && e.date > since && (!subject || e.subject === subject));
+  }
+  // Ticks saved by an older version of the Applications checklist become part of the one record.
+  function adoptTicks() {
+    const ticks = AltioraState.getApplicationTasks();
+    for (const id of Object.keys(ticks)) if (ticks[id] && Out.checklist(id, planningContext().entryYear)) { tickChecklist(id, true); AltioraState.setApplicationTask(id, false); }
+  }
+  /** A line of the Applications checklist, ticked or unticked there. */
+  function tickChecklist(id, on) {
+    const { entryYear, today } = planningContext(), c = Out.checklist(id, entryYear), rank = ['considering', 'planned', 'registered', 'taken'];
+    if (!c) { AltioraState.setApplicationTask(id, on); return; }
+    if (c.tests) {
+      for (const t of c.tests) {
+        const has = rank.indexOf((AltioraState.getProfile().testPlans ?? []).find(x => x.test === t)?.status ?? ''), want = rank.indexOf(c.status);
+        if (on ? has < want : has >= want) AltioraState.setTestPlan(t, on ? c.status : rank[want - 1]);
+      }
+      return;
+    }
+    const it = AltioraState.getPlanItems().find(i => i.key === c.key), outcome = Out.implied(c.type);
+    if (it) AltioraState.updatePlanItem(it.id, on ? { done: true, doneOn: today, status: 'open', outcome } : { done: false, doneOn: '', outcome: '' });
+    else if (on) AltioraState.addPlanItems([{ key: c.key, type: c.type, area: 'applications', text: c.text, minutes: 0, addedOn: today, dueDate: today, doneOn: today, done: true, outcome, origin: 'altiora', status: 'open', started: true, targetIds: [], requirementIds: [] }]);
+  }
+  const checklistDone = id => { const s = AltioraState.getState(); return Out.checklistDone(id, { items: s.planItems, testPlans: s.profile.testPlans ?? [], entryYear: planningContext().entryYear, ticks: s.applicationTasks }); };
+
+  /** Everything an answer changes, in one place. Effects are listed in outcomes.js and lifecycle.js. */
+  function applyEffects(list) {
+    const today = isoToday();
+    let to = '';
+    _busy = true;
+    try {
+      for (const e of list) {
+        const open = () => AltioraState.getPlanItems().filter(Time.isOpen);
+        if (e.do === 'testPlan') AltioraState.setTestPlan(e.test, e.status, e.date);
+        else if (e.do === 'answer') AltioraState.setAnswer(e.id, e.value, e.again ?? '');
+        else if (e.do === 'application') AltioraState.setApplication(e.ids, e.patch);
+        else if (e.do === 'deadlineDone') AltioraState.updateDeadline(e.id, { done: true });
+        else if (e.do === 'entryYear') { AltioraState.setEntryYear(e.year); }
+        else if (e.do === 'gradesConfirmed') AltioraState.confirmGrades();
+        else if (e.do === 'go') to = e.to;
+        // They applied, so the preparation behind it was done. A test they've finished with needs no more steps.
+        else if (e.do === 'close' && e.prefix) open().filter(i => i.key.startsWith(e.prefix)).forEach(i => AltioraState.updatePlanItem(i.id, { done: true, doneOn: today }));
+        else if (e.do === 'close') open().filter(i => i.params?.test === e.test && i.id !== e.not).forEach(i => AltioraState.updatePlanItem(i.id, { status: 'dismissed' }));
+        else if (e.do === 'finish') AltioraState.getPlanItems().filter(i => !i.done && i.type === e.type && i.params?.test === e.test).forEach(i => AltioraState.updatePlanItem(i.id, e.outcome === 'booked' ? { done: true, doneOn: today, status: 'open', outcome: e.outcome } : { status: e.outcome === 'missed' ? 'missed' : 'dismissed', outcome: e.outcome }));
+      }
+    } finally { _busy = false; }
+    return to;
+  }
 
   function refresh(label = 'New steps') {
     if (!ready()) return null;
     _busy = true;
     try {
+      AltioraState.markVisit();
+      adoptTicks();
       let p = position();
-      // Saving a course IS the outcome of looking for one.
-      const find = p.items.find(i => i.type === 'find-course' && Time.isOpen(i));
-      if (find && p.targets.length) {
-        AltioraState.updatePlanItem(find.id, { done: true, doneOn: p.today, data: { note: `Saved ${p.targets[0].name}.` } });
+      // Once the entry year is known it stays: a new school year must not move it.
+      if (p.entryYear != null && p.profile.entryYear == null) AltioraState.setEntryYear(p.entryYear);
+      if (settle(p)) p = position();
+      // Back after a long time: late suggestions get new dates, in a small plan. Undo brings the old one back.
+      const away = daysAway(p.today), stale = p.items.some(i => Time.isOpen(i) && i.dueDate < p.today && Time.isFree(i) && !i.anchorId);
+      if (away >= Life.RULES.awayDays && stale) {
+        const c = AltioraCheckIn.propose({ items: p.items, wanted: p.advice.wanted, today: p.today, minutes: p.profile.availability?.minutes ?? null, blocks: p.profile.availability?.blocks ?? [], away });
+        AltioraState.revisePlan({ planItems: c.items, label: 'Welcome back: your plan has new dates', today: p.today });
         p = position();
       }
-      // So is adding a mark, when that was the step.
-      const log = p.profile.gradeLog ?? [];
-      for (const i of p.items.filter(x => x.type === 'log-grade' && Time.isOpen(x))) {
-        const fix = /^fix:(.+):log$/.exec(i.key), start = fix && log.findIndex(e => e.id === fix[1]);
-        const did = i.key === 'marks:log' ? log.length >= 2 : fix ? start >= 0 && log.slice(start + 1).some(e => e.subject === log[start].subject) : false;
-        if (did) { AltioraState.updatePlanItem(i.id, { done: true, doneOn: p.today }); p = position(); }
-      }
-      const r = Time.reconcile({ items: p.items, wanted: p.advice.wanted, availability: p.profile.availability, today: p.today });
+      const r = Time.reconcile({ items: p.items, wanted: p.advice.wanted, availability: p.profile.availability, today: p.today, valid: p.advice.valid });
       _pending = r.removed.length || r.moved.length ? { removed: r.removed, moved: r.moved } : null;
       // Wording follows what the student has told us, on steps they haven't touched.
       const want = new Map(p.advice.wanted.map(t => [t.key, t]));
@@ -133,6 +224,7 @@ const AltioraGuide = (() => {
     if (diff('subjects')) return 'Your subjects changed.';
     if (diff('entry')) return 'Your entry year changed.';
     if (diff('deadlines')) return 'Your dates changed.';
+    if (diff('journey')) return 'Your applications are updated.';
     if (diff('tests')) return 'Your test plans changed.';
     if (diff('time')) return 'Your available time changed.';
     return 'Your profile changed.';
@@ -222,11 +314,12 @@ const AltioraGuide = (() => {
       <dl class="home-card__dl">
         <div><dt>How sure</dt><dd><strong>${esc(CLAIM[c.claim.kind] ?? CLAIM.altiora)}.</strong> ${esc(c.claim.text)}</dd></div>
         <div><dt>Useful either way</dt><dd>${esc(c.either)}</dd></div>
+        ${c.objective ? `<div><dt>Working towards</dt><dd>${esc(c.objective)}${c.milestone ? ` Next milestone: ${esc(c.milestone.title)}, ${esc(when1(c.milestone))}.` : ''}</dd></div>` : ''}
         ${c.goals.length ? `<div><dt>Helps with</dt><dd>${esc(c.goals.join('; '))}</dd></div>` : ''}
         <div><dt>What would change this</dt><dd>${esc(c.change)}</dd></div>
       </dl>
       ${rows.length ? `<ul class="reqs__list home-list-plain">${rows.join('')}</ul>` : ''}
-      <p class="card-uni-note">Order: consequence ${p.consequence} × 3, time ${p.time} × 2, goals ${p.goals}, unlocks ${p.unlocks}, quick start ${p.quick}, what you came for ${p.reason}. Total ${c.score}. This only sorts the list. It isn’t a grade or a chance.</p>`, 'data-why');
+      <p class="card-uni-note">Order: consequence ${p.consequence} × 3, time ${p.time} × 2, goals ${p.goals}, unlocks ${p.unlocks}, quick start ${p.quick}, what you came for ${p.reason}${p.waited ? `, waited −${p.waited}` : ''}. Total ${c.score}. This only sorts the list. It isn’t a grade or a chance.</p>`, 'data-why');
   }
 
   /* ─── The step to open for a piece of advice ─── */
@@ -270,17 +363,45 @@ const AltioraGuide = (() => {
       <p class="reqs__meta"><span class="reqs__date">${esc(who)}</span>${UI.statusBadgeHtml(d.verificationStatus)}${own ? '<span class="reqs__date">Altiora hasn’t checked this date</span>' : `${UI.lastCheckedHtml(d.lastChecked)}<span class="reqs__sources">${source}</span>`}</p></div></li>`;
   }
 
+  const SURE = { official: 'Official date', student: 'Your date', typical: 'Usual time, not confirmed' };
+  const when1 = m => `${m.when}${m.sure === 'typical' ? ' (not confirmed)' : ''}`;
+  // The milestone is named here only when it isn't the one at the top of the page.
+  const towards = (c, first) => (c.objective ? `<p class="card-uni-note mt-8" data-objective><strong>Working towards:</strong> ${esc(c.objective)}${c.milestone && c.milestone.id !== first?.id ? ` <strong>Next milestone:</strong> ${esc(c.milestone.title)}, ${esc(when1(c.milestone))}.` : ''}</p>` : '');
+  const milestoneRows = list => `<ul class="reqs__items">${list.map(m => `<li><strong>${esc(m.title)}</strong>: ${esc(m.when)}. <span class="reqs__date">${SURE[m.sure]}</span></li>`).join('')}</ul>`;
+  function aheadHtml(l) {
+    const now = l.streams.filter(x => x.state === 'now');
+    return `${l.ahead.length ? milestoneRows(l.ahead.slice(0, 6)) : '<p>Choose an entry year in Your profile to see what’s ahead.</p>'}
+      <h3 class="applying-task-group__label">What you’re working on now</h3><dl class="home-card__dl">${now.map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.objective)}${x.next ? ` Next: ${esc(x.next.title)}, ${esc(when1(x.next))}.` : ''}</dd></div>`).join('')}</dl>
+      <p class="card-uni-note">Usual times are for planning only. They never go in your calendar.</p>`;
+  }
+  // Only what Altiora can’t work out. Each answer is one tap, and all can be left.
+  function questionsHtml(l) {
+    if (!l.questions.length) return '';
+    return `<section class="week-dates" aria-labelledby="homeAsk" data-questions><h2 class="applying-section__head" id="homeAsk">${l.questions.length === 1 ? 'One quick question' : 'Two quick questions'}</h2><ul class="home-list-plain">${l.questions.map((q, n) => `<li class="home-card" data-question="${esc(q.id)}"><h3 class="home-card__title" id="hq-${n}">${esc(q.text)}</h3><p>${esc(q.why)}</p>
+      <div class="home-next__actions" role="group" aria-labelledby="hq-${n}">${q.options.map(o => `<button type="button" class="home-next__btn" data-g="answer" data-id="${esc(q.id)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div></li>`).join('')}</ul></section>`;
+  }
+  // What went by while they were away. Facts about dates, never a guess about what they did.
+  function awayHtml(p) {
+    const away = daysAway(p.today), from = Time.addDays(p.today, -away);
+    if (away < p.life.awayAfter) return '';
+    const passed = p.life.milestones.filter(m => m.to >= from && m.to < p.today && !m.done).slice(-4), gone = p.items.filter(i => i.status === 'missed' && i.dueDate >= Time.addDays(from, -60)).length;
+    return `<section class="home-card" aria-labelledby="homeBack" data-away><h2 class="home-card__title" id="homeBack">Welcome back. It’s been ${away >= 60 ? `about ${Math.round(away / 30.44)} months` : `${Math.round(away / 7)} weeks`}.</h2>
+      ${passed.length ? `<p>Since then:</p><ul class="reqs__items">${passed.map(m => `<li>${esc(m.title)}: ${m.sure === 'typical' ? `the usual time passed (${esc(m.when.replace(/^usually /, ''))})` : `the date was ${esc(fmt(m.to))}`}</li>`).join('')}</ul>` : ''}
+      <p class="mt-8">${gone ? `${plural(gone, 'step')} ran out of time and ${gone === 1 ? 'is' : 'are'} set aside. ` : ''}Your plan starts again from today. Nothing you finished is lost.</p></section>`;
+  }
+  const waitingHtml = (list, p) => (list.length ? `<section aria-labelledby="homeWaiting" data-waiting><h2 class="applying-section__head" id="homeWaiting">Waiting on</h2><ul class="home-list-plain">${list.map(w => `<li class="achv-card"><div><button type="button" class="week-open" data-g="task" data-id="${esc(w.id)}">${esc(w.text)}</button><p class="achv-card__meta">${esc(Out.option(w.type, w.outcome)?.label ?? 'Not settled')}. Comes back ${esc(day(w.on))}${p.today === w.on ? ', today' : ''}.</p></div></li>`).join('')}</ul></section>` : '');
+
   function renderHome() {
     const panel = $('panel-home');
     if (!panel) return;
     if (!ready()) { panel.innerHTML = `<div class="home"><h1 class="home__welcome">This week</h1><p class="home__stage">Tell Altiora your year group to build your week.</p><div class="home-next__actions">${btn('year', 'Choose your year group', { primary: true })}</div></div>`; return; }
     refresh();
-    const p = position(), a = p.advice, now = a.now, review = AltioraState.getReview();
+    const p = position(), a = p.advice, l = p.life, now = a.now, review = AltioraState.getReview();
     _topKey = now[0]?.key ?? '';
     const urgent = Time.urgent(p.entries, p.today);
     const started = p.items.length ? p.items.map(i => i.addedOn).sort()[0] : '';
     const due = AltioraCheckIn.due({ lastOn: review.lastOn, nextOn: review.nextOn, startedOn: started, today: p.today });
-    const lateCount = p.items.filter(i => Time.isOpen(i) && i.dueDate < p.today).length;
+    const lateCount = p.items.filter(i => Time.isOpen(i) && i.dueDate < p.today && !i.outcome).length;
 
     const card = (c, i) => {
       const it = stepFor(c, p.items), t = it ?? c.tasks[0];
@@ -292,6 +413,7 @@ const AltioraGuide = (() => {
         <p class="week-card__why">${esc(c.why)}</p>
         <div class="home-next__actions"><button type="button" class="home-next__btn${i ? '' : ' home-next__btn--primary'}" data-g="advice" data-id="${esc(c.key)}">${esc(it?.text ?? t.text)}${it?.minutes ?? t.minutes ? ` · ${mins(it?.minutes ?? t.minutes)}` : ''}</button></div>
         <p class="achv-card__meta">${esc(i ? when : it ? `${when}. You can move it.` : '')}</p>
+        ${towards(c, l.ahead[0])}
         ${whyHtml(c)}
       </${i ? 'li' : 'section'}>`;
     };
@@ -310,12 +432,17 @@ const AltioraGuide = (() => {
       <header class="home__header">
         <h1 class="home__welcome" tabindex="-1">This week</h1>
         <p class="home__stage" data-summary>${esc(a.summary)}</p>
+        <p class="card-uni-note" data-phase><strong>Now:</strong> ${esc(l.phase.label)}, ${esc(l.term.label)}.${l.ahead[0] ? ` <strong>Next milestone:</strong> ${esc(l.ahead[0].title)}, ${esc(when1(l.ahead[0]))}.` : ''}</p>
         ${adviceLabelHtml(BASIS)}
       </header>
       ${urgent.length ? `<section class="week-dates" aria-labelledby="homeUrgent" data-urgent><h2 class="applying-section__head" id="homeUrgent">Close dates</h2><ul class="home-list-plain">${urgent.map(e => dateRow(e, p)).join('')}</ul></section>` : ''}
+      ${awayHtml(p)}
+      ${questionsHtml(l)}
       ${needDate ? ownDateForm('home', p, 'Add your deadline', 'Altiora plans back from it.') : ''}
       ${now.length ? card(now[0], 0) : `<section class="home-next" aria-labelledby="homeNow"><h2 class="home-next__text" id="homeNow">Nothing needs doing this week</h2>
-        <p class="week-card__why">You’ve done, moved or set aside everything Altiora would suggest. Come back when you have a new mark, a new course or a new date.</p><div class="home-next__actions">${btn('go-progress', 'Add a mark or a project', { primary: true })}</div></section>`}
+        <div data-quiet><p class="week-card__why">${esc(a.quiet.why)}</p>${a.quiet.optional ? `<p>${esc(a.quiet.optional)}</p>` : ''}
+        <p class="achv-card__meta">${a.quiet.next ? `<strong>Next milestone:</strong> ${esc(a.quiet.next.title)}, ${esc(when1(a.quiet.next))}. ` : ''}<strong>Come back:</strong> around ${esc(day(a.quiet.checkIn))}, or sooner if something changes.</p></div><div class="home-next__actions">${btn('go-progress', 'Add a mark or a project', { primary: true })}</div></section>`}
+      ${waitingHtml(a.waiting, p)}
       ${now.length > 1 ? `<section aria-labelledby="homeAlso"><h2 class="applying-section__head" id="homeAlso">Also worth doing</h2><ul class="home-list-plain week-list">${now.slice(1).map((c, i) => card(c, i + 1)).join('')}</ul></section>` : ''}
       ${near.length ? `<section class="week-dates" aria-labelledby="homeDates"><h2 class="applying-section__head" id="homeDates">Coming up</h2><ul class="home-list-plain">${near.map(e => dateRow(e, p)).join('')}</ul></section>` : ''}
       <section class="week-foot" aria-label="Your plan and check-in">
@@ -324,6 +451,7 @@ const AltioraGuide = (() => {
         <div class="home-next__actions">${btn('go-checkin', due.due ? 'Start my check-in' : 'Check in now', { primary: due.due })}${btn('go-plan', 'Open my plan')}</div>
       </section>
       ${a.waits.length ? fold(`What can wait (${a.waits.length})`, `<ul class="reqs__items">${a.waits.map(w => `<li><strong>${esc(w.title)}.</strong> ${esc(w.why)}</li>`).join('')}</ul>`, 'data-waits') : ''}
+      ${fold('What’s ahead', aheadHtml(l), 'data-ahead')}
       ${fold('Where you stand in each area', areasHtml(a.areas), 'data-areas')}
       <div class="mt-8" data-home-privacy>${privacyNoteHtml()}</div>
     </div>`;
@@ -358,7 +486,7 @@ const AltioraGuide = (() => {
     const it = e.item, late = e.late;
     return `<li class="achv-card" data-task-row="${esc(it.id)}"><div>
       <button type="button" class="week-open" data-g="task" data-id="${esc(it.id)}">${esc(it.text)}</button>
-      <p class="achv-card__meta">${it.done ? `Finished ${esc(fmt(it.doneOn || it.dueDate))}` : `${it.pinned ? 'You chose' : 'Suggested'} ${esc(day(it.dueDate))}`}${it.minutes && !it.done ? ` · ${mins(it.minutes)}` : ''} · ${esc(areaLabel(it.area))}</p>
+      <p class="achv-card__meta">${it.done ? `Finished ${esc(fmt(it.doneOn || it.dueDate))}${Out.label(it) ? `. ${esc(Out.label(it))}` : ''}` : it.outcome ? `${esc(Out.label(it))}. Comes back ${esc(day(it.dueDate))}` : `${it.pinned ? 'You chose' : 'Suggested'} ${esc(day(it.dueDate))}`}${it.minutes && !it.done ? ` · ${mins(it.minutes)}` : ''} · ${esc(areaLabel(it.area))}</p>
       ${late ? `<p class="card-uni-note" data-late>${plural(Time.daysBetween(it.dueDate, p.today), 'day')} late. Nothing is lost: do it, move it or drop it.</p>` : ''}
       ${it.type === 'suggested' && it.priorityTitle ? `<p class="card-uni-note">${esc(it.priorityTitle)}</p>` : ''}
       ${it.anchorDate && !it.done ? `<p class="card-uni-note">Planned back from ${esc(fmt(it.anchorDate))}.${it.params?.missed ? ` The usual time was ${esc(fmt(it.params.ideal))}, so this is a catch-up date.` : ''}</p>` : ''}</div>
@@ -366,7 +494,7 @@ const AltioraGuide = (() => {
       <div class="week-move hidden" data-move-slot="${esc(it.id)}"></div></li>`;
   }
   function checkRow(e, p) {
-    if (e.id.startsWith('stage:')) return `<li class="achv-card" data-source-type="student"><div><p class="applying-task__label">${esc(e.title)}</p><p class="achv-card__meta">No date yet. ${esc(e.note)}</p></div></li>`;
+    if (e.id.startsWith('stage:')) return `<li class="achv-card" data-source-type="student"><div><p class="applying-task__label">${esc(e.title)}</p><p class="achv-card__meta">${esc(e.note)} Not confirmed.</p></div></li>`;
     const d = e.deadline, source = UI.sourceLinkHtml(e.source, { short: true });
     if (!source) return '';
     return `<li class="achv-card" data-source-type="student" data-check-row="${esc(e.id)}"><div><p class="applying-task__label">${esc(e.title)}</p>
@@ -453,7 +581,7 @@ const AltioraGuide = (() => {
     if (!ready()) { panel.innerHTML = `<h1 class="applying__title">My plan</h1><p>Tell Altiora your year group first.</p>${btn('year', 'Choose your year group', { primary: true })}`; return; }
     refresh();
     const p = position(), v = Time.view(p.entries, ui.view, p.today, ui.group), review = AltioraState.getReview();
-    const off = p.items.filter(i => !i.done && ['dismissed', 'paused'].includes(i.status));
+    const off = p.items.filter(i => !i.done && ['dismissed', 'paused', 'missed'].includes(i.status));
     let agenda;
     if (ui.cal) agenda = calendarHtml(p, p.entries.filter(e => (ui.group === 'all' || e.group === ui.group) && e.status === 'open'));
     else if (ui.view === 'week') agenda = v.dated.length ? rows(v.dated, p) : `<p class="home-card__muted">Nothing planned for the next seven days.</p>`;
@@ -488,7 +616,7 @@ const AltioraGuide = (() => {
           <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Add this task</button></div></form>`, 'data-add')}
       ${fold('Time you have, and weeks off', availabilityHtml(p, 'plan'), 'data-time')}
       ${fold('Put dates in my calendar', exportHtml(p), 'data-export')}
-      ${off.length ? fold(`Paused or not relevant (${off.length})`, `<ul class="home-list-plain">${off.map(i => `<li class="achv-card"><div><p class="applying-task__label">${esc(i.text)}</p><p class="achv-card__meta">${i.status === 'paused' ? 'Paused' : 'Marked not relevant'}</p></div><div class="achv-card__actions"><button type="button" class="achv-card__btn" data-g="back" data-id="${esc(i.id)}" aria-label="Bring back: ${esc(i.text)}">Bring back</button></div></li>`).join('')}</ul>`, 'data-off') : ''}
+      ${off.length ? fold(`Paused, passed or not relevant (${off.length})`, `<ul class="home-list-plain">${off.map(i => `<li class="achv-card"><div><p class="applying-task__label">${esc(i.text)}</p><p class="achv-card__meta">${{ paused: 'Paused', missed: 'Its time passed' }[i.status] ?? 'Marked not relevant'}</p></div><div class="achv-card__actions"><button type="button" class="achv-card__btn" data-g="back" data-id="${esc(i.id)}" aria-label="Bring back: ${esc(i.text)}">Bring back</button></div></li>`).join('')}</ul>`, 'data-off') : ''}
       ${v.done.length ? fold(`Finished (${v.done.length})`, rows([...v.done].reverse(), p), 'data-finished') : ''}
       ${v.passed.length ? fold(`Dates that have passed (${v.passed.length})`, `<p class="card-uni-note">Altiora never assumes an extension. If you missed one, open its source and ask what’s still possible.</p>${rows(v.passed, p)}`, 'data-passed') : ''}</section>
     </div>`;
@@ -571,8 +699,18 @@ const AltioraGuide = (() => {
     'cal-day': id => { ui.pick = id; renderPlan(); document.querySelector(`[data-g="cal-day"][data-id="${id}"]`)?.focus(); },
     'cal-prev': () => shiftMonth(-1), 'cal-next': () => shiftMonth(1), 'cal-export': exportChosen, 'checkin-export': () => downloadIcs(checkInEvent()),
     done: id => AltioraGuide.finish(id),
-    drop: id => { change(id, { status: 'dismissed' }); showToast('Set aside. It’s under “Paused or not relevant”.'); render(state.mode); },
-    back: id => { change(id, { status: 'open', pinned: true, dueDate: item(id).dueDate < isoToday() ? isoToday() : item(id).dueDate }); render(state.mode); },
+    answer: (id, b) => {
+      const q = position().life.questions.find(x => x.id === id), o = q?.options.find(x => x.value === b.dataset.value);
+      if (!o) { render(state.mode); return; }
+      const to = applyEffects(o.effects), r = refresh('Your answer is saved.');
+      if (to) { switchMode(to); window.scrollTo(0, 0); return; }
+      changeNote('Your answer is saved.', r, null);
+      renderHome();
+      (document.querySelector('[data-questions] h2') ?? document.querySelector('#panel-home h1'))?.scrollIntoView({ block: 'nearest' });
+      document.querySelector('#panel-home h1')?.focus({ preventScroll: true });
+    },
+    drop: id => { change(id, { status: 'dismissed' }); showToast('Set aside. It’s under “Paused, passed or not relevant”.'); render(state.mode); },
+    back: id => { change(id, { status: 'open', pinned: true, outcome: '', dueDate: item(id).dueDate < isoToday() ? isoToday() : item(id).dueDate }); render(state.mode); },
     move: id => {
       const slot = document.querySelector(`[data-move-slot="${CSS.escape(id)}"]`), it = item(id);
       if (!slot || !it) return;
@@ -650,6 +788,6 @@ const AltioraGuide = (() => {
     _last = ready() ? inputs() : null;
   }
 
-  return { init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
+  return { tickChecklist, checklistDone, applyEffects, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
     asTarget, whyHtml, dateRow, areaLabel, fold, btn, link, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
 })();
