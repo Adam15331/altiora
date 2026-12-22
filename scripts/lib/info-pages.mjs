@@ -97,11 +97,12 @@ const privacy = {
     { head: 'Backups and downloads', id: 'export',
       // Audit: main.js exportBackupFile (Blob download), FileReader import,
       // shortlist CSV and calendar .ics (Blob downloads). No upload anywhere.
-      body: p('Everything Altiora makes for you to keep is created on your own device and is never uploaded:') +
+      body: p('Every file Altiora makes for you to keep is created on your own device and is never uploaded:') +
         list([
           '<strong>Save my plan to a file</strong> saves your whole plan (everything listed above except your visit times) as a file on your device. <strong>Restore my plan from a file</strong> reads a file you choose, in your browser.',
           '<strong>Download your shortlist</strong> creates a spreadsheet (CSV) file on your device.',
-          '<strong>Add to calendar</strong> creates a calendar (.ics) file on your device for you to open in your own calendar.',
+          '<strong>Download calendar file</strong> creates a calendar (.ics) file on your device for you to open in your own calendar. It holds the official dates for your saved courses, the names of those courses, and the deadlines you added.',
+          '<strong>Google Calendar links</strong> are the one exception. If you open one, that event’s title, date and details (including the course names, and your own wording if it is a deadline you added) go to Google. Nothing is sent unless you open the link.',
         ]) +
         p('Once a file is on your device, it is yours: anyone you give it to can read it, so keep it as private as you would your notes.') },
     { head: 'How to delete your information',
@@ -223,7 +224,7 @@ const howItWorks = {
       // date; source hosts must be in data/requirements/source-hosts.json;
       // config.snippetsRequiredFrom = 2026-10-19.
       body: p('Every entry requirement Altiora shows is one record: one course, one kind of requirement (for example A-Level grades, an admissions test or English language) and one admissions year. A record that has been checked holds the address of the page it was checked on and the date it was read. Records checked since 19 October 2026 also hold a short quote from that page.') +
-        p('Altiora counts a page as an official source only if it belongs to the university itself (including its faculties and admissions office) or to an official admissions system. If a requirement has not been checked against an official source, Altiora shows <strong>Insufficient verified data</strong> instead of a value, and points you to the university’s page.') },
+        p('Altiora counts a page as an official source only if it belongs to the university itself (including its faculties and admissions office) or to an official admissions system or test provider. If a requirement has not been checked against an official source, Altiora shows <strong>Insufficient verified data</strong> instead of a value, and points you to the university’s page.') },
     { head: 'What the labels mean', id: 'labels',
       body: list([
         '<strong>Verified:</strong> Altiora checked this against the university’s own page on the date shown, and every part of it matched.',
@@ -248,6 +249,15 @@ const howItWorks = {
           '<strong>Insufficient data:</strong> your profile does not hold what is needed to compare, for example no predicted grades, no plan for a test, or IB Higher Level grades.',
         ]) +
         p('A-Level grades are compared grade by grade, best against best. IB predictions are compared as a points total. A requirement that is not yet verified, or that is stated only in words, is listed without a comparison so you can read it on the source. The comparison is a fact about grades and subjects, never a prediction of an offer.') },
+    { head: 'Where deadlines come from', id: 'deadlines',
+      // Audit: data/deadlines/2027.js, deadlines.js (buildDeadlines), scripts/lib/validate-deadlines.mjs.
+      body: p('Upcoming deadlines, on Home and This month, mixes two kinds of date and always says which is which:') +
+        list([
+          '<strong>Official date:</strong> Altiora read it on the official page of a university, UCAS or a test provider. It shows “Verified”, a link to that page and the date it was checked. Altiora adds an official date only when the page states the day, month and year.',
+          '<strong>Added by you:</strong> a date you typed in Your profile. It has a dashed border and says “Not verified”, because Altiora does not check it.',
+        ]) +
+        p('Official dates show only for courses you have saved and only for your own entry year. If Altiora has no verified date for a course, it says so and links to the official page. It never fills the gap with a typical date. The windows in the Applying checklist are typical times of year, so they are never put in your calendar.') +
+        p('The calendar file holds the upcoming dates of both kinds. Altiora cannot send reminders: your own calendar does that. If a date changes, download the file again and open it in the same calendar, and it updates the events you already have. Dates can change, so always confirm them on the official page.') },
     { head: 'How your priorities and plan are made', id: 'priorities',
       // Audit: priorities.js (RULES, rankPriorities, testAvailability) and plan-templates.js (TEMPLATES, generatePlan).
       body: p('Home shows at most three things to focus on. They come from two places only: gaps between your profile and the <strong>verified</strong> requirements of the courses on your Shortlist, and deadlines you added yourself. If there is not enough verified data to rank, Altiora says so and ranks nothing.') +

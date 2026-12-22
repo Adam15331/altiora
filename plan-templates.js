@@ -104,7 +104,7 @@
         { id: 'story', days: 85, text: 'Add your project to Your story on Altiora, with what it taught you.' },
       ],
     },
-    // Application year only: Altiora holds no verified application deadlines.
+    // Application year only, for targets with no verified application deadline.
     'deadline-check': {
       label: 'Find your application deadlines',
       steps: [

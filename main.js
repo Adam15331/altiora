@@ -2737,7 +2737,7 @@ function applyingTaskHtml(t, live) {
             ${t.whatItIs ? `<span class="applying-task__what">${esc(t.whatItIs)}</span>` : ''}
             ${t.needs ? `<span class="applying-task__needs">${esc(t.needs)}</span>` : ''}
             ${t.consequence ? `<span class="applying-task__consequence">${esc(t.consequence)}</span>` : ''}
-            ${t.checkedInfos ? testInfoCheckedHtml(t.checkedInfos) : ''}
+            ${t.checkedInfos ? `${testInfoCheckedHtml(t.checkedInfos)}${testTaskSourcesHtml(t)}` : ''}
             ${(t.links || []).length && live ? `<span class="applying-task__links">${
               t.links.map(l => `<a class="applying-task__link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} →</a>`).join('')
             }</span>` : ''}
@@ -2746,12 +2746,11 @@ function applyingTaskHtml(t, live) {
         </${live ? 'label' : 'div'}>`;
 }
 
-/* ─── Add to my calendar ─────────────────────────────────────
- * The student's admission-test windows as calendar events, built by
- * calendar-export.js (pure). WHICH tests: the Applying checklist's own
- * filtered list (applyingChecklistTasks → checklistTestCodes), so STEP
- * appears only in the application year — one pipeline with Applying and
- * This month. Needs a known, confirmed year: the year picks the cycle.
+/* ─── Deadlines and the calendar file ────────────────────────
+ * One list, two sources (deadlines.js): verified official dates for the
+ * student's own entry year (data/deadlines/), and the dates the student
+ * added. The typical windows Applying shows are never in it. Home, This
+ * month, Applying and the calendar file all read this one list.
  * Nothing is requested from anywhere; the file is built in the browser.
  * ───────────────────────────────────────────────────────────── */
 function localYmd(d) {
@@ -2764,68 +2763,118 @@ function calendarApplicationYear(profile, yrs, now) {
   return academicYearStart(profile.qualificationSystem, now).getFullYear() + yrs;
 }
 
-// null → no control: nothing to add (no test windows, no UK deadlines) or no
-// confirmed year. Tests: the Applying checklist's own list, in Applying's
-// registration groups. Deadlines: the checklist's own deadline:UK sentence.
-function calendarPlan(savedCourses, now = new Date()) {
-  if (typeof AltioraCalendar === 'undefined' || !savedCourses.length) return null;
-  const profile = AltioraState.getProfile();
-  const yrs = studentYears();
-  if (yrs == null || yearNeedsConfirm(profile, now)) return null;
-  const tasks = applyingChecklistTasks(savedCourses, yrs);
-  const applicationYear = calendarApplicationYear(profile, yrs, now);
-  const ukDeadline = tasks.find(t => t.id === 'deadline:UK');
-  const plan = AltioraCalendar.calendarEvents({
-    groups: groupedTests(checklistTestCodes(tasks)).map(members => members.map(code => ({ code, info: testInfoFor(code) }))),
-    applicationYear,
-    today: localYmd(now),
-    deadlines: ukDeadline ? AltioraCalendar.ukDeadlineEvents({
-      shape: ukDeadline.detail,
-      ukCourses: savedCourses.filter(c => c.country === 'UK'),
-      applicationYear,
-      cycleStartMonth: ACADEMIC_YEAR_START_MONTH.UK_A_Level,
-    }) : [],
-  });
-  return (plan.events.length || plan.past.length) ? plan : null;
-}
-
-// The control's pieces: the button, and what goes under it (Google links and
-// the confirm line) — or one line when every window has passed.
-function calendarParts(savedCourses, now = new Date()) {
-  const plan = calendarPlan(savedCourses, now);
-  if (!plan) return null;
-  if (!plan.events.length) return { message: '<p class="applying-tasks__foot">No upcoming test windows or deadlines to add.</p>' };
-  const links = plan.events.map(e =>
-    `<a class="applying-task__link" href="${esc(AltioraCalendar.googleCalendarUrl(e))}" target="_blank" rel="noopener noreferrer">${esc(e.summary)} →</a>`).join('');
+// A saved course as deadlines.js reads it. Tests come from the course's own
+// checked admissions-tests record; an unverified record names none.
+function deadlineTarget(c) {
+  const rec = courseRequirementRecord(c, 'admissionsTests');
+  const status = rec ? AltioraRequirementRecords.displayStatus(rec) : 'unverified';
   return {
-    button: '<button type="button" class="home-next__btn" data-cal-add>Add to my calendar</button>',
-    extras: `
-        <details class="card-uni-info">
-          <summary>Google Calendar ${CARD_CHEVRON_ICON}</summary>
-          <div class="card-uni-info__body"><span class="applying-task__links">${links}</span></div>
-        </details>
-        <p class="applying-tasks__foot">Your phone will ask you to confirm before anything is added.</p>`,
+    id: c.id, name: courseShortLabel(c), country: c.country, university: c.university, url: courseOfficialUrl(c),
+    tests: status === 'unverified' ? [] : (rec.entry?.codes ?? []), testsVerified: status === 'verified',
   };
 }
 
-// This month: the control as its own section.
-function calendarControlHtml(savedCourses, now = new Date()) {
-  const parts = calendarParts(savedCourses, now);
-  if (!parts) return '';
+function studentDeadlines(now = new Date()) {
+  if (typeof AltioraDeadlines === 'undefined') return null;
+  const { applicationYear, today } = planningContext(now);
+  return {
+    today,
+    ...AltioraDeadlines.buildDeadlines({
+      official: typeof AltioraOfficialDates !== 'undefined' ? AltioraOfficialDates : null,
+      targets: savedCourses().map(deadlineTarget), student: AltioraState.getDeadlines(), applicationYear, today,
+    }),
+  };
+}
+
+// The calendar control: the download button, and what goes under it.
+function calendarParts(list = studentDeadlines()) {
+  if (!list?.upcoming.length || typeof AltioraCalendar === 'undefined') return null;
+  const links = AltioraDeadlines.calendarEvents(list.upcoming).map(e =>
+    `<a class="applying-task__link" href="${esc(AltioraCalendar.googleCalendarUrl(e))}" target="_blank" rel="noopener noreferrer">${esc(e.summary)} →</a>`).join('');
+  return {
+    button: '<button type="button" class="home-next__btn" data-cal-add>Download calendar file (.ics)</button>',
+    extras: `
+        <p class="card-uni-note mt-8">The file holds verified official dates for your saved courses and the dates you added. Open it in your own calendar. Altiora can’t send you reminders. If a date changes, download the file again: it updates the same events.</p>
+        <details class="card-uni-info">
+          <summary>Google Calendar links ${CARD_CHEVRON_ICON}</summary>
+          <div class="card-uni-info__body"><p class="card-uni-note">Opening a link sends that event’s title, date and details to Google.</p><span class="applying-task__links">${links}</span></div>
+        </details>`,
+  };
+}
+
+// One deadline. Official: "Official date", the Verified badge, source and
+// last-checked date. The student's own: "Added by you", "Not verified", a
+// dashed border, and the course page to check it on.
+function deadlineHtml(d, today) {
+  const UI = AltioraTrustUI;
+  const fmt = AltioraRequirementsView.formatDate;
+  const official = d.sourceType === 'official';
+  const source = official ? UI.sourceLinkHtml(d.source) : '';
+  if (official && !source) return '';   // never an official date without its source
+  const linked = d.targets.find(t => t.url);
+  const confirm = d.targets.filter(t => t.confirm).map(t => t.name);
+  const evidence = official
+    ? `${UI.statusBadgeHtml(d.verificationStatus)}${UI.lastCheckedHtml(d.lastChecked)}<span class="reqs__sources">${source}</span>`
+    : `${UI.statusBadgeHtml(d.verificationStatus)}<span class="reqs__date">Altiora hasn’t checked this date</span>${linked ? `<span class="reqs__sources">${UI.sourceLinkHtml({ url: linked.url, label: 'Check it on the course page' })}</span>` : ''}`;
   return `
-      <section class="applying-section" aria-label="Add to my calendar">
-        ${parts.message ?? `<div class="home-next__actions">${parts.button}</div>${parts.extras}`}
-      </section>`;
+    <li class="achv-card" data-deadline-record="${esc(d.uid)}" data-source-type="${d.sourceType}">
+      <div>
+        <span class="card-ib-chip${official ? '' : ' card-ib-chip--note'}">${official ? 'Official date' : 'Added by you'}</span>
+        <h3 class="achv-card__title mt-8">${esc(d.title)}</h3>
+        <p class="achv-card__meta"><time datetime="${esc(d.date)}">${esc(fmt(d.date))}</time>${d.endDate ? ` to <time datetime="${esc(d.endDate)}">${esc(fmt(d.endDate))}</time>` : ''}${d.time ? `, ${esc(d.time)}` : ''} · ${esc(AltioraDeadlines.when(d, today))}</p>
+        ${d.targets.length ? `<p class="achv-card__desc">For: ${esc(d.targets.map(t => t.name).join('; '))}</p>` : ''}
+        ${d.note ? `<p class="achv-card__desc">${esc(d.note)}</p>` : ''}
+        ${confirm.length ? `<p class="achv-card__desc">Confirm on the course page that ${esc(confirm.join('; '))} asks for this test.</p>` : ''}
+        <p class="reqs__meta mt-8">${evidence}</p>
+      </div>
+    </li>`;
+}
+
+// Shown unfolded: at least the next three, and everything within 30 days.
+const DEADLINES_SHOWN = 3;
+const DEADLINES_SOON_DAYS = 30;
+// "Upcoming deadlines", on Home and This month.
+function deadlinesSectionHtml(headId, now = new Date()) {
+  const list = studentDeadlines(now);
+  if (!list || (list.officialState === 'no-targets' && !list.records.length)) return '';
+  const rows = ds => `<ul class="home-list-plain">${ds.map(d => deadlineHtml(d, list.today)).join('')}</ul>`;
+  const fold = (name, title, ds) => (ds.length ? `<details class="card-uni-info" data-deadlines-${name}><summary>${title} ${CARD_CHEVRON_ICON}</summary>${rows(ds)}</details>` : '');
+  const soon = list.upcoming.filter(d => AltioraDeadlines.daysBetween(list.today, d.date) <= DEADLINES_SOON_DAYS).length;
+  const shown = Math.max(DEADLINES_SHOWN, soon);
+  const later = list.upcoming.slice(shown);
+  const yearNote = {
+    'no-year': 'Confirm your year group to see the official dates for your saved courses.',
+    'no-dates-for-year': `Altiora has no verified official dates for ${list.entryYear} entry yet. It shows them only once they are published and checked.`,
+    'no-targets': 'Save courses to see the official dates that apply to them.',
+  }[list.officialState];
+  const none = list.noOfficialDate;
+  const noneHtml = none.length ? `
+      <details class="card-uni-info" data-no-official-date>
+        <summary>No verified application deadline for ${none.length} course${none.length === 1 ? '' : 's'} ${CARD_CHEVRON_ICON}</summary>
+        <p class="card-uni-note">Find the date on the official page, then add it in Your profile.</p>
+        <ul class="reqs__items">${none.map(t => `<li>${esc(t.name)}${t.url ? ` · ${AltioraTrustUI.sourceLinkHtml({ url: t.url, label: 'Official course page' })}` : ''}</li>`).join('')}</ul>
+      </details>` : '';
+  const cal = calendarParts(list);
+  return `
+    <section class="home-next" aria-labelledby="${headId}" data-deadlines>
+      <h2 class="applying-section__head" id="${headId}">Upcoming deadlines</h2>
+      ${yearNote ? `<p class="card-uni-note" data-deadlines-state="${list.officialState}">${esc(yearNote)}</p>` : ''}
+      ${list.upcoming.length ? rows(list.upcoming.slice(0, shown)) : (yearNote ? '' : '<p class="card-uni-note">No upcoming dates.</p>')}
+      ${fold('later', `${later.length} later date${later.length === 1 ? '' : 's'}`, later)}
+      ${noneHtml}
+      ${fold('passed', `${list.passed.length} date${list.passed.length === 1 ? '' : 's'} already passed`, list.passed)}
+      <div class="home-next__actions">${cal?.button ?? ''}<button type="button" class="home-next__btn" data-go-tool="profile">Add your own deadline</button></div>
+      ${cal?.extras ?? ''}
+    </section>`;
 }
 
 // Apple devices: navigate to the file (data: URL, text/calendar, no download
 // attribute) so Safari can offer its own "Add to Calendar". Others download
 // altiora-calendar-YYYY-MM-DD.ics. Built on click, from the current state.
 function openCalendarFile(now = new Date()) {
-  const saved = savedCourses();
-  const plan = calendarPlan(saved, now);
-  if (!plan?.events.length) return;
-  const ics = AltioraCalendar.buildIcs(plan.events, { now });
+  const list = studentDeadlines(now);
+  if (!list?.upcoming.length) return;
+  const ics = AltioraCalendar.buildIcs(AltioraDeadlines.calendarEvents(list.upcoming), { now });
   if (AltioraCalendar.openMethod(navigator) === 'data-url') {
     window.location.href = AltioraCalendar.dataUrl(ics);
     return;
@@ -2907,6 +2956,7 @@ function renderApplyingPanel() {
   const diagnostic = `
     <section class="applying-diag" aria-label="Your list at a glance">
       <p class="applying-diag__counts">${esc(diagLine)}</p>
+      ${adviceLabelHtml()}
       <p class="applying-diag__advice">${esc(bal.advice)}</p>
       ${testLoadNoteHtml(applyingChecklistTasks(savedList, yrs))}
       ${usNote}
@@ -2916,8 +2966,8 @@ function renderApplyingPanel() {
         <button class="home-card__link applying-diag__link" data-go-shortlist>View full shortlist →</button></p>
     </section>`;
 
-  // "Add to my calendar" sits beside the checklist heading (tests and UK deadlines).
-  const cal = calendarParts(savedList);
+  // The calendar file (verified and own dates) sits beside the checklist heading.
+  const cal = calendarParts();
 
   // ── Year-honest lead. An application-year student gets the dashboard; a
   // student who applies later gets an explicit PREVIEW, not a year of
@@ -2943,7 +2993,7 @@ function renderApplyingPanel() {
           <h2 class="applying-section__head">${preview ? 'The cycle, in order' : "What's next"}<span id="applyingChecklistCount" class="applying-section__count"></span></h2>
           ${cal?.button ?? ''}
         </div>
-        ${cal ? (cal.message ?? cal.extras) : ''}
+        ${cal ? `<p class="card-uni-note mt-8">Every date in it is listed on Home, under Upcoming deadlines.</p>${cal.extras}` : ''}
         ${lead}
         ${adviceLabelHtml()}
         <div id="applyingChecklist" class="applying-tasks${preview ? ' applying-tasks--preview' : ''}"></div>
@@ -3042,7 +3092,7 @@ function renderMonthPanel(now = new Date()) {
         <h2 id="monthWindowsHead" class="applying-section__head">On your list now</h2>
         ${windowsHtml}
       </section>
-      ${calendarControlHtml(saved, now)}
+      ${deadlinesSectionHtml('monthDeadlinesHead', now)}
       <section class="home-next" aria-label="Your next step">
         <span class="home-next__eyebrow">Your next step</span>
         ${adviceLabelHtml()}
@@ -5243,8 +5293,9 @@ function profileDeadlinesHtml(deadlines) {
   };
   const sorted = deadlines.slice().sort((a, b) => a.date.localeCompare(b.date));
   const list = sorted.map(d => `
-      <div class="achv-card" data-deadline="${esc(d.id)}">
+      <div class="achv-card" data-deadline="${esc(d.id)}" data-source-type="student">
         <div>
+          <span class="card-ib-chip card-ib-chip--note">Added by you</span> ${AltioraTrustUI.statusBadgeHtml('unverified')}
           <div class="achv-card__title">${esc(d.title)}</div>
           <div class="achv-card__meta">${esc(AltioraRequirementsView.formatDate(d.date))}${d.courseId ? ` · ${esc(courseName(d.courseId))}` : ''}</div>
           <label class="achv__label mt-8"><span><input type="checkbox" data-deadline-done="${esc(d.id)}"${d.done ? ' checked' : ''}> Done</span></label>
@@ -5270,7 +5321,7 @@ function profileDeadlinesHtml(deadlines) {
         <p id="deadlineError" class="achv__error hidden" role="alert"></p>
         <div class="achv__form-actions"><button type="button" class="fo-btn fo-btn--primary" data-deadline-add>Add deadline</button></div>
       </div>
-      <p class="achv__note">These are your own dates. Always check the official deadline on the university’s own page.</p>`;
+      <p class="achv__note">These are your own dates, and Altiora doesn’t check them. Verified official dates for your saved courses are on Home, under Upcoming deadlines.</p>`;
 }
 
 function renderProfilePanel() {
@@ -5545,6 +5596,11 @@ function buildBalanceVerdictHtml(saved) {
 function testInfoSourceHtml(info) {
   const link = AltioraTrustUI.sourceLinkHtml({ url: info?.officialUrl, label: `${info?.name ?? 'Test'} official page` }, { short: true });
   return link ? ` <span class="reqs__sources">${link}</span>` : '';
+}
+// A checklist test row's official pages, where its own links don't already include them.
+function testTaskSourcesHtml(t) {
+  const linked = new Set((t.links || []).map(l => l.url));
+  return t.checkedInfos.filter(i => i?.officialUrl && !linked.has(i.officialUrl) && linked.add(i.officialUrl)).map(testInfoSourceHtml).join('');
 }
 function testInfoCheckedHtml(infos) {
   const dates = infos.map(i => i?.checkedDate).filter(d => typeof d === 'string' && d).sort();
@@ -6286,7 +6342,10 @@ function homePriorities(ctx = planningContext()) {
   const targets = saved.map(c => ({ id: c.id, name: courseShortLabel(c), result: targetComparisonFor(c) }));
   const deadlines = AltioraState.getState().deadlines;
   const result = AltioraPriorities.rankPriorities({ ...ctx, targets, deadlines, testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {} });
-  return { ...result, deadlineCheck: AltioraPriorities.deadlineCheck({ ...ctx, targets, deadlines }) };
+  // "Find your application deadlines" is only for targets with no verified one.
+  const dates = studentDeadlines();
+  const undated = new Set((dates?.noOfficialDate ?? []).map(t => t.id));
+  return { ...result, deadlineCheck: AltioraPriorities.deadlineCheck({ ...ctx, targets: dates?.officialState === 'ok' ? targets.filter(t => undated.has(t.id)) : targets, deadlines }) };
 }
 
 // One linked requirement: the target, what it asks for, the student's own
@@ -6646,6 +6705,8 @@ function renderWorkspaceHome() {
         <div class="home-next__actions">${actionBtns}</div>
         ${ranked ? `<div class="mt-8">${noPrioritiesHtml(ranked)}</div>` : ''}
       </section>`)}
+
+      ${deadlinesSectionHtml('homeDeadlinesHead')}
 
       <div id="homePlanSlot"></div>
 

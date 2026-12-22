@@ -14,8 +14,17 @@ The components are in `trust-ui.js` (`AltioraTrustUI`) and the record model is
 in `requirement-records.js`. `tests/e2e/trust.e2e.mjs` checks the labels, the
 badges and the privacy links on the screens below.
 
-Audited 18 Dec 2026. Run the audit again at the end of Prompt 5, once all
-advice surfaces exist.
+Audited 22 Dec 2026, with every advice surface in place: 12 screens, each as an
+application-year student, a Year 12 student and a new student with nothing saved.
+
+Found and fixed in this audit:
+
+- Applying, "Your list at a glance": the balance advice had no recommendation
+  label of its own (only the checklist below it did).
+- Applying, "Sit" rows for admission tests: a last-checked date but no link to the
+  official page.
+- The calendar file held typical windows. It now holds only verified official
+  dates and the student's own.
 
 ## Components
 
@@ -25,6 +34,7 @@ advice surfaces exist.
 | Source link | `sourceLinkHtml` | Official pages, opening in a new tab, with an accessible name that says so. Secondary sources are marked. |
 | Last checked | `lastCheckedHtml` | `<time>` with the ISO date, or "Not yet checked". |
 | What this means | `whatThisMeansHtml` | A `<details>` explaining the three statuses. |
+| Deadline row | `deadlineHtml` (`main.js`) | "Official date" with badge, source and last-checked date, or "Added by you" with "Not verified", a dashed border and no check date. |
 | Recommendation label | `recommendationLabelHtml` | Chip plus a basis link: the record's source, or `how-altiora-works.html#suggestions` / `#matching`. |
 | Insufficient data | `insufficientDataHtml` | Shown in place of any value that has no checked record. |
 
@@ -32,17 +42,18 @@ advice surfaces exist.
 
 | Screen | Advice (labelled) | Facts (badge, source, date) | Privacy |
 | --- | --- | --- | --- |
-| Home (dashboard) | Top priorities (each labelled, basis: `#priorities`); 30/90-day plan; your next step (only when nothing is ranked); stage-complete card | Each priority's linked requirements: badge, date, source and requirement id. The student's own deadlines are marked "Your own deadline". With nothing to rank, the reason is given | Note with a link to `privacy.html#never-sent` |
+| Home (dashboard) | Top priorities (each labelled, basis: `#priorities`); 30/90-day plan; your next step (only when nothing is ranked); stage-complete card | Each priority's linked requirements: badge, date, source and requirement id. The student's own deadlines are marked "Your own deadline". Upcoming deadlines: every official date has a badge, source and last-checked date; the student's own say "Added by you" and "Not verified". Courses with no verified application deadline are named. With nothing to rank, the reason is given | Note with a link to `privacy.html#never-sent` |
 | Check my subjects: cards | "Add X to open more doors" (basis: the subject record's source); Altiora's field check (basis: `#matching`); empty-state suggestions | Grade line, IB HL and AP lines, admission tests: badge, date, source. Entry requirements panel: every row, plus "What this means". Unverified rows: "Insufficient verified data" and the official course page. | n/a |
 | Subject planner | Essential subjects, critical pairs, combinations, AP guidance | Counts come only from courses whose subject record is checked ("required by N of M checked courses"); a pair shows only if checked courses need both | n/a |
 | Explore fields (Strengths) | Field matches | "Checked requirements" counts per field (replaces the authored "Typically needs") | n/a |
 | Field overview | Field guide prose; subject groupings; combinations | Subject counts, admission tests and grade ranges from checked records only, full range with the number of courses; otherwise "Insufficient verified data" | n/a |
 | Shortlist | Balance advice; one-country note | Grade summary from checked figures only (unchecked figures counted, not shown); test registration windows with the official page and last-checked date; targets: badge, date, source, "What this means"; per-target breakdown (`target-comparison.js`): each check shows its status chip with the verified record's badge, date, source and requirement id; unverified and words-only requirements listed without a verdict | Note with the link |
-| Applying / This month | Checklist; next step | Test windows: official links and last-checked date | n/a |
+| Applying | Balance advice; checklist | Test windows: official page and last-checked date on every row. The calendar file holds only the dates listed under Upcoming deadlines | Google Calendar links say what they send |
+| This month | Next step | Upcoming deadlines, as on Home; test windows as in Applying | Google Calendar links say what they send |
 | Your story | Counsel lines; statement prompts | UCAS statement format: source and last-checked date | Drafts stay on the device (existing note) |
 | Interview practice | Practice prompts | Format, stations, length, assessed and preparation quotes: source and date read | n/a |
 | Counselor summary | Balance advice; story counsel | Unverified grade figures marked "(not verified)"; test windows with date and source | Backup line (existing) |
-| Your profile | n/a | n/a | Note with the link |
+| Your profile | n/a | The student's own deadlines: "Added by you", "Not verified" | Note with the link |
 | Stage proposal | The proposed stage | n/a | n/a |
 | Course, field and university pages (generated) | n/a | Badge, source and date on every row (`scripts/lib/course-pages.mjs`) | Footer link to the privacy page |
 

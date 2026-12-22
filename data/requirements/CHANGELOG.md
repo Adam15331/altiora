@@ -4852,3 +4852,24 @@ Format:
   `subjectPrerequisites` rows (same source).
 - No row in `data/requirements/2027.js` changed. Matching: `checkStatusFor`
   output is byte-identical in all five fixtures.
+
+## 2026-12-22 — 2027 entry — official dates added
+
+- New file `data/deadlines/2027.js`: 29 official dates for 2027 entry, each with
+  its source, a verbatim quote and the day it was read. No requirement row or
+  value changed.
+- UCAS equal consideration dates (15 October 2026, 13 January 2027). Source:
+  https://www.ucas.com/applying/applying-to-university/dates-and-deadlines-for-uni-applications
+- UCAT booking deadline and last test day. Source:
+  https://www.ucat.ac.uk/about-ucat/ucat-test-dates/
+- ESAT, TMUA and TARA booking deadlines and sittings. Sources:
+  https://esat-tmua.ac.uk/deadlines/ and https://esat-tmua.ac.uk/
+- LNAT booking and sitting dates per university group. Source:
+  https://lnat.ac.uk/registration/dates-and-deadlines/
+- STEP registration deadline and papers 2 and 3. Source:
+  https://www.ocr.org.uk/students/step-mathematics/key-dates-and-fees/
+- Northwestern Early Decision, Cambridge interviews and Nottingham Medicine
+  interviews: already held in verified 2027 rows (checked 2026-10-19).
+- Left out because the page does not state the year: Purdue first-year
+  engineering, MIT test dates, Leeds international deadline.
+- `source-hosts.json`: added UCAS, UCAT, UAT-UK, LNAT and OCR.

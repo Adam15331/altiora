@@ -141,7 +141,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   });
   await flow('add to calendar', async () => {
     await p.locator('.journey-bar__step', { hasText: 'Applying' }).click();
-    const [ics] = await Promise.all([p.waitForEvent('download'), p.locator('#panel-applying').getByRole('button', { name: 'Add to my calendar' }).first().click()]);
+    const [ics] = await Promise.all([p.waitForEvent('download'), p.locator('#panel-applying').getByRole('button', { name: 'Download calendar file (.ics)' }).first().click()]);
     assert.match(ics.suggestedFilename(), /\.ics$/);
   });
   await flow('Counselor Summary', async () => {

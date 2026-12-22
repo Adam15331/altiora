@@ -5,7 +5,8 @@
  * is malformed: a course with no record or a missing category, a
  * verified entry without a source or date, a future date, an unknown
  * status, or a current-cycle entry that disagrees with the matching
- * engine's copy in data/courseRequirements.js. Warnings (stale checks)
+ * engine's copy in data/courseRequirements.js, or an official date whose
+ * source, status, check date or quote is missing. Warnings (stale checks)
  * are printed but do not fail.
  * ═══════════════════════════════════════════════════════════════ */
 
@@ -15,6 +16,7 @@ import { ROOT, loadConfig, loadCourses, loadCycle, loadRetiredCourses, cyclePath
 import { buildReport, REPORT_PATH } from './requirements-report.mjs';
 import { validateConfig, validateCycle, validateRetired } from './lib/validate-requirements.mjs';
 import { validateInterviews } from './lib/validate-interviews.mjs';
+import { validateDeadlines } from './lib/validate-deadlines.mjs';
 import { createRequire } from 'node:module';
 
 const config = loadConfig();
@@ -44,6 +46,21 @@ problems.push(...validateRetired(retired, { courses, cycles: allCycles, intervie
 
 // The site must load the CURRENT cycle's data file.
 const appHtml = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
+// Official dates, one file per entry year: every file is checked, and the site loads one of them.
+const deadlineFiles = fs.readdirSync(path.join(ROOT, 'data/deadlines')).filter(f => /^\d{4}\.js$/.test(f));
+let officialDates = 0;
+for (const f of deadlineFiles) {
+  const year = f.slice(0, 4);
+  const data = createRequire(import.meta.url)(path.join(ROOT, 'data/deadlines', f));
+  officialDates += data.records?.length ?? 0;
+  problems.push(...validateDeadlines(data, {
+    entryYear: Number(year), courses, officialHosts, today: todayIso,
+    cycle: fs.existsSync(cyclePath(year)) ? /** @type {any} */ (loadCycle(year)).courses : {},
+  }));
+}
+if (!deadlineFiles.some(f => appHtml.includes(`src="data/deadlines/${f}`))) {
+  problems.push({ level: 'error', where: 'app.html', message: 'does not load an official dates file from data/deadlines/' });
+}
 if (!appHtml.includes(`src="data/requirements/${config.currentCycle}.js`)) {
   problems.push({ level: 'error', where: 'app.html', message: `does not load data/requirements/${config.currentCycle}.js (the current cycle) — run npm run new-cycle, or fix the <script> tag` });
 }
@@ -64,4 +81,4 @@ if (errors.length) {
   process.exit(1);
 }
 console.log(`✓ Requirements data valid — cycle(s) ${cycles}, ${courses.length} courses × ${config.categories.length} categories, `
-  + `${Object.keys(interviewData.records).length} interview records, ${retired.length} retired course ids, ${warnings.length} warning(s).`);
+  + `${Object.keys(interviewData.records).length} interview records, ${officialDates} official dates, ${retired.length} retired course ids, ${warnings.length} warning(s).`);

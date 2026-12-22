@@ -913,6 +913,11 @@ main     { flex: 1; padding: var(--pad); }
 .home-list-plain .home-card__title,
 .home-list-plain > .home-card p { margin-bottom: var(--space-2); }
 .home-list-plain > .achv-card > div:first-child { flex: 1 1 auto; min-width: 0; }
+/* A date the student added: dashed, so it never looks like an official one. */
+.achv-card[data-source-type="student"] { border-style: dashed; background: transparent; }
+[data-deadline-record] .reqs__meta { margin-top: var(--space-2); padding: var(--space-2) 0 0; }
+[data-deadlines] > .card-uni-note { margin-top: var(--space-3); }
+[data-deadlines] > .home-next__actions { margin-top: var(--space-5); }
 .home-list-plain [data-home-requirement] { text-align: left; overflow-wrap: anywhere; }
 .home-list-plain .applying-task { padding: 0; border-bottom: none; }
 .home-card--explore { display: flex; flex-direction: column; align-items: flex-start; }
