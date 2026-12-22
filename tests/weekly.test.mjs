@@ -23,9 +23,9 @@ const Calendar = require('../calendar-export.js');
 const F = JSON.parse(fs.readFileSync(path.join(ROOT, 'tests/fixtures/engineering-2026-12.json'), 'utf8'));
 
 const AL = ['A*', 'A', 'B', 'C', 'D', 'E'];
-const CODES = ['Mathematics_Standard', 'Mathematics_Advanced', 'Physics'];
+const CODES = ['Mathematics_Standard', 'Mathematics_Advanced', 'Physics'], CODE_OF = { Mathematics: CODES[0], 'Further Mathematics': CODES[1], Physics: CODES[2] };
 // The comparison and the reading of it, as main.js makes them.
-const read = (/** @type {any} */ c, /** @type {any} */ profile) => { const result = TC.compareTarget({ profile, target: c, records: c.records, studentCodes: CODES }); return { result, assessment: Assessment.assess({ course: c, records: c.records, result, hasSubjects: true, entryYear: 2028, codes: CODES }) }; };
+const read = (/** @type {any} */ c, /** @type {any} */ profile) => { const result = TC.compareTarget({ profile, target: c, records: c.records, studentCodes: CODES, codeOf: CODE_OF }); return { result, assessment: Assessment.assess({ course: c, records: c.records, result, hasSubjects: true, entryYear: 2028, codes: CODES }) }; };
 const target = (/** @type {any} */ c, /** @type {any} */ profile = F.profile) => ({ id: c.id, name: `${c.university} ${c.name}`, courseName: c.name, university: c.university, url: 'https://example.org', field: c.category, country: c.country,
   ...read(c, profile) });
 const base = (/** @type {any} */ over = {}) => ({ today: F.today, years: 1, entryYear: 2028, cycleEntryYear: 2027, profile: { ...F.profile, stories: 0 }, scale: AL, targets: [], fields: [], ...over });

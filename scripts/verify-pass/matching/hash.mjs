@@ -1,10 +1,13 @@
-/* global switchMode, checkStatusFor, courses */
-// Matching-hash baselines: node scripts/verify-pass/matching/hash.mjs <repo root> <port> [dump-prefix]
-// sha256 (first 8 hex) of [id, status, ibHLWarning, gradeGap] for every course, per fixture,
+/* global switchMode, assessmentFor, courses */
+// Assessment-hash baselines: node scripts/verify-pass/matching/hash.mjs <repo root> <port> [dump-prefix]
+// sha256 (first 8 hex) of [id, key, tone, label, explanation] for every course, per fixture, from
+// assessmentFor(), the one reading every page shows. (Before December 2026 it hashed the older
+// matching engine, since removed, so older baselines can't be compared.) The student starts in 2027,
+// the year of the requirement data, so every colour can appear,
 // with the fixture seeded into localStorage altiora_state_v1. Needs playwright-core
 // (a devDependency) and the pre-installed Chromium.
 import { chromium } from 'playwright-core'; import { serve } from './serve.mjs';
-const EXE = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const EXE = process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium';
 const root = process.argv[2]; const port = Number(process.argv[3] ?? 8731); const dump = process.argv[4];
 const fs = await import("node:fs");
 const FIX = {
@@ -21,16 +24,16 @@ for (const [k, f] of Object.entries(FIX)) {
   const page = await browser.newPage();
   await page.route(/fonts\.googleapis|fonts\.gstatic|cloudflareinsights/, r => r.abort());
   const predicted = f.grades ?? Object.fromEntries(f.subjects.map(s => [s, f.grade]));
-  const st = { profile: { stage: 'choosing', qualificationSystem: f.sys, subjects: f.subjects, predictedGrades: predicted, interests: [], candidateFields: [], achievements: [], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: f.year, yearsUntilApplication: 1, yearSetAt: null }, shortlist: [], progress: {}, meta: { firstVisit: null, lastVisit: null, hasOnboarded: true } };
+  const st = { profile: { stage: 'choosing', qualificationSystem: f.sys, subjects: f.subjects, predictedGrades: predicted, interests: [], candidateFields: [], achievements: [], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: f.year, yearsUntilApplication: 1, yearSetAt: null, entryYear: 2027 }, shortlist: [], progress: {}, meta: { firstVisit: null, lastVisit: null, hasOnboarded: true } };
   await page.addInitScript(s => { localStorage.setItem('altiora_state_v1', s); }, JSON.stringify(st));
   await page.goto(`http://localhost:${port}/app.html`);
-  await page.waitForFunction(() => typeof checkStatusFor === 'function' && typeof courses !== 'undefined');
+  await page.waitForFunction(() => typeof assessmentFor === 'function' && typeof courses !== 'undefined');
   const r = await page.evaluate(async () => {
     switchMode('check');
     await new Promise(r => setTimeout(r, 300));
-    const rows = courses.map(c => { const r = checkStatusFor(c); return [c.id, r.status, r.ibHLWarning ?? null, r.gradeGap ?? null]; });
+    const rows = courses.map(c => { const a = assessmentFor(c); return [c.id, a.key, a.tone, a.label, a.explanation]; });
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(rows)));
-    return { rows, hash: [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 8), greens: rows.filter(x => x[1] === 'green').length };
+    return { rows, hash: [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 8), tones: rows.reduce((n, x) => ({ ...n, [x[2]]: (n[x[2]] ?? 0) + 1 }), {}) };
   });
   if (dump) fs.writeFileSync(`${dump}-${k}.json`, JSON.stringify(r.rows)); delete r.rows; out[k] = r; await page.close();
 }

@@ -149,7 +149,7 @@
    */
   function readTarget(t) {
     const f = Assessment.facts(t.result);
-    return { ...t, grade: f.state === 'below' ? 'short' : f.state, sure: !!f.offer && f.sure(f.offer), offer: f.offer, subject: f.lacking, subjectSure: f.lacking.length > 0 && f.lacking.every(f.sure),
+    return { ...t, grade: f.state === 'below' ? 'short' : f.state, sure: !!f.offer && f.sure(f.offer), offer: f.offer, focus: f.focus, subject: f.lacking, subjectSure: f.lacking.length > 0 && f.lacking.every(f.sure),
       tests: f.tests.map((/** @type {any} */ c) => ({ ...c, sure: f.sure(c) })), open: t.result?.unverified ?? [] };
   }
 
@@ -172,6 +172,8 @@
    * @param {number} [s.startMonth]            first month of the school year
    * @param {any} [s.earlier]                  { entryYear, records }: official dates of another entry year
    * @param {any} [s.journey]                  what happened to applications, and answers given
+   * @param {{subject: string, from: string, to: string, courses: number, field: string, years: Array<number | null>} | null} [s.lift]
+   *                                           the one subject whose next grade opens the most checked courses (course-assessment.js ladder)
    * @param {string[]} [s.interviews]          ids of saved courses that hold interviews
    */
   function advise(s) {
@@ -236,8 +238,10 @@
     const lastLog = log.filter(e => ['assessment', 'working'].includes(e.kind)).pop();
     const met = items.filter(i => i.type === 'meeting' && i.done).pop();
     const topic = met?.data?.topic || lastLog?.topic || '';
-    const gapSubjects = uniq(short.flatMap(t => (t.offer?.gap?.subjects ?? []).map((/** @type {any} */ x) => x.subject)));
-    const focus = gapSubjects.length ? gapSubjects : subjects;
+    const gapSubjects = uniq(short.flatMap(t => (t.focus ?? []).map((/** @type {any} */ x) => x.subject)));
+    // One subject can open more than the others: it goes first, and the step says what it would do.
+    const lift = s.lift && gapSubjects.includes(s.lift.subject) ? s.lift : null;
+    const focus = lift ? [lift.subject, ...gapSubjects.filter(x => x !== lift.subject)] : gapSubjects.length ? gapSubjects : subjects;
     // How last term went, once a term, for a student who was here before it began.
     const termKey = `term:${term.id}`, termAnswer = byKey.get(termKey)?.done ? byKey.get(termKey).outcome : '';
     const lastDecide = items.filter(i => i.type === 'decide' && i.done).sort((a, b) => (a.doneOn || '').localeCompare(b.doneOn || '')).pop();
@@ -255,7 +259,7 @@
         why: newRound ? (termAnswer && newRound === `@${term.id}` ? `You said last term went ${{ worse: 'worse', same: 'about the same', unsure: 'in a way you’re not sure about' }[/** @type {'same'} */ (termAnswer)]}. A short talk now changes this term, not only the next one.` : 'You chose to change topic. A teacher can say which one is worth your time now.') : short.length ? `${names(short)} ${short.length === 1 ? 'looks' : 'look'} ambitious${g ? ` at ${g}` : ''}. A teacher who marks your work can say which topic would move you most.` : 'A teacher who marks your work can say which topic would move you most.',
         claim: !short.length ? { kind: 'student', text: 'From the grades you entered.' } : sure && !earlier ? { kind: 'official', text: 'Set against requirements checked for your entry year.' }
           : { kind: sure ? 'earlier' : 'partly', text: sure ? `The requirements are from ${cycleEntryYear} entry.` : 'Some of the grade details still need checking.' },
-        either: 'It helps whichever courses you choose.', targetIds: short.map(t => t.id), links: short.map(t => t.offer && link(t, t.offer)).filter(Boolean),
+        either: lift ? `It helps whichever courses you choose. Going from ${lift.from} to ${lift.to} in ${lift.subject} would meet the published requirements of ${lift.courses} more ${lift.field} course${lift.courses === 1 ? '' : 's'}${lift.years.length ? ` (${lift.years.join(' and ')} entry)` : ''}.` : 'It helps whichever courses you choose.', targetIds: short.map(t => t.id), links: short.map(t => t.offer && link(t, t.offer)).filter(Boolean),
         change: 'A new mark, or a teacher telling you the prediction has moved.',
         consequence: 3, time: years === 0 ? 3 : 2, unlocks: 1,
         tasks: [

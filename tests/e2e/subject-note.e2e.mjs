@@ -1,8 +1,8 @@
 // @ts-check
-/* global localStorage, courses, checkStatusFor, switchMode -- used only inside page.evaluate / addInitScript (run in the browser: top-level names of main.js and the data files) */
+/* global localStorage, courses, assessmentFor, switchMode -- used only inside page.evaluate / addInitScript (run in the browser: top-level names of main.js and the data files) */
 // End-to-end: course.subjectNote. A subject requirement the engine cannot match on (Glasgow Law:
 // "A-level Humanities at A", IB "HL English at 6") shows on the card in the university's own words,
-// on every status and in place of the generic Law line. Display only: the verdict does not move.
+// on every status and in place of the generic Law line. A note never turns a course green or red.
 // Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -50,7 +50,7 @@ async function glasgowLaw(s) {
   await p.addInitScript((/** @type {string} */ v) => localStorage.setItem('altiora_state_v1', v), JSON.stringify(st));
   await p.goto(`${base}/app.html`);
   // @ts-ignore -- browser globals
-  await p.waitForFunction(() => typeof checkStatusFor === 'function' && typeof courses !== 'undefined');
+  await p.waitForFunction(() => typeof assessmentFor === 'function' && typeof courses !== 'undefined');
   // @ts-ignore -- browser globals
   await p.evaluate(() => switchMode('check'));
   await p.locator('#panel-check .course-card').first().waitFor();
@@ -58,7 +58,7 @@ async function glasgowLaw(s) {
   const card = p.locator('#panel-check .course-card:not(.hidden)', { hasText: 'Law LLB' }).filter({ hasText: 'University of Glasgow' }).first();
   await card.waitFor();
   // @ts-ignore -- browser globals
-  const status = await p.evaluate(() => checkStatusFor(courses.find((/** @type {any} */ c) => c.id === 'uk-law-glasgow')).status);
+  const status = await p.evaluate(() => assessmentFor(courses.find((/** @type {any} */ c) => c.id === 'uk-law-glasgow')).tone);
   const lines = (await card.locator('.card-field-core').allInnerTexts()).map(t => t.trim());
   const text = await card.locator('[data-assessment-text]').innerText();
   const label = (await card.locator('.card-status').innerText()).trim();
@@ -70,7 +70,7 @@ const ukLine = 'The university’s page also asks for “A-level Humanities at A
 
 test('no humanities subject: the card quotes Glasgow\'s requirement instead of the generic Law line', async () => {
   const r = await glasgowLaw(STUDENTS.ukSciences);
-  assert.equal(r.status, 'amber', 'the old engine does not move');
+  assert.equal(r.status, 'amber');
   assert.deepEqual(r.lines, [], 'not the generic Law line too');
   assert.ok(r.text.includes(ukLine), r.text);
   assert.match(r.label, /one subject rule to check/i);
@@ -78,7 +78,7 @@ test('no humanities subject: the card quotes Glasgow\'s requirement instead of t
 
 test('History at B: the requirement shows, and the card is not called a match', async () => {
   const r = await glasgowLaw(STUDENTS.ukHistoryB);
-  assert.equal(r.status, 'green', 'the old engine does not move, and no page shows it');
+  assert.equal(r.status, 'amber', 'never green while a requirement is left to check');
   assert.doesNotMatch(r.label, /strong match|^subjects and grades fit$/i);
   assert.ok(r.text.includes(ukLine), r.text);
 });

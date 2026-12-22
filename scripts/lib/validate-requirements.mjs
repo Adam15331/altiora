@@ -25,7 +25,7 @@ const COMMON_KEYS = ['sourceEntryYear', 'status', 'sources', 'lastVerified', 'no
 const LIST_KEYS = ['items', 'none', 'codes'];
 // Qualification categories (A-Level, IB): structured fields, no items.
 const QUAL_VALUE_KEYS = ['typicalOffer', 'ucasTariff', 'overallScore', 'subjects', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
-const QUAL_KEYS = ['accepted', 'withheld', ...QUAL_VALUE_KEYS];
+const QUAL_KEYS = ['accepted', 'withheld', 'rules', ...QUAL_VALUE_KEYS];
 const QUAL_TEXT_KEYS = ['typicalOffer', 'ucasTariff', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
 export const SUBJECT_GROUPS = ['required', 'preferred', 'excluded', 'higherLevel', 'standardLevel'];
 const WITHHOLDABLE = ['typicalOffer', 'overallScore', 'detail'];
@@ -85,6 +85,36 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
   }
 }
 
+// How a source may write a subject, where that isn't the code's own words.
+const SAID = /** @type {Record<string, RegExp>} */ ({ Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i });
+const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
+
+/**
+ * Problems with an entry's subject rules (docs/requirements-data.md, "Subject rules"). A rule is a
+ * reading of the entry's own quote, so the quote must be there word for word and must name every
+ * subject and grade the rule uses.
+ * @param {any} e @returns {string[]}
+ */
+export function ruleProblems(e) {
+  if (!Array.isArray(e.rules) || !e.rules.length) return ['"rules" must be a non-empty array'];
+  /** @type {string[]} */ const out = [];
+  const snippets = [e.sourceSnippet].flat().filter(isNonEmptyString);
+  e.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
+    const say = (/** @type {string} */ m) => out.push(`rules[${i}] ${m}`);
+    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'quote'].includes(k));
+    if (extra.length) say(`has unknown field ${extra.map(k => `"${k}"`).join(', ')}`);
+    if (!isNonEmptyStringArray(r?.of) || new Set(r.of).size !== r.of.length) { say('needs "of": subject codes, each once'); return; }
+    if (!Number.isInteger(r.take) || r.take < 1 || r.take > Math.min(4, r.of.length)) say('needs "take": how many of them, from 1 to 4');
+    if ('grades' in r && !(isNonEmptyStringArray(r.grades) && r.grades.length === r.take && r.grades.every((/** @type {string} */ g) => RULE_GRADES.includes(g)))) say('"grades" must give one A-Level grade for each subject taken');
+    if ('also' in r && !isNonEmptyStringArray(r.also)) say('"also" must be a non-empty array of strings');
+    if ('when' in r && !isNonEmptyString(r.when)) say('"when" must be a non-empty string');
+    if (!isNonEmptyString(r.quote) || !snippets.some(s => s.includes(r.quote))) { say('needs a "quote" found word for word in this entry’s sourceSnippet'); return; }
+    for (const c of r.of) if (!(SAID[c] ?? new RegExp(c.replace(/_/g, '.'), 'i')).test(r.quote)) say(`names ${c}, which its quote doesn’t`);
+    for (const g of r.grades ?? []) if (!new RegExp(`${g.replace('*', '\\*')}(?![A-Za-z])|${g.replace('*', '\\*')}(?=[A-E])`).test(r.quote)) say(`asks for ${g}, which its quote doesn’t`);
+  });
+  return out;
+}
+
 /**
  * The structured fields of a qualification entry (A-Level, IB).
  * @param {RequirementEntry} e @param {(m: string) => void} err
@@ -107,6 +137,7 @@ function validateQualificationFields(e, err) {
       }
     }
   }
+  if ('rules' in e) for (const m of ruleProblems(e)) err(m);
   if ('withheld' in e) {
     if (!Array.isArray(e.withheld) || !e.withheld.length || !e.withheld.every(w => WITHHOLDABLE.includes(w))) {
       err(`"withheld" must be a non-empty array of ${WITHHOLDABLE.join(', ')}`);

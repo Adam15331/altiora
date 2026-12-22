@@ -4884,3 +4884,12 @@ Format:
   `uk-engineering-warwick` · English language: 2026.
 - `us-cs-caltech`, `us-physics-caltech`, `us-engineering-caltech`,
   `us-maths-caltech` · Other qualifications: 2026.
+
+## 2026-12-22 — 2027 entry — subject rules added; St Andrews Medicine corrected
+
+- New optional field `rules` on A-Level and IB rows (`docs/requirements-data.md`, "Subject rules"): 104 rules on
+  84 rows (71 A-Level, 13 IB), for 71 courses. Each restates words already quoted in that row's `sourceSnippet`. No new
+  research, and no status, source or date changed. `npm run validate` checks every rule against its quote.
+- `uk-medicine-standrews` · A-Level and IB: Biology moved from required (and Higher Level) to preferred. The row's
+  own quote asks for Chemistry and one of Biology, Mathematics or Physics, so a student with Chemistry and Physics
+  was wrongly told Biology was missing. Same correction in `data/courseRequirements.js`.

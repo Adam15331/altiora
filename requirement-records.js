@@ -108,6 +108,30 @@
     ['testsInterview', 'Tests / interview'],
   ];
 
+  /** @param {string[]} l */
+  const joinAll = l => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+  /** @param {string[]} l */
+  const joinOr = l => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}`);
+  const COUNT = ['', 'one', 'two', 'three', 'four'];
+  /** @type {Record<string, string>} */
+  const CODE_NAMES = { Mathematics_Standard: 'Mathematics', Mathematics_Advanced: 'Further Mathematics', English: 'English Literature', Art_Design: 'Art and Design', Design_Technology: 'Design and Technology' };
+  /**
+   * A subject rule in plain words (docs/requirements-data.md, "Subject rules"): "Biology or Physics", "A* in Mathematics".
+   * @param {any} rule @param {boolean} [higher]  at Higher Level @param {boolean} [more]  "one more of"
+   */
+  function ruleText(rule, higher = false, more = false) {
+    // Something else the source accepts, with its own grade ("AS Mathematics at A"), is said after the rest.
+    const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => / at /.test(x)), all = [...rule.of.map((/** @type {string} */ c) => CODE_NAMES[c] ?? c.replace(/_/g, ' ')), ...also.filter(x => !/ at /.test(x))];
+    const every = rule.take === all.length, g = /** @type {string[]} */ (rule.grades ?? []), mixed = new Set(g).size > 1;
+    const grade = !g.length ? '' : mixed ? `${g.join('')} in ` : `${g[0]} in ${rule.take > 1 && every ? 'both ' : ''}`;
+    const which = every ? joinAll(all) : `${rule.take === 1 && all.length === 2 && !more ? '' : `${COUNT[rule.take]}${more ? ' more' : ''} of `}${joinOr(all)}`;
+    return `${grade}${which}${mixed && every ? ', in either order' : ''}${higher ? ' at Higher Level' : ''}${apart.length ? `, or ${joinOr(apart)}` : ''}${rule.when ? `, ${rule.when}` : ''}`;
+  }
+
+  const RULE_LABEL = 'Also needed';
+  /** Every rule a row holds, in one line. Only an IB row states Higher Level. @param {RequirementEntry} entry */
+  const rulesText = entry => (entry.rules ?? []).map(x => ruleText(x, entry.overallScore != null || !!entry.subjects?.higherLevel)).join('; ').replace(/^\w/, c => c.toUpperCase());
+
   /** @param {unknown} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
   /** @param {unknown} d */
@@ -132,6 +156,7 @@
       const list = subjects[group];
       if (list?.length) parts.push(`${label}: ${list.map(x => x.name).join(', ')}`);
     }
+    if (entry.rules?.length) parts.push(`${RULE_LABEL}: ${rulesText(entry)}`);
     for (const [key, label] of TEXT_FACTS) {
       const v = entry[key];
       if (typeof v === 'string' && v) parts.push(`${label}: ${v}`);
@@ -261,7 +286,7 @@
 
   const api = {
     toRecord, recordsFor, valueOf, displayStatus, recordProblems, courseStatus, lastCheckedOf,
-    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS,
+    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ruleText, rulesText,
     INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

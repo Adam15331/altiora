@@ -53,7 +53,16 @@
  * @property {SubjectRef[]} [higherLevel]    IB: subjects required at Higher Level.
  * @property {SubjectRef[]} [standardLevel]  IB: subjects required at Standard Level.
  *
+ * @typedef {object} SubjectRule   (A-Level and IB rows; docs/requirements-data.md, "Subject rules")
+ * @property {number} take        How many of the subjects in `of` the student needs.
+ * @property {string[]} of        Subject codes that count.
+ * @property {string[]} [grades]  A-Level: the grade for each subject taken, in any order.
+ * @property {string[]} [also]    What the source also accepts and Altiora can't look for.
+ * @property {string} [when]      When the rule applies, if it doesn't always ("if your school offers it").
+ * @property {string} quote       The words it is read from, found in this entry's sourceSnippet.
+ *
  * @typedef {object} RequirementEntry
+ * @property {SubjectRule[]} [rules]
  * @property {VerificationStatus} status
  * @property {string[]} [items]          Requirement statements as published (verified/partial only).
  * @property {true} [none]               The source was checked and lists no requirement here.

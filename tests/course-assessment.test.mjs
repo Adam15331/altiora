@@ -4,8 +4,11 @@
 // through every page in tests/e2e/assessment.e2e.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
-import { loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-io.mjs';
+import { ROOT, loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-io.mjs';
 
 const require = createRequire(import.meta.url);
 /** @type {any} */ const A = require('../course-assessment.js');
@@ -13,6 +16,8 @@ const require = createRequire(import.meta.url);
 const Records = require('../requirement-records.js');
 const config = loadConfig(), cycle = loadCycle('2027'), courses = /** @type {any[]} */ (loadCourses());
 const byId = (/** @type {string} */ id) => { const c = courses.find(x => x.id === id); assert.ok(c, id); return c; };
+/** Subject name → code, by qualification (data/qualificationMappings.js). @type {Record<string, Record<string, string>>} */
+const CODE_OF = Object.fromEntries(Object.entries(vm.runInNewContext(`${fs.readFileSync(path.join(ROOT, 'data/qualificationMappings.js'), 'utf8')};qualificationMappings`)).map(([k, v]) => [k, /** @type {any} */ (v).subjects]));
 const recordsOf = (/** @type {any} */ c) => Records.recordsFor({ config, cycle, course: c });
 
 const MATHS = ['Mathematics', 'Further Mathematics', 'Physics'], CODES = ['Mathematics_Standard', 'Mathematics_Advanced', 'Physics'];
@@ -20,7 +25,7 @@ const all = (/** @type {string} */ g, subjects = MATHS) => Object.fromEntries(su
 const student = (/** @type {any} */ over = {}) => ({ qualificationSystem: 'UK_A_Level', subjects: MATHS, predictedGrades: all('B'), currentGrades: {}, testPlans: [], ...over });
 /** @param {any} course @param {any} [p] @param {any} [o] */
 function assess(course, p = student(), { codes = CODES, hl = [], entryYear = 2028, records = recordsOf(course), interview = null } = {}) {
-  return A.assess({ course, records, interview, codes, entryYear, hasSubjects: p.subjects.length > 0, result: TC.compareTarget({ profile: p, target: course, records, studentCodes: codes, studentHLCodes: hl }) });
+  return A.assess({ course, records, interview, codes, entryYear, hasSubjects: p.subjects.length > 0, result: TC.compareTarget({ profile: p, target: course, records, studentCodes: codes, studentHLCodes: hl, codeOf: CODE_OF[p.qualificationSystem] ?? {} }) });
 }
 const item = (/** @type {any} */ c, /** @type {any} */ p) => ({ id: c.id, name: `${c.university} ${c.name}`, courseName: c.name, university: c.university, country: c.country, assessment: assess(c, p) });
 const CAMBRIDGE = byId('uk-engineering-cambridge'), IMPERIAL = byId('uk-electrical-imperial');
@@ -50,7 +55,7 @@ test('(b) across every course, no student is told a course fits on subjects alon
       const a = assess(c, p);
       if (a.key === 'fits') assert.equal(a.grades.state, 'meets', c.id);
       if (a.tone === 'green') assert.ok(a.key === 'fits' && a.grades.sure && a.subjects.sure && a.confidence.sameYear === true, c.id);
-      if (a.grades.state === 'below') assert.ok(['below', 'missing'].includes(a.key), c.id);
+      if (a.grades.state === 'below') assert.ok(['below', 'gap', 'missing'].includes(a.key), c.id);
       assert.doesNotMatch(`${a.label} ${a.explanation}`, /chance|likel|guarantee|probab|strong match|\bapp\b|undefined|null|NaN/i, c.id);
     }
   }
@@ -59,12 +64,15 @@ test('(b) across every course, no student is told a course fits on subjects alon
 test('(c) a missing required subject is named first, whatever the grades', () => {
   const { course, records } = example();
   const p = student({ subjects: ['History', 'Mathematics', 'Economics'], predictedGrades: all('A*', ['History', 'Mathematics', 'Economics']) });
-  const a = assess(course, p, { records, codes: ['History', 'Mathematics_Standard', 'Economics'] });
-  assert.deepEqual([a.key, a.tone, a.label], ['missing', 'red', 'Missing a required subject (2027 entry)']);
-  assert.match(a.explanation, /^This course requires Physics, which you don’t take\./);
+  const at = (/** @type {number} */ entryYear) => assess(course, p, { records, entryYear, codes: ['History', 'Mathematics_Standard', 'Economics'] });
+  // Confirmed for the student's own year: red. Confirmed for another year: a warning, in amber, that says which.
+  assert.deepEqual([at(2027).key, at(2027).tone, at(2027).label], ['missing', 'red', 'Missing a required subject']);
+  assert.match(at(2027).explanation, /^This course requires Physics, which you don’t take\./);
+  assert.deepEqual([at(2028).key, at(2028).tone, at(2028).label], ['gap', 'amber', 'Missing a required subject (2027 entry)']);
+  assert.match(at(2028).explanation, /^For 2027 entry, this course requires Physics, which you don’t take\./);
   // A partly checked row says "may", and still warns.
   const oxford = assess(byId('uk-medicine-oxford'));
-  assert.deepEqual([oxford.key, oxford.label], ['missing', 'May be missing a required subject (2027 entry)']);
+  assert.deepEqual([oxford.key, oxford.label], ['gap', 'May be missing a required subject (2027 entry)']);
   assert.match(oxford.explanation, /^This course seems to require Chemistry/);
 });
 
@@ -89,7 +97,7 @@ test('(d) what was not checked is never a yes: partly checked is hedged, uncheck
 test('(d) a course that lists no required subjects is never "missing" one because of Altiora’s own ideas', () => {
   const p = student({ subjects: ['History', 'English Literature', 'Politics'], predictedGrades: all('A', ['History', 'English Literature', 'Politics']) });
   const codes = ['History', 'English', 'Politics'];
-  for (const c of courses.filter(x => !(x.requirements?.essential ?? []).length)) assert.notEqual(assess(c, p, { codes }).key, 'missing', c.id);
+  for (const c of courses.filter(x => !(x.requirements?.essential ?? []).length && !cycle.courses[x.id].aLevel?.rules)) assert.notEqual(assess(c, p, { codes }).subjects.state, 'missing', c.id);
 });
 
 test('(d) a level Altiora can’t confirm for this qualification is a question, never "missing"', () => {
@@ -98,16 +106,16 @@ test('(d) a level Altiora can’t confirm for this qualification is a question, 
   assert.deepEqual([ubc.subjects.state, ubc.label], ['level', 'One subject level to check']);
   assert.match(ubc.explanation, /^This course requires Mathematics.*\. You take the subject, but Altiora hasn’t checked which level counts for your qualification, so ask the university\./);
   // Without any maths it is missing.
-  assert.equal(assess(byId('ca-engineering-ubc'), p, { codes: ['Physics', 'Chemistry'] }).key, 'missing');
+  assert.equal(assess(byId('ca-engineering-ubc'), p, { codes: ['Physics', 'Chemistry'] }).subjects.state, 'missing');
 });
 
 test('(d) a subject rule in words is never "no required subjects", or green', () => {
   const top = { ...student({ subjects: ['Mathematics', 'Physics', 'Chemistry', 'Biology'], predictedGrades: all('A*', ['Mathematics', 'Physics', 'Chemistry', 'Biology']) }) }, codes = ['Mathematics_Standard', 'Physics', 'Chemistry', 'Biology'];
   const read = courses.map(c => assess(c, top, { codes, entryYear: 2027 })), rule = read.filter(a => a.subjects.rule === 'choice');
-  // Read by hand on 22 December 2026. A new course here means its row needs reading too.
-  assert.deepEqual(rule.filter(a => a.subjects.state === 'rule').map(a => a.courseId).sort(), ['ie-medicine-trinity', 'ie-naturalsciences-trinity', 'uk-architecture-edinburgh', 'uk-law-edinburgh', 'uk-law-glasgow', 'uk-law-leeds', 'uk-law-manchester', 'uk-law-nottingham', 'uk-medicine-manchester', 'uk-psychology-edinburgh', 'uk-psychology-kcl', 'uk-psychology-manchester', 'uk-psychology-ucl']);
-  assert.deepEqual(rule.filter(a => a.subjects.state !== 'rule').map(a => a.courseId).sort(), ['uk-cs-cambridge', 'uk-cs-manchester', 'uk-cs-standrews', 'uk-economics-glasgow', 'uk-engineering-bristol', 'uk-engineering-cambridge', 'uk-engineering-durham',
-    'uk-engineering-edinburgh', 'uk-maths-bristol', 'uk-medicine-birmingham', 'uk-medicine-bristol', 'uk-medicine-cambridge', 'uk-medicine-edinburgh', 'uk-medicine-glasgow', 'uk-medicine-oxford', 'uk-medicine-standrews', 'uk-naturalsciences-cambridge', 'uk-pharmacy-bath', 'uk-pharmacy-ucl']);
+  // The rules no subject list can hold, or that depend on the school. Read by hand on 22 December 2026:
+  // a new course here means its row needs reading, and a rule adding if its words allow one.
+  assert.deepEqual(rule.filter(a => a.subjects.state === 'rule').map(a => a.courseId).sort(), ['uk-architecture-edinburgh', 'uk-law-edinburgh', 'uk-law-glasgow', 'uk-law-leeds', 'uk-law-manchester', 'uk-law-nottingham']);
+  assert.deepEqual(rule.filter(a => a.subjects.state !== 'rule').map(a => a.courseId).sort(), ['uk-cs-cambridge', 'uk-cs-oxford', 'uk-economics-glasgow', 'uk-engineering-cambridge', 'uk-maths-bristol', 'uk-maths-oxford', 'uk-pharmacy-bath']);
   for (const a of read.filter(x => x.subjects.rule)) { assert.notEqual(a.tone, 'green', a.courseId); assert.doesNotMatch(a.explanation, /doesn’t list any required subjects/, a.courseId); }
 });
 
@@ -170,15 +178,97 @@ test('a list: ambitious is named, choices are kept, and an option is suggested',
   assert.equal(A.reviewList([item(IMPERIAL, student({ predictedGrades: null }))]).kind, 'add-grades');
 });
 
-test('better grades open more courses, counted; comparing two courses gives facts', () => {
+test('better grades: which subject and grade, counted only from fully checked courses, and for which year', () => {
   const eng = courses.filter(c => c.category === 'engineering');
-  const count = (/** @type {any} */ predictedGrades) => eng.filter(c => ['fits', 'close'].includes(assess(c, student({ predictedGrades })).key)).map(c => ({ id: c.id, name: c.name }));
-  const steps = A.ladder({ system: 'UK_A_Level', subjects: MATHS, predicted: all('B'), count });
+  const ladder = (/** @type {any} */ over, /** @type {any} */ o = {}) => { const p = student(over); return A.ladder({ system: p.qualificationSystem, subjects: p.subjects, predicted: p.predictedGrades,
+    assessAll: (/** @type {any} */ predictedGrades) => (o.from ?? eng).map((/** @type {any} */ c) => ({ id: c.id, name: c.name, assessment: assess(c, { ...p, predictedGrades }, o) })) }); };
+  const { steps, blocked } = ladder({});
   assert.deepEqual(steps.map((/** @type {any} */ s) => s.text), ['ABB', 'AAA', 'A*A*A*']);
   steps.reduce((/** @type {number} */ last, /** @type {any} */ s) => { assert.ok(s.more > last); return s.more; }, 0);
-  assert.deepEqual(A.ladder({ system: 'UK_A_Level', subjects: MATHS, predicted: null, count }), []);
-  assert.deepEqual(A.ladder({ system: 'SG_A_Level', subjects: ['x'], predicted: { x: 'B' }, count }), []);
-  assert.equal(A.ladder({ system: 'IB', subjects: [], predicted: '45', count: () => [] }).length, 0);
+  for (const s of steps) {
+    // Counted: verified, no rule left open. Partly checked ones are listed apart, never counted.
+    const map = Object.fromEntries(MATHS.map(m => [m, s.changes.find((/** @type {any} */ c) => c.subject === m)?.to ?? 'B']));
+    for (const o of s.opens) { const a = assess(byId(o.id), student({ predictedGrades: map })); assert.ok(A.isReliable(a) && a.confidence.level === 'verified', o.id); }
+    for (const o of s.unsure) assert.equal(A.isReliable(assess(byId(o.id), student({ predictedGrades: map }))), false, o.id);
+    // A student who starts in 2028 is told these are 2027 requirements; one who starts in 2027 that they are confirmed.
+    assert.equal(s.confirmed.length, 0);
+    assert.match(A.ladderText(s, 'engineering', 'BBB').when, /^From 2027 entry requirements\. Your year’s haven’t been checked yet\.$/);
+  }
+  assert.equal(ladder({}, { entryYear: 2027 }).steps[1].earlier.length, 0);
+  assert.match(A.ladderText(ladder({}, { entryYear: 2027 }).steps[1], 'engineering', 'BBB').when, /^Confirmed for your entry year\.$/);
+  // A grade in a named subject is what holds Warwick back, and the step says which.
+  const top = steps[2];
+  assert.ok(top.drivers.some((/** @type {any} */ d) => d.subject === 'Mathematics' && d.grade === 'A*'), JSON.stringify(top.drivers));
+  assert.ok(blocked.some((/** @type {any} */ b) => b.name === 'Chemistry' && b.courses > 1), 'a subject not taken is said apart: no grade changes it');
+  // One subject stands out when only it is behind.
+  const S = ['Mathematics', 'Economics', 'History'], econ = courses.filter(c => c.category === 'economics');
+  const [one] = ladder({ subjects: S, predictedGrades: { Mathematics: 'B', Economics: 'A', History: 'A' } }, { from: econ, codes: ['Mathematics_Standard', 'Economics', 'History'], entryYear: 2027 }).steps;
+  assert.deepEqual([one.id, one.anyOne, one.changes], ['one', false, [{ subject: 'Mathematics', from: 'B', to: 'A' }]]);
+  assert.match(A.ladderText(one, 'economics', 'AAB').lead, /^Mathematics from B to A \(AAA\)$/);
+  assert.match(A.ladderText(one, 'economics', 'AAB').why, /ask for AAA/);
+  for (const s of steps) assert.doesNotMatch(Object.values(A.ladderText(s, 'engineering', 'BBB')).join(' '), /chance|likel|guarantee|probab|safe/i);
+  assert.deepEqual(ladder({ predictedGrades: null }).steps, []);
+  assert.deepEqual(ladder({ qualificationSystem: 'SG_A_Level', subjects: ['x'], predictedGrades: { x: 'B' } }).steps, []);
+  assert.deepEqual(ladder({ qualificationSystem: 'IB', subjects: [], predictedGrades: '45' }).steps, []);
+});
+
+test('colour: red only for a confirmed gap in the student’s own year, green only for confirmed and met', () => {
+  const people = [[MATHS, CODES], [['Chemistry', 'Biology', 'Mathematics'], ['Chemistry', 'Biology', 'Mathematics_Standard']], [['History', 'English Literature', 'French'], ['History', 'English', 'French']]];
+  const seen = { red: 0, green: 0, amber: 0 };
+  for (const [subjects, codes] of people) for (const g of ['A*', 'B']) for (const entryYear of [2027, 2028]) for (const c of courses) {
+    const a = assess(c, student({ subjects, predictedGrades: all(g, subjects) }), { codes, entryYear });
+    if (a.tone === 'red') { seen.red++; assert.ok(a.subjects.state === 'missing' && a.subjects.sure && a.confidence.sameYear !== false, c.id); }
+    if (a.tone === 'green') { seen.green++; assert.ok(a.grades.state === 'meets' && a.grades.sure && a.subjects.sure && !a.subjects.rule && a.confidence.sameYear !== false, c.id); }
+    if (a.key === 'below' || a.key === 'gap') { seen.amber++; assert.equal(a.tone, 'amber', c.id); }
+    assert.notEqual(a.tone, 'grey', 'one colour for a grade shortfall');
+    if (entryYear === 2028 && a.confidence.forYear === 2027) assert.ok(!['red', 'green'].includes(a.tone), c.id);
+    assert.doesNotMatch(a.label + a.explanation, /chance|likel|guarantee|probab|safe/i);
+  }
+  assert.ok(seen.red > 50 && seen.green > 20 && seen.amber > 100, JSON.stringify(seen));
+});
+
+test('conditional subject rules: choices, "if your school offers it", and grades in named subjects', () => {
+  const at = (/** @type {string} */ id, /** @type {string[]} */ subjects, /** @type {string[]} */ codes, /** @type {string[]} */ grades, entryYear = 2027) =>
+    assess(byId(id), student({ subjects, predictedGrades: Object.fromEntries(subjects.map((s, i) => [s, grades[i]])) }), { codes, entryYear });
+  const CMF = /** @type {const} */ ([['Chemistry', 'Mathematics', 'Further Mathematics'], ['Chemistry', 'Mathematics_Standard', 'Mathematics_Advanced']]);
+  // Chemistry plus one of Biology, Mathematics or Physics.
+  const met = at('uk-medicine-standrews', [...CMF[0]], [...CMF[1]], ['A*', 'A', 'A']);
+  assert.deepEqual([met.key, met.subjects.state, met.subjects.rule], ['fits', 'met', '']);
+  const lone = at('uk-medicine-standrews', ['Chemistry', 'History', 'French'], ['Chemistry', 'History', 'French'], ['A', 'A', 'A']);
+  assert.equal(lone.subjects.state, 'missing');
+  assert.match(lone.explanation, /one of Biology, Mathematics or Physics/);
+  // A list that repeats a fixed subject isn't said twice.
+  assert.deepEqual(at('uk-medicine-ucl', ['History', 'French', 'Economics'], ['History', 'French', 'Economics'], ['A', 'A', 'A']).subjects.missing, ['Chemistry', 'Biology']);
+  // A verified choice, not met, is red in the student's own year and amber in another.
+  const two = at('ie-medicine-trinity', [...CMF[0]], [...CMF[1]], ['A*', 'A', 'A']);
+  assert.deepEqual([two.key, two.tone, two.subjects.missing], ['missing', 'red', ['one more of Physics or Biology']]);
+  assert.deepEqual([at('ie-medicine-trinity', [...CMF[0]], [...CMF[1]], ['A*', 'A', 'A'], 2028).tone], ['amber']);
+  // Mathematics required, Further Mathematics if the school offers it: a question, never "missing", and never green.
+  const fm = at('uk-cs-oxford', ['Mathematics', 'Physics', 'Economics'], ['Mathematics_Standard', 'Physics', 'Economics'], ['A*', 'A*', 'A']);
+  assert.deepEqual([fm.key, fm.tone, fm.subjects.rule], ['fits', 'amber', 'choice']);
+  assert.match(fm.explanation, /if your school offers it\. Altiora can’t confirm that for you/);
+  assert.doesNotMatch(fm.explanation, /It prefers Further/, 'said once');
+  // The offer is met overall, and one named grade isn't.
+  const star = at('uk-cs-warwick', MATHS, CODES, ['A', 'A*', 'A*']);
+  assert.deepEqual([star.key, star.tone, star.label, star.grades.named], ['below', 'amber', 'One grade below what it asks for', [{ subject: 'Mathematics', have: 'A', need: 'A*' }]]);
+  assert.match(star.explanation, /meet the published offer overall \(A\*A\*A\), but it also asks for A\* in Mathematics, and you’re predicted A\./);
+  // Either subject can carry the higher grade.
+  assert.equal(at('uk-economics-lse', MATHS, CODES, ['A', 'A*', 'B']).grades.named.length, 0);
+  // Every rule in the data is read from its own row's words, and every course that has one is compared without a crash.
+  const ruled = courses.filter(c => ['aLevel', 'ib'].some(k => cycle.courses[c.id]?.[k]?.rules));
+  assert.ok(ruled.length > 60, String(ruled.length));
+});
+
+test('subject combinations are counted from the course and its rules, not from an idea of the field', () => {
+  const rules = (/** @type {string} */ id) => cycle.courses[id].aLevel.rules;
+  const std = byId('uk-medicine-standrews');
+  assert.equal(A.opensWith(std, ['Chemistry'], rules(std.id)), false);
+  assert.equal(A.opensWith(std, ['Chemistry', 'Mathematics_Standard'], rules(std.id)), true);
+  assert.equal(A.opensWith(byId('uk-cs-oxford'), ['Mathematics_Standard'], rules('uk-cs-oxford')), true, '"if your school offers it" closes nothing');
+  assert.equal(A.opensWith(byId('uk-maths-warwick'), ['Mathematics_Standard'], rules('uk-maths-warwick')), false);
+});
+
+test('comparing two courses gives facts', () => {
   const t = A.tradeoffs(item(IMPERIAL, student()), item(byId('hk-engineering-polyu'), student()));
   assert.match(t.join(' '), /Asks for lower grades: BBB, not A\*A\*A\. No admissions test listed\./);
 });

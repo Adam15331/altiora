@@ -44,11 +44,12 @@ const ukProfile = (/** @type {any} */ p = {}) => ({ qualificationSystem: 'UK_A_L
 const ibProfile = (/** @type {any} */ p = {}) => ({ qualificationSystem: 'IB', subjects: ['Mathematics: Analysis and Approaches HL', 'Physics HL', 'Chemistry SL'],
   predictedGrades: '39', currentGrades: {}, testPlans: [], ...p });
 const UK_CODES = ['Mathematics_Standard', 'Physics', 'Chemistry'];
+const CODE_OF = { Mathematics: 'Mathematics_Standard', 'Further Mathematics': 'Mathematics_Advanced', Physics: 'Physics', Chemistry: 'Chemistry', Biology: 'Biology', 'Mathematics: Analysis and Approaches HL': 'Mathematics_Advanced', 'Physics HL': 'Physics', 'Chemistry SL': 'Chemistry' };
 const IB_CODES = ['Mathematics_Advanced', 'Physics', 'Chemistry'];
 
 /** @param {any} profile @param {any[]} records @param {any} [extra] */
 const run = (profile, records, extra = {}) => T.compareTarget({ profile, target: { id: course.id, ...extra.target }, records,
-  studentCodes: extra.codes ?? (profile.qualificationSystem === 'IB' ? IB_CODES : UK_CODES), studentHLCodes: extra.hl ?? ['Mathematics_Advanced', 'Physics'] });
+  studentCodes: extra.codes ?? (profile.qualificationSystem === 'IB' ? IB_CODES : UK_CODES), studentHLCodes: extra.hl ?? ['Mathematics_Advanced', 'Physics'], codeOf: extra.codeOf ?? CODE_OF });
 /** @param {any} result @param {string} part */
 const byPart = (result, part) => result.checks.find((/** @type {any} */ c) => c.key.endsWith(`#${part}`));
 
@@ -218,4 +219,45 @@ test('every status in the catalogue comes from a verified record with a source a
     }
   }
   assert.ok(n > 500, `only ${n} checks`);
+});
+
+// ── Subject rules ───────────────────────────────────────────────
+/** @param {any} rule @param {any} [profile] @param {any} [extra] */
+const ruled = (rule, profile = ukProfile(), extra = {}) => { const ib_ = profile.qualificationSystem === 'IB'; const c = byPart(run(profile, [(ib_ ? ib : aLevel)({ rules: [{ quote: 'q', ...rule }] })], extra), 'rule:0'); return [c.status, c.required, c.gap]; };
+const M = 'Mathematics_Standard', FM = 'Mathematics_Advanced';
+
+test('rules: one of a list, two of a list, and grades in named subjects', () => {
+  assert.deepEqual(ruled({ take: 1, of: ['Biology', 'Physics'] }), ['met', 'Biology or Physics', null]);
+  assert.deepEqual(ruled({ take: 1, of: ['Biology', 'Geography'] }), ['not-met', 'Biology or Geography', { kind: 'subject', code: '', from: ['Biology', 'Geography'], take: 1, name: 'Biology or Geography', higherLevel: false }]);
+  assert.deepEqual(ruled({ take: 2, of: ['Biology', 'Physics', 'Geography'] })[2].name, 'one more of Biology or Geography');
+  assert.deepEqual(ruled({ take: 1, of: [M], grades: ['A*'] }).slice(0, 2), ['met', 'A* in Mathematics']);
+  assert.deepEqual(ruled({ take: 1, of: ['Physics'], grades: ['A*'] })[2], { kind: 'grades', subjects: [{ subject: 'Physics', have: 'A', need: 'A*' }], named: true });
+  // A*A in either order: the better grade is set against the higher one.
+  assert.deepEqual(ruled({ take: 2, of: [M, 'Physics'], grades: ['A', 'A*'] }).slice(0, 2), ['met', 'AA* in Mathematics and Physics, in either order']);
+  // The best of several counts.
+  assert.equal(ruled({ take: 1, of: ['Chemistry', M], grades: ['A*'] })[0], 'met');
+});
+
+test('rules: what can’t be known is a question, never "not met"', () => {
+  assert.equal(ruled({ take: 1, of: ['Biology'], also: ['Geology'] })[0], 'insufficient-data');
+  assert.deepEqual(ruled({ take: 1, of: [FM], when: 'if your school offers it' }).slice(0, 2), ['insufficient-data', 'Further Mathematics, if your school offers it']);
+  assert.equal(ruled({ take: 1, of: [M], grades: ['A*'], also: ['AS Mathematics at A'] }, ukProfile({ predictedGrades: { Mathematics: 'B', Physics: 'A', Chemistry: 'A' } }))[0], 'insufficient-data');
+  // No grade entered, no subjects entered, or a subject Altiora doesn't recognise.
+  assert.equal(ruled({ take: 1, of: [M], grades: ['A'] }, ukProfile({ predictedGrades: {} }))[0], 'insufficient-data');
+  assert.equal(ruled({ take: 1, of: ['Biology'] }, ukProfile({ subjects: [] }))[0], 'insufficient-data');
+  assert.equal(ruled({ take: 1, of: ['Biology'] }, ukProfile(), { codeOf: {} })[0], 'insufficient-data');
+});
+
+test('rules: IB counts Higher Level subjects only, and higher maths stands in for maths', () => {
+  assert.deepEqual(ruled({ take: 1, of: [M, 'Biology'] }, ibProfile()).slice(0, 2), ['met', 'Mathematics or Biology at Higher Level']);
+  assert.equal(ruled({ take: 1, of: ['Chemistry', 'Biology'] }, ibProfile())[0], 'not-met', 'Chemistry is at Standard Level');
+  // At A-Level, Further Mathematics is never read as the Mathematics grade when both are taken.
+  const both = ukProfile({ subjects: ['Mathematics', 'Further Mathematics', 'Physics'], predictedGrades: { Mathematics: 'A', 'Further Mathematics': 'A*', Physics: 'A' } });
+  assert.equal(ruled({ take: 1, of: [M], grades: ['A*'] }, both, { codes: [M, FM, 'Physics'] })[0], 'not-met');
+});
+
+test('rules: read from a partly checked row, they are provisional like the rest of it', () => {
+  const r = run(ukProfile(), [rec('aLevel', { ...checked({ accepted: 'yes', typicalOffer: 'AAA', rules: [{ take: 1, of: ['Biology'], quote: 'q' }] }), status: 'partial' })]);
+  assert.equal(r.checks.length, 0);
+  assert.equal(r.provisional.find((/** @type {any} */ c) => /#rule:0$/.test(c.key)).status, 'not-met');
 });

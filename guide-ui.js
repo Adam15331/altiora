@@ -23,7 +23,7 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* global $, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
-   targetComparisonFor, assessmentFor, suggestedCourses, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
+   targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    privacyNoteHtml, showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
    AltioraLifecycle, AltioraOutcomes, AltioraInterviewView,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
@@ -58,7 +58,7 @@ const AltioraGuide = (() => {
       today, years, entryYear, cycleEntryYear: Number(currentRequirementsCycle()?.id) || null, reason: profile.visitReason,
       profile: { ...profile, stories: AltioraState.getAchievements().length }, scale: AltioraState.GRADE_SCALES[profile.qualificationSystem] ?? [],
       targets, fields: plannerFields(), deadlines, items, availability: profile.availability,
-      testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, alternatives: suggestedCourses(savedCourses()),
+      testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, alternatives: suggestedCourses(savedCourses()), lift: bestLift(),
       startMonth: ACADEMIC_YEAR_START_MONTH[profile.qualificationSystem] ?? 9, earlier, journey: AltioraState.getJourney(),
       interviews: targets.filter(t => AltioraInterviewView.interviews(courseInterview(t.id))).map(t => t.id),
     });

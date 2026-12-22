@@ -261,8 +261,14 @@ const howItWorks = {
           '<strong>How sure Altiora is:</strong> whether the requirements were checked, and which entry year they are for.',
         ]) +
         p('Having the right subjects is never enough for Altiora to say a course fits. The label also covers your grades. It says “look” when a figure is only partly checked, and names the year when the requirements are for a different entry year from yours.') +
-        p('Some universities set no grades because they read the whole application. Altiora says so instead of guessing. Some rules, such as “one of these five subjects”, can’t be compared yet, so the card tells you to read them. Where a course lists no required subjects, a card may suggest what to ask about. That is Altiora’s own suggestion, not the university’s rule.') +
-        p('Altiora never tells you how likely you are to get an offer. Only universities make admissions decisions.') },
+        p('Some universities set no grades because they read the whole application. Altiora says so instead of guessing. Rules such as “Chemistry plus one of Biology, Physics or Mathematics”, or an A* in one named subject, are compared where the university’s wording is clear. Where it isn’t, the card shows the rule and asks you to check it. Where a course lists no required subjects, a card may suggest what to ask about. That is Altiora’s own suggestion, not the university’s rule.') +
+        p('The colours say how you compare with the published requirements, and nothing else:') +
+        list([
+          '<strong>Green:</strong> the subjects and grades were checked for your entry year, and yours meet them.',
+          '<strong>Amber:</strong> your grades are below the offer, or something still needs checking. That includes requirements published for a different entry year.',
+          '<strong>Red:</strong> the course requires a subject you don’t take, and that was checked for your entry year.',
+        ]) +
+        p('Green is not an offer and amber is not a no. Altiora never tells you how likely you are to get an offer. Only universities make admissions decisions.') },
     { head: 'How your targets are compared', id: 'comparison',
       // Audit: target-comparison.js (compareTarget) and grade-scales.js (RULES).
       body: p('On your Shortlist, each target course also shows your profile against that course’s <strong>verified</strong> requirements, one requirement at a time. Each line links to the requirement it refers to and to its source, and says one of four things:') +
