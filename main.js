@@ -1380,6 +1380,7 @@ function switchMode(mode) {
   $('panel-month')             ?.classList.toggle('hidden', mode !== 'month');
   $('panel-interview')         ?.classList.toggle('hidden', mode !== 'interview');
   $('panel-profile')           ?.classList.toggle('hidden', mode !== 'profile');
+  $('panel-share')             ?.classList.toggle('hidden', mode !== 'share');
   if (mode !== 'interview' && typeof ivTimerStop === 'function') ivTimerStop();
 
   // The shortlist and home are cross-stage views, not stage tools —
@@ -1425,6 +1426,10 @@ function switchMode(mode) {
   }
   if (mode === 'profile') {
     renderProfilePanel();
+  }
+  if (mode === 'share') {
+    _sharePreview = null;   // the plan may have changed since it was made
+    renderSharePanel();
   }
   if (mode === 'home') {
     renderWorkspaceHome();
@@ -2286,6 +2291,7 @@ function rerenderCurrentView() {
     // shortlist: the glance counsel is year- and system-aware.
     case 'shortlist': renderShortlist(); break;
     case 'profile':   renderProfilePanel(); break;
+    case 'share':     _sharePreview = null; renderSharePanel(); break;
     // strengths: the grid is system-agnostic, but the intro copy and the
     // per-field subject-coverage line are year/subject/system-aware.
     case 'strengths': renderStrengthsIntro(); renderStrengthsResults(); break;
@@ -5324,6 +5330,322 @@ function profileDeadlinesHtml(deadlines) {
       <p class="achv__note">These are your own dates, and Altiora doesn’t check them. Verified official dates for your saved courses are on Home, under Upcoming deadlines.</p>`;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+ * SHARE A COPY, AND REVIEW SUGGESTIONS (mode 'share')
+ * shared-context.js builds the copy and proposals.js reads suggestions;
+ * both are pure. This gathers their input and renders what they return.
+ * Nothing is sent: the student downloads or copies the text themselves.
+ * Choices and suggestions live only in memory, until the page is closed.
+ * Everything from a suggestions file is untrusted and is always escaped.
+ * ═══════════════════════════════════════════════════════════════ */
+let _shareChosen = new Set();   // section ids ticked; nothing to start with
+let _sharePreview = null;       // { context, text }: exactly what is shown is what is shared
+let _proposal = null;           // the parsed file being reviewed
+let _proposalChoice = {};       // change id → 'accept' | 'reject'
+let _proposalErrors = [];
+let _proposalResult = null;     // what the last accepted changes did
+
+function shareContext(include, now = new Date()) {
+  const saved = savedCourses();
+  return AltioraSharedContext.buildContext({
+    include, createdAt: now.toISOString(),
+    profile: AltioraState.getProfile(),
+    targets: saved, tags: AltioraState.getTargetTags(),
+    records: Object.fromEntries(saved.map(c => [c.id, courseRequirementRecords(c)])),
+    comparisons: Object.fromEntries(saved.map(c => [c.id, targetComparisonFor(c)])),
+    priorities: homePriorities(),
+    planItems: AltioraState.getPlanItems(),
+    deadlines: studentDeadlines(now)?.records ?? [],
+  });
+}
+
+// What each chosen part holds, counted from the copy itself.
+function shareSummaryRows(c) {
+  const n = (k, one, many) => (k ? `${k} ${k === 1 ? one : many}` : 'None');
+  const p = c.profile ?? {};
+  const label = id => AltioraSharedContext.SECTIONS.find(s => s.id === id)?.label ?? id;
+  const checks = (c.gapAnalysis ?? []).reduce((k, g) => k + g.checks.length, 0);
+  const text = {
+    basics: () => [p.curriculum ? (qualificationMappings[p.curriculum]?.systemLabel ?? p.curriculum) : '', p.yearGroup ?? '', (p.subjects ?? []).join(', ')].filter(Boolean).join(' · ') || 'Not set',
+    grades: () => `${p.predictedTotal ? `Predicted total ${p.predictedTotal}` : `${Object.keys(p.predictedGrades ?? {}).length} predicted`}, ${Object.keys(p.currentGrades ?? {}).length} current`,
+    tests: () => n((p.testPlans ?? []).length, 'test', 'tests'),
+    notes: () => n((p.notes ?? '').length, 'character', 'characters'),
+    targets: () => n((c.targets ?? []).length, 'course', 'courses'),
+    requirements: () => n((c.requirements ?? []).length, 'requirement', 'requirements'),
+    gaps: () => n(checks, 'comparison', 'comparisons'),
+    priorities: () => n((c.priorities?.items ?? []).length, 'priority', 'priorities'),
+    plan: () => n((c.plan ?? []).length, 'step', 'steps'),
+    deadlines: () => n((c.deadlines ?? []).length, 'date', 'dates'),
+  };
+  return c.included.map(id => [label(id), text[id]()]);
+}
+
+function shareChoicesHtml() {
+  const label = id => AltioraSharedContext.SECTIONS.find(s => s.id === id)?.label ?? id;
+  return AltioraSharedContext.SECTIONS.map(s => {
+    const missing = AltioraSharedContext.missingNeeds(s.id, _shareChosen);
+    return `
+        <label class="applying-task">
+          <input type="checkbox" class="applying-task__box" id="share-${s.id}" data-share-section="${s.id}"${_shareChosen.has(s.id) ? ' checked' : ''}${missing.length ? ' disabled' : ''}>
+          <span class="applying-task__body">
+            <span class="applying-task__label">${esc(s.label)}${s.personal ? ' (personal)' : ''}</span>
+            <span class="applying-task__detail">${esc(s.detail)}</span>
+            ${missing.length ? `<span class="applying-task__detail" data-share-needs>To include this, first tick: ${esc(missing.map(label).join('; '))}.</span>` : ''}
+          </span>
+        </label>`;
+  }).join('');
+}
+
+function sharePreviewHtml() {
+  if (!_sharePreview) return '';
+  const { context, text } = _sharePreview;
+  return `
+      <div data-share-preview>
+        <h3 class="home-card__title mt-8" id="sharePreviewHead" tabindex="-1">Preview: exactly what you will share</h3>
+        <dl class="plan-dialog__list">${shareSummaryRows(context).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        <p class="achv__note">The full text is below. The download and the copy are this text, with nothing added.</p>
+        <pre class="share-text" tabindex="0" role="region" aria-label="The full text you will share" data-share-text>${esc(text)}</pre>
+        <p class="card-uni-note mt-8">Whoever you give this to can read and keep it. If you put it into an AI assistant or another website, that company’s privacy rules apply, not Altiora’s. If you’re not sure, ask a parent, guardian or teacher first.</p>
+        <div class="home-next__actions mt-8">
+          <button type="button" class="home-next__btn home-next__btn--primary" data-share-download>Download this copy</button>
+          <button type="button" class="home-next__btn" data-share-copy>Copy this text</button>
+        </div>
+      </div>`;
+}
+
+/* ─── Suggestions ─── */
+function proposalContext() {
+  const official = typeof AltioraOfficialDates !== 'undefined' ? AltioraOfficialDates.records.map(r => r.id) : [];
+  const byId = list => Object.fromEntries(list.map(x => [x.id, x.label]));
+  return {
+    today: isoToday(), officialIds: official, date: AltioraRequirementsView.formatDate,
+    targets: savedCourses().map(c => ({ id: c.id, name: courseShortLabel(c) })),
+    labels: { tests: byId(AltioraState.TESTS), statuses: byId(AltioraState.TEST_STATUSES) },
+    limits: { testPlans: AltioraState.MAX_TEST_PLANS, deadlines: AltioraState.MAX_DEADLINES, planItems: AltioraState.MAX_PLAN_ITEMS },
+  };
+}
+const proposalStudent = () => ({ profile: AltioraState.getProfile(), deadlines: AltioraState.getDeadlines(), planItems: AltioraState.getPlanItems() });
+const reviewItems = () => AltioraProposals.reviewProposal({ proposal: _proposal, student: proposalStudent(), context: proposalContext() });
+// The gap analysis and priorities as they stand now.
+const planResults = () => ({ targets: savedCourses().map(c => ({ id: c.id, name: courseShortLabel(c), result: targetComparisonFor(c) })), priorities: homePriorities() });
+
+function readProposal(text) {
+  const res = AltioraProposals.parseProposal(text);
+  _proposalResult = null;
+  _proposalChoice = {};
+  _proposal = res.ok ? res.proposal : null;
+  _proposalErrors = res.ok ? [] : res.errors;
+  if (!res.ok) logEvent('proposal_rejected', { errors: res.errors.length });
+  renderSharePanel();
+  if (!res.ok && $('proposalText')) $('proposalText').value = text;   // still there to correct
+  $(res.ok ? 'proposalHead' : 'proposalErrors')?.focus();
+}
+
+function proposalItemHtml(r) {
+  const choice = _proposalChoice[r.id];
+  const radio = (value, text) => `
+          <label class="applying-task">
+            <input type="radio" class="applying-task__box" name="proposal-${esc(r.id)}" value="${value}" data-proposal-choice="${esc(r.id)}"${choice === value ? ' checked' : ''}>
+            <span class="applying-task__body"><span class="applying-task__label">${text}</span></span>
+          </label>`;
+  const outcome = r.state === 'blocked' ? `Can’t be applied. ${r.problem}` : r.state === 'no-change' ? 'Nothing to change: your plan already says this.' : '';
+  return `
+      <li class="achv-card" data-proposal-item="${esc(r.id)}" data-proposal-state="${r.state}">
+        <fieldset class="share-fieldset">
+          <legend class="home-card__title">${esc(r.title)}</legend>
+          ${r.rows.map(x => `
+          <p class="reqs__item-label mt-8">${esc(x.label)}</p>
+          <dl class="reqs__facts">
+            <div class="reqs__fact"><dt>Now</dt><dd>${esc(x.before)}</dd></div>
+            <div class="reqs__fact"><dt>Suggested</dt><dd><strong>${esc(x.after)}</strong></dd></div>
+          </dl>`).join('')}
+          ${r.reason ? `<p class="card-uni-note mt-8">Their reason, not checked by Altiora: ${esc(r.reason)}</p>` : ''}
+          ${r.stale ? `<p class="card-uni-note mt-8" data-proposal-stale>${esc(r.stale)}</p>` : ''}
+          ${outcome ? `<p class="card-uni-note mt-8"><strong>${esc(outcome)}</strong></p>` : `<div class="share-choice">${radio('accept', 'Accept')}${radio('reject', 'Reject')}</div>`}
+        </fieldset>
+      </li>`;
+}
+
+function proposalReviewHtml() {
+  const items = reviewItems();
+  const src = _proposal.source;
+  return `
+      <div data-proposal-review>
+        <h3 class="home-card__title mt-8" id="proposalHead" tabindex="-1">${items.length} suggested change${items.length === 1 ? '' : 's'} from “${esc(src.name)}”</h3>
+        ${src.note ? `<p class="card-uni-note">Their message: ${esc(src.note)}</p>` : ''}
+        <p class="achv__note">Altiora hasn’t checked who wrote this, or whether it is right. Nothing changes until you accept a change and apply it. Accept a grade only if it is really yours.</p>
+        <ul class="home-list-plain">${items.map(proposalItemHtml).join('')}</ul>
+        <p id="proposalApplyNote" class="achv__note" role="status"></p>
+        <div class="home-next__actions mt-8">
+          ${items.some(r => r.state === 'ready') ? '<button type="button" class="home-next__btn home-next__btn--primary" data-proposal-apply>Apply the changes I accepted</button>' : ''}
+          <button type="button" class="home-next__btn" data-proposal-discard>Discard all suggestions</button>
+        </div>
+      </div>`;
+}
+
+function proposalResultHtml() {
+  const r = _proposalResult;
+  const UI = AltioraTrustUI;
+  const count = `${r.applied} change${r.applied === 1 ? '' : 's'} applied${r.left ? `, ${r.left} left out` : ''}.`;
+  return `
+      <div data-proposal-result>
+        <h3 class="home-card__title mt-8" id="proposalResultHead" tabindex="-1">${count}</h3>
+        <p class="achv__note">Altiora compared your targets again and worked out your priorities from the new details.</p>
+        <p class="reqs__item-label mt-8">Gap analysis</p>
+        ${r.checks.length
+    ? `<ul class="reqs__items" data-result-checks>${r.checks.map(c => `<li>${esc(c.targetName)}, ${esc(c.label)}: ${UI.checkStatusHtml(c.from)} → ${UI.checkStatusHtml(c.to)}
+          <button type="button" class="applying-task__link" data-home-requirement="${esc(c.requirementId)}" data-home-target="${esc(c.targetId)}" aria-label="Show requirement ${esc(c.requirementId)} on your Shortlist">Requirement ${esc(c.requirementId)}</button></li>`).join('')}</ul>`
+    : '<p class="card-uni-note" data-result-checks>No requirement changed status.</p>'}
+        <p class="reqs__item-label mt-8">Your top priorities now</p>
+        ${r.priorities.length ? `${adviceLabelHtml(PRIORITIES_BASIS)}<ol class="home-list-plain mt-8" data-result-priorities>${r.priorities.map((p, i) => `<li>${i + 1}. ${esc(p.title)}${p.isNew ? ' (new)' : ''}</li>`).join('')}</ol>`
+    : '<p class="card-uni-note" data-result-priorities>Nothing is ranked right now. Home says why.</p>'}
+        ${r.dropped.length ? `<p class="card-uni-note" data-result-dropped>No longer in your top priorities: ${esc(r.dropped.map(p => p.title).join('; '))}.</p>` : ''}
+        <div class="home-next__actions mt-8"><button type="button" class="home-next__btn home-next__btn--primary" data-share-home>See your priorities on Home</button></div>
+      </div>`;
+}
+
+function renderSharePanel() {
+  const panel = $('panel-share');
+  if (!panel || typeof AltioraSharedContext === 'undefined' || typeof AltioraProposals === 'undefined') return;
+  panel.innerHTML = `
+    <div class="applying profile">
+      <header class="applying__header">
+        <h1 class="applying__title">Share a copy, or review suggestions</h1>
+        <p class="applying__sub">Give a copy of your plan to someone you choose, such as a counselor or an AI assistant, and check any changes they suggest.</p>
+      </header>
+      <p class="plan-keep__text" data-privacy-note><span aria-hidden="true">🔒</span> Altiora sends nothing. You make the copy, and you decide who gets it. ${AltioraTrustUI.sourceLinkHtml({ url: 'privacy.html#sharing', label: 'What sharing a copy means' })}</p>
+      <section class="applying-section" aria-labelledby="shareHead">
+        <h2 id="shareHead" class="plan-keep__head">Share a copy</h2>
+        <p class="achv__note">Tick only what you want to share. Nothing is ticked for you. Your story, statement drafts and checklist are never part of a copy.</p>
+        <fieldset class="share-fieldset"><legend class="reqs__item-label">What to include</legend>${shareChoicesHtml()}</fieldset>
+        <p id="shareError" class="achv__error hidden" role="alert"></p>
+        <div class="home-next__actions mt-8"><button type="button" class="home-next__btn" data-share-make>Preview the copy</button></div>
+        ${sharePreviewHtml()}
+      </section>
+      <section class="applying-section" aria-labelledby="suggestHead">
+        <h2 id="suggestHead" class="plan-keep__head">Review suggestions</h2>
+        ${_proposal ? proposalReviewHtml() : `
+        ${_proposalResult ? proposalResultHtml() : ''}
+        <p class="achv__note mt-8">Open a suggestions file, or paste its text. You’ll see each change next to what you have now, and accept or reject it. Suggestions can change your grades, test plans, own deadlines and plan steps. They can’t change requirements or official dates.</p>
+        <label class="achv__label" for="proposalText">Suggestions text
+          <textarea id="proposalText" class="achv__input achv__textarea" rows="4" spellcheck="false" autocomplete="off"></textarea>
+        </label>
+        <div id="proposalErrors" tabindex="-1" role="alert" class="${_proposalErrors.length ? '' : 'hidden'}">
+          <p class="achv__error">These suggestions can’t be used. Nothing has been changed.</p>
+          <ul class="reqs__items">${_proposalErrors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+        </div>
+        <div class="home-next__actions mt-8">
+          <button type="button" class="home-next__btn" data-proposal-read>Check this text</button>
+          <button type="button" class="home-next__btn" data-proposal-open>Open a suggestions file</button>
+          <input id="proposalFile" type="file" accept="application/json,.json" class="hidden" aria-hidden="true" tabindex="-1">
+        </div>`}
+      </section>
+      <p class="card-uni-note">${AltioraTrustUI.sourceLinkHtml({ url: 'how-altiora-works.html#sharing', label: 'How the two file formats work' })}</p>
+    </div>`;
+}
+
+function applyProposal() {
+  const accepted = Object.keys(_proposalChoice).filter(id => _proposalChoice[id] === 'accept');
+  const note = text => { const el = $('proposalApplyNote'); if (el) el.textContent = text; };
+  if (!accepted.length) { note('You haven’t accepted any change yet. Choose Accept on at least one, or discard them all.'); return; }
+  const before = planResults();
+  const res = AltioraProposals.applyAccepted({ proposal: _proposal, student: proposalStudent(), context: proposalContext(), acceptedIds: accepted });
+  if (!res.ok) { note(res.error); return; }
+  if (!res.applied.length || !AltioraState.applyReviewed(res.next)) { note('Those changes couldn’t be saved. Nothing has been changed.'); return; }
+  // The Check page keeps its own copy of the grades: rebuild it from the saved profile.
+  const sys = AltioraState.getProfile().qualificationSystem;
+  if ('predictedGrades' in res.next && sys) applyProfileSystem(sys);
+  _proposalResult = { applied: res.applied.length, left: _proposal.changes.length - res.applied.length, ...AltioraProposals.compareResults(before, planResults()) };
+  logEvent('proposal_applied', { applied: res.applied.length, left: _proposalResult.left });
+  _proposal = null;
+  _proposalChoice = {};
+  _sharePreview = null;   // it shows the plan as it was
+  renderSharePanel();
+  $('proposalResultHead')?.focus();
+}
+
+function wireSharePanel() {
+  const panel = $('panel-share');
+  if (!panel) return;
+  panel.addEventListener('change', e => {
+    const id = e.target.dataset?.shareSection;
+    if (id) {
+      if (e.target.checked) _shareChosen.add(id); else _shareChosen.delete(id);
+      // Unticking a part also unticks what would repeat it.
+      _shareChosen = new Set(AltioraSharedContext.included(_shareChosen));
+      _sharePreview = null;
+      renderShareChoices();
+      return;
+    }
+    if (e.target.dataset?.proposalChoice) { _proposalChoice[e.target.dataset.proposalChoice] = e.target.value; const n = $('proposalApplyNote'); if (n) n.textContent = ''; return; }
+    if (e.target.id === 'proposalFile') {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file) return;
+      if (file.size > AltioraProposals.MAX_BYTES) { _proposalErrors = ['This is too large to be a suggestions file.']; renderSharePanel(); $('proposalErrors')?.focus(); return; }
+      file.text().then(readProposal, () => readProposal(''));
+    }
+  });
+  panel.addEventListener('click', e => {
+    const hit = sel => e.target.closest(sel);
+    if (hit('[data-share-make]')) {
+      if (!_shareChosen.size) {
+        const err = $('shareError');
+        if (err) { err.textContent = 'Tick at least one thing to include.'; err.classList.remove('hidden'); }
+        return;
+      }
+      const context = shareContext(_shareChosen);
+      _sharePreview = { context, text: AltioraSharedContext.toText(context) };
+      renderSharePanel();
+      $('sharePreviewHead')?.focus();
+    } else if (hit('[data-share-download]') && _sharePreview) {
+      downloadText(_sharePreview.text, AltioraSharedContext.fileName(isoToday()), 'application/json');
+      showToast('The copy was saved to your device.');
+    } else if (hit('[data-share-copy]') && _sharePreview) {
+      const failed = () => showToast('Couldn’t copy. Download the copy instead.');
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(_sharePreview.text).then(() => showToast('Copied.'), failed);
+      else failed();
+    } else if (hit('[data-proposal-read]')) readProposal($('proposalText')?.value ?? '');
+    else if (hit('[data-proposal-open]')) $('proposalFile')?.click();
+    else if (hit('[data-proposal-apply]')) applyProposal();
+    else if (hit('[data-proposal-discard]')) {
+      _proposal = null; _proposalChoice = {};
+      renderSharePanel();
+      showToast('Suggestions discarded. Nothing was changed.');
+      $('proposalText')?.focus();
+    } else if (hit('[data-share-home]')) switchMode('home');
+    else {
+      const req = hit('[data-home-requirement]');
+      if (req) openShortlistRequirement(req.dataset.homeTarget, req.dataset.homeRequirement);
+    }
+  });
+}
+
+// After a tick: redraw the choices and drop the preview, keeping whatever is
+// being reviewed below, and the keyboard's place.
+function renderShareChoices() {
+  const at = document.activeElement?.id;
+  const typed = $('proposalText')?.value;
+  renderSharePanel();
+  if (typed && $('proposalText')) $('proposalText').value = typed;
+  if (at) $(at)?.focus();
+}
+
+function downloadText(text, name, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+// Stage 3 scaffold, off (feature-flags.js): renders nothing.
+const syncScaffoldHtml = () => (typeof AltioraFlags !== 'undefined' && AltioraFlags.isEnabled('accountSync')
+  ? '<section class="plan-keep" aria-labelledby="syncHead" data-sync-scaffold><h2 id="syncHead" class="plan-keep__head">Sync between devices</h2><p class="plan-keep__text">Not available yet.</p></section>' : '');
+
 function renderProfilePanel() {
   const panel = $('panel-profile');
   if (!panel) return;
@@ -5380,6 +5702,12 @@ function renderProfilePanel() {
           <button type="button" class="home-next__btn" data-plan-erase>Delete my profile and plan from this device</button>
         </div>
       </section>
+      <section class="plan-keep" aria-labelledby="pfShareHead">
+        <h2 id="pfShareHead" class="plan-keep__head">Share a copy, or review suggestions</h2>
+        <p class="plan-keep__text">Choose parts of your plan to give to a counselor or an AI assistant, and check any changes they suggest before you accept them.</p>
+        <div class="plan-keep__actions"><button type="button" class="home-next__btn" data-open-share>Share or review suggestions</button></div>
+      </section>
+      ${syncScaffoldHtml()}
     </div>`;
   wireProfilePanel(panel);
 }
@@ -5396,6 +5724,7 @@ function wireProfilePanel(panel) {
     AltioraState.setCurrentGrade(sel.dataset.currentGrade, sel.value);
   }));
   panel.querySelectorAll('[data-profile-check]').forEach(btn => btn.addEventListener('click', () => switchMode('check')));
+  panel.querySelector('[data-open-share]')?.addEventListener('click', () => switchMode('share'));
 
   // Test plans: edits apply in place; add and remove re-render.
   panel.querySelectorAll('[data-test-plan]').forEach(row => {
@@ -6488,7 +6817,7 @@ function planItemHtml(it, today) {
           <input type="checkbox" class="applying-task__box" data-plan-done="${esc(it.id)}"${it.done ? ' checked' : ''}>
           <span class="applying-task__body"><span class="applying-task__label">${esc(it.text)}</span></span>
         </label>
-        <p class="achv-card__meta mt-8">Due ${esc(fmt(it.dueDate))}${late ? ' (date passed)' : ''} · For: ${esc(it.priorityTitle || AltioraPlans.TEMPLATES[it.type].label)}</p>
+        <p class="achv-card__meta mt-8">Due ${esc(fmt(it.dueDate))}${late ? ' (date passed)' : ''} · For: ${esc(it.priorityTitle || AltioraPlans.TEMPLATES[it.type]?.label || 'A suggestion you accepted')}</p>
         ${reqHtml}
       </div>
       <div class="achv-card__actions">
@@ -6524,7 +6853,7 @@ function renderHomePlan(r = homePriorities()) {
       <h2 class="applying-section__head" id="planHead" tabindex="-1">Your 30/90-day plan</h2>
       ${adviceLabelHtml({ ...PRIORITIES_BASIS, label: 'How Altiora makes plans' })}
       <p class="card-uni-note mt-8">${items.length
-        ? 'Steps from Altiora’s templates, saved on this device. Edit, tick or remove any of them.'
+        ? 'Steps from Altiora’s templates, and any suggestions you accepted, saved on this device. Edit, tick or remove any of them.'
         : toAdd.length ? 'Turn your priorities into dated steps you can edit and tick off. The plan is saved on this device.'
           : 'No steps yet. When you have priorities, Altiora can turn them into dated steps. You can add a project plan at any time.'}</p>
       ${windowHtml(30, 'First 30 days')}
@@ -10456,6 +10785,7 @@ function init() {
   AltioraState.subscribe(renderApplyingChecklist);
   wireApplyingChecklist();
   wireBackupControls();
+  wireSharePanel();
   wireInterviewPractice();
   wireStatementDrafting();
   AltioraState.subscribe(syncStatementSurface);

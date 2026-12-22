@@ -1,0 +1,696 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://usealtiora.com/schemas/altiora-context-1.0.json",
+  "title": "Altiora shared context",
+  "type": "object",
+  "description": "A read-only copy of what a student chose to share from Altiora. A part the student did not choose is absent.",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "version",
+    "createdAt",
+    "included",
+    "about",
+    "proposals"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "The address of this schema.",
+      "const": "https://usealtiora.com/schemas/altiora-context-1.0.json"
+    },
+    "format": {
+      "type": "string",
+      "description": "Always \"altiora-context\".",
+      "const": "altiora-context"
+    },
+    "version": {
+      "type": "string",
+      "description": "The version of this format.",
+      "const": "1.0"
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "When the student made this copy (UTC).",
+      "format": "date-time"
+    },
+    "included": {
+      "type": "array",
+      "description": "The parts the student chose.",
+      "items": {
+        "type": "string",
+        "enum": [
+          "basics",
+          "grades",
+          "tests",
+          "notes",
+          "targets",
+          "requirements",
+          "gaps",
+          "priorities",
+          "plan",
+          "deadlines"
+        ]
+      },
+      "minItems": 1
+    },
+    "about": {
+      "type": "string",
+      "description": "How to read this file, in words."
+    },
+    "proposals": {
+      "type": "object",
+      "description": "How to suggest changes back.",
+      "additionalProperties": false,
+      "required": [
+        "format",
+        "version",
+        "schema"
+      ],
+      "properties": {
+        "format": {
+          "type": "string",
+          "description": "The format to answer in.",
+          "const": "altiora-proposal"
+        },
+        "version": {
+          "type": "string",
+          "description": "Its version.",
+          "const": "1.0"
+        },
+        "schema": {
+          "type": "string",
+          "description": "The address of its schema.",
+          "const": "https://usealtiora.com/schemas/altiora-proposal-1.0.json"
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "description": "The student’s own details. Only the chosen parts are present.",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "curriculum": {
+          "type": "string",
+          "description": "The curriculum.",
+          "enum": [
+            "UK_A_Level",
+            "IB",
+            "US_AP",
+            "SG_A_Level",
+            "HK_DSE"
+          ],
+          "x-sensitive": true,
+          "x-section": "basics"
+        },
+        "yearGroup": {
+          "type": "string",
+          "description": "The year group, in the student’s own system.",
+          "x-sensitive": true,
+          "x-section": "basics"
+        },
+        "yearsUntilApplication": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "Years until the student applies. 0 is the application year; 3 is three or more.",
+          "x-sensitive": true,
+          "x-section": "basics"
+        },
+        "subjects": {
+          "type": "array",
+          "description": "The subjects taken.",
+          "items": {
+            "type": "string"
+          },
+          "x-sensitive": true,
+          "x-section": "basics"
+        },
+        "predictedGrades": {
+          "type": "object",
+          "description": "Predicted grade for each subject (not IB).",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(A\\*|[A-EUS]|5\\*\\*|5\\*|[1-7]|2[4-9]|3[0-9]|4[0-5])$"
+          },
+          "x-sensitive": true,
+          "x-section": "grades"
+        },
+        "predictedTotal": {
+          "type": "string",
+          "description": "Predicted IB total (IB only).",
+          "pattern": "^(A\\*|[A-EUS]|5\\*\\*|5\\*|[1-7]|2[4-9]|3[0-9]|4[0-5])$",
+          "x-sensitive": true,
+          "x-section": "grades"
+        },
+        "currentGrades": {
+          "type": "object",
+          "description": "Current grade for each subject.",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^(A\\*|[A-EUS]|5\\*\\*|5\\*|[1-7]|2[4-9]|3[0-9]|4[0-5])$"
+          },
+          "x-sensitive": true,
+          "x-section": "grades"
+        },
+        "testPlans": {
+          "type": "array",
+          "description": "Tests the student is planning for.",
+          "items": {
+            "type": "object",
+            "description": "One test.",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "test",
+              "status"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Use this id to suggest a change to it."
+              },
+              "test": {
+                "type": "string",
+                "description": "The test.",
+                "enum": [
+                  "SAT",
+                  "ACT",
+                  "UCAT",
+                  "LNAT",
+                  "TMUA",
+                  "ESAT",
+                  "TARA",
+                  "STEP",
+                  "IELTS",
+                  "TOEFL"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "description": "How far the student has got.",
+                "enum": [
+                  "considering",
+                  "planned",
+                  "registered",
+                  "taken"
+                ]
+              },
+              "targetDate": {
+                "type": "string",
+                "description": "The student’s own target date.",
+                "format": "date"
+              }
+            }
+          },
+          "x-sensitive": true,
+          "x-section": "tests"
+        },
+        "notes": {
+          "type": "string",
+          "description": "The student’s own notes, word for word.",
+          "x-sensitive": true,
+          "x-section": "notes"
+        }
+      }
+    },
+    "targets": {
+      "type": "array",
+      "description": "Saved courses, in the student’s own order.",
+      "items": {
+        "type": "object",
+        "description": "One course.",
+        "additionalProperties": false,
+        "required": [
+          "courseId",
+          "institution",
+          "course"
+        ],
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "description": "Altiora’s permanent id for the course."
+          },
+          "institution": {
+            "type": "string",
+            "description": "The university."
+          },
+          "course": {
+            "type": "string",
+            "description": "The course name."
+          },
+          "country": {
+            "type": "string",
+            "description": "The country."
+          },
+          "label": {
+            "type": "string",
+            "description": "The student’s own label. Not an estimate of anything.",
+            "enum": [
+              "dream",
+              "reach",
+              "likely"
+            ]
+          }
+        }
+      },
+      "x-sensitive": true,
+      "x-section": "targets"
+    },
+    "requirements": {
+      "type": "array",
+      "description": "Verified requirements for those courses. Anything Altiora has not fully verified is left out.",
+      "items": {
+        "type": "object",
+        "description": "One requirement.",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "courseId",
+          "label",
+          "requirementType",
+          "value",
+          "verificationStatus",
+          "lastChecked",
+          "sources"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Permanent id: <entry year>:<course id>:<category>."
+          },
+          "courseId": {
+            "type": "string",
+            "description": "The course it belongs to."
+          },
+          "label": {
+            "type": "string",
+            "description": "What it covers."
+          },
+          "requirementType": {
+            "type": "string",
+            "description": "The type of requirement."
+          },
+          "value": {
+            "type": "string",
+            "description": "The requirement, as the record holds it."
+          },
+          "conditions": {
+            "type": "string",
+            "description": "Notes and exceptions."
+          },
+          "verificationStatus": {
+            "type": "string",
+            "description": "Always \"verified\".",
+            "const": "verified"
+          },
+          "lastChecked": {
+            "type": "string",
+            "description": "When Altiora last read the source.",
+            "format": "date"
+          },
+          "sources": {
+            "type": "array",
+            "description": "Where it was read.",
+            "items": {
+              "type": "object",
+              "description": "One source.",
+              "additionalProperties": false,
+              "required": [
+                "url",
+                "label",
+                "type"
+              ],
+              "properties": {
+                "url": {
+                  "type": "string",
+                  "description": "The page.",
+                  "pattern": "^https?://"
+                },
+                "label": {
+                  "type": "string",
+                  "description": "Its name."
+                },
+                "type": {
+                  "type": "string",
+                  "description": "Who published it.",
+                  "enum": [
+                    "official",
+                    "secondary"
+                  ]
+                }
+              }
+            },
+            "minItems": 1
+          }
+        }
+      },
+      "x-section": "requirements"
+    },
+    "gapAnalysis": {
+      "type": "array",
+      "description": "The student’s profile against each course’s verified requirements.",
+      "items": {
+        "type": "object",
+        "description": "One course.",
+        "additionalProperties": false,
+        "required": [
+          "courseId",
+          "checks",
+          "notCompared",
+          "unverified"
+        ],
+        "properties": {
+          "courseId": {
+            "type": "string",
+            "description": "The course."
+          },
+          "checks": {
+            "type": "array",
+            "description": "One entry for each requirement compared.",
+            "items": {
+              "type": "object",
+              "description": "One comparison.",
+              "additionalProperties": false,
+              "required": [
+                "requirementId",
+                "label",
+                "status",
+                "required",
+                "yours"
+              ],
+              "properties": {
+                "requirementId": {
+                  "type": "string",
+                  "description": "The requirement compared."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "What was compared."
+                },
+                "status": {
+                  "type": "string",
+                  "description": "A fact about the two values, never a chance of an offer.",
+                  "enum": [
+                    "met",
+                    "not-met",
+                    "at-risk",
+                    "insufficient-data"
+                  ]
+                },
+                "required": {
+                  "type": "string",
+                  "description": "What the course asks for."
+                },
+                "yours": {
+                  "type": "string",
+                  "description": "What the student entered.",
+                  "x-sensitive": true
+                }
+              }
+            }
+          },
+          "notCompared": {
+            "type": "array",
+            "description": "Verified requirements stated in words. Read the source.",
+            "items": {
+              "type": "object",
+              "description": "One requirement.",
+              "additionalProperties": false,
+              "required": [
+                "requirementId",
+                "label",
+                "text"
+              ],
+              "properties": {
+                "requirementId": {
+                  "type": "string",
+                  "description": "The requirement."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "What it covers."
+                },
+                "text": {
+                  "type": "string",
+                  "description": "What it says."
+                }
+              }
+            }
+          },
+          "unverified": {
+            "type": "array",
+            "description": "Requirements Altiora has not fully verified. No value is given.",
+            "items": {
+              "type": "object",
+              "description": "One requirement.",
+              "additionalProperties": false,
+              "required": [
+                "requirementId",
+                "label",
+                "verificationStatus"
+              ],
+              "properties": {
+                "requirementId": {
+                  "type": "string",
+                  "description": "The requirement."
+                },
+                "label": {
+                  "type": "string",
+                  "description": "What it covers."
+                },
+                "verificationStatus": {
+                  "type": "string",
+                  "description": "Its status.",
+                  "enum": [
+                    "needs-review",
+                    "unverified",
+                    "not-applicable"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "x-sensitive": true,
+      "x-section": "gaps"
+    },
+    "priorities": {
+      "type": "object",
+      "description": "Altiora’s suggestions for what to do first. Recommendations, not requirements.",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "items"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Whether anything could be ranked.",
+          "enum": [
+            "ranked",
+            "no-targets",
+            "insufficient",
+            "nothing-to-rank"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "description": "At most three, most important first.",
+          "items": {
+            "type": "object",
+            "description": "One priority.",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "type",
+              "title",
+              "rationale",
+              "requirementIds",
+              "targetIds",
+              "nextActions"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "description": "Its key."
+              },
+              "type": {
+                "type": "string",
+                "description": "Its type."
+              },
+              "title": {
+                "type": "string",
+                "description": "What to focus on."
+              },
+              "rationale": {
+                "type": "string",
+                "description": "Why."
+              },
+              "requirementIds": {
+                "type": "array",
+                "description": "Ids of the requirement records this refers to.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "targetIds": {
+                "type": "array",
+                "description": "Course ids this is for.",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "nextActions": {
+                "type": "array",
+                "description": "Suggested next steps.",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "maxItems": 3
+        }
+      },
+      "x-sensitive": true,
+      "x-section": "priorities"
+    },
+    "plan": {
+      "type": "array",
+      "description": "The student’s 30/90-day plan steps.",
+      "items": {
+        "type": "object",
+        "description": "One step.",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "dueDate",
+          "done"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Use this id to suggest a change to it."
+          },
+          "text": {
+            "type": "string",
+            "description": "The step."
+          },
+          "for": {
+            "type": "string",
+            "description": "The priority or suggestion it came from."
+          },
+          "dueDate": {
+            "type": "string",
+            "description": "When it is due.",
+            "format": "date"
+          },
+          "done": {
+            "type": "boolean",
+            "description": "Ticked by the student."
+          },
+          "requirementIds": {
+            "type": "array",
+            "description": "Ids of the requirement records this refers to.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetIds": {
+            "type": "array",
+            "description": "Course ids this is for.",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "x-sensitive": true,
+      "x-section": "plan"
+    },
+    "deadlines": {
+      "type": "array",
+      "description": "The student’s own deadlines, and official dates for the shared courses.",
+      "items": {
+        "type": "object",
+        "description": "One date.",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "date",
+          "sourceType",
+          "verificationStatus",
+          "done"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "For one of the student’s own dates, use this id to suggest a change to it."
+          },
+          "title": {
+            "type": "string",
+            "description": "What it is."
+          },
+          "date": {
+            "type": "string",
+            "description": "The day, or the first day of a range.",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "description": "The last day of a range.",
+            "format": "date"
+          },
+          "time": {
+            "type": "string",
+            "description": "The published time, if there is one."
+          },
+          "sourceType": {
+            "type": "string",
+            "description": "\"official\" was read on an official page; \"student\" was added by the student and never checked.",
+            "enum": [
+              "official",
+              "student"
+            ]
+          },
+          "verificationStatus": {
+            "type": "string",
+            "description": "Official dates are verified; the student’s own are not.",
+            "enum": [
+              "verified",
+              "unverified"
+            ]
+          },
+          "sourceUrl": {
+            "type": "string",
+            "description": "The official page.",
+            "pattern": "^https?://"
+          },
+          "lastChecked": {
+            "type": "string",
+            "description": "When Altiora last read that page.",
+            "format": "date"
+          },
+          "targetIds": {
+            "type": "array",
+            "description": "Course ids this is for.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "done": {
+            "type": "boolean",
+            "description": "Ticked by the student."
+          }
+        }
+      },
+      "x-sensitive": true,
+      "x-section": "deadlines"
+    }
+  }
+}

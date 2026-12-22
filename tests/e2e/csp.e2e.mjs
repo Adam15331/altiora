@@ -228,7 +228,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#planDialog[open]').waitFor();
     await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
     await p.locator('#systemSelect:not(.hidden)').waitFor();
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 4);
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').schemaVersion), 5);
   });
   await flow('/app.html?mode=strengths', async () => {
     await p.goto(`${base}/app.html?mode=strengths`);
