@@ -23,7 +23,7 @@
  * loaded before it. Every handler is a [data-g] attribute, wired once below.
  * ═══════════════════════════════════════════════════════════════ */
 
-/* global $, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
+/* global $, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
    targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    privacyNoteHtml, showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
    AltioraLifecycle, AltioraRoadmap, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords,
@@ -59,7 +59,7 @@ const AltioraGuide = (() => {
       today, years, entryYear, cycleEntryYear: Number(currentRequirementsCycle()?.id) || null, reason: profile.visitReason,
       profile: { ...profile, stories: AltioraState.getAchievements().length }, scale: AltioraState.GRADE_SCALES[profile.qualificationSystem] ?? [],
       targets, fields: plannerFields(), deadlines, items, availability: profile.availability,
-      testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, alternatives: suggestedCourses(savedCourses()), lift: bestLift(),
+      testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, sittings: AltioraTestSittings, alternatives: suggestedCourses(savedCourses()), lift: bestLift(),
       startMonth: ACADEMIC_YEAR_START_MONTH[profile.qualificationSystem] ?? 9, earlier, journey: AltioraState.getJourney(),
       interviews: targets.filter(t => AltioraInterviewView.interviews(courseInterview(t.id))).map(t => t.id),
     });
@@ -105,7 +105,7 @@ const AltioraGuide = (() => {
       else if (open && i.type === 'predicted' && prof.predictedOn && prof.predictedOn > i.addedOn) done(i);
       else if (open && i.type === 'compare' && /^compare:/.test(i.key) && p.targets.length > i.key.slice(8).split(',').length) done(i, 'saved');
       else if (open && i.type === 'date-check' && /^date-check:/.test(i.key) && !p.advice.valid.has(i.key) && (p.deadlines?.records ?? []).some(d => d.sourceType === 'student' && d.owner === 'university' && !d.done)) done(i);
-      else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today))) set(i, { status: 'missed' });
+      else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today && !(i.anchorId ?? '').startsWith('sit:')))) set(i, { status: 'missed' });
       else if (open && Time.isFree(i) && !i.outcome && i.dueDate < Time.addDays(today, -7) && !p.advice.valid.has(i.key)) set(i, { status: 'missed' });
       else did = false;
       if (did) n += 1;
@@ -190,15 +190,20 @@ const AltioraGuide = (() => {
         AltioraState.revisePlan({ planItems: c.items, label: 'Welcome back: your plan has new dates', today: p.today });
         p = position();
       }
-      const r = Time.reconcile({ items: p.items, wanted: p.advice.wanted, availability: p.profile.availability, today: p.today, valid: p.advice.valid });
+      const r = Time.reconcile({ items: p.items, wanted: p.advice.wanted, availability: p.profile.availability, today: p.today, valid: p.advice.valid, known: p.advice.known });
       _pending = r.removed.length || r.moved.length ? { removed: r.removed, moved: r.moved } : null;
       // Wording follows what the student has told us, on steps they haven't touched.
       const want = new Map(p.advice.wanted.map(t => [t.key, t]));
-      const same = p.items.map(i => (Time.isFree(i) && want.has(i.key) && want.get(i.key).text !== i.text ? { ...i, text: want.get(i.key).text } : i));
+      // So does the date a step leads to, when the step itself doesn't need to move.
+      const tied = new Map(r.items.filter(x => !r.moved.some(m => m.id === x.id)).map(x => [x.id, x]));
+      const same = p.items.map(i => {
+        const text = Time.isFree(i) && want.has(i.key) ? want.get(i.key).text : i.text, t = tied.get(i.id) ?? i;
+        return text !== i.text || (t.anchorDate ?? '') !== (i.anchorDate ?? '') ? { ...i, text, anchorId: t.anchorId, anchorDate: t.anchorDate } : i;
+      });
       const first = !p.items.length;
       if (r.added.length && p.items.length + r.added.length <= AltioraState.MAX_PLAN_ITEMS) {
         AltioraState.revisePlan({ planItems: [...same, ...r.added.map(t => ({ ...t, addedOn: p.today }))], label, today: p.today });
-      } else if (same.some((x, i) => x !== p.items[i])) same.forEach((x, i) => { if (x !== p.items[i]) AltioraState.updatePlanItem(x.id, { text: x.text }); });
+      } else if (same.some((x, i) => x !== p.items[i])) same.forEach((x, i) => { if (x !== p.items[i]) AltioraState.updatePlanItem(x.id, { text: x.text, anchorId: x.anchorId, anchorDate: x.anchorDate }); });
       return { added: r.added, removed: r.removed, moved: r.moved, first, top: p.advice.now[0] ?? null };
     } finally { _busy = false; _last = inputs(); }
   }
@@ -497,12 +502,30 @@ const AltioraGuide = (() => {
       ${it.done ? '' : `<div class="achv-card__actions">${['done', 'move', 'drop'].map((a, i) => `<button type="button" class="achv-card__btn" data-g="${a}" data-id="${esc(it.id)}" aria-label="${['Done', 'Move', 'Not relevant'][i]}: ${esc(it.text)}">${['Done', 'Move', 'Not relevant'][i]}</button>`).join('')}</div>`}
       <div class="week-move hidden" data-move-slot="${esc(it.id)}"></div></li>`;
   }
+  /* The sittings a student could choose for the SAT or ACT, with where each
+   * date comes from. Empty for a test that has one window a year. */
+  function sittingsHtml(test, open = false) {
+    const src = AltioraTestSittings.SOURCES[test];
+    if (!src || !ready()) return '';
+    const p = position(), plan = (p.profile.testPlans ?? []).find(x => x.test === test), T = Life.testTiming({ test, entryYear: p.entryYear, today: p.today, sittings: AltioraTestSittings, plan, blocks: p.profile.availability?.blocks ?? [] });
+    if (!T || plan?.status === 'taken') return '';
+    const range = r => (r.endDate ? `${Number(r.date.slice(8))} to ${fmt(r.endDate)}` : fmt(r.date));
+    const on = r => !!plan?.targetDate && r.date <= plan.targetDate && plan.targetDate <= (r.endDate ?? r.date);
+    return `<details class="week-month" data-sittings="${esc(test)}"${open ? ' open' : ''}><summary>${esc(test)} dates you could choose</summary>
+      ${T.sittings.length ? `<ul class="home-list-plain">${T.sittings.map(r => `<li class="achv-card" data-sitting="${esc(r.id)}"><div><p class="applying-task__label">${esc(range(r))}</p>
+        <p class="achv-card__meta">${r.status === 'published' ? `Official date · Register by ${esc(fmt(r.register < p.today ? r.late : r.register))}${r.register < p.today ? ' (late, costs extra)' : ''}` : `Expected, not official · ${esc(src.maker)} calls it “${esc(src.expected)}”`}${T.sitting?.id === r.id && !T.own ? ' · Altiora’s suggestion' : ''}</p></div>
+        <div class="achv-card__actions">${on(r) ? '<span class="reqs__date">Your date</span>' : `<button type="button" class="achv-card__btn" data-g="sit-on" data-id="${esc(test)}|${esc(r.date)}" aria-label="Plan for the ${esc(test)} on ${esc(range(r))}">Plan for this</button>`}</div></li>`).join('')}</ul>` : `<p class="card-uni-note">${T.sitEnd < p.today ? 'No date is left whose score would arrive before applications usually close.' : 'No dates are published this far ahead.'}</p>`}
+      <p class="card-uni-note">${esc(src.where)} Not every centre runs every date.</p>
+      <p class="reqs__meta">${UI.lastCheckedHtml(src.lastVerified)}<span class="reqs__sources">${UI.sourceLinkHtml(src)}</span></p></details>`;
+  }
+  // What a step is for: something a date depends on, or a choice.
+  const needs = s => (s.major ? '' : s.core ? ' · Needed' : ' · Helpful, your choice');
   // Something that comes later: the window it falls in, and whose it is. Suggestions can be put in the plan early, or left out.
   function stepRow(e) {
     const s = e.step, id = esc(s.id), dates = s.params.open === 'time';
     return `<li class="achv-card" data-step-row="${id}" data-date-type="${e.dateType}" data-source-type="${e.dateType === 'official' ? 'official' : 'student'}"><div><p class="applying-task__label">${esc(e.title)}</p>
-      <p class="achv-card__meta">${esc(upper(s.when))}${s.minutes && !s.major ? ` · ${mins(s.minutes)}` : ''} · ${SURE[e.dateType]}</p>
-      ${s.late ? '<p class="card-uni-note">The usual time for this has gone, so it comes first.</p>' : ''}${e.note ? `<p class="card-uni-note">${esc(e.note)}</p>` : ''}</div>
+      <p class="achv-card__meta">${esc(upper(s.when))}${s.minutes && !s.major ? ` · ${mins(s.minutes)}` : ''} · ${SURE[e.dateType]}${needs(s)}</p>
+      ${s.late ? '<p class="card-uni-note">The usual time for this has gone, so there’s less time for it.</p>' : ''}${e.note ? `<p class="card-uni-note">${esc(e.note)}</p>` : ''}${s.source ? `<p class="reqs__meta">${UI.lastCheckedHtml(s.checked)}<span class="reqs__sources">${UI.sourceLinkHtml(s.source, { short: true })}</span></p>` : ''}</div>
       ${s.major ? '' : `<div class="achv-card__actions">${dates ? `<button type="button" class="achv-card__btn" data-g="open-time" aria-label="Add dates: ${esc(e.title)}">Add dates</button>` : `<button type="button" class="achv-card__btn" data-g="step-add" data-id="${id}" aria-label="Put in my plan: ${esc(e.title)}">Put in my plan</button>`}<button type="button" class="achv-card__btn" data-g="step-drop" data-id="${id}" aria-label="Not relevant: ${esc(e.title)}">Not relevant</button></div>`}</li>`;
   }
   function checkRow(e, p) {
@@ -558,7 +581,7 @@ const AltioraGuide = (() => {
         const end = t.to || t.entries.map(e => e.step?.to ?? e.endDate ?? e.date).sort().pop(), rest = t.entries.filter(e => !e.step?.major && e.kind !== 'fixed');
         return `<section class="home-card" data-period="${esc(t.id)}" aria-label="${esc(upper(t.label))}, ${esc(months(t.from, end))}"><h2 class="home-card__title">${esc(upper(t.label))}</h2><p class="card-uni-note">${esc(months(t.from < p.today ? p.today : t.from, end))}</p>
         ${dates.length ? rows(dates, p) : ''}${big.length ? `<ul class="reqs__items">${big.map(e => `<li data-step-row="${esc(e.step.id)}" data-date-type="${e.dateType}"><strong>${esc(e.title)}</strong>: ${esc(e.step.when)}. <span class="reqs__date">${SURE[e.dateType]}</span></li>`).join('')}</ul>` : dates.length ? '' : `<p>${esc(rest.slice(0, 2).map(e => e.title).join('. '))}${rest.length > 2 ? `, and ${rest.length - 2} more` : ''}.</p>`}
-        ${rest.length ? `<details class="week-month"><summary>${big.length || dates.length ? plural(rest.length, 'step') + ' around this' : rest.length > 1 ? `See all ${rest.length} steps` : 'See this step'}</summary>${rows(rest, p, then)}</details>` : ''}</section>`;
+        ${rest.length ? `<details class="week-month"><summary>${big.length || dates.length ? `${plural(rest.length, 'step')} around this${rest.some(e => e.step?.core) ? `, ${rest.filter(e => e.step?.core).length} needed` : ''}` : rest.length > 1 ? `See all ${rest.length} steps` : 'See this step'}</summary>${rows(rest, p, then)}</details>` : ''}</section>`;
       }).join('') || '<p class="home-card__muted">Choose an entry year in Your profile to see the way there.</p>'}`;
   }
 
@@ -569,6 +592,7 @@ const AltioraGuide = (() => {
     return `<section aria-labelledby="planRisks" data-risks><h2 class="applying-section__head" id="planRisks">${list.length === 1 ? 'A date that needs attention' : 'Dates that need attention'}</h2><ul class="home-list-plain">${list.map(r => {
       const first = p.items.find(i => Time.isOpen(i) && i.anchorId === r.id && i.text === r.steps[0]);
       return `<li class="home-card" data-risk="${esc(r.id)}"><h3 class="home-card__title">${esc(r.title)}, ${esc(Counsel.inDays(r.left))}</h3><p>${esc(r.why)}${r.steps.length ? ` Still to do: ${esc(r.steps.map(x => `${x.charAt(0).toLowerCase()}${x.slice(1)}`).join('; '))}. That’s about ${mins(r.minutes)}, and you have about ${r.time ? mins(r.time) : 'no time'} before then.` : ''}</p>
+        ${r.options ? `<p>What you could do:</p><ul class="reqs__items">${r.options.map(o => `<li>${esc(o.text)}</li>`).join('')}</ul>${r.options.some(o => o.move) ? `<div class="home-next__actions">${r.options.filter(o => o.move).map(o => btn('sit-on', o.label, { id: `${r.test}|${o.move}` })).join('')}</div>` : ''}` : ''}
         ${first ? `<div class="home-next__actions">${btn('task', first.text, { id: first.id })}</div>` : ''}</li>`;
     }).join('')}</ul></section>`;
   }
@@ -803,6 +827,13 @@ const AltioraGuide = (() => {
     'step-add': id => { const s = keepStep(id, {}); if (s) { showToast(`In your plan for ${fmt(s.on)}`); renderPlan(); } },
     'step-drop': id => { if (keepStep(id, { status: 'dismissed' })) { showToast('Set aside. It’s under “Paused, passed or not relevant”.'); renderPlan(); } },
     'open-time': () => keepOpen('[data-time]'),
+    // A sitting picked from the list. A booked place is a new booking, so it goes back to planned.
+    'sit-on': id => {
+      const [test, date] = id.split('|');
+      AltioraState.setTestPlan(test, 'planned', date);
+      showToast(`Planning for the ${test} on ${fmt(date)}`);
+      if (state.mode === 'profile') renderProfilePanel(); else render(state.mode);
+    },
   };
   function keepStep(id, more) {
     const s = position().advice.roadmap.steps.find(x => x.id === id);
@@ -873,6 +904,6 @@ const AltioraGuide = (() => {
     _last = ready() ? inputs() : null;
   }
 
-  return { tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
+  return { sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
     whyHtml, dateRow, areaLabel, fold, btn, link, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
 })();

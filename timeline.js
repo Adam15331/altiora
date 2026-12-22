@@ -188,18 +188,29 @@
    * date, and removes suggestions that no longer apply. Everything the student
    * touched stays. Returns the change in words the page can show, and undo.
    * `valid`: keys that still make sense though they aren't wanted right now.
-   * @param {{items: Task[], wanted: Task[], availability?: Availability, today: string, valid?: Set<string>}} p
+   * `known`: every step Altiora can date, wanted now or not, so a saved one still follows its date.
+   * @param {{items: Task[], wanted: Task[], availability?: Availability, today: string, valid?: Set<string>, known?: Task[]}} p
    */
-  function reconcile({ items, wanted, availability = {}, today, valid = new Set() }) {
-    const want = new Map(wanted.map(t => [t.key, t])), blocks = availability.blocks ?? [];
+  function reconcile({ items, wanted, availability = {}, today, valid = new Set(), known = [] }) {
+    const want = new Map(wanted.map(t => [t.key, t])), dates = new Map(known.map(t => [t.key, t])), blocks = availability.blocks ?? [];
     /** @type {Task[]} */ const kept = [], removed = [], moved = [];
     for (const it of items) {
       const w = want.get(it.key);
       if (!w && isFree(it) && !valid.has(it.key)) { removed.push(it); continue; }
       // A step tied to a deadline follows that deadline when it changes.
-      if (w?.date && isFree(it) && w.anchorDate !== it.anchorDate) {
-        const to = { dueDate: freeDay(w.date, blocks, today, w.anchorDate), anchorId: w.anchorId ?? null, anchorDate: w.anchorDate, params: w.params ?? it.params };
-        moved.push({ ...it, from: it.dueDate, ...to, reason: 'date' });
+      const at = w ?? dates.get(it.key);
+      if (at?.date && isFree(it) && at.anchorDate !== it.anchorDate) {
+        // Already on a day that suits the new date: it stays there.
+        const suits = at.until && it.dueDate >= at.date && it.dueDate <= at.until && !blocked(it.dueDate, blocks);
+        const to = { dueDate: suits ? it.dueDate : freeDay(at.date, blocks, today, at.anchorDate), anchorId: at.anchorId ?? null, anchorDate: at.anchorDate, params: at.params ?? it.params };
+        if (to.dueDate !== it.dueDate || !suits) moved.push({ ...it, from: it.dueDate, ...to, reason: 'date' });
+        kept.push({ ...it, ...to });
+        continue;
+      }
+      // The student took the date away: the step stays, free of it, and never in the past.
+      if (at && !at.date && isFree(it) && it.anchorId?.startsWith('sit:')) {
+        const to = { dueDate: it.dueDate < today ? addDays(today, 7) : it.dueDate, anchorId: null, anchorDate: null };
+        if (to.dueDate !== it.dueDate) moved.push({ ...it, from: it.dueDate, ...to, reason: 'date' });
         kept.push({ ...it, ...to });
         continue;
       }
@@ -229,7 +240,7 @@
     }
     const have = new Set(items.map(t => t.key));
     const { placed, waiting } = schedule({ tasks: wanted.filter(t => !have.has(t.key)), items: kept, availability, today });
-    return { items: [...kept, ...placed.map(({ date: _d, after: _a, week: _w, ...t }) => ({ ...t, addedOn: today }))], added: placed, removed, moved, waiting,
+    return { items: [...kept, ...placed.map(({ date: _d, after: _a, week: _w, until: _u, ...t }) => ({ ...t, addedOn: today }))], added: placed, removed, moved, waiting,
       changed: placed.length + removed.length + moved.length > 0 };
   }
 
@@ -365,7 +376,10 @@
     }));
   }
 
-  const api = { RULES, VIEWS, addDays, daysBetween, capacity, blocked, blockedDays, freeDay, isOpen, isFree, workBack, schedule, load, reconcile, build, range, view, urgent, localTime, taskEvents };
+  /** "40 minutes", "2 hours" or "1 h 30 min" @param {number} m */
+  const hours = m => (m < 60 ? `${m} minutes` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} hour${m === 60 ? '' : 's'}`);
+
+  const api = { hours, RULES, VIEWS, addDays, daysBetween, capacity, blocked, blockedDays, freeDay, isOpen, isFree, workBack, schedule, load, reconcile, build, range, view, urgent, localTime, taskEvents };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraTimeline = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

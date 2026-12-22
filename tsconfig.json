@@ -26,6 +26,7 @@
     "calendar-export.js",
     "deadlines.js",
     "data/deadlines/2027.js",
+    "data/deadlines/sat-act.js",
     "interview-view.js",
     "ib-hl.js",
     "grade-scales.js",

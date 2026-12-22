@@ -4893,3 +4893,11 @@ Format:
 - `uk-medicine-standrews` · A-Level and IB: Biology moved from required (and Higher Level) to preferred. The row's
   own quote asks for Chemistry and one of Biology, Mathematics or Physics, so a student with Chemistry and Physics
   was wrongly told Biology was missing. Same correction in `data/courseRequirements.js`.
+
+## 2026-12-22 — SAT and ACT sittings added (no requirement row changed)
+
+- New file `data/deadlines/sat-act.js`: 13 published and 15 expected sittings, checked by `npm run validate`.
+  Sources: <https://satsuite.collegeboard.org/sat/dates-deadlines>,
+  <https://satsuite.collegeboard.org/scores/score-release-dates> and
+  <https://global.act.org/content/global/en/products-and-services/the-act-non-us/registration.html>.
+- `source-hosts.json`: `satsuite.collegeboard.org` and `global.act.org` added as official test providers.

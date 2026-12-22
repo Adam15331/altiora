@@ -1166,7 +1166,7 @@ const AltioraState = (() => {
     const entry = _state.planItems.find(x => x.id === id);
     if (!entry || !partial || typeof partial !== 'object') return false;
     const next = { ...entry };
-    ['text', 'dueDate', 'done', 'status', 'started', 'edited', 'pinned', 'doneOn', 'followUp', 'blocker', 'data', 'minutes', 'outcome'].forEach(k => { if (k in partial) next[k] = partial[k]; });
+    ['text', 'dueDate', 'done', 'status', 'started', 'edited', 'pinned', 'doneOn', 'followUp', 'blocker', 'data', 'minutes', 'outcome', 'anchorId', 'anchorDate'].forEach(k => { if (k in partial) next[k] = partial[k]; });
     const clean = _cleanPlanItem(next);
     if (!clean) return false;
     Object.assign(entry, clean);

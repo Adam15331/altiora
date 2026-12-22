@@ -74,8 +74,9 @@
    * @param {StudentDeadline[]} p.student
    * @param {number | null} p.applicationYear  null: year group missing or needs confirming
    * @param {string} p.today  YYYY-MM-DD, the student's local date
+   * @param {Deadline[]} [p.chosen]  sittingDates(): official dates of a sitting the student picked
    */
-  function buildDeadlines({ official, targets, student, applicationYear, today }) {
+  function buildDeadlines({ official, targets, student, applicationYear, today, chosen = [] }) {
     const entryYear = applicationYear == null ? null : applicationYear + 1;
     /** @type {'ok' | 'no-targets' | 'no-year' | 'no-dates-for-year'} */
     const officialState = !targets.length ? 'no-targets' : entryYear == null ? 'no-year'
@@ -93,6 +94,7 @@
         note: r.note ?? null, done: false,
       }];
     });
+    records.push(...chosen);
     for (const d of student) {
       const t = targets.find(x => x.id === d.courseId);
       records.push({
@@ -113,6 +115,26 @@
       noOfficialDate: officialState === 'ok' ? targets.filter(t => !dated.has(t.id)) : [],
     };
   }
+
+  /**
+   * The published dates of the SAT or ACT sitting a student is planning for.
+   * Only a sitting its maker has published counts, whatever the entry year.
+   * @param {{sittings: any, plans: Array<{test: string, status: string, targetDate: string}>, today: string}} p
+   * @returns {Deadline[]}
+   */
+  function sittingDates({ sittings, plans, today }) {
+    return plans.flatMap(p => {
+      const src = sittings?.SOURCES[p.test], r = src && p.targetDate && !['taken', 'considering'].includes(p.status)
+        ? sittings.records.find((/** @type {any} */ x) => x.test === p.test && x.status === 'published' && x.date <= p.targetDate && p.targetDate <= (x.endDate ?? x.date)) : null;
+      if (!r) return [];
+      const late = r.register < today;
+      const one = (/** @type {string} */ id, /** @type {string} */ kind, /** @type {string} */ title, /** @type {string} */ date, /** @type {string} */ note, /** @type {string | null} */ endDate = null) => /** @type {Deadline} */ ({ id: `${r.id}-${id}`, uid: `${r.id}-${id}@usealtiora.com`, title, date, endDate, time: null, kind, sourceType: 'official',
+        source: { url: src.url, label: src.label }, verificationStatus: 'verified', lastChecked: src.lastVerified, targets: [], note, done: false });
+      return [...(p.status === 'registered' ? [] : [one('reg', 'test-registration', late ? `${p.test} late registration closes` : `${p.test} registration closes`, late ? r.late : r.register, `${late ? src.late : `Late registration is open until ${nice(r.late)}, and costs extra.`} ${src.where}`)]),
+        one('sit', 'test', `${p.test} test day`, r.date, src.where, r.endDate ?? null)];
+    });
+  }
+  const nice = (/** @type {string} */ iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
   /** "today", "tomorrow", "in 22 days", or "on now" inside a range. @param {Deadline} d @param {string} today */
   function when(d, today) {
@@ -150,7 +172,7 @@
     });
   }
 
-  const api = { buildDeadlines, calendarEvents, appliesTo, isUsable, when, daysBetween, APP_URL };
+  const api = { buildDeadlines, sittingDates, calendarEvents, appliesTo, isUsable, when, daysBetween, APP_URL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraDeadlines = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

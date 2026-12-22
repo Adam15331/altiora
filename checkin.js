@@ -108,7 +108,7 @@
   /** A placed task without its planning hints. @param {any} t */
   const saveable = ({ date: _d, after: _a, week: _w, ...t }) => t;
   /** @param {number} m */
-  const hours = m => (m < 60 ? `${m} minutes` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} hour${m === 60 ? '' : 's'}`);
+  const hours = Time.hours;
 
   const api = { RULES, due, propose, hours };
   if (node) module.exports = api;

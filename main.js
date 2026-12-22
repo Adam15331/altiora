@@ -2200,6 +2200,7 @@ function studentDeadlines(now = new Date()) {
   const lists = [...groups].map(([year, list], i) => AltioraDeadlines.buildDeadlines({
     official, targets: list.map(deadlineTarget), applicationYear: year == null ? null : year - 1, today: ctx.today,
     student: own.filter(d => (mine.has(d.courseId) ? list.some(c => c.id === d.courseId) : i === 0)),
+    chosen: i === 0 ? AltioraDeadlines.sittingDates({ sittings: AltioraTestSittings, plans: ctx.profile.testPlans ?? [], today: ctx.today }) : [],
   }));
   const join = k => lists.flatMap(l => l[k]), byDate = k => join(k).sort((a, b) => a.date.localeCompare(b.date));
   return { ...lists[0], today: ctx.today, officialState: lists.find(l => l.officialState === 'ok')?.officialState ?? lists[0].officialState,
@@ -4480,6 +4481,7 @@ function profileTestPlansHtml(plans) {
             <input class="achv__input" type="date" data-test-field="targetDate" value="${esc(pl.targetDate)}">
           </label>
         </div>
+        ${AltioraGuide.sittingsHtml(pl.test)}
         <div class="achv-card__actions">
           <button type="button" class="achv-card__btn achv-card__btn--del" data-test-remove="${esc(pl.id)}" aria-label="Remove the ${esc(pl.test)} plan">Remove</button>
         </div>
@@ -4631,7 +4633,7 @@ function sharePreviewHtml() {
 
 /* ─── Suggestions ─── */
 function proposalContext() {
-  const official = typeof AltioraOfficialDates !== 'undefined' ? AltioraOfficialDates.records.map(r => r.id) : [];
+  const official = typeof AltioraOfficialDates !== 'undefined' ? [...AltioraOfficialDates.records.map(r => r.id), ...AltioraTestSittings.records.flatMap(r => [`${r.id}-reg`, `${r.id}-sit`])] : [];
   const byId = list => Object.fromEntries(list.map(x => [x.id, x.label]));
   return {
     today: isoToday(), officialIds: official, date: AltioraRequirementsView.formatDate,

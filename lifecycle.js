@@ -165,13 +165,52 @@
   /** Whole and part months from today to 1 September of the entry year. @param {string} today @param {number | null} entryYear */
   const monthsTo = (today, entryYear) => (entryYear == null ? null : Math.round((daysBetween(today, `${entryYear}-09-01`) / 30.44) * 10) / 10);
 
+  const SCORE_DAYS = 60;    // sit the SAT or ACT this long before applications usually close: ACT's own advice is two months
+  const PREP_DAYS = 150;    // a sitting this far off leaves time to prepare
+  const oneDay = (/** @type {any} */ r) => (r.endDate ? `${nice(r.date).split(' ')[0]} to ${nice(r.endDate)}` : nice(r.date));
+  /**
+   * The SAT and ACT have several sittings a year, so the date is the student's
+   * to choose. Theirs when they gave one, else a suggestion: the first sitting
+   * that leaves time to prepare, or the latest whose score still arrives in time.
+   * `sure` is the date's own standing: official only when the student chose a
+   * sitting the test's maker has published.
+   * @param {{test: string, entryYear: number, today: string, sittings: any, plan?: any, blocks?: any[]}} p
+   */
+  function sittingTiming({ test, entryYear: E, today, sittings, plan = null, blocks = [] }) {
+    const src = sittings.SOURCES[test], all = sittings.records.filter((/** @type {any} */ r) => r.test === test), end = (/** @type {any} */ r) => r.endDate ?? r.date;
+    const close = calendarFor('US', '', E).close, by = addDays(`${close.slice(0, 7)}-01`, -SCORE_DAYS), booked = plan?.status === 'registered';
+    // Registration usually closes this many weeks before: read off the sittings whose dates are published.
+    const known = all.filter((/** @type {any} */ r) => r.register), weeks = Math.round(known.reduce((/** @type {number} */ n, /** @type {any} */ r) => n + daysBetween(r.register, r.date), 0) / Math.max(1, known.length) / 7);
+    const ahead = all.filter((/** @type {any} */ r) => r.date >= today && r.date >= first(E - 2, 8) && r.date < close && (!r.late || r.late >= today));
+    const own = plan?.targetDate && plan.targetDate >= today ? plan.targetDate : '';
+    const fits = ahead.filter((/** @type {any} */ r) => r.date >= first(E - 1, 3) && r.date <= by && !blocks.some(b => b.from <= r.date && b.to >= r.date));
+    const pick = own ? all.find((/** @type {any} */ r) => r.date <= own && own <= end(r)) ?? null : fits.find((/** @type {any} */ r) => daysBetween(today, r.date) >= PREP_DAYS) ?? fits[fits.length - 1] ?? null;
+    const base = { test, afterOffers: false, sittings: ahead, sitting: pick, own, by, source: { url: src.url, label: src.label }, checked: src.lastVerified, where: src.where, late: '', closed: false, scores: pick?.scores ?? '' };
+    if (pick) {
+      const published = pick.status === 'published', closes = pick.register ?? addDays(pick.date, -7 * weeks);
+      return { ...base, opens: addDays(closes, -60), closes: published && closes < today ? pick.late : closes, closesSure: published, sitFrom: own || pick.date, sitEnd: own || end(pick), sitSure: published,
+        late: published && closes < today ? pick.late : '', closed: published && !booked && pick.late < today,
+        sure: !own ? 'suggested' : published ? 'official' : 'typical', when: own && published ? nice(own) : published ? oneDay(pick) : `expected ${oneDay(pick)}`,
+        note: `${published ? `${src.maker} has published this date.` : `${src.maker} lists this date as ${src.expected}, so it could change. It hasn’t published when registration closes: this year it closed about ${weeks} weeks before each test.`} ${src.where}` };
+    }
+    if (own) return { ...base, opens: addDays(own, -7 * weeks - 60), closes: addDays(own, -7 * weeks), closesSure: false, sitFrom: own, sitEnd: own, sitSure: false, sure: 'student', when: nice(own),
+      note: `${src.maker} doesn’t list this day in the dates Altiora has. If your school runs it, your school registers you. Otherwise check it.` };
+    // No date published that far ahead: spring of the year before, or what is left of that year.
+    const spring = [first(E - 1, 3), last(E - 1, 6)], window = all.some((/** @type {any} */ r) => r.date >= spring[0]) && all[all.length - 1].date >= by ? null : spring[1] >= addDays(today, 60) ? spring : by > today ? [today > first(E - 1, 8) ? today : first(E - 1, 8), by] : null;
+    if (window) return { ...base, opens: addDays(window[0], -7 * weeks - 60), closes: addDays(window[0], -7 * weeks), closesSure: false, sitFrom: window[0], sitEnd: window[1], sitSure: false, sure: 'typical', when: '',
+      note: `A planning window. ${src.maker} hasn’t published dates this far ahead.` };
+    return { ...base, opens: addDays(by, -120), closes: addDays(by, -7 * weeks), closesSure: false, sitFrom: by, sitEnd: by, sitSure: false, sure: 'typical', when: '', note: '' };
+  }
+
   /**
    * When a test is registered for and sat, for one entry year: official dates
    * where Altiora has them, otherwise the usual months.
    * early: a saved course needs the first sitting.
-   * @param {{test: string, info: any, entryYear: number | null, deadlines?: any, today: string, early?: boolean}} p
+   * @param {{test: string, info?: any, entryYear: number | null, deadlines?: any, today: string, early?: boolean, sittings?: any, plan?: any, blocks?: any[]}} p
+   * @returns {any}
    */
-  function testTiming({ test, info, entryYear, deadlines = null, today, early = false }) {
+  function testTiming({ test, info, entryYear, deadlines = null, today, early = false, sittings = null, plan = null, blocks = [] }) {
+    if (sittings?.SOURCES[test]) return entryYear == null ? null : sittingTiming({ test, entryYear, today, sittings, plan, blocks });
     const end = (early && TEST_EARLY[test]) || TEST_WINDOW_END[test];
     if (!info || !end || info.requiredStatus === 'postgraduate' || entryYear == null) return null;
     const afterOffers = info.requiredStatus === 'offer-condition', year = entryYear - 1;
@@ -230,6 +269,9 @@
    * @param {any} [s.deadlines]
    * @param {any} [s.earlier]
    * @param {Record<string, any>} [s.testInfo]
+   * @param {string[]} [s.known]       every test to give the timing of, planned or not
+   * @param {any} [s.sittings]         data/deadlines/sat-act.js
+   * @param {Record<string, string>} [s.names]  what to call a test, where it isn't its id
    * @param {string[]} [s.tests]       tests that saved courses ask for, or the student plans
    * @param {string[]} [s.asked]       of those, the ones a saved course required in an earlier year
    * @param {string[]} [s.early]       of those, the ones a saved course needs in the first sitting
@@ -238,7 +280,7 @@
    * @param {any} [s.journey]          state.js journey: applications and answers
    */
   function build(s) {
-    const { today, startMonth = 9, entryYear: E, profile, targets, items = [], deadlines = null, earlier = null, testInfo = {}, tests = [], asked = [], early = [], required = [], interviews = [] } = s;
+    const { today, startMonth = 9, entryYear: E, profile, targets, items = [], deadlines = null, earlier = null, testInfo = {}, sittings = null, names = {}, tests = [], asked = [], early = [], required = [], interviews = [] } = s;
     const apps = s.journey?.applications ?? {}, answers = s.journey?.answers ?? {};
     const system = profile.qualificationSystem, sys = systemOf(system), m = monthsTo(today, E), ay = termOf(today, startMonth, system).year;
     const app = (/** @type {string} */ id) => apps[id] ?? {};
@@ -271,6 +313,8 @@
     const resultsFirst = !!finals && !!apply.open && (finals.year < (E ?? 0) || (finals.results[0] <= apply.close && calendars.every(c => c.open >= finals.results[0])));
     const inTerm = termOf(today, startMonth, system), term = examsDone ? { ...inTerm, label: 'after your final exams', isBreak: true } : inTerm;
     const plan = (/** @type {string} */ id) => (profile.testPlans ?? []).find((/** @type {any} */ p) => p.test === id) ?? null;
+    const timing = (/** @type {string} */ id) => testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today, early: early.includes(id), sittings, plan: plan(id), blocks: profile.availability?.blocks ?? [] });
+    const nameOf = (/** @type {string} */ id) => names[id] ?? id;
 
     /* ─── Milestones ─── */
     /** @type {any[]} */ const ms = [];
@@ -281,12 +325,12 @@
       if (!settled) add('subjects', 'subjects', 'Settle your subjects', first(E, sys.choose[0]), last(E, sys.choose[1]), 'typical', settled);
       add('first-courses', 'research', 'Save a few real courses', first(y, 1), last(y, 6), 'typical', targets.length >= 2);
       for (const id of tests) {
-        const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today, early: early.includes(id) }), p = plan(id);
+        const t = timing(id), p = plan(id);
         if (!t || testNeed(items, id, E) === 'not-required') continue;
         if (!t.afterOffers || offers.length) {
-          add(`register:${id}`, 'tests', `Register for the ${id}`, t.closesSure ? t.closes : t.opens, t.closes, t.closesSure ? 'official' : 'typical', ['registered', 'taken'].includes(p?.status), { test: id });
+          add(`register:${id}`, 'tests', `Register for the ${nameOf(id)}`, t.closesSure ? t.closes : t.opens, t.closes, t.sitting && !t.own ? 'suggested' : t.closesSure ? 'official' : 'typical', ['registered', 'taken'].includes(p?.status), { test: id, ...(t.sitting?.register ? { when: `by ${nice(t.closes)}` } : {}), ...(t.late ? { note: `The usual date has gone. Late registration is open until ${nice(t.late)}, and costs extra.` } : {}) });
           const mine = p?.targetDate;
-          add(`sit:${id}`, 'tests', `Sit the ${id}`, mine || t.sitFrom, mine || t.sitEnd, mine ? 'student' : t.sitSure ? 'official' : 'typical', p?.status === 'taken', { test: id });
+          add(`sit:${id}`, 'tests', `Sit the ${nameOf(id)}`, mine || t.sitFrom, mine || t.sitEnd, t.sure ?? (mine ? 'student' : t.sitSure ? 'official' : 'typical'), p?.status === 'taken', { test: id, ...(t.when ? { when: t.when } : {}), ...(t.sittings ? { note: t.note } : {}) });
         }
       }
       add('list', 'shortlist', 'Settle the list you’ll apply to', addMonths(apply.open, -3), lastOf(apply.open), 'typical', items.some(i => i.type === 'settle-list' && i.outcome === 'settled') || (sent.length > 0 && !unsent.length));
@@ -361,19 +405,19 @@
     if (E != null && !started) {
       // A test date the student gave, or the last usual day, has gone by.
       for (const id of tests) {
-        const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today, early: early.includes(id) }), p = plan(id), need = testNeed(items, id, E) || (required.includes(id) ? 'required' : ''), q = `sat:${id}:${E}`;
+        const t = timing(id), p = plan(id), need = testNeed(items, id, E) || (required.includes(id) ? 'required' : ''), q = `sat:${id}:${E}`;
         if (p?.status === 'taken' || need === 'not-required') continue;
-        const mine = p?.status !== 'considering' ? p?.targetDate : '', over = mine ? mine < today : !!t && t.sitEnd < today && (p?.status === 'registered' || p?.status === 'planned' || need === 'required');
+        const mine = p?.status !== 'considering' ? p?.targetDate : '', again = (t?.sittings ?? []).length > 0, over = mine ? mine < today : !!t && t.sitEnd < today && (p?.status === 'registered' || p?.status === 'planned' || need === 'required');
         if (over) ask({ id: q, text: `Did you sit the ${id}?`, why: mine ? `You planned it for ${nice(mine)}.` : `The usual time to sit it for ${E} entry has passed.`, options: [
           { value: 'yes', label: 'Yes', effects: [{ do: 'testPlan', test: id, status: 'taken', date: mine || '' }, say(q, 'yes'), { do: 'close', test: id }] },
           { value: 'later', label: 'No, on a later date', effects: [{ do: 'testPlan', test: id, status: 'planned', date: '' }, later(q, 'later', 30)] },
-          { value: 'no', label: 'No, I missed it', effects: [{ do: 'testPlan', test: id, status: 'considering', date: '' }, say(q, 'no')] },
+          { value: 'no', label: 'No, I missed it', effects: again ? [{ do: 'testPlan', test: id, status: 'planned', date: '' }] : [{ do: 'testPlan', test: id, status: 'considering', date: '' }, say(q, 'no')] },
           { value: 'drop', label: 'I don’t need it now', effects: [say(q, 'drop'), { do: 'testPlan', test: id, status: 'considering', date: '' }, { do: 'close', test: id }] }] });
-        else if (t && !mine && !['registered', 'taken'].includes(p?.status ?? '') && t.closes < today && t.sitEnd >= today && (need === 'required' || p?.status === 'planned' || asked.includes(id))) {
+        else if (t && (!mine || t.closed) && !['registered', 'taken'].includes(p?.status ?? '') && t.closes < today && t.sitEnd >= today && (need === 'required' || p?.status === 'planned' || asked.includes(id))) {
           const r = `registered:${id}:${E}`;
           ask({ id: r, text: `Did you register for the ${id}?`, why: `${need === 'required' || p?.status === 'planned' ? '' : 'Courses you saved asked for it last year. '}${t.closesSure ? 'Registration closed' : 'Registration usually closes by'} ${nice(t.closes)}.`, options: [
-            { value: 'yes', label: 'Yes', effects: [{ do: 'testPlan', test: id, status: 'registered', date: '' }, say(r, 'yes'), { do: 'finish', type: 'test-book', test: id, outcome: 'booked' }] },
-            { value: 'no', label: 'No, I missed it', effects: [say(r, 'no'), { do: 'finish', type: 'test-book', test: id, outcome: 'missed' }] },
+            { value: 'yes', label: 'Yes', effects: [{ do: 'testPlan', test: id, status: 'registered', date: mine || '' }, say(r, 'yes'), { do: 'finish', type: 'test-book', test: id, outcome: 'booked' }] },
+            { value: 'no', label: 'No, I missed it', effects: again ? [{ do: 'testPlan', test: id, status: 'planned', date: '' }] : [say(r, 'no'), { do: 'finish', type: 'test-book', test: id, outcome: 'missed' }] },
             { value: 'drop', label: 'I don’t need it', effects: [say(r, 'drop'), { do: 'finish', type: 'test-book', test: id, outcome: 'dropped' }] }] });
         }
       }
@@ -443,7 +487,7 @@
     const awayAfter = Math.max(RULES.awayDays, Math.round(every * 1.5));
     const checkIn = [addDays(today, every), soon, nextTerm > addDays(today, 3) ? nextTerm : '', open && open > today ? open : ''].filter(Boolean).sort()[0];
 
-    return { term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: qs.slice(0, RULES.questions), waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn,
+    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: qs.slice(0, RULES.questions), waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn,
       calendars, apply, finals, chosenBy: sys.chosenBy, predicts: !!sys.predicts,
       facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
         // Every usual window has closed, nothing is waiting, and no place is held.

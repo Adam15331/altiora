@@ -80,7 +80,7 @@ test('Year 12, UK and US: both journeys, overlapping, with the tests each needs'
   const uk = at('apply:UK'), us = at('apply:US');
   assert.ok(uk && us && uk.from <= us.to && us.from <= uk.to, 'they overlap');
   assert.ok(at('sit:ESAT').to <= '2027-10-31', 'the sitting Cambridge needs');
-  assert.ok(at('sit:SAT') && at('sit:SAT').sure === 'suggested', 'the SAT or ACT, as a suggestion');
+  assert.ok(at('sit:SAT').sure === 'suggested' && at('sit:SAT').from === '2027-06-05' && /collegeboard/.test(at('sit:SAT').source.url), 'the SAT or ACT, as a suggestion from a published list');
   assert.ok(at('form:US').after.includes('list') && us.after.includes('sit:SAT') && !uk.after.includes('sit:SAT') && uk.after.includes('sit:ESAT'));
   const autumn = await words((await view(p, 'all')).locator('[data-period]', { hasText: 'September to December 2027' }));
   for (const t of ['Sit the ESAT', 'Send your UK applications', 'Send your US applications', 'Interviews']) assert.ok(autumn.includes(t), t);
@@ -209,6 +209,45 @@ test('a later step can be put in the plan or set aside, once, and stays that way
   const list = await steps(p);
   assert.ok(!list.some((/** @type {any} */ s) => ['visit', 'look:ESAT'].includes(s.id)));
   assert.ok(list.some((/** @type {any} */ s) => s.id === 'practise:ESAT'), 'and the rest still follows');
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
+test('a student who chose the SAT with no US course: picks a sitting, and the whole plan is worked back from it', async () => {
+  const { ctx, p, errors } = await open({ ...Y12, shortlist: ['uk-engineering-leeds'], profile: { ...Y12.profile, testPlans: [{ id: 't1', test: 'SAT', status: 'considering', targetDate: '' }] } });
+  const sat = async () => Object.fromEntries((await steps(p)).filter((/** @type {any} */ s) => /:SAT$/.test(s.id)).map((/** @type {any} */ s) => [s.id.split(':')[0], s]));
+  assert.ok((await sat()).practise, 'thinking about it is enough');
+  await p.evaluate(() => switchMode('profile'));
+  const box = p.locator('[data-sittings="SAT"]');
+  await box.locator('summary').click();
+  assert.match(await words(box.locator('[data-sitting="sat-2027-05-01"]')), /1 May 2027 Official date · Register by 16 Apr 2027/);
+  assert.match(await words(box.locator('[data-sitting="sat-2027-08-28"]')), /Expected, not official/);
+  assert.match(await words(box), /every country.*Last checked.*College Board/);
+  await box.locator('[data-sitting="sat-2027-05-01"] [data-g="sit-on"]').click();
+  const first = await sat();
+  assert.equal(first.sit.sure, 'official');
+  await p.evaluate(() => switchMode('timeline'));
+  const panel = await view(p, 'all');
+  assert.equal(await panel.locator('[data-date-row="sat-2027-05-01-reg"][data-source-type="official"]').count(), 1);
+  if (await panel.locator('[data-g="pending-yes"]').count()) await panel.locator('[data-g="pending-yes"]').click();
+  const mine = async () => (await items(p)).filter((/** @type {any} */ i) => i.params?.test === 'SAT' && ['test-try', 'test-timed'].includes(i.type));
+  const before = await mine();
+  assert.ok(before.length === 2 && before.every((/** @type {any} */ i) => i.anchorDate === '2027-05-01' && i.dueDate < '2027-05-01'), JSON.stringify(before));
+
+  // A later sitting: later steps, and the saved ones are offered new dates.
+  await change(p, () => AltioraState.setTestPlan('SAT', 'planned', '2027-10-09'), null);
+  const then = await sat();
+  for (const k of ['look', 'practise', 'register']) if (first[k]) assert.ok(then[k].to > first[k].to, k);
+  await p.locator('#panel-timeline [data-g="pending-yes"]').click();
+  for (const i of await mine()) assert.ok(i.anchorDate === '2027-10-09' && i.dueDate > (before.find((/** @type {any} */ b) => b.key === i.key)?.dueDate ?? ''), i.key);
+
+  // Too soon: why, and what could be done, one tap away.
+  await change(p, () => AltioraState.setTestPlan('SAT', 'planned', '2027-01-16'), null);
+  const risk = p.locator('#panel-timeline [data-risk="sit:SAT"]');
+  assert.match(await words(risk), /about 3 weeks to prepare.*What you could do: Sit it later.*shorter plan.*Leave it out/);
+  await risk.locator('[data-g="sit-on"]').click();
+  assert.equal(await p.locator('#panel-timeline [data-risk="sit:SAT"]').count(), 0);
+  assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

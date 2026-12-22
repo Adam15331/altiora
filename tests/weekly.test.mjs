@@ -248,9 +248,9 @@ test('SAT 990 then 1240: +250, section scores asked for, nothing guessed', () =>
   // Exams first.
   const busy = Counsel.advise({ ...st, availability: { minutes: 120, blocks: [{ kind: 'exams', title: 'Mocks', from: '2027-01-04', to: '2027-01-15' }] } });
   assert.ok(busy.all.find((/** @type {any} */ x) => x.area === 'tests').tasks[0].week >= 3);
-  // The last US course goes: ask before pausing.
+  // The last US course goes: practice carries on. The student may have reasons of their own.
   const gone = Counsel.advise({ ...st, targets: [{ ...us, country: 'UK' }] });
-  assert.equal(gone.all.find((/** @type {any} */ x) => x.area === 'tests').tasks[0].type, 'test-reason');
+  assert.equal(gone.all.find((/** @type {any} */ x) => x.area === 'tests').tasks[0].type, 'test-sections');
 });
 test('test scales reject impossible scores and never sum what isn’t a total', () => {
   assert.deepEqual(Progress.attemptProblems({ test: 'SAT', total: 1240, sections: { rw: 600, math: 640 } }), []);
