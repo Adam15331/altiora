@@ -96,6 +96,11 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 
 **P3**
 
+- Unexplained: on 23 December 2026 one automated check of the live site waited 30 seconds and Altiora never became ready. It began about
+  20 seconds after PR 208 was published and recorded no cause, and more than 100 later openings all worked. One possibility, not
+  confirmed: GitHub Pages lets a page be cached for 10 minutes, so an old page can meet new files. We reproduced that with PR 207's page
+  and PR 208's files: it says Altiora didn't finish opening, and "Try again" fixes it. If it happens again, record `AltioraBoot.state` and
+  the failed requests.
 - A fast double tap on one of the first questions also answers the next one, where the finger still is. Back undoes it.
 - When a later test date is chosen, an untouched timed paper can be moved earlier than it needs to be.
 - "Find out how and when I get my results" is still offered after results have usually come out.

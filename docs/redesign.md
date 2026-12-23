@@ -176,6 +176,12 @@ file fails, the question goes and the usual "didn't finish opening" message show
 | Returning student, nothing cached: Home | 5.9 to 6.0 s | 5.8 to 5.9 s |
 | Returning student, files cached but expired: Home | 1.3 to 1.4 s | 1.4 to 1.5 s |
 
+**When is Altiora ready?** `AltioraBoot.state` in `boot.js` is the only answer. It is `opening` from the start, and leaves it once: for
+`ready` when `main.js` reaches its end, or for `failed` if one of our files doesn't arrive or stops with an error first. While it is
+`opening`, only the first questions hear a tap. `main.js` takes their answers once, as the first thing `init()` does. A reload or
+"Try again" before that keeps them, in the page's history entry. The browser's own Back button leaves the page until Altiora is ready,
+as it did before; the Back on the page goes to the question before.
+
 If all three answers come before the rest has loaded, "Step 4 of 4" stays where question 4 will have it, with "Getting your next
 question…" under it after 0.6 seconds, and Back works. The way from question 3 to question 4 was also checked in WebKitGTK 2.52,
 the Linux build of Safari's engine, at 390 by 664 and 375 by 553: taps, a press held while loading finishes, the keyboard, Back and

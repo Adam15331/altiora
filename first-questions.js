@@ -4,9 +4,10 @@
  *
  * Why they came, their qualification and their year need no course data. A new
  * student gets them as soon as the page has its styles, while the requirements
- * and everything else download. The answers are only remembered here. When
- * main.js is ready it takes them (handOver) and runs them through the same
- * functions a tap uses, so what is saved, the history and Back have one source.
+ * and everything else download. The answers are only remembered here, and in the
+ * page's history entry so a reload keeps them. main.js takes them once (handOver)
+ * and runs them through the same functions a tap uses, so what is saved, the
+ * history and Back have one source.
  * If main.js is ready first, nothing here is seen.
  *
  * It also holds what those questions say, for this file and for main.js.
@@ -99,6 +100,8 @@
   function show(at) {
     if (!early) return;
     early.at = at;
+    // main.js clears it when it takes over. Safari refuses more than 100 of these in 30 seconds: a reload then starts further back.
+    try { root.history.replaceState({ early }, ''); } catch { /* the answers are still in `early` */ }
     SCREENS.forEach(s => $(s)?.classList.toggle('hidden', s !== at));
     const box = $('pageOpening');
     box?.classList.toggle('hidden', at !== 'next');
@@ -123,28 +126,42 @@
     else if (b.dataset.system !== undefined) { early.system = b.dataset.system; put($('yearCards'), yearCards(early.system)); go('yearSelect'); }
     else if (b.dataset.yearLabel) { early.year = { label: b.dataset.yearLabel, years: Number(b.dataset.years) }; go('next'); }
   }
-  /** Only for someone with nothing saved here, and not when a link asks for a field's page. */
-  function begin() {
-    try { if (root.localStorage.getItem(KEY) !== null) return; } catch { return; }   // storage is off: main.js decides
-    if (new URLSearchParams(root.location.search).has('field') || !$('reasonSelect')) return;
-    early = { at: SCREENS[0] };
-    put($('reasonCards'), reasonCards());
-    show(SCREENS[0]);
-    document.addEventListener('click', onClick);
+  /** Someone who hasn't answered any of these, by the same test as main.js's init(). A plan that can't be read is for main.js. */
+  function isNew() {
+    try {
+      const raw = root.localStorage.getItem(KEY), s = raw === null ? null : JSON.parse(raw);
+      return raw === null || !!s?.profile && !!s.meta && !s.meta.hasOnboarded && !s.profile.qualificationSystem && !s.profile.visitReason;
+    } catch { return false; }
   }
-  /** What has been answered so far, up to the question on screen. main.js carries on from here. */
+  /** Where a reload left off, if every answer up to there is one we offer. @param {any} was */
+  function resume(was) {
+    const n = was?.at === 'next' ? 3 : SCREENS.indexOf(was?.at);
+    const ok = n >= 0 && (n < 1 || REASONS.some(r => r.id === was.reason)) && (n < 2 || was.system === '' || Object.keys(YEAR_OPTIONS).includes(was.system))
+      && (n < 3 || yearOptions(was.system).some(y => y.label === was.year?.label && y.years === was.year.years));
+    return ok ? { at: was.at, reason: was.reason, system: was.system, year: was.year } : { at: SCREENS[0] };
+  }
+  /** Only for someone new, and not when a link asks for a field's page. */
+  function begin() {
+    if (!isNew() || new URLSearchParams(root.location.search).has('field') || !$('reasonSelect')) return;
+    early = resume(root.history.state?.early);
+    put($('reasonCards'), reasonCards());
+    if (early.system !== undefined) put($('yearCards'), yearCards(early.system));
+    show(early.at);
+    root.addEventListener('click', onClick, true);   // on the window: boot.js lets nothing further in until main.js is ready
+  }
+  /** What has been answered so far, up to the question on screen. main.js calls this once, first thing, and carries on from here. */
   function handOver() {
     const was = early;
     if (!was) return null;
-    stop();
+    early = null;
+    root.removeEventListener('click', onClick, true);
     const n = was.at === 'next' ? 3 : SCREENS.indexOf(was.at);
     return { at: was.at, reason: n > 0 ? was.reason : undefined, system: n > 1 ? was.system : undefined, year: n > 2 ? was.year : undefined };
   }
-  function stop() { early = null; document.removeEventListener('click', onClick); }
-  /** Something didn't load (boot.js): no question can go anywhere, so none is shown. */
+  /** Something didn't load (boot.js): no question can go anywhere, so none is shown. The answers are kept for the next try. */
   function cancel() {
     if (!early) return;
-    stop();
+    root.removeEventListener('click', onClick, true);
     [...SCREENS, 'navBack'].forEach(s => $(s)?.classList.add('hidden'));
   }
 

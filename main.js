@@ -1029,8 +1029,9 @@ function afterReason() {
 }
 // The first visit. Someone may have started answering while this file was still loading (first-questions.js):
 // run their answers through the usual functions, and leave the question they're on, and their place in it, alone.
-function startQuestions() {
-  const had = AltioraFirst.handOver(), y = window.scrollY, at = document.activeElement;
+/** @param {ReturnType<typeof AltioraFirst.handOver>} had */
+function startQuestions(had) {
+  const y = window.scrollY, at = document.activeElement;
   AltioraGuide.showReason();
   if (!had) return;
   if (had.reason) AltioraGuide.acts.reason(had.reason);
@@ -6024,6 +6025,7 @@ function logEvent(eventName, properties = {}) {
  * ═══════════════════════════════════════════════════════════════ */
 
 function init() {
+  const early = AltioraFirst.handOver();   // from here on, only this file hears a tap
   // The admissions cycle the requirements data describes, stated once in
   // the footer (and on every card's requirements panel).
   const reqCycle = currentRequirementsCycle();
@@ -6154,7 +6156,7 @@ function init() {
   // Only plain views: a step or a field needs more than its name.
   const _view = _params.get('view') === 'month' ? 'timeline' : _params.get('view') ?? '';
   if (/^[a-z]+$/.test(_view) && !['task', 'home'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
-  if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) startQuestions();
+  if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) startQuestions(early);
   else if (needsSystem(_profile)) showSystemSelect();
   else if (_profile.yearsUntilApplication == null) showYearSelect();
   // A new school year has started since the year group was set: ask, never advance it silently.
@@ -6173,4 +6175,5 @@ function init() {
 }
 
 init();
-window.AltioraBoot?.ready();
+if (window.AltioraBoot) window.AltioraBoot.ready();
+else $('pageOpening')?.remove();   // boot.js itself didn't arrive
