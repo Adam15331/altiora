@@ -3,9 +3,10 @@
 
 /** Open a menu destination, then a page inside it. @param {any} p @param {string} dest @param {string} [mode] */
 export async function go(p, dest, mode) {
-  const b = p.locator(`#mainNav [data-dest="${dest}"]`);
-  if (!(await b.isVisible())) await p.click('#navMenuBtn');
-  await b.click();
+  if (dest === 'applications') {   // a page of its own inside My plan, and inside Universities
+    await p.click('#mainNav [data-dest="plan"]');
+    await p.click('#sectionNav [data-in="plan"][data-go="applications"]');
+  } else await p.click(`.alt-bar [data-dest="${dest}"]`);
   if (!mode) return;
   const t = p.locator(`#sectionNav [data-mode="${mode}"]`);
   if (!(await t.isVisible())) await p.click('#moreTools');   // a tool that isn't relevant yet is one tap further
@@ -17,9 +18,9 @@ export async function go(p, dest, mode) {
  * @param {any} p @param {string} year @param {string} [reason]
  */
 export async function firstQuestions(p, year, reason = 'I need to find suitable universities') {
-  await p.locator('#reasonSelect .stage-card', { hasText: reason }).click();
-  await p.locator('#systemSelect .stage-card', { hasText: 'UK A-Levels' }).click();
-  await p.locator('#yearSelect .stage-card', { hasText: year }).click();
+  await p.locator('#reasonSelect .alt-choice', { hasText: reason }).click();
+  await p.locator('#systemSelect .alt-choice', { hasText: 'UK A-Levels' }).click();
+  await p.locator('#yearSelect .alt-choice', { hasText: year }).click();
   await p.click('#aboutForm [type="submit"]');
 }
 

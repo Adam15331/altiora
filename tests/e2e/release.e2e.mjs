@@ -129,7 +129,7 @@ test('Year 13: the first step is not dated after the next, and a missed closing 
   await p.reload();
   await p.locator('#panel-home [data-advice^="missed:"]').first().waitFor();
   assert.match(await p.locator('#panel-home [data-advice]').first().getAttribute('data-advice') ?? '', /^missed:/);
-  assert.doesNotMatch(await p.locator('#panel-home').innerText(), /Next milestone: Hear back/);
+  assert.doesNotMatch(await p.locator('#panel-home').innerText(), /Next milestone:?\s+Hear back/);
   assert.deepEqual(errors, []);
   await close();
 });
@@ -145,7 +145,7 @@ test('the first visit works from the keyboard alone, and each screen starts at i
   await tabTo(/^Engineering/); await p.keyboard.press('Space');
   for (let i = 0; i < 40 && await p.evaluate(() => /** @type {any} */ (document.activeElement).type !== 'submit'); i++) await p.keyboard.press('Tab');
   await p.keyboard.press('Enter');
-  await p.locator('#panel-home .home-next').waitFor();
+  await p.locator('#panel-home [data-next]').waitFor();
   await heading();
   assert.match(await text(), /Your journey/);
   assert.deepEqual(errors, []);

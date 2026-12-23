@@ -6,8 +6,8 @@ don't change.
 
 | Phase | Screens | State |
 |---|---|---|
-| 1 | Shared foundation, public homepage, first pass on Home | In review |
-| 2 | First questions, navigation, Home | Not started |
+| 1 | Shared foundation, public homepage | Approved |
+| 2 | First questions, navigation, Home | In review |
 | 3 | Explore and Universities | Not started |
 | 4 | Plan, progress and applying | Not started |
 | 5 | Everything else, including the generated pages | Not started |
@@ -21,8 +21,10 @@ don't change.
   repository. If the art changes, give the files new names: they carry no `?v=`.
 - **Type:** Georgia for headings and Helvetica Neue or Arial for reading, from the student's own device. Android has
   no Georgia and uses its own serif.
-- **Temporary:** the "Home, first pass" block in `design.css` puts the look on Home's present markup. Phase 2
-  rebuilds Home and deletes it.
+- **Temporary:** the "A step's own page, first pass" block in `design.css` gives a step the new colours and type on its
+  present markup. Phase 4 rebuilds it and deletes the block.
+- **Short copy:** each piece of advice in `counsel.js` has a `why` (said in full on its own page) and a `short` (one
+  sentence, on Home). Button words come from `LABELS` there: a few words, never minutes or dates.
 
 ## Before phase 1 (commit `739b7bb`)
 
@@ -41,3 +43,28 @@ don't change.
 | Layout shift, worst size | 0.016 | 0 |
 | Smallest text | 12 px | 14 px |
 | Main button height | 42 px | 58 px |
+
+## Phase 2: the first questions, navigation and Home
+
+- **Navigation:** five places (Home, Plan, Explore, Universities, Progress) in the top bar, or in a bar at the bottom up
+  to 810px. Profile stays in the header. Applications is a page inside Plan and inside Universities. The About panel
+  inside Altiora is gone: its text is in the footer and on the homepage.
+- **First questions:** one at a time, "Step n of 4". Back keeps every answer. A student with no direction isn't asked
+  for a subject, only for an entry year.
+- **Home, in order:** year and entry year, a date that is close, the one thing to do, what changed, a question if there
+  is one, what follows, dates, where they stand, then two folds.
+- **Said once the step is open, not on Home:** how to start, what they'll have at the end, the full reason, how sure
+  Altiora is, and its sources.
+- **Going back** puts the focus on what was pressed to leave, or on the heading if that has gone.
+
+Home at 375 × 667, in Chromium, for 17 made-up students (`#panel-home` and the bars, folds closed):
+
+| | Before (`2a613df`) | After |
+|---|---|---|
+| Words on show, all 17 | 3,857 | 2,038 (47% fewer) |
+| Words on show, each student | 160 to 343 | 77 to 188 (38% to 58% fewer) |
+| Main button ends at, 360 to 390 wide | 441 to 1,102px | 361 to 485px |
+| Controls under 44px tall, each student | 7 to 15 | 0 |
+
+The two under 40% are a student with a date three days away (38%) and one back after ten months (39%). What is left there
+is the date, what passed, and a question whose answer changes the plan.

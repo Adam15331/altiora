@@ -70,7 +70,7 @@ const pick = (re, what) => {
   if (!m) throw new Error(`Could not find ${what} in app.html.`);
   return m[1] ?? m[0];
 };
-const lockup = pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<span class="nav__tagline">/, 'the header lockup');
+const lockup = pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<\/a>/, 'the header lockup');
 const analytics = pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet');
 const stylesV = fileHash('styles.css');
 const tokensV = fileHash('tokens.css');

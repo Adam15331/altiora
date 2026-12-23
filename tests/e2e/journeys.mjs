@@ -72,8 +72,8 @@ function look() {
   const copy = shareContext(AltioraSharedContext.SECTIONS.map((/** @type {any} */ s) => s.id));
   return {
     today: p.today, summary: a.summary, phase: p.life.phase.label, phaseId: p.life.phase.id, term: p.life.term.label, months: p.life.months, entryYear: p.entryYear,
-    cards: $$('[data-advice]').map(e => ({ key: /** @type {any} */ (e).dataset.advice, title: e.querySelector('h2,h3')?.textContent, step: e.querySelector('[data-g="advice"]')?.textContent, towards: !!e.querySelector('[data-objective]') })),
-    now: a.now.map((/** @type {any} */ c) => ({ key: c.key, title: c.title, why: c.why, claim: c.claim.kind, tasks: c.tasks.map((/** @type {any} */ t) => ({ key: t.key, type: t.type, text: t.text, until: t.params?.until ?? '', anchor: t.anchorDate ?? '', date: t.date ?? '' })) })),
+    cards: $$('[data-advice]').map(e => ({ key: /** @type {any} */ (e).dataset.advice, title: e.querySelector('h2,h3')?.textContent, step: e.querySelector('[data-g="advice"]')?.textContent, towards: !!a.now.find((/** @type {any} */ c) => c.key === /** @type {any} */ (e).dataset.advice)?.objective })),
+    now: a.now.map((/** @type {any} */ c) => ({ key: c.key, title: c.title, why: c.why, short: c.short, claim: c.claim.kind, tasks: c.tasks.map((/** @type {any} */ t) => ({ key: t.key, type: t.type, text: t.text, until: t.params?.until ?? '', anchor: t.anchorDate ?? '', date: t.date ?? '' })) })),
     questions: $$('[data-question]').map(e => /** @type {any} */ (e).dataset.question), quiet: a.quiet, quietShown: !!document.querySelector('#panel-home [data-quiet]'), away: !!document.querySelector('#panel-home [data-away]'),
     waiting: a.waiting.map((/** @type {any} */ w) => w.text), apply: p.life.apply, ahead: p.life.ahead.map((/** @type {any} */ m) => ({ id: m.id, title: m.title, from: m.from, to: m.to, sure: m.sure })), checkIn: p.life.checkIn,
     items: p.items, bad: /undefined|NaN|\bnull\b|\[object/.exec(text)?.[0] ?? '', words: /\bchance of|likelihood|probab|guarante/i.exec(text)?.[0] ?? '',
@@ -198,6 +198,9 @@ function check(s, visits) {
     if (v.questions.length > 2) no('more than two questions');
     if (!v.summary || !v.phase) no('no summary or phase');
     for (const c of v.cards) if (!c.towards) no(`“${c.title}” has no objective`);
+    // A few words on the button, with no minutes or dates in it, and one short reason.
+    for (const c of v.cards) if (!c.step || c.step.trim().split(/\s+/).length > 4 || /\d/.test(c.step)) no(`“${c.title}” has the button “${c.step}”`);
+    for (const c of v.now) if (!c.short || c.short.split(/\s+/).length > 30) no(`“${c.title}” has the reason “${c.short}”`);
     // Nothing expired is presented as upcoming.
     for (const m of v.ahead) if (m.to < v.today) no(`“${m.title}” is ahead, but it has passed`);
     for (const c of v.now) for (const t of c.tasks) if ((t.until && t.until < v.today) || (t.anchor && t.anchor < v.today) || (t.date && t.date < v.today)) no(`“${t.text}” has expired`);

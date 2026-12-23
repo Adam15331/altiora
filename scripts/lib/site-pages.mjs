@@ -107,7 +107,7 @@ export function appPieces(root = ROOT) {
     return m[1] ?? m[0];
   };
   return {
-    lockup: pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<span class="nav__tagline">/, 'the header lockup'),
+    lockup: pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<\/a>/, 'the header lockup'),
     analytics: pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet'),
     stylesV: fileHash('styles.css', root),
     tokensV: fileHash('tokens.css', root),

@@ -9,7 +9,6 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { unfold } from './nav.mjs';
 
 const ROOT = resolve(process.env.ALTIORA_ROOT || fileURLToPath(new URL('../..', import.meta.url)));
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
@@ -84,7 +83,8 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   assert.match(await t.p.locator('#panel-applying').innerText(), /Every course on your list asks for grades well above your predicted ones/);
   for (const mode of ['shortlist', 'check', 'reverse', 'applying', 'home']) { await t.show(mode); assert.doesNotMatch(await t.p.locator('body').innerText(), /strong match|out of reach|good match|no verdict/i, mode); }
   assert.match(await t.p.locator('#panel-home [data-summary]').textContent(), /ambitious at BBB/);
-  assert.match(await (await unfold(t.p.locator('#panel-home p', { hasText: 'Every course on your list asks' }))).innerText(), /Every course on your list asks for grades well above/);
+  await t.p.locator('#panel-home [data-advice] [data-g="advice"]', { hasText: 'Compare courses' }).click();
+  assert.match(await t.p.locator('#panel-task').innerText(), /Every course on your list asks for grades well above/);
   assert.deepEqual(t.errors, []);
   await t.close();
 });
@@ -159,7 +159,7 @@ test('the list helps: what better grades open, courses with nearer grades, nothi
 
 test('on a phone, Home shows the first step before any question', async () => {
   const t = await open({ yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027 });
-  const [step, ask] = await t.p.evaluate(() => ['.home-next', '[data-questions]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? null));
+  const [step, ask] = await t.p.evaluate(() => ['[data-next]', '[data-questions]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? null));
   assert.ok(step != null && step < 844, `first step at ${step}`);
   if (ask != null) assert.ok(step < ask);
   await t.close();

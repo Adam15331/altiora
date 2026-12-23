@@ -324,7 +324,7 @@ const where = (p) => p.evaluate(() => {
   const raw = localStorage.getItem('altiora_state_v1');
   const showing = Array.from(document.querySelectorAll('#reasonSelect, #systemSelect, #yearSelect, #aboutSelect, #entrySelect, #subjectOnboard, [id^="panel-"]'))
     .filter(e => e.getClientRects().length && !e.closest('.hidden')).map(e => e.id).join(',');
-  const current = Array.from(document.querySelectorAll('#mainNav [data-dest][aria-current]')).find(e => !e.closest('#workspace.hidden'));
+  const current = Array.from(document.querySelectorAll('#mainNav [data-dest][aria-current]')).find(e => !e.closest('.hidden') && e.getClientRects().length);
   return { showing, stage: raw ? JSON.parse(raw).profile.stage : undefined, nav: current ? current.getAttribute('data-dest') : null };
 });
 /** The saved plan without the visit timestamp every page load refreshes. @param {any} p */
@@ -464,29 +464,30 @@ test('restore: a file with an unknown stage is refused in the dialog, the plan i
   await h.ctx.close();
 });
 
-test('menu: Home, My plan and Profile are always in view and full size; the rest opens under Menu on a phone', async () => {
-  for (const width of [360, 390, 768, 1440]) {
+test('menu: the five places and Profile are always in view and full size; Applications is one tap inside Plan and Universities', async () => {
+  for (const width of [320, 360, 390, 768, 1440]) {
     const h = await harness({ viewport: { width, height: 800 } });
     await seed(h.ctx);
     const { p } = h;
     await p.goto(`${base}/app.html`);
     await p.evaluate(() => document.fonts.ready);
-    const small = await p.locator('#navMenuBtn').isVisible();
-    assert.equal(small, width < 768, `${width}px: compact menu`);
-    if (small) {
-      assert.equal(await p.locator('#mainNav [data-dest="explore"]').isVisible(), false);
-      await p.click('#navMenuBtn');
-      assert.equal(await p.getAttribute('#navMenuBtn', 'aria-expanded'), 'true');
-    }
-    for (const d of ['home', 'plan', 'explore', 'universities', 'progress', 'applications', 'profile']) {
-      const box = await p.locator(`#mainNav [data-dest="${d}"]`).boundingBox();
-      assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.height >= 44, `${width}px: ${d} ${JSON.stringify(box)}`);
+    for (const d of ['home', 'plan', 'explore', 'universities', 'progress', 'profile']) {
+      const box = await p.locator(`.alt-bar [data-dest="${d}"]`).boundingBox();
+      assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.y >= 0 && box.y + box.height <= 800 && box.height >= 44, `${width}px: ${d} ${JSON.stringify(box)}`);
+      if (d !== 'profile') assert.equal(box.y > 400, width <= 810, `${width}px: ${d} is ${width <= 810 ? 'at the bottom, by the thumb' : 'in the top bar'}`);
     }
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), width, `${width}px: no sideways scroll`);
-    if (small) {
-      await p.keyboard.press('Escape');
-      assert.equal(await p.getAttribute('#navMenuBtn', 'aria-expanded'), 'false');
+    for (const from of ['plan', 'universities']) {
+      await p.click(`#mainNav [data-dest="${from}"]`);
+      await p.click(`#sectionNav [data-in="${from}"][data-go="applications"]`);
+      await p.locator('#panel-applying:not(.hidden)').waitFor();
     }
+    // The skip link goes past the bar to the page.
+    await p.goto(`${base}/app.html`);
+    await p.keyboard.press('Tab');
+    assert.equal(await p.evaluate(() => document.activeElement?.className), 'alt-skip');
+    await p.keyboard.press('Enter');
+    assert.equal(await p.evaluate(() => document.activeElement?.id), 'content');
     assert.deepEqual([h.violations, h.pageErrors], [[], []]);
     await h.ctx.close();
   }
@@ -503,9 +504,9 @@ const PROMPTED = /** @type {Array<{name: string, change: (s: any) => void, quest
   { name: 'year to confirm (set before this school year)', change: s => { s.profile.yearSetAt = '2020-06-01T00:00:00.000Z'; },
     question: 'yearSelect', heading: 'Is this still your year group?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt', 'entryYear'] },
   { name: 'old save with no qualification', change: s => { s.profile.qualificationSystem = null; },
-    question: 'systemSelect', heading: 'Which qualification are you studying?', answer: 'UK A-Levels', answered: ['qualificationSystem', 'entryYear'] },
+    question: 'systemSelect', heading: 'Which qualification?', answer: 'UK A-Levels', answered: ['qualificationSystem', 'entryYear'] },
   { name: 'old save with no year', change: s => { s.profile.yearGroup = null; s.profile.yearsUntilApplication = null; s.profile.yearSetAt = null; },
-    question: 'yearSelect', heading: 'What year are you in?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt', 'entryYear'] },
+    question: 'yearSelect', heading: 'Which year are you in?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt', 'entryYear'] },
 ]);
 const promptedState = (/** @type {(s: any) => void} */ change) => {
   const s = RETURNING();
@@ -525,7 +526,7 @@ test('the strengths link: a returning student asked a question first gets the st
     assert.equal(await heading(p), c.heading, c.name);
     const before = await planObj(p);
     // Answer it: the strengths view opens, on the stage they already had.
-    await p.locator(`#${c.question} .stage-card`, { hasText: c.answer }).click();
+    await p.locator(`#${c.question} .alt-choice`, { hasText: c.answer }).click();
     await p.locator('#panel-strengths:not(.hidden)').waitFor();
     assert.deepEqual(await where(p), { showing: 'panel-strengths', stage: 'building', nav: 'explore' }, `${c.name}: after answering`);
     // The rest of the plan is identical: only the answered field(s) changed.
@@ -561,7 +562,7 @@ test('the strengths link: left unanswered, a plain visit in the same tab shows t
     assert.equal(await plan(p), before, `${c.name}: nothing saved by the unanswered visit`);
     assert.equal(await p.evaluate(() => sessionStorage.getItem('openStrengthsMode')), null);
     // Now they answer: Home, not the strengths view.
-    await p.locator(`#${c.question} .stage-card`, { hasText: c.answer }).click();
+    await p.locator(`#${c.question} .alt-choice`, { hasText: c.answer }).click();
     await p.locator('#panel-home:not(.hidden)').waitFor();
     await p.waitForTimeout(300);
     assert.deepEqual(await where(p), { showing: 'panel-home', stage: 'building', nav: 'home' }, `${c.name}: Home after answering`);
