@@ -109,7 +109,10 @@ test('the homepage says what Altiora is, and a returning student carries on from
   assert.equal(await fresh.p.locator('#startNote').innerText(), 'Free. No account needed. Your data stays yours.');
   assert.equal(await fresh.p.locator('#journey .help').count(), 3);
   // The sample plan is for reading: it's on this page, has nothing to press, and saves nothing.
-  assert.equal(await fresh.p.locator('#navStart').innerText(), 'View sample plan');
+  assert.equal(await fresh.p.locator('#navStart').innerText(), 'Sample plan', 'the short label on a phone');
+  await fresh.p.setViewportSize({ width: 1280, height: 800 });
+  assert.equal(await fresh.p.locator('#navStart').innerText(), 'View sample plan', 'the full one with room for it');
+  await fresh.p.setViewportSize({ width: 375, height: 667 });
   await fresh.p.click('#navStart');
   await fresh.p.waitForFunction(() => location.hash === '#example');
   assert.match(await fresh.p.locator('.sample').innerText(), /sample plan[\s\S]*made-up student[\s\S]*Nothing here is saved/i);

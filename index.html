@@ -23,12 +23,12 @@
 <meta property="og:title" content="Altiora · Your next step to university">
 <meta property="og:description" content="A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
 <meta property="og:site_name" content="Altiora">
-<meta property="og:image" content="https://usealtiora.com/og-image.png?v=1d615f72">
+<meta property="og:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Altiora logo: a stylised letter A">
+<meta property="og:image:alt" content="The Altiora logo above a river, a stone bridge and a sunlit university campus">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72">
+<meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -61,6 +61,7 @@ ul { list-style: none; }
 .top nav { display: flex; align-items: center; gap: 6px; }
 .top__links { display: flex; }
 .top .alt-action--quiet { margin-left: 8px; }
+.top__short { display: none; }
 .about-wrap { position: relative; }
 .about-panel { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; width: min(340px, calc(100vw - 24px)); padding: 22px 24px; background: var(--alt-raised); border: 1px solid var(--alt-outline); border-radius: var(--alt-radius); }
 .about-panel.open { display: block; }
@@ -119,13 +120,23 @@ ul { list-style: none; }
   .last { padding-bottom: 72px; }
 }
 @media (max-width: 560px) { .about-panel { position: fixed; left: 12px; right: 12px; top: 78px; width: auto; } }
+/* A narrow phone: one row, with the shorter label. The words stay 16px and the targets 44px. */
 @media (max-width: 430px) {
-  .top { gap: 6px; }
-  .top .alt-action { padding-inline: 10px; font-size: var(--alt-label); white-space: nowrap; }
-  .top .alt-action--quiet { min-height: 44px; padding-inline: 14px; margin-left: 2px; }
+  .top { gap: 4px; padding-block: 14px; }
+  .top .alt-action { padding-inline: 10px; white-space: nowrap; }
+  .top .alt-action--quiet { min-height: 44px; padding: .625rem 14px; margin-left: 0; }
+  .top__full { display: none; }
+  .top__short { display: inline; }
+  .landing { min-height: calc(100svh - 74px); }
 }
-@media (max-width: 370px) { .top .alt-logo { padding: 9px 0; font-size: 1.45rem; } .top .alt-logo svg { width: 25px; height: 25px; } }
-@media (max-width: 339px) { .top { flex-wrap: wrap; } }
+@media (max-width: 350px) { .top { padding-inline: 14px; } .top .alt-logo { padding: 8px 0; font-size: 1.5rem; } .top .alt-logo svg { width: 26px; height: 26px; } .top .alt-action { padding-inline: 6px; } .top .alt-action--quiet { padding-inline: 11px; } }
+/* A short phone: less empty space, and the picture's sky goes behind the words, so more of the campus shows. */
+@media (max-width: 560px) and (max-height: 720px) {
+  .hero { padding-top: 10px; }
+  .hero .alt-lead { margin: 14px auto 18px; }
+  .hero .alt-meta { margin-top: 10px; }
+  .art { margin-top: -52px; }
+}
 </style>
 </head>
 <body class="alt-page">
@@ -146,7 +157,7 @@ ul { list-style: none; }
       </div>
     </div>
     <!-- resume.js: with a plan saved on this device, this opens the plan. -->
-    <a class="alt-action alt-action--quiet" id="navStart" href="#example">View sample plan</a>
+    <a class="alt-action alt-action--quiet" id="navStart" href="#example"><span class="top__full">View sample plan</span><span class="top__short">Sample plan</span></a>
   </nav>
 </header>
 

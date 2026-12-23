@@ -24,9 +24,10 @@ test('og-image.png is a 1200×630 PNG', () => {
   // The URL carries the picture's content hash, so a changed picture is fetched afresh.
   assert.equal(SOCIAL_IMAGE.url, `${SITE}/og-image.png?v=${SOCIAL_IMAGE.version}`);
   assert.match(SOCIAL_IMAGE.version, /^[0-9a-f]{8}$/);
-  assert.equal(SOCIAL_IMAGE.alt, 'The Altiora logo: a stylised letter A');
-  // The builder draws the mark only: it no longer reads the landing page.
+  assert.match(SOCIAL_IMAGE.alt, /Altiora logo/);
+  // The builder draws the logo and the artwork: it doesn't read the landing page. Large previews are skipped by some apps.
   assert.doesNotMatch(read('scripts/build-og-image.mjs'), /index\.html'|<h1>|hero/);
+  assert.ok(png.length < 600 * 1024, 'small enough to be shown');
 });
 
 test('every page carries the shared preview image and the large summary card with the same image', () => {

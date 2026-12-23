@@ -19,7 +19,7 @@ export const SITE = 'https://usealtiora.com';
 // `version` is the ?v= on the URL: the picture's content hash, so apps that cached the old
 // picture fetch the new one automatically (sync-assets does the hand-written copies).
 const SOCIAL_IMAGE_VERSION = fileHash('og-image.png');
-export const SOCIAL_IMAGE = { url: `${SITE}/og-image.png?v=${SOCIAL_IMAGE_VERSION}`, version: SOCIAL_IMAGE_VERSION, width: 1200, height: 630, alt: 'The Altiora logo: a stylised letter A' };
+export const SOCIAL_IMAGE = { url: `${SITE}/og-image.png?v=${SOCIAL_IMAGE_VERSION}`, version: SOCIAL_IMAGE_VERSION, width: 1200, height: 630, alt: 'The Altiora logo above a river, a stone bridge and a sunlit university campus' };
 
 /**
  * Link-preview tags every page carries after its og:title / og:description: the site name, the shared
