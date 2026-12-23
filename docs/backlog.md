@@ -59,6 +59,23 @@ Counted on 22 December 2026 for a strong student in each system, starting in 202
 - The change note is a panel over the page. A message inside the page, where the change was made, would cover nothing.
 - Each screen has its own sticky bar under the top bar (results headings, field contents, statement total). One pattern would do.
 
+## Speed plan for the first opening
+
+Slow 4G, a slow phone, nothing cached: 5.1 s to the first question, 5.6 to 5.9 s to Home. The target is 2.5 s. The savings are
+estimates from compressed sizes at 195 KB a second, except where it says measured.
+
+| Step | Saves | Size of the change |
+|---|---|---|
+| Done: download the scripts together (`defer`) | 6.5 s (measured) | One word on each tag |
+| 1. Fetch the files quietly while someone reads the homepage | Up to 4 s for a visit that starts there | Small. It uses 820 KB of data even if they leave, so it should skip Data Saver, and Safari ignores it. Needs a decision. |
+| 2. Load `data/interviews.js` (37 KB) and `data/fieldProfiles.js` (28 KB) when first needed | 0.3 s | Small to medium. Home's advice reads the first, so its callers need to wait for it. |
+| 3. Show the first questions before the requirements arrive | About 2 s for a new student | Medium. `courseRequirements.js` and `2027.js` are 268 KB of the 750, and the first four questions need neither. |
+| 4. Send requirements by field, or without the quotes until a course is opened | 0.2 s for the quotes; up to about 1 s by field | Large. Every screen that counts courses reads all of them today. |
+| 5. Strip comments when publishing | 0.6 s | Adds a build step the project doesn't have. |
+
+Steps 1 and 3 together are the way to 2.5 s. Reading and running the scripts is about 1 s on a slow phone, and drawing is under
+0.1 s, so neither is where to start.
+
 ## Found in the release audit (December 2026), not fixed
 
 P2: worth fixing soon after the review. P3: small, or for the redesign.
@@ -68,9 +85,7 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 - 111 official pages refuse automated requests, so a person needs to open them. They are listed by importance in
   [source-checks.md](source-checks.md), with six facts still open. The six pages that had gone were replaced and checked again on
   23 December 2026.
-- Altiora takes about 12 seconds to open the first time on slow 4G (lab figure, December 2026; the homepage takes 1 second). It is
-  821 KB of scripts and data, all needed before the first screen. The biggest is `data/requirements/2027.js` (186 KB): loading it
-  after Home is on screen is the place to start.
+- Altiora takes 5 to 6 seconds to open the first time on slow 4G (lab figure, December 2026; it was 12). See the speed plan below.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
 - A school date that passed leads the Year 13 plan, ahead of a missed UCAS date, until the student says whether they applied.

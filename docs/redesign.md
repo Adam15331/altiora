@@ -79,7 +79,7 @@ Compare courses. The comparisons themselves are the existing ones (`course-asses
 
 | Kind | What the button does | Steps |
 |---|---|---|
-| A. Done in Altiora | Opens the tool, with the step in a bar above it (Mark done, Notes and tips) | Compare subjects, find courses, compare courses, settle the list, compare offers, interview practice, story bank, notes, the statement and its review, reference notes, marks, term review, projects, test results |
+| A. Done in Altiora | Opens the tool, with the step in a bar above it (Notes and tips). Mark done is in the bar, or below the result where there is one to read first (`AFTER`) | Compare subjects, find courses, compare courses, settle the list, compare offers, interview practice, story bank, notes, the statement and its review, reference notes, marks, term review, projects, test results |
 | B. Done elsewhere | Opens the step's page: how to start, what to have at the end, links | Checking an official page, asking school, exam timetables, activities, opportunities, decisions |
 | C. Something is missing | Asks for that one thing where it is needed, then opens the tool | Subjects, predicted grades, qualification |
 
@@ -88,8 +88,8 @@ Compare courses. The comparisons themselves are the existing ones (`course-asses
 - **Qualification** can be "Not sure yet". It is asked for on the first page that can't work without it, and the student
   carries on there. A student with no year is still asked both.
 - **Compare subjects** starts from two combinations made from what the field's published requirements name, or from the
-  student's own subjects. It shows how many courses stay open, close or need checking for each, what each one opens
-  that the other doesn't, and the trade-off in a sentence. Nothing is saved until "Change my subjects".
+  student's own subjects. The result comes first, then Mark done, then the subjects to change. See "Saying what is known"
+  below. Nothing is saved until "Change my subjects".
 - **A course row** keeps four things apart: grades against the offer (the only coloured line), subjects, what else is
   needed, and which entry year was checked. The last is always grey: it says how sure Altiora is, not how well the
   course fits.
@@ -106,10 +106,58 @@ Compare courses. The comparisons themselves are the existing ones (`course-asses
 |---|---|---|
 | Download, compressed | 843 KB | 821 KB |
 | First screen, fast network and a slow phone | 1.6 s | 1.5 s |
-| First screen, slow 4G and a slow phone | 12.1 s | 12.2 s |
+| First screen, slow 4G and a slow phone | 12.1 s | 12.2 s, then 5.6 to 5.9 s after the review |
 | Layout shift while opening | 0.49 | 0 |
 
-The slow 4G figure is over the 2.5 s target and was before this phase too. It is in `docs/backlog.md`.
+### Saying what is known
+
+The review found "Further Mathematics keeps 12 more computer science courses open than Computer Science". Of those 12, one asks
+for a subject the student wouldn't have, nine may need more advanced maths, and two have a rule Altiora can't settle. So the
+sentence was wrong for 11 of them.
+
+`standing` in `course-assessment.js` is now the one answer to "what do these subjects mean for this course?":
+
+| Kind | When | Words |
+|---|---|---|
+| `fits` | Every subject the course names is there | "Your subjects look right" |
+| `missing` | A checked page names a subject that isn't there | "Asks for Physics (2027 entry)" |
+| `check` | Anything else: the level isn't clear, a rule has a choice in it, the page is partly checked, or nothing is listed | "May need…", "Has a subject rule to check" |
+
+- It also carries the entry year, and whether that is the student's own. A year that isn't theirs is said once, by the result.
+- `compareStandings` compares course by course, never total by total. When the totals match and the courses don't, it says so.
+- A course is never called open, closed, lost or out of reach. Try grades, Explore, All courses, Saved, Home's advice and
+  Applying use the same function and the same words.
+- Before a qualification is chosen, nothing is ever `missing`: subject names alone can't show it.
+- Try grades names the courses that no longer look right as well as the ones that newly do.
+
+### Old styles
+
+Every element on the phase 1 to 3 screens was checked at rest, hovered, focused and pressed for the old yellow and the old
+typefaces. One was left: the "Partly verified" badge in a course's requirements had a yellow tint. It is now an outline. Amber
+stays where it is a caution, such as the "to check" pattern.
+
+Still in the old style, for the phases that redesign them:
+
+| Phase | Where | What |
+|---|---|---|
+| 4 | My plan, My progress, Applying, Your story and the statement, Interview practice | Yellow main buttons and the selected view; Space Mono labels, buttons and fields; Bricolage headings; Hanken text |
+| 5 | Your profile, the weekly check-in, saved-plan dialogs | The same |
+| 5 | `courses/`, `universities/`, `fields/`, the information pages and `404.html` | The same, plus the yellow highlight under headings |
+
+### Why the first opening was slow
+
+Not mainly its size. The security policy is a `<meta>` tag, because GitHub Pages can't send it as a header, and Chrome stops
+looking ahead for files when it finds one. So 46 scripts were fetched one at a time, each waiting for the one before. The
+scripts now have `defer`: they download together and still run in the same order. The policy is unchanged, and a test keeps
+`defer` on every script.
+
+| `app.html`, slow 4G and a slow phone, in Chromium | Before | After |
+|---|---|---|
+| First visit, to the first question | 11.5 to 11.6 s | 5.1 s |
+| Returning student, nothing cached | 12.2 to 12.4 s | 5.6 to 5.9 s |
+| Returning after the 10-minute cache has run out | 8.4 s | 2.3 s |
+
+The rest is the download: 820 KB at 195 KB a second is 4.2 s. What to do about it is in `docs/backlog.md`.
 
 ### Counts that looked wrong and aren't
 
