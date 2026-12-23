@@ -185,7 +185,7 @@
       ${['develop', 'extend'].map(l => level(l, `<ul class="home-list-plain">${F.projects.filter(a => a.level === l).map(a => `<li data-idea="${a.id}">${G.fold(esc(a.title), `${G.projectIdeaHtml(a)}<div class="home-next__actions">${have.has(a.id) ? '<span class="reqs__date">Already in your projects</span>' : G.btn('idea-start', 'Start this', { id: a.id, label: `Start this: ${a.title}` })}</div>`)}</li>`).join('')}</ul>`)).join('')}
       <p class="card-uni-note">Ideas, not requirements. One taken a long way teaches more than several begun.</p>`;
   }
-  G.changes.ideaField = el => { _ideas = el.value; const b = el.closest('.card-uni-info__body'); if (b) { b.innerHTML = ideasHtml(profile()); $('gi-field')?.focus(); } const o = document.querySelector('[data-places] .card-uni-info__body'); if (o) o.innerHTML = G.opportunitiesHtml(_ideas); };
+  G.changes.ideaField = el => { _ideas = el.value; const b = el.closest('.card-uni-info__body'); if (b) { b.innerHTML = ideasHtml(profile()); G.refocus($('gi-field')); } const o = document.querySelector('[data-places] .card-uni-info__body'); if (o) o.innerHTML = G.opportunitiesHtml(_ideas); };
 
   function renderProgress() {
     const panel = $('panel-progress'), p = profile();
@@ -380,6 +380,7 @@
       <p class="alt-meta" role="status" data-about-status></p>
       <details class="alt-year"><summary><span data-entry-now>${start(chosen)}</span> <span class="alt-link">Change</span></summary><fieldset><legend class="sr-only">When would you start university?</legend>${years}</fieldset></details>`}
       <button type="submit" class="alt-action alt-action--main">See my next step</button></form>`;
+    wireYears(document.querySelector('#aboutForm .alt-year'));
     showEntryScreen('aboutSelect');
     markRoute({ v: 'about' });
   };
@@ -393,6 +394,19 @@
     if (note) note.textContent = over ? `You can choose up to ${max}. Take one off to change it.` : '';
     document.querySelectorAll('#aboutForm .alt-chip').forEach(l => l.classList.toggle('alt-chip--on', l.querySelector('input').checked));
   });
+  // One year is all there is to choose, so choosing it closes the list. Arrow keys only move through the years:
+  // Space or Escape closes it for a keyboard. Set on the list itself each time it is drawn.
+  function wireYears(list) {
+    if (!list) return;
+    let arrow = false;
+    const close = () => { list.open = false; list.querySelector('summary').focus({ preventScroll: true }); };
+    list.addEventListener('keydown', e => {
+      arrow = e.key.startsWith('Arrow');
+      if (list.open && (e.key === 'Escape' || (e.key === ' ' && e.target.checked))) { e.preventDefault(); close(); }
+    });
+    list.addEventListener('keyup', () => { arrow = false; });
+    list.addEventListener('click', e => { if (!arrow && e.target.name === 'entry') close(); });
+  }
   G.forms.about = f => {
     const d = new FormData(f), tests = AltioraState.getProfile().visitReason === 'tests', picked = d.getAll('about').map(String), entry = String(d.get('entry'));
     if (tests) picked.forEach(t => AltioraState.setTestPlan(t, 'planned', ''));

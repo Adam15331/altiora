@@ -264,6 +264,7 @@ body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none;
 .alt-basis p { margin: 0 0 6px; }
 .alt-pick { display: grid; gap: 6px; min-width: 0; font: 600 var(--alt-small)/1.4 var(--alt-reading); }
 .alt-pick__box { position: relative; display: block; }
+:is(.alt-pick__box, .select-wrap):focus-visible { border-radius: var(--alt-radius-field); }   /* where refocus() puts the focus on an iPhone */
 .alt-pick__box::after { content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border: solid var(--alt-forest); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 .alt-pick select { width: 100%; padding-right: 40px; appearance: none; -webkit-appearance: none; text-overflow: ellipsis; }
 

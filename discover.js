@@ -41,7 +41,7 @@ const AltioraDiscover = (() => {
   // A page drawn again keeps the focus on the control that was used.
   function redraw(draw, sel) {
     draw();
-    if (sel) [...document.querySelectorAll(sel)].find(e => e.getClientRects().length)?.focus({ preventScroll: true });
+    if (sel) G.refocus([...document.querySelectorAll(sel)].find(e => e.getClientRects().length), { preventScroll: true });
   }
   const top = () => window.scrollTo(0, 0);
 
