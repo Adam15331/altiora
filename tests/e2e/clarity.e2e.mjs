@@ -310,6 +310,11 @@ test('Home on a phone: the first button ends within 500px, every control is 44px
 
 test('Home stays short: no more words on show than this, whoever they are', async () => {
   // Before the redesign these ran from 160 to 343 words.
+  { // The label under the list is one line of text, not stretched to the height of the link beside it.
+    const { p, close } = await open(STUDENTS[0][1], { on: STUDENTS[0][2], width: 1440, height: 900 });
+    assert.ok(((await p.locator('#panel-home [data-recommendation] .card-ib-chip').first().boundingBox())?.height ?? 99) < 34, 'the label is stretched');
+    await close();
+  }
   for (const [i, most] of [[0, 145], [1, 90], [2, 140], [3, 190]]) {
     const { p, close } = await open(STUDENTS[i][1], { on: STUDENTS[i][2] });
     const n = await p.evaluate(wordsTo, ['#panel-home', '']);

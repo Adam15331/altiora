@@ -189,7 +189,8 @@ body:has(.alt-ask:not(.hidden)), body:has(#panel-home:not(.hidden) > .alt-home),
 .alt-answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .alt-home [data-questions] .alt-text { margin-top: 8px; }
 .alt-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
-.alt-home [data-where] { align-items: center; margin-top: 10px; }
+.alt-home [data-where] { margin-top: 10px; }
+.alt-home [data-where] [data-recommendation] { align-items: center; }
 .alt-home [data-where] a { display: inline-flex; align-items: center; min-height: 44px; }
 .alt-home .alt-stats { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 24px; margin: 0; padding: 0; list-style: none; }
 .alt-stat { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; height: 100%; min-height: 64px; padding: 20px 0; border: 0; border-top: 1px solid var(--alt-outline); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
