@@ -1005,7 +1005,7 @@ function hideLoadingSpinner() {
  * progress. A single in-app "← Back" control mirrors the browser Back.
  *
  * Route shapes:
- *   { v: 'reason' | 'year' | 'entry' | 'osubjects' } – the other first questions
+ *   { v: 'reason' | 'year' | 'about' | 'entry' | 'osubjects' } – the other first questions
  *   { v: 'system' }                          – onboarding system select
  *   { v: 'ws', mode, task? }                 – a workspace view (task: the step open)
  *   { v: 'field', fieldId, from }            – a field profile
@@ -1043,6 +1043,7 @@ function renderRoute(route) {
     case 'reason':   AltioraGuide.showReason(); break;
     case 'system':   showSystemSelect();   break;
     case 'year':     showYearSelect();     break;
+    case 'about':    AltioraGuide.showAbout(); break;
     case 'entry':    AltioraGuide.showEntry(); break;
     case 'osubjects': showSubjectOnboard(); break;
     case 'field':
@@ -1257,7 +1258,7 @@ function yearNeedsConfirm(profile, now = new Date()) {
 
 const YEAR_SELECT_COPY = {
   heading: 'What year are you in?',
-  sub: 'You can change this later.',
+  sub: '',
 };
 
 // Show the full-screen year-selection screen for the CURRENT system
@@ -1285,8 +1286,8 @@ function showYearSelect({ confirm = false } = {}) {
   markRoute({ v: 'year' });
 }
 
-// Persist the chosen year. The entry year isn't asked: the year group suggests
-// it (planningContext), and Home says which year it is planning for.
+// Persist the chosen year. It suggests the entry year (planningContext), which
+// the next screen shows already chosen.
 function chooseYear(label, years) {
   if (!Number.isInteger(years) || years < 0 || years > 3) return;
   AltioraState.setProfile({
@@ -1297,9 +1298,7 @@ function chooseYear(label, years) {
   logEvent('year_select', { label, years });
   if (!AltioraState.getProfile().stage) {   // the first visit
     AltioraState.setStage(yearImpliedStage(years) || DEFAULT_STAGE);
-    // A close deadline: straight to the dates. Everything else can be added later.
-    if (AltioraState.getProfile().visitReason === 'deadline') finishOnboarding();
-    else afterYear();
+    AltioraGuide.showAbout();
     return;
   }
   finishOnboarding();   // returning: the year was missing, or a new school year began
@@ -1310,12 +1309,6 @@ function afterReason() {
   const p = AltioraState.getProfile();
   if (!p.qualificationSystem) showSystemSelect();
   else if (p.yearsUntilApplication == null) showYearSelect();
-  else finishOnboarding();
-}
-function afterYear() {
-  const p = AltioraState.getProfile(), years = studentYears();
-  // Subjects are settled in the last two years. Nobody undecided is asked.
-  if (years != null && years <= 1 && p.visitReason !== 'undecided' && !(p.subjects || []).length) showSubjectOnboard();
   else finishOnboarding();
 }
 function finishOnboarding() {
@@ -1329,11 +1322,10 @@ function finishOnboarding() {
 }
 let _linkedView = '';   // ?view=… opened by someone who still has questions to answer
 
-/* ─── Onboarding subject capture (late years only) ──────────────
- * A Year 12/13 (or equivalent) student's subjects are already SET — so the
- * counselor's natural follow-up to "here's where we'd start you" is "which
- * subjects are you taking?". Students 2+ years out never see this: their
- * subject moment is the Gate, as a decision, later.
+/* ─── Subject capture, when it has a use ────────────────────────
+ * Not one of the first questions. Home suggests it ("Choose my subjects",
+ * counsel.js subjects:own) to a student in the last two years who hasn't
+ * entered any, and it returns to Home with the plan rebuilt.
  *
  * This step is a PLACEMENT of the existing Check Combination picker, not a
  * new component: the live #subjectPickerSection node (same chips, same
@@ -1607,7 +1599,7 @@ function showSystemSelect() {
 }
 
 // The first questions are full-screen: one at a time, the workspace hidden.
-const ENTRY_SCREENS = ['reasonSelect', 'systemSelect', 'yearSelect', 'entrySelect', 'subjectOnboard'];
+const ENTRY_SCREENS = ['reasonSelect', 'systemSelect', 'yearSelect', 'aboutSelect', 'entrySelect', 'subjectOnboard'];
 function showEntryScreen(id) {
   ENTRY_SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('workspace').classList.toggle('hidden', !!id);

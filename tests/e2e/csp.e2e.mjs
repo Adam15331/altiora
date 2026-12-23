@@ -8,7 +8,7 @@
 // Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstQuestions, go, unfold } from './nav.mjs';
+import { firstQuestions, go, takeSubjects, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -94,10 +94,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   await flow('onboarding', async () => {
     await p.goto(`${base}/app.html`);
     await firstQuestions(p, 'Year 13');
-    for (const s of ['Mathematics', 'Further Mathematics', 'Physics']) {
-      await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator(`input[value="${s}"]`) }).click();
-    }
-    await p.click('#subjectOnboardContinue');
+    await takeSubjects(p, ['Mathematics', 'Further Mathematics', 'Physics']);
     await p.locator('#panel-home [data-advice]').first().waitFor();
   });
   await flow('Check Combination', async () => {
@@ -325,7 +322,7 @@ const seed = (ctx, state = RETURNING()) => ctx.addInitScript((/** @type {string}
 /** What is on screen, the saved stage and the current place in the menu. @param {any} p */
 const where = (p) => p.evaluate(() => {
   const raw = localStorage.getItem('altiora_state_v1');
-  const showing = Array.from(document.querySelectorAll('#reasonSelect, #systemSelect, #yearSelect, #entrySelect, #subjectOnboard, [id^="panel-"]'))
+  const showing = Array.from(document.querySelectorAll('#reasonSelect, #systemSelect, #yearSelect, #aboutSelect, #entrySelect, #subjectOnboard, [id^="panel-"]'))
     .filter(e => e.getClientRects().length && !e.closest('.hidden')).map(e => e.id).join(',');
   const current = Array.from(document.querySelectorAll('#mainNav [data-dest][aria-current]')).find(e => !e.closest('#workspace.hidden'));
   return { showing, stage: raw ? JSON.parse(raw).profile.stage : undefined, nav: current ? current.getAttribute('data-dest') : null };
@@ -385,13 +382,6 @@ test('the strengths link: a new student gets onboarding in full, and lands on th
     assert.equal(strip(await p.evaluate(() => localStorage.getItem('altiora_state_v1') ?? '{}')), plainSaved, `${year}: the link saved nothing`);
     assert.equal(await p.evaluate(() => sessionStorage.getItem('openStrengthsMode')), null);
     await firstQuestions(p, year);
-    // Late years get the subject step; then the strengths view.
-    if (year !== 'Year 10') {
-      await p.locator('#subjectOnboard:not(.hidden)').waitFor();
-      assert.deepEqual(await where(p), { showing: 'subjectOnboard', stage, nav: null }, `${year}: subject step`);
-      await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator('input[value="Mathematics"]') }).click();
-      await p.click('#subjectOnboardContinue');
-    }
     await p.locator('#panel-strengths:not(.hidden)').waitFor();
     assert.deepEqual(await where(p), { showing: 'panel-strengths', stage, nav: 'explore' }, `${year}: after onboarding`);
     const saved = await plan(p);
@@ -412,6 +402,9 @@ test('the strengths link: a new student gets onboarding in full, and lands on th
   const n = await harness();
   await n.p.goto(`${base}/app.html`);
   await firstQuestions(n.p, 'Year 12');
+  // Subjects are asked for from there, and can be left.
+  await n.p.locator('#panel-home [data-advice="subjects:own"] [data-g="advice"]').click();
+  assert.deepEqual(await where(n.p), { showing: 'subjectOnboard', stage: 'building', nav: null });
   await n.p.click('#subjectOnboardSkip');
   await n.p.locator('#panel-home [data-advice]').first().waitFor();
   assert.deepEqual(await where(n.p), { showing: 'panel-home', stage: 'building', nav: 'home' });

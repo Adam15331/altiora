@@ -215,13 +215,16 @@
     if (!info || !end || info.requiredStatus === 'postgraduate' || entryYear == null) return null;
     const afterOffers = info.requiredStatus === 'offer-condition', year = entryYear - 1;
     const at = (/** @type {number} */ m) => year + (afterOffers || m < info.regOpensMonth ? 1 : 0);
-    const dated = (/** @type {string} */ kind) => {
-      const l = (deadlines?.records ?? []).filter((/** @type {any} */ d) => d.sourceType === 'official' && d.kind === kind && d.title.startsWith(test)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.date.localeCompare(b.date));
-      return l.find((/** @type {any} */ d) => (d.endDate ?? d.date) >= today) ?? l[l.length - 1] ?? null;
+    const dated = (/** @type {string} */ kind, from = today) => {
+      // A saved course's own dates come first. Without one, the test's own (deadlines.js testDates).
+      const mine = (deadlines?.records ?? []).some((/** @type {any} */ d) => d.sourceType === 'official' && d.title.startsWith(test) && d.kind.startsWith('test'));
+      const l = ((mine ? deadlines.records : deadlines?.testDates) ?? []).filter((/** @type {any} */ d) => d.sourceType === 'official' && d.kind === kind && d.title.startsWith(test)).sort((/** @type {any} */ a, /** @type {any} */ b) => a.date.localeCompare(b.date));
+      return l.find((/** @type {any} */ d) => (d.endDate ?? d.date) >= from) ?? l[l.length - 1] ?? null;
     };
-    const reg = dated('test-registration'), sit = dated('test');
+    // Registration still open is for the sitting after it, not one about to be sat by those who booked earlier.
+    const reg = dated('test-registration'), sit = dated('test', reg && reg.date >= today && plan?.status !== 'registered' ? reg.date : today);
     return { afterOffers, opens: first(year + (afterOffers ? 1 : 0), info.regOpensMonth),
-      closes: reg?.date ?? last(at(end.register), end.register), closesSure: !!reg, sitFrom: sit?.date ?? first(at(TEST_SIT_FROM[test]), TEST_SIT_FROM[test]), sitEnd: sit?.endDate ?? sit?.date ?? last(at(end.sit), end.sit), sitSure: !!sit };
+      closes: reg?.date ?? last(at(end.register), end.register), closesSure: !!reg, sitFrom: sit?.date ?? first(at(TEST_SIT_FROM[test]), TEST_SIT_FROM[test]), sitEnd: sit?.endDate ?? sit?.date ?? last(at(end.sit), end.sit), sitSure: !!sit, notOxbridge: !!reg?.notOxbridge };
   }
 
   /**

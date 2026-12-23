@@ -36,7 +36,7 @@ const p = text => `<p class="fo-prose">${text}</p>`;
 const privacy = {
   file: 'privacy.html',
   // Its own date, so a change here does not move the date on terms.html (which uses LAST_UPDATED).
-  updated: { iso: '2026-12-22', text: '22 December 2026' },
+  updated: { iso: '2026-12-23', text: '23 December 2026' },
   title: 'Privacy policy · Altiora',
   eyebrow: 'Privacy',
   h1: 'Privacy policy',
@@ -87,7 +87,8 @@ const privacy = {
         // Audit: strengths-param.js sets sessionStorage openStrengthsMode for ?mode=strengths; main.js init()
         // reads it and removes it at once.
         p('If you open the Check my subjects page from the “Start from your strengths and interests” link, one temporary marker is set in <strong>session storage</strong> when the link is opened, to tell the page to open that view, and it is removed as the page starts. Session storage lasts only for that browser tab.') +
-        p('The home page, the field guides and the course and university pages save nothing.') },
+        // Audit: resume.js reads altiora_state_v1 on the home page, writes nothing and shows nothing from it.
+        p('The home page, the field guides and the course and university pages save nothing. The home page looks at whether a plan is saved on this device, so its button can say “Continue my journey”. It shows nothing from the plan.') },
     { head: 'What Altiora never sends', id: 'never-sent',
       // Audit: no fetch/XHR/sendBeacon/WebSocket/form submission in the site's own code
       // (tests/info-pages.test.mjs checks SITE_CODE); logEvent is console-only; the
@@ -198,7 +199,7 @@ const accessibility = {
   h1: 'Accessibility',
   intro: 'Altiora should work for everyone, including people who use a keyboard, a screen reader, zoom or a small screen. This page says what has been done, what is still limited, and how to tell us about a problem.',
   description: 'What Altiora does for accessibility, its known limitations, and how to report a problem.',
-  updated: { iso: '2026-12-22', text: '22 December 2026' },
+  updated: { iso: '2026-12-23', text: '23 December 2026' },
   sections: [
     { head: 'What we have done',
       // Each line: scripts/verify-pass/matching/axe.mjs (its VIEWS list, widths,
@@ -231,7 +232,7 @@ const howItWorks = {
   title: 'How Altiora works · Altiora',
   eyebrow: 'How it works',
   h1: 'How Altiora works',
-  updated: { iso: '2026-12-22', text: '22 December 2026' },
+  updated: { iso: '2026-12-23', text: '23 December 2026' },
   intro: 'Where Altiora’s entry requirements come from, what the labels next to them mean, and how its own suggestions differ from a university’s requirements.',
   description: 'Where Altiora’s requirements come from, what verified, partly verified and not verified mean, and how its suggestions differ from requirements.',
   sections: [
@@ -291,7 +292,7 @@ const howItWorks = {
         p('The calendar file holds the upcoming dates you choose, and preparation steps only if you add them, marked “Suggested”. The title of each event says whether it is an official date, one you added or a suggestion. The file is a copy of your plan on that day, not a live subscription. Altiora cannot change your calendar or send reminders while you are away: your own calendar does that. If a date changes, download the file again and open it in the same calendar, and it updates the events you already have. Dates can change, so always confirm them on the official page.') },
     { head: 'How your weekly plan is made', id: 'weekly-plan',
       // Audit: counsel.js (RULES, advise), lifecycle.js (build), roadmap.js (RULES, build, risks), outcomes.js, timeline.js (RULES, schedule, reconcile, workBack), checkin.js (RULES).
-      body: p('Home answers one question: what should I work on this week? It shows one step to do first and up to two more, from fixed rules, not AI. The same details always give the same steps.') +
+      body: p('Home answers two questions: where are you on the way to university, and what should you do next? The first part gives your year, your next milestone and a few words for each area that applies to you, such as “Two ambitious courses saved”. Those words come from what you recorded and from the calendar. They are never a score. The second part shows one step to do first and up to two more, from fixed rules, not AI. The same details always give the same steps.') +
         p('Altiora looks at your grades and marks, tests, subjects, saved courses, projects and dates. Each possible step gets an order score: three times how much it matters, twice how soon it matters, plus a little for helping more than one goal, opening the way to other steps, being quick, and matching what you came for. A step you’ve left unopened for eight weeks or more moves down. “Why this, and how sure?” shows the numbers. They only sort the list. They are not a grade or a chance.') +
         p('The date is part of the answer. Altiora knows roughly where you are between choosing subjects and starting university, and what usually comes next. So the advice changes as the year goes on, even if you add nothing new. Usual months are always called usual.') +
         list([

@@ -10,7 +10,7 @@
 // Env: ALTIORA_ROOT (site folder, default this checkout), CHROMIUM_PATH.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstQuestions, go, unfold } from './nav.mjs';
+import { firstQuestions, go, takeSubjects, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -67,10 +67,7 @@ async function student(year, ctxOpts = { viewport: { width: 1280, height: 900 } 
   p.on('pageerror', (/** @type {Error} */ e) => errors.push(e.message));
   await p.goto(`${base}/app.html`);
   await firstQuestions(p, year);
-  for (const s of ['Mathematics', 'Further Mathematics', 'Chemistry', 'Biology']) {
-    await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator(`input[value="${s}"]`) }).click();
-  }
-  await p.click('#subjectOnboardContinue');
+  await takeSubjects(p, ['Mathematics', 'Further Mathematics', 'Chemistry', 'Biology']);
   await go(p, 'universities');
   for (const [uni, course] of shortlist) {
     await p.fill('#resultSearchInput', uni);

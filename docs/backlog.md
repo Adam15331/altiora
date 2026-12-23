@@ -50,3 +50,10 @@ Counted on 22 December 2026 for a strong student in each system, starting in 202
 
 - Every requirement is for 2027 entry. The 2028 cycle is the largest single improvement for today's Year 12s:
   start with the most-saved courses as their pages are published.
+
+## For the visual redesign
+
+- Home on a phone fits by tightening sizes. Worth designing properly: the areas after the first step, or as one compact
+  strip; a shorter button label (some take three lines); the navigation row and the top bar as one.
+- The change note is a panel over the page. A message inside the page, where the change was made, would cover nothing.
+- Each screen has its own sticky bar under the top bar (results headings, field contents, statement total). One pattern would do.

@@ -518,3 +518,62 @@ Nothing was added to the advice, the saved data or the rules that judge a course
 
 - The 60 seconds is an estimate. No student has been timed.
 - Check my subjects is still 17 screens for a student in one field, and the Shortlist is over five. Both are for the redesign.
+
+# A counsellor, not a weekly planner (Prompt 5)
+
+## Homepage
+
+- The headline, description, button and trust line are the ones in the brief. Six cards say how Altiora helps. The example
+  week is further down, as a demonstration.
+- `resume.js` reads whether a plan is saved on this device. If so, the same button says "Continue my journey". It writes
+  nothing and shows nothing from the plan, because a device can be shared.
+
+## First questions
+
+- Six starting points (plus "Something else"), then the qualification, the year, and one last screen: interests, or the test
+  for someone who came for one, and the entry year with the usual one already chosen. Nothing on it is required.
+- Subjects are no longer asked before Home. A student in the last two years is offered "Choose my subjects" there.
+- What they came for leads: marks for grades, a real course for universities, sample questions for a test, or finding out
+  which test when they don't know. These are candidates in `counsel.js`, ranked with everything else.
+- "I have a deadline coming up" is no longer offered. Saves that hold it still load and still work.
+
+## Home
+
+- "Your journey" comes first: year, entry year, fields, the next milestone, and a few words for each area that applies
+  (`areaStates` in `counsel.js`). No percentages and no score. With nothing recorded, no areas show.
+- The first step says why, how to begin, what you'll have, how long and when. The others say it in their fold.
+- To make room, the phase, the summary sentence and the detail for each area moved into the folds below.
+- A change note says what the change did to each area ("Academics: grades meet what can be compared (was: needs
+  attention)") and opens the step it leads to. After a mark it says that one mark doesn't change predicted grades.
+
+## Known limits
+
+- The 60 seconds is still an estimate (about 53 to 60 seconds). No student has been timed.
+
+# Final audit (Prompt 6)
+
+## The first advice and what the student came for
+
+- Checked: six starting points, four year groups, five times of year, with nothing recorded and with grades and two courses
+  (240 cases). In 71, nothing in the first three steps answered what they came for, and nothing said why.
+- Now, until the first step is done, their reason has a place in the first three. It never takes one from a step that has a
+  date. When something else leads, the card says why and links to theirs. When there is no step for it (final exams are on, or
+  applications have closed), the card says that. `cameFor` in `counsel.js`.
+- Someone in Year 13 who came for a test and had saved no course was told registration "usually closes by 30 September",
+  though Altiora holds the verified 21 December date for the January sitting. The test they name now brings its own official
+  dates (`testDates` in `deadlines.js`), with the note that Oxford and Cambridge applicants sit in October. Dates that hold
+  only for named courses are left out. No date was added.
+- Between the two sittings, registration still open is no longer paired with the sitting about to be sat.
+
+## Home on a phone
+
+- The first button ends within a 375 by 667 screen for every student in the test, which now requires it. The journey summary
+  is unchanged in content; only sizes and spacing changed, on phones.
+
+## Things that covered other things
+
+- The test that failed once was right. The field was under the fixed top bar or under the change note, which could cover 60%
+  of the screen, and no scroll position cleared both. A student adding a second activity could meet the same thing.
+- Pages now leave room for the bar and the note when they scroll or take focus. The note is at most 45% of the screen, steps
+  aside while it would cover a field being filled in, and comes back afterwards.
+- Tabbing through ten screens and three public pages at two sizes: 483 of 2,311 stops were hidden before, none of 2,311 now.

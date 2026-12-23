@@ -13,7 +13,7 @@
  * Classic script, browser only. Loaded after guide-ui.js and guide-tasks.js.
  * ═══════════════════════════════════════════════════════════════ */
 
-/* global $, esc, state, courses, savedCourses, courseShortLabel, assessorFor, assessmentLabelHtml, assessmentTextHtml, plannerFields,
+/* global $, finishOnboarding, esc, state, courses, savedCourses, courseShortLabel, assessorFor, assessmentLabelHtml, assessmentTextHtml, plannerFields,
    qualificationMappings, adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, CARD_CHEVRON_ICON, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide */
 (() => {
@@ -419,11 +419,41 @@
 
   /* ─── The first questions ─── */
   G.showReason = () => {
-    $('reasonCards').innerHTML = AltioraCounsel.REASONS.map(r => `<button type="button" class="stage-card" role="listitem" data-g="reason" data-id="${r.id}"><span class="stage-card__title">${esc(r.label)}</span></button>`).join('');
+    $('reasonCards').innerHTML = AltioraCounsel.REASONS.filter(r => !r.past).map(r => `<button type="button" class="stage-card stage-card--year" role="listitem" data-g="reason" data-id="${r.id}"><span class="stage-card__title">${esc(r.label)}</span></button>`).join('');
     showEntryScreen('reasonSelect');
     markRoute({ v: 'reason' });
   };
   G.acts.reason = id => { AltioraState.setProfile({ visitReason: id }); afterReason(); };
+  // One screen, nothing required: what they’re interested in, and the year they’d start.
+  G.showAbout = () => {
+    const c = planningContext(), y = c.suggestedEntry, reason = c.profile.visitReason, tests = reason === 'tests';
+    const chip = (type, name, id, label, on) => `<label class="subject-chip${on ? ' selected' : ''}"><input type="${type}" name="${name}" value="${esc(id)}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
+    const list = tests ? AltioraState.TESTS : Object.entries(AltioraActivities.FIELDS).map(([id, f]) => ({ id, label: f.label })), had = tests ? [] : c.profile.candidateFields ?? [];
+    const start = 'When do you expect to start university?', undecided = reason === 'undecided';
+    $('aboutSelectHeading').textContent = undecided ? start : tests ? 'Which test, if you know?' : 'What are you interested in studying, if anything?';
+    $('aboutForm').innerHTML = `<form data-g-form="about" class="about-form">
+      ${undecided ? '' : `<fieldset aria-labelledby="aboutSelectHeading"><div class="about-form__chips">${list.map(x => chip('checkbox', 'about', x.id, x.label, had.includes(x.id))).join('')}</div></fieldset>`}
+      <fieldset${undecided ? ' aria-labelledby="aboutSelectHeading">' : `><legend class="home-card__title">${start}</legend>`}
+        <div class="about-form__chips">${chip('radio', 'entry', y, `${y} (usual)`, true)}${chip('radio', 'entry', y + 1, y + 1, false)}${chip('radio', 'entry', 'unsure', 'I’m not sure', false)}</div></fieldset>
+      <p class="achv__note" role="status" data-about-status></p>
+      <button type="submit" class="fo-btn fo-btn--primary">Show me my next step</button></form>`;
+    showEntryScreen('aboutSelect');
+    markRoute({ v: 'about' });
+  };
+  document.addEventListener('change', e => {
+    if (!e.target.closest?.('#aboutForm')) return;
+    const picked = [...document.querySelectorAll('#aboutForm [name="about"]:checked')], max = AltioraState.MAX_CANDIDATE_FIELDS, over = picked.length > max;
+    if (over) e.target.checked = false;
+    document.querySelector('[data-about-status]').textContent = over ? `You can choose up to ${max}. Take one off to change it.` : '';
+    document.querySelectorAll('#aboutForm .subject-chip').forEach(l => l.classList.toggle('selected', l.querySelector('input').checked));
+  });
+  G.forms.about = f => {
+    const d = new FormData(f), tests = AltioraState.getProfile().visitReason === 'tests', picked = d.getAll('about').map(String), entry = String(d.get('entry'));
+    if (tests) picked.forEach(t => AltioraState.setTestPlan(t, 'planned', ''));
+    else if (AltioraState.getProfile().visitReason !== 'undecided') { AltioraState.getProfile().candidateFields.filter(x => !picked.includes(x)).forEach(x => AltioraState.removeCandidateField(x)); picked.forEach(x => AltioraState.addCandidateField(x)); }
+    AltioraState.setEntryYear(entry === 'unsure' ? 'unsure' : Number(entry));
+    finishOnboarding();
+  };
   G.showEntry = () => {
     const c = planningContext(), y = c.suggestedEntry;
     const card = (id, title, note) => `<button type="button" class="stage-card stage-card--year" role="listitem" data-g="entry" data-id="${id}"><span class="stage-card__title">${esc(title)}</span><span class="stage-card__desc">${esc(note)}</span></button>`;
@@ -442,7 +472,7 @@
     const list = years.map(y => ({ id: String(y), label: `${y}${y === c.suggestedEntry ? ' (suggested from your year group)' : ''}` })).concat([{ id: 'unsure', label: 'I’m not sure' }]);
     return `<section class="applying-section" aria-labelledby="pfEntryHead"><h2 id="pfEntryHead" class="plan-keep__head">When you’d start</h2>
       <div class="achv__form-row">${select('pfEntry', 'Entry year', opts(list, p.entryUnsure ? 'unsure' : String(c.entryYear ?? '')), 'data-g-change="entryYear"')}
-      ${select('pfReason', 'What you came to work out', opts(AltioraCounsel.REASONS, p.visitReason ?? '', 'Not set'), 'data-g-change="visitReason"')}</div>
+      ${select('pfReason', 'What you came to work out', opts(AltioraCounsel.REASONS.filter(r => !r.past || r.id === p.visitReason), p.visitReason ?? '', 'Not set'), 'data-g-change="visitReason"')}</div>
       ${savedCourses().length ? G.fold('A different entry year for one course', `<p class="card-uni-note">For example, if one application is for after a gap year.</p><div class="achv__form-row">${savedCourses().map((x, i) => select(`pfTe${i}`, courseShortLabel(x), opts(years.map(y => ({ id: String(y), label: String(y) })), te[x.id] ? String(te[x.id]) : '', 'Same as above'), `data-g-change="targetEntry" data-id="${esc(x.id)}"`)).join('')}</div>`, 'data-entry-each') : ''}
       ${G.fold('Time you have, and weeks off', G.availabilityHtml({ profile: p }, 'profile'), 'data-time')}</section>`;
   };

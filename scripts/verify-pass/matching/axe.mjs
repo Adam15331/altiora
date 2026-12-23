@@ -57,7 +57,7 @@ const page = () => 'document.querySelector("h1, main") !== null';
 // ── Setups: real clicks only. ──
 /** @param {any} p */
 const onboardTo = (/** @type {number} */ step, year = 'Year 13') => async (p) => {
-  if (step >= 1) await p.locator('#reasonSelect .stage-card', { hasText: 'I’m deciding where to apply' }).click();
+  if (step >= 1) await p.locator('#reasonSelect .stage-card', { hasText: 'I need to find suitable universities' }).click();
   if (step >= 2) await p.locator('#systemSelect .stage-card', { hasText: 'UK A-Levels' }).click();
   if (step >= 3) await p.locator('#yearSelect .stage-card', { hasText: year }).click();
 };
@@ -113,6 +113,7 @@ const openSuggestions = async p => {
 // [name, url, state (null = fresh browser), app mode, setup, guard]
 const VIEWS = [
   ['Landing', '/index.html', null, null, null, page()],
+  ['Landing (plan saved)', '/index.html', st, null, null, visible('#startBtn')],
   ['Home', '/app.html', st, 'home', null, appView('home')],
   ['Home (dates close by, a school date)', '/app.html', DEADLINES, 'home', null, `${appView('home')} && ${visible('#panel-home [data-advice]')}`],
   ['Home (back after months, with a question)', '/app.html', st, null, AWAY, `${visible('#panel-home [data-questions]')} && /Welcome back/.test(document.querySelector('#panel-home')?.textContent)`],
@@ -169,8 +170,9 @@ const VIEWS = [
   ['Onboarding: reason', '/app.html', null, null, onboardTo(0), visible('#reasonSelect')],
   ['Onboarding: qualification', '/app.html', null, null, onboardTo(1), visible('#systemSelect')],
   ['Onboarding: year', '/app.html', null, null, onboardTo(2), visible('#yearSelect')],
-  ['Onboarding: entry year', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(3, 'Year 10')(p); await p.click('[data-g="go-entry"]'); }, visible('#entrySelect')],
-  ['Onboarding: subject picker', '/app.html', null, null, onboardTo(3), visible('#subjectOnboard')],
+  ['Onboarding: interests and entry year', '/app.html', null, null, onboardTo(3), visible('#aboutSelect')],
+  ['Onboarding: entry year', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(3, 'Year 10')(p); await p.click('#aboutForm [type="submit"]'); await p.click('[data-g="go-entry"]'); }, visible('#entrySelect')],
+  ['Onboarding: subject picker', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(3)(p); await p.click('#aboutForm [type="submit"]'); await p.locator('[data-advice="subjects:own"] [data-g="advice"]').click(); }, visible('#subjectOnboard')],
   ['New-school-year prompt', '/app.html', STALE_YEAR, null, null, `${visible('#yearSelect')} && /still your year group/.test(document.getElementById('yearSelectHeading').textContent)`],
   // On-demand surfaces (real clicks)
   ['Statement review panel', '/app.html', st, 'story', statementReview, visible('[data-stmt-review-out]')],

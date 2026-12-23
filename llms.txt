@@ -1,6 +1,6 @@
 # Altiora
 
-> A free, client-side web tool that helps students aged 14 to 18 compare university course entry requirements against their own subjects and predicted grades.
+> A free university counsellor for students aged 14 to 18, on the web: it helps them explore what to study, compare course entry requirements with their own subjects and grades, and build a personal plan up to starting university. Its suggestions come from fixed rules, not a person or an AI.
 
 Altiora is a static web application. It runs entirely in the browser, has no accounts, and stores the student's data only on the student's own device.
 

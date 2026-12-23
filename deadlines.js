@@ -117,6 +117,16 @@
   }
 
   /**
+   * The official dates of a test for one entry year, whichever course it is for. For a student who says they're
+   * preparing for it and hasn't saved a course yet. Dates that hold only for named courses are left out.
+   * @param {{official: any, tests: string[], entryYear: number | null}} p
+   */
+  function testDates({ official, tests, entryYear }) {
+    return official?.entryYear !== entryYear ? [] : official.records.filter((/** @type {any} */ r) => isUsable(r) && tests.includes(r.applies.test) && !r.applies.courseIds && !r.applies.universities)
+      .map((/** @type {any} */ r) => ({ sourceType: 'official', kind: r.kind, title: r.title, date: r.date, endDate: r.endDate ?? null, notOxbridge: !!r.applies.exceptUniversities }));
+  }
+
+  /**
    * The published dates of the SAT or ACT sitting a student is planning for.
    * Only a sitting its maker has published counts, whatever the entry year.
    * @param {{sittings: any, plans: Array<{test: string, status: string, targetDate: string}>, today: string}} p
@@ -172,7 +182,7 @@
     });
   }
 
-  const api = { buildDeadlines, sittingDates, calendarEvents, appliesTo, isUsable, when, daysBetween, APP_URL };
+  const api = { buildDeadlines, testDates, sittingDates, calendarEvents, appliesTo, isUsable, when, daysBetween, APP_URL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraDeadlines = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

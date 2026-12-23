@@ -27,7 +27,7 @@ export default [
   },
   {
     // Small browser-only scripts (moved out of inline <script> blocks for the Content-Security-Policy).
-    files: ['about-pill.js', 'strengths-param.js'],
+    files: ['about-pill.js', 'resume.js', 'strengths-param.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } },
   },
   {

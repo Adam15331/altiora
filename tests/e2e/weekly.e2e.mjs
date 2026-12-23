@@ -75,7 +75,8 @@ for (const size of SIZES) {
   test(`${on} · Year 12, BBB, Imperial then Cambridge: a teacher review, a comparison and a source check, never a test-only plan`, async () => {
     const { p, home, close } = await open(seed({}, { shortlist: ['uk-electrical-imperial'] }), size);
     await home.locator('[data-advice]').first().waitFor();
-    assert.match(await text(home.locator('[data-summary]')), /looks ambitious at BBB\. Some details still need checking for 2028 entry\./);
+    assert.match(await text(home.locator('[data-area-states]')), /Academics Needs attention University choices One ambitious course saved/);
+    assert.match(await text(await unfold(home.locator('[data-summary]'))), /looks ambitious at BBB\. Some details still need checking for 2028 entry\./);
     assert.deepEqual(await advice(p), ['Prepare my teacher meeting · 15 min', 'Compare Imperial Electrical & Electronic Engineering with another course · 20 min', 'Check Imperial Electrical & Electronic Engineering for 2028 entry · 10 min']);
     // The first action is in the first screenful, and it opens the task itself.
     const box = await home.locator('.home-next__btn--primary').first().boundingBox();
@@ -101,7 +102,7 @@ for (const size of SIZES) {
 
   test(`${on} · 14 and undecided: something to try today, and when to look back`, async () => {
     const { p, home, close } = await open(null, size);
-    await firstQuestions(p, 'Year 10', 'I don’t know what to study');
+    await firstQuestions(p, 'Year 10', 'I have no idea what I want to study');
     await home.locator('[data-advice]').first().waitFor();
     assert.equal(await home.locator('[data-advice]').first().getAttribute('data-advice'), 'try-two');
     await home.locator('[data-g="advice"]').first().click();
@@ -135,7 +136,7 @@ for (const size of SIZES) {
     await home.locator('[data-advice]').first().waitFor();
     const all = await text(home);
     assert.ok((await advice(p)).some(x => /Review your SAT mistakes by topic/.test(x)), 'a targeted review is in the top three');
-    assert.match(await text(await unfold(home.locator('[data-advice] details p', { hasText: '1240' }))), /1240/, 'the reason uses their own score');
+    assert.match(await text(home.locator('[data-advice^="test-review"] .week-card__why')), /1240/, 'the reason uses their own score');
     assert.doesNotMatch(all, /\b(1[3-6]\d\d)\b/, 'no score the student didn’t enter');
     await go(p, 'progress');
     const log = await text(p.locator('[data-test-log]'));
@@ -208,7 +209,7 @@ test('a mark changes the plan and says so; a teacher meeting done with no outcom
   await f.locator('[name="difficulty"]').selectOption({ label: 'I ran out of time' });
   await f.locator('[type="submit"]').click();
   await p.locator('#changeNote:not(.hidden)').waitFor();
-  assert.match(await text(p.locator('#changeNote')), /Your mark is saved\. Added to your plan: Physics:/);
+  assert.match(await text(p.locator('#changeNote')), /Your mark is saved\. One mark doesn’t change your predicted grades.* Added to your plan: Physics:/);
   await p.click('#changeNote [data-g="note-close"]');
   await go(p, 'home');
   const fix = p.locator('[data-advice^="fix:"]');
@@ -334,7 +335,7 @@ test('saying “the year after” moves the plan and says so', async () => {
   await p.locator('#panel-task [data-outcome] button', { hasText: 'the year after' }).click();
   assert.match(await p.locator('#panel-task [data-outcome-done]').innerText(), /Your plan now aims for that year/);
   await p.locator('#panel-task [data-g="go-home"]').click();
-  assert.match(await p.locator('#panel-home').innerText(), /Final exams usually start in May 2027[\s\S]*Planning for 2028 entry/);
+  assert.match(await p.locator('#panel-home').innerText(), /Starting 2028[\s\S]*Final exams usually start in May 2027/);
   assert.equal(await p.locator('#yearSelect:not(.hidden)').count(), 0, 'and doesn’t ask for their year again');
   await close();
 });

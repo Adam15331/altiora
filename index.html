@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <!-- csp:start --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" /><!-- csp:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Altiora · What should I work on this week?</title>
-<meta name="description" content="A free weekly plan for choosing and applying to university: what to do next, why, and which dates matter. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
+<title>Altiora · Your next step to university</title>
+<meta name="description" content="A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
 <link rel="canonical" href="https://usealtiora.com/">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
@@ -20,8 +20,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://usealtiora.com/">
-<meta property="og:title" content="Altiora · What should I work on this week?">
-<meta property="og:description" content="A free weekly plan for choosing and applying to university: what to do next, why, and which dates matter. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
+<meta property="og:title" content="Altiora · Your next step to university">
+<meta property="og:description" content="A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
 <meta property="og:site_name" content="Altiora">
 <meta property="og:image" content="https://usealtiora.com/og-image.png?v=1d615f72">
 <meta property="og:image:width" content="1200">
@@ -34,7 +34,7 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Altiora",
-  "description": "A free weekly plan for choosing and applying to university: what to do next, why, and which dates matter. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.",
+  "description": "A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.",
   "url": "https://usealtiora.com",
   "applicationCategory": "EducationalApplication",
   "offers": {
@@ -143,9 +143,6 @@ button.btn { line-height: 1.6; font-family: var(--ce-font-mono); }
 
 /* ─── Hero ─── */
 .hero { padding: 72px 0 64px; border-bottom: var(--ce-hairline); }
-.hero__grid { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: 48px; align-items: center; }
-.hero__eyebrow { color: var(--ce-ink-60); margin-bottom: 18px; }
-.hero__eyebrow .dot { color: var(--ce-ink-30); padding: 0 4px; }
 h1 {
   font-family: var(--ce-font-display); font-weight: 800;
   font-size: clamp(2.1rem, 5.2vw, 3.4rem);
@@ -161,6 +158,7 @@ h1 {
   background: var(--ce-surface);
   border: var(--ce-hairline);
   padding: 18px;
+  max-width: 62ch;
 }
 .demo__label { color: var(--ce-ink-60); margin-bottom: 12px; }
 .demo__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -256,7 +254,6 @@ h2 {
 @media (max-width: 760px) {
   .nav__links { display: none; }
   .hero { padding: 44px 0 44px; }
-  .hero__grid { grid-template-columns: minmax(0,1fr); gap: 32px; }
   section { padding: 44px 0; }
   .steps { grid-template-columns: minmax(0,1fr); }
 }
@@ -269,7 +266,7 @@ h2 {
     <a class="nav__logo" href="#top" aria-label="Altiora"><svg viewBox="0 0 400 100" height="26" style="display:block" aria-hidden="true" focusable="false"><path fill="currentColor" d="M25 14 L39 14 L64 74 L48 74 L32 36 L16 74 L0 74 Z"/><rect x="12" y="82" width="40" height="10" fill="#F2D64B"/><text x="84" y="74" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="60" letter-spacing="2" fill="currentColor">ALTIORA</text></svg></a>
     <ul class="nav__links">
       <li><a href="courses/">Courses</a></li>
-      <li><a href="#journey">Journey</a></li>
+      <li><a href="#journey">How it helps</a></li>
       <li><a href="#trust">Trust</a></li>
     </ul>
     <div class="about-wrap">
@@ -280,22 +277,75 @@ h2 {
         <p class="about-panel__credit">Developed by Adam Arab, a Year 12 student in Dubai, UAE.</p>
       </div>
     </div>
-    <a class="btn btn--nav" href="app.html">Start →</a>
+    <a class="btn btn--nav" id="navStart" href="app.html">Start →</a>
   </div>
 </nav>
 
 <header class="hero" id="top">
-  <div class="wrap hero__grid">
+  <div class="wrap">
     <div>
-      <p class="mono hero__eyebrow">Free<span class="dot">·</span>No account<span class="dot">·</span>Your data stays on your device</p>
-      <h1>What should I work on this week?</h1>
-      <p class="hero__sub">Answer a few quick questions and get one useful thing to do first. You don&rsquo;t need to know what you want to study.</p>
-      <a class="btn" href="app.html">Build my plan →</a>
-      <p class="hero__ctaline">No signup. Or <a class="step__link" href="courses/">browse courses</a>.</p>
-      <p class="hero__sub">From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
-      <p class="hero__sub">For A-Levels, IB, APs, Singapore A-Levels and HK DSE.</p>
+      <h1>Your next step to university.</h1>
+      <p class="hero__sub">A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university.</p>
+      <!-- resume.js: with a plan saved on this device, the button carries on with it. -->
+      <a class="btn" id="startBtn" href="app.html">Find my path</a>
+      <p class="hero__ctaline" id="startNote">Free. No account needed. Your data stays yours.</p>
     </div>
+  </div>
+</header>
 
+<section id="journey">
+  <div class="wrap">
+    <p class="mono sec__eyebrow"><span class="swatch swatch--accent" aria-hidden="true"></span>How Altiora helps</p>
+    <h2>Wherever you are, start from there.</h2>
+    <p class="hero__sub">From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
+    <p class="hero__sub">For A-Levels, IB, APs, Singapore A-Levels and HK DSE.</p>
+    <div class="steps">
+      <div class="step">
+        <span class="mono step__num"><span class="swatch swatch--accent" aria-hidden="true"></span>1</span>
+        <h3 class="step__title">Discover what you might want to study</h3>
+        <p class="step__desc"><a class="step__link" href="app.html?mode=strengths">Start from your strengths and interests</a>, try a subject for half an hour, and read honest guides to ten fields.</p>
+        <!-- field-links:start --><p class="step__desc">Read the guides: <a class="step__link" href="fields/engineering.html">Engineering</a> · <a class="step__link" href="fields/cs.html">Computer Science</a> · <a class="step__link" href="fields/mathematics.html">Mathematics</a> · <a class="step__link" href="fields/sciences.html">Natural Sciences</a> · <a class="step__link" href="fields/medicine.html">Medicine</a> · <a class="step__link" href="fields/economics.html">Economics &amp; Finance</a> · <a class="step__link" href="fields/law.html">Law</a> · <a class="step__link" href="fields/business.html">Business</a> · <a class="step__link" href="fields/psychology.html">Psychology &amp; Social Sciences</a> · <a class="step__link" href="fields/architecture.html">Architecture</a>.</p><!-- field-links:end -->
+      </div>
+      <div class="step">
+        <span class="mono step__num"><span class="swatch swatch--coral" aria-hidden="true"></span>2</span>
+        <h3 class="step__title">Choose subjects that keep your options open</h3>
+        <p class="step__desc">Compare the combinations you could take, and see what each one closes.</p>
+        <!-- Figure and caveat are recomputed from the dataset by
+             scripts/lib/coverage-copy.mjs (`npm run sync-copy`); the
+             coverage-copy test fails if they drift from the data. -->
+        <span class="step__example">Without Maths: UK Engineering 16 → 0</span>
+        <p class="step__desc step__note">Across all 51 engineering courses, the only ones left without Maths are 17 holistic US courses, which name no essential subjects.</p>
+      </div>
+      <div class="step">
+        <span class="mono step__num"><span class="swatch swatch--sage" aria-hidden="true"></span>3</span>
+        <h3 class="step__title">Understand university requirements</h3>
+        <p class="step__desc">Check your subjects and grades against each course&rsquo;s own requirements, and see what isn&rsquo;t confirmed yet.</p>
+        <!-- course-links:start --><p class="step__desc"><a class="step__link" href="courses/">Browse entry requirements on 318 course pages at 74 universities</a>.</p><!-- course-links:end -->
+      </div>
+      <div class="step">
+        <span class="mono step__num"><span class="swatch swatch--lavender" aria-hidden="true"></span>4</span>
+        <h3 class="step__title">Improve your academic and application readiness</h3>
+        <p class="step__desc">Turn a disappointing mark into something to practise. Prepare for a test, or make a project you can talk about.</p>
+      </div>
+      <div class="step">
+        <span class="mono step__num"><span class="swatch swatch--accent" aria-hidden="true"></span>5</span>
+        <h3 class="step__title">Build a personalised university roadmap</h3>
+        <p class="step__desc">One plan from today to your first day, worked back from each date. It changes when your grades, courses or plans do.</p>
+      </div>
+      <div class="step">
+        <span class="mono step__num"><span class="swatch swatch--coral" aria-hidden="true"></span>6</span>
+        <h3 class="step__title">Know what to focus on next</h3>
+        <p class="step__desc">One thing to do first, why it matters and how long it takes. The rest can wait.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="example">
+  <div class="wrap">
+    <p class="mono sec__eyebrow"><span class="swatch swatch--coral" aria-hidden="true"></span>See it work</p>
+    <h2>One student, one week.</h2>
+    <p class="sec__lead">A Year 12 student has saved one course that asks for more than their predicted grades. This is what Altiora suggests this week.</p>
     <!-- A synthetic student: Year 12, BBB predicted, one saved course (uk-electrical-imperial). These are the three
          steps counsel.js gives that student; tests/weekly.test.mjs fails if they stop matching. -->
     <div class="demo" aria-label="Example week for a made-up student">
@@ -329,38 +379,6 @@ h2 {
       <p class="demo__foot">A made-up student and a real course. These are suggestions, not requirements.</p>
     </div>
   </div>
-</header>
-
-<section id="journey">
-  <div class="wrap">
-    <p class="mono sec__eyebrow"><span class="swatch swatch--accent" aria-hidden="true"></span>The journey</p>
-    <h2>Wherever you are, Altiora meets you there.</h2>
-    <div class="steps">
-      <div class="step step--1">
-        <span class="mono step__num"><span class="swatch swatch--accent" aria-hidden="true"></span>1 · Exploring fields</span>
-        <p class="step__desc">Not sure what to study? <a class="step__link" href="app.html?mode=strengths">Start from your strengths and interests</a>, and read honest guides to ten fields.</p>
-        <!-- field-links:start --><p class="step__desc">Read the guides: <a class="step__link" href="fields/engineering.html">Engineering</a> · <a class="step__link" href="fields/cs.html">Computer Science</a> · <a class="step__link" href="fields/mathematics.html">Mathematics</a> · <a class="step__link" href="fields/sciences.html">Natural Sciences</a> · <a class="step__link" href="fields/medicine.html">Medicine</a> · <a class="step__link" href="fields/economics.html">Economics &amp; Finance</a> · <a class="step__link" href="fields/law.html">Law</a> · <a class="step__link" href="fields/business.html">Business</a> · <a class="step__link" href="fields/psychology.html">Psychology &amp; Social Sciences</a> · <a class="step__link" href="fields/architecture.html">Architecture</a>.</p><!-- field-links:end -->
-      </div>
-      <div class="step step--2">
-        <span class="mono step__num"><span class="swatch swatch--coral" aria-hidden="true"></span>2 · Choosing subjects</span>
-        <p class="step__desc">See which subject combinations keep your fields open, and what each door costs to close.</p>
-        <!-- Figure and caveat are recomputed from the dataset by
-             scripts/lib/coverage-copy.mjs (`npm run sync-copy`); the
-             coverage-copy test fails if they drift from the data. -->
-        <span class="step__example">Without Maths: UK Engineering 16 → 0</span>
-        <p class="step__desc step__note">Across all 51 engineering courses, the only ones left without Maths are 17 holistic US courses, which name no essential subjects.</p>
-      </div>
-      <div class="step step--3">
-        <span class="mono step__num"><span class="swatch swatch--sage" aria-hidden="true"></span>3 · Building your list</span>
-        <p class="step__desc">Check your subjects and predicted grades against real requirements. Save the ones you like, and compare them with others you&rsquo;d also be glad to do.</p>
-        <!-- course-links:start --><p class="step__desc"><a class="step__link" href="courses/">Browse entry requirements on 318 course pages at 74 universities</a>.</p><!-- course-links:end -->
-      </div>
-      <div class="step step--4">
-        <span class="mono step__num"><span class="swatch swatch--lavender" aria-hidden="true"></span>4 · Applying</span>
-        <p class="step__desc">Your dates and steps in one plan, worked back from each deadline, and a place to draft your UCAS statement from your own material.</p>
-      </div>
-    </div>
-  </div>
 </section>
 
 <section id="trust">
@@ -391,7 +409,7 @@ h2 {
 <section class="foot-cta">
   <div class="wrap">
     <h2>Start where you are.</h2>
-    <a class="btn" href="app.html">Begin →</a>
+    <a class="btn" id="footStart" href="app.html">Find my path</a>
     <p class="small">327 courses<span class="dot">·</span>5 qualification systems<span class="dot">·</span>always free</p>
   </div>
 </section>
@@ -402,6 +420,7 @@ h2 {
   </div>
 </footer>
 
+<script src="resume.js?v=ea43c1e3"></script>
 <script src="about-pill.js?v=0e99771a"></script>
 </body>
 </html>

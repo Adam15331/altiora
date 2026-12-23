@@ -110,7 +110,7 @@ const AltioraState = (() => {
   const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested',
     'agenda', 'meeting', 'practice', 'log-grade', 'fix-concepts', 'fix-application', 'fix-timing', 'fix-technique', 'error-pattern',
     'subject-check', 'source-check', 'compare', 'find-course', 'activity', 'reflect', 'project-feedback', 'project-change', 'project-reflect', 'story',
-    'test-check', 'test-try', 'test-book', 'test-timed', 'test-sections', 'test-review', 'test-reason', 'ask-school', 'date-check', 'missed-date',
+    'test-check', 'test-choose', 'add-subjects', 'test-try', 'test-book', 'test-timed', 'test-sections', 'test-review', 'test-reason', 'ask-school', 'date-check', 'missed-date',
     'reference', 'draft', 'review', 'own',
     'term-review', 'decide', 'field-review', 'visit', 'settle-list', 'test-late', 'notes', 'predicted', 'final-check', 'submit',
     'interview-check', 'interview-practise', 'offer-conditions', 'compare-offers', 'next-route', 'exam-plan', 'results-check', 'enrol',
@@ -124,7 +124,7 @@ const AltioraState = (() => {
   const DECISIONS = ['', 'offer', 'conditional', 'rejected', 'waitlist'];
   const REPLIES = ['', 'accepted', 'declined'];
   const DEADLINE_OWNERS = ['me', 'school', 'university'];
-  const VISIT_REASONS = ['undecided', 'subjects', 'courses', 'improve', 'deadline', 'other'];
+  const VISIT_REASONS = ['undecided', 'subjects', 'courses', 'improve', 'tests', 'applying', 'deadline', 'other'];
   const GRADE_KINDS = ['assessment', 'working', 'predicted', 'target', 'final'];
   const DIFFICULTIES = ['concepts', 'application', 'technique', 'timing', 'careless', 'practice'];
   const PROJECT_STAGES = ['idea', 'try', 'feedback', 'change', 'live', 'reflect', 'done'];
