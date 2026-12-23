@@ -11,6 +11,7 @@ npm install      # dev tooling only (ESLint, TypeScript) — not needed to run t
 npm run check    # lint + typecheck + validate requirements data + tests (CI runs this)
 ```
 
+- The redesign and what has moved to it: `docs/redesign.md`. Shared parts are in `design.css`, values in `tokens.css`.
 - Admissions requirements (per course, per admissions cycle): `data/requirements/` —
   schema, checks and the annual update process in [`docs/requirements-data.md`](docs/requirements-data.md).
 - Unverified / partly verified requirements awaiting review: [`docs/requirements-review.md`](docs/requirements-review.md)
