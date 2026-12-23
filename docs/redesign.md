@@ -62,7 +62,7 @@ Home at 375 × 667, in Chromium, for 17 made-up students (`#panel-home` and the 
 | | Before (`2a613df`) | After |
 |---|---|---|
 | Words on show, all 17 | 3,857 | 2,038 (47% fewer) |
-| Words on show, each student | 160 to 343 | 77 to 188 (38% to 58% fewer) |
+| Words on show, each student | 160 to 343 | 77 to 188 (38% to 60% fewer) |
 | Main button ends at, 360 to 390 wide | 441 to 1,102px | 361 to 485px |
 | Controls under 44px tall, each student | 7 to 15 | 0 |
 
