@@ -87,6 +87,8 @@ const privacy = {
         // Audit: strengths-param.js sets sessionStorage openStrengthsMode for ?mode=strengths; main.js init()
         // reads it and removes it at once.
         p('If you open the Check my subjects page from the “Start from your strengths and interests” link, one temporary marker is set in <strong>session storage</strong> when the link is opened, to tell the page to open that view, and it is removed as the page starts. Session storage lasts only for that browser tab.') +
+        // Audit: first-questions.js keeps the early answers in history.state; main.js init() clears it.
+        p('If you answer the first questions while the page is still loading, your browser keeps those answers in that tab’s history until the page is ready, so reloading doesn’t lose them. They are then saved in the entry above and removed from the tab’s history.') +
         // Audit: resume.js reads altiora_state_v1 on the home page, writes nothing and shows nothing from it.
         p('The home page, the field guides and the course and university pages save nothing. The home page looks at whether a plan is saved on this device, so its button can say “Continue my journey”. It shows nothing from the plan.') },
     { head: 'What Altiora never sends', id: 'never-sent',

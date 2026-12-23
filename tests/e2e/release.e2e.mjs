@@ -1,5 +1,5 @@
 // @ts-check
-/* global window, document, localStorage, AltioraState, switchMode */
+/* global window, document, localStorage, history, location, ErrorEvent, AltioraState, switchMode */
 /* ═══════════════════════════════════════════════════════════════
  * The release audit (docs/release-readiness.md): faults found by walking
  * through Altiora as a student, each kept here so it can't come back.
@@ -281,6 +281,102 @@ test('a tap while only main.js is missing is kept, and nothing half-loaded hears
   await go(back.p, 'explore'); await back.p.locator('#panel-strengths:not(.hidden)').waitFor();
   assert.deepEqual(back.errors, []);
   await back.close();
+});
+
+test('Altiora is ready once: opening, then ready or failed, and nothing after that changes it', async () => {
+  const { p, answer, release, opened, close } = await early('/app.html', /\/main\.js/);
+  const state = () => p.evaluate(() => /** @type {any} */ (window).AltioraBoot.state);
+  await answer('reasonSelect', 'Improve my grades');
+  assert.equal(await state(), 'opening');
+  release(); await opened();
+  assert.equal(await state(), 'ready');
+  // An error afterwards is not a loading error.
+  await p.evaluate(() => { window.dispatchEvent(new ErrorEvent('error', { message: 'x', filename: location.origin + '/main.js' })); window.dispatchEvent(new Event('load')); });
+  assert.equal(await state(), 'ready');
+  assert.equal(await p.locator('[role="alert"].data-error-banner').count(), 0);
+  await close();
+  // A file near the start fails and main.js still runs to its end: it stays failed.
+  const bad = await open(null, { route: r => (/strengths-param\.js/.test(r.request().url()) ? r.abort() : r.continue()) });
+  await bad.p.goto(base + '/app.html');
+  await bad.p.locator('#pageOpening[role="alert"]').waitFor();
+  assert.equal(await bad.p.evaluate(() => /** @type {any} */ (window).AltioraBoot.state), 'failed');
+  await bad.close();
+});
+
+test('files that run before main.js only listen for events that wait until it is ready', async () => {
+  const { p, release, opened, close } = await early('/privacy.html', /\/main\.js/);
+  await p.addInitScript(() => {
+    const seen = /** @type {any} */ (window).__heard = new Set(), add = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (/** @type {any} */ type, /** @type {any[]} */ ...rest) { const from = new Error().stack?.split('\n')[2] ?? ''; if ((this === window || this === document) && from.includes(location.origin) && !/\/(boot|first-questions|main)\.js/.test(from)) seen.add(type); return add.call(this, type, .../** @type {[any]} */ (rest)); };
+  });
+  await p.goto(base + '/app.html', { waitUntil: 'commit' });
+  await p.waitForFunction(() => typeof AltioraGuide !== 'undefined'); await p.waitForTimeout(200);
+  const heard = await p.evaluate(() => Array.from(/** @type {any} */ (window).__heard));
+  const held = [...(/for \(const type of \[([^\]]+)\]/.exec(await readFile(join(ROOT, 'boot.js'), 'utf8'))?.[1] ?? '').matchAll(/'(\w+)'/g)].map(m => m[1]);
+  assert.ok(heard.includes('focusin') && held.includes('click'), 'both lists were read');
+  assert.deepEqual(heard.filter((/** @type {string} */ x) => !held.includes(x)), []);
+  release(); await opened(); await close();
+});
+
+test('a reload, or trying again after a file fails, keeps the answers given before Altiora was ready', async () => {
+  const { p, errors, answer, release, opened, close } = await early();
+  await answer('reasonSelect', 'Prepare for a test');
+  await answer('systemSelect', 'International Baccalaureate');
+  await p.reload({ waitUntil: 'commit' });
+  await p.locator('#yearSelect:not(.hidden) .alt-choice', { hasText: 'IB DP Year 2' }).click();
+  await p.reload({ waitUntil: 'commit' });
+  await p.locator('#pageOpening', { hasText: 'Getting your next question' }).waitFor();
+  await p.locator('#navBack').click();
+  await answer('yearSelect', 'IB DP Year 1');
+  release(); await opened();
+  await p.locator('#aboutSelect:not(.hidden)').waitFor();
+  assert.deepEqual(await p.evaluate(() => { const q = AltioraState.getProfile(); return [q.visitReason, q.qualificationSystem, q.yearGroup, 'early' in history.state, history.state.idx]; }), ['tests', 'IB', 'IB DP Year 1', false, 3]);
+  assert.deepEqual(errors, []);
+  await close();
+  let broken = true; /** @type {() => void} */ let go2 = () => {}; const held = new Promise(r => { go2 = () => r(null); });
+  const again = await open(null, { route: async r => { if (broken && /\/main\.js/.test(r.request().url())) { await held; return r.abort(); } return r.continue(); } });
+  await again.p.goto(base + '/app.html', { waitUntil: 'commit' });
+  await again.p.locator('#reasonSelect .alt-choice', { hasText: 'Something else' }).click();
+  await again.p.locator('#systemSelect .alt-choice', { hasText: 'Not sure yet' }).click();
+  go2(); await again.p.locator('#pageOpening[role="alert"]').waitFor();
+  broken = false; await again.p.locator('#pageOpening button').click();
+  await again.p.locator('#yearSelect:not(.hidden) .alt-choice', { hasText: 'Year 12' }).click();
+  await again.p.locator('#aboutSelect:not(.hidden)').waitFor();
+  assert.deepEqual(await again.p.evaluate(() => { const q = AltioraState.getProfile(); return [q.visitReason, q.qualificationSystem, q.yearsUntilApplication]; }), ['other', null, 1]);
+  await again.close();
+  // boot.js itself is missing: the questions work and no message is left behind.
+  const none = await open(null, { route: r => (/\/boot\.js/.test(r.request().url()) ? r.abort() : r.continue()) });
+  await none.p.goto(base + '/app.html');
+  await none.p.locator('#reasonSelect:not(.hidden)').waitFor();
+  assert.equal(await none.p.locator('#pageOpening').count(), 0);
+  await none.close();
+});
+
+test('a browser that refuses to remember where the questions are still takes the answers', async () => {
+  const { p, errors, answer, release, opened, close } = await early('/privacy.html');
+  // Safari does this after 100 changes in 30 seconds. Only the early questions' own entries are refused here.
+  await p.addInitScript(() => { const was = history.replaceState; history.replaceState = function (s, ...rest) { if (s?.early) throw new DOMException('too many', 'SecurityError'); return was.call(this, s, ...rest); }; });
+  await p.goto(base + '/app.html', { waitUntil: 'commit' });
+  await answer('reasonSelect', 'Improve my grades');
+  await answer('systemSelect', 'UK A-Levels');
+  assert.equal(await p.locator('[role="alert"].data-error-banner').count(), 0);
+  release(); await opened();
+  assert.deepEqual(await p.evaluate(() => { const q = AltioraState.getProfile(); return [q.visitReason, q.qualificationSystem]; }), ['improve', 'UK_A_Level']);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('another tab finishes first: its plan wins and no early question comes back over it', async () => {
+  const { p, answer, release, opened, close } = await early();
+  await answer('reasonSelect', 'Improve my grades');
+  await p.evaluate((/** @type {string} */ s) => localStorage.setItem('altiora_state_v1', s), JSON.stringify(student()));
+  release(); await opened();
+  await p.locator('#panel-home:not(.hidden)').waitFor();
+  assert.equal(await p.evaluate(() => AltioraState.getProfile().visitReason ?? null), null);
+  await go(p, 'explore'); await p.locator('#navBack').click();
+  await p.locator('#panel-home:not(.hidden)').waitFor();
+  assert.equal(await p.locator('.alt-ask:not(.hidden)').count(), 0);
+  await close();
 });
 
 test('the early questions are only for someone new, and never stay when something fails', async () => {
