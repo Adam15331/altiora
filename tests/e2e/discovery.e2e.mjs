@@ -149,6 +149,7 @@ test('trying grades: a quick try shows what opens, then leads to the plan, and t
   await p.locator('#panel-whatif [data-rung]').first().click();
   assert.match(await text(p.locator('#panel-whatif [data-whatif-result]')), /in line at BBB \d+ at ABB Newly in line/);
   await p.waitForTimeout(600);
+  assert.equal(await p.locator('#panel-whatif [data-rung][aria-pressed="true"]').count(), 1, 'the try in use is marked');
   const answer = await p.locator('#panel-whatif [data-whatif-result] strong').first().boundingBox();
   assert.ok(answer && answer.y > 0 && answer.y + answer.height < 600, `the answer is on screen (${Math.round(answer?.y ?? -1)}px)`);
   assert.deepEqual((await profile(p)).predictedGrades, all('B'));
@@ -174,7 +175,8 @@ test('a suggested day is said the way people say it, and a real date is always s
 test('at 200% zoom and on a small phone nothing fixed sits on what is being used', async () => {
   const { p, close } = await visit({ ...Y12, shortlist: [IMPERIAL, CAMBRIDGE] });
   await p.emulateMedia({ reducedMotion: 'reduce' });
-  const covered = () => { const e = document.activeElement, r = e?.getBoundingClientRect(); if (!e || !r || e === document.body || !r.width) return ''; const y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1), h = document.elementFromPoint(r.left + Math.min(r.width / 2, 20), y); return h && !e.contains(h) && !h.contains(e) && h.closest('.nav, .alt-bar, #changeNote, #compareTray') && !e.closest('.nav, .alt-bar, #changeNote, #compareTray') ? (e.id || e.textContent || '?').trim().slice(0, 40) : ''; };
+  // Once it is in place: under reduced motion a move still takes a frame.
+  const covered = async () => { await Promise.all((document.activeElement?.getAnimations() ?? []).map(a => a.finished.catch(() => null))); const e = document.activeElement, r = e?.getBoundingClientRect(); if (!e || !r || e === document.body || !r.width) return ''; const y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1), h = document.elementFromPoint(r.left + Math.min(r.width / 2, 20), y); return h && !e.contains(h) && !h.contains(e) && h.closest('.nav, .alt-bar, #changeNote, #compareTray') && !e.closest('.nav, .alt-bar, #changeNote, #compareTray') ? (e.id || e.textContent || '?').trim().slice(0, 40) : ''; };
   for (const [width, height] of [[640, 400], [320, 568]]) {
     await p.setViewportSize({ width, height });
     for (const mode of ['home', 'strengths', 'plan', 'check', 'shortlist', 'compare']) {

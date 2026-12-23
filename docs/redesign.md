@@ -98,9 +98,18 @@ Compare courses. The comparisons themselves are the existing ones (`course-asses
 - **Compare courses** says what is different first, and what is the same once. A list on a phone, a table from 811px.
 - **Dates:** a suggested day is said as "this week", "next week" or "in 3 weeks", and "in your holiday" only for a
   holiday the student entered. A date they chose, a deadline, a test date or anything overdue is always the date itself.
-- **Old links:** `mode=reverse` opens All courses. The rest are unchanged.
+- **Old links:** the old Find a course page (`reverse`) opens All courses. The rest are unchanged.
 - **Pictures:** `images/fields/*.webp` are drawn by `scripts/build-field-art.mjs` in the colours of the campus
   artwork. No university photographs: none is licensed for this site yet.
+
+| `app.html` at 375 × 667, in Chromium | Before (`a8d48b3`) | After |
+|---|---|---|
+| Download, compressed | 843 KB | 821 KB |
+| First screen, fast network and a slow phone | 1.6 s | 1.5 s |
+| First screen, slow 4G and a slow phone | 12.1 s | 12.2 s |
+| Layout shift while opening | 0.49 | 0 |
+
+The slow 4G figure is over the 2.5 s target and was before this phase too. It is in `docs/backlog.md`.
 
 ### Counts that looked wrong and aren't
 

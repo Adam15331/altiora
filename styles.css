@@ -161,6 +161,7 @@ button.about-pill { background: transparent; }
  * Main layout
  * ═══════════════════════════════════════════════════════════════ */
 main     { flex: 1; padding: var(--pad); }
+main:has(> .content > #pageOpening:not(.hidden)) { min-height: 100vh; }   /* the footer waits below, so the first screen doesn't push it */
 .content { max-width: var(--max-w); margin: 0 auto; }
 
 /* ═══════════════════════════════════════════════════════════════

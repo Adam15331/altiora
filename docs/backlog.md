@@ -68,6 +68,9 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 - 111 official pages refuse automated requests, so a person needs to open them. They are listed by importance in
   [source-checks.md](source-checks.md), with six facts still open. The six pages that had gone were replaced and checked again on
   23 December 2026.
+- Altiora takes about 12 seconds to open the first time on slow 4G (lab figure, December 2026; the homepage takes 1 second). It is
+  821 KB of scripts and data, all needed before the first screen. The biggest is `data/requirements/2027.js` (186 KB): loading it
+  after Home is on screen is the place to start.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
 - A school date that passed leads the Year 13 plan, ahead of a missed UCAS date, until the student says whether they applied.
