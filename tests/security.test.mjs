@@ -101,6 +101,16 @@ test('nothing the policy would block: no inline scripts, no inline event handler
   }
 });
 
+test('the scripts download together: the policy tag stops the browser looking ahead, so each one after boot.js is deferred', () => {
+  const tags = [...read('app.html').matchAll(/<script\b([^>]*\bsrc="(?!https:)([^"?]+)[^>]*)>/g)].map(m => ({ attrs: m[1], src: m[2] }));
+  assert.ok(tags.length > 40);
+  assert.equal(tags[0].src, 'boot.js'); assert.equal(tags.at(-1)?.src, 'main.js');   // deferred scripts run in this order
+  assert.doesNotMatch(tags[0].attrs, /\bdefer\b/, 'boot.js says the page is opening, so it runs at once');
+  for (const t of tags.slice(1)) assert.match(t.attrs, /^\s*defer\s/, `${t.src} would hold up every script after it`);
+  // A deferred script runs when the page has been read, so none may wait for an event that tells it so.
+  for (const t of tags) assert.doesNotMatch(read(t.src), /DOMContentLoaded|document\.readyState|document\.write\(/, t.src);
+});
+
 test('erase my plan: the wipe removes every key the site owns and the session marker, and writes nothing back', () => {
   const mk = () => {
     const m = new Map();
