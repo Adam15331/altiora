@@ -242,3 +242,22 @@ the same places as before.
 | Year 12, This week | 3.5 | 2.1 |
 | Year 12, Full journey | 6.7 | 3.3 |
 | Year 10, Full journey | 8.4 | 4.5 |
+
+### Results day
+
+`lifecycle.js` decides the day and the question, `counsel.js` what helps around it, and Home and My plan draw both with `topHtml`.
+
+1. **Before.** Two steps: find out when and how, and decide what to do with each result. The first can save the day itself.
+2. **From the day.** Both steps go and one question takes their place. In a saved plan they move to "Paused, passed or not relevant",
+   with any notes, even if they were started or moved to a later date. Finished ones stay finished. The question leads for 28 days,
+   then waits on Home.
+3. **"Not yet".** The step becomes finding the results. Altiora asks again after 1 day once a day the student gave has come, after
+   2 days while a university decision depends on them, and after 7 days otherwise. A new day replaces the old one and stops the asking.
+4. **Early.** "Already have your results?" is on Home and in This week once exams are over. Final grades logged after the exams do the same.
+5. **Recorded.** The next step follows from the answer and the student's applications: enrolment, a call to the university, another route,
+   an application that needed results, or a reply to an offer.
+
+A date without a confirmation leaves the fold in every view of My plan from 42 days before last year's date to 30 days after it. So does a warning about a test
+day that is only expected and is within 30 days. Confirmed dates, and the student's own, still fold to one line there.
+
+Tests: `tests/results-day.test.mjs` and `tests/e2e/results.e2e.mjs`.

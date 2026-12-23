@@ -21,6 +21,21 @@ qualification has no calendar, or isn't listed here.
 | `HK_DSE` | April to May | July | [HKEAA](https://www.hkeaa.edu.hk/en/hkdse/event_timetable/), 2027: "6 April – 3 May 2027 (tentative)" and "14 July 2027 (tentative)". |
 | `SG_A_Level` | October to November, the year before starting | February to March | Results: [NTU](https://www.ntu.edu.sg/admissions/undergraduate/important-links/important-dates), "Day of A-level results release to 19 March 2027". Exam months: **no official page read** (SEAB refused the request). |
 
+### The day Altiora asks about results
+
+"Do you have your final results?" is asked from the student's own results day. Without one, it is asked from the earliest day a page gives,
+or from an estimate, and the wording then says when results usually come out, never that they are out.
+
+| Key | Asked from | Why that day |
+| --- | --- | --- |
+| `UK_A_Level` | 12 August | [AQA](https://www.aqa.org.uk/exams-administration/results-days) lists 12 August 2027 for June 2027 A-levels. |
+| `HK_DSE` | 14 July | HKEAA, above: "14 July 2027 (tentative)". |
+| `US_AP` | 15 July | An estimate. College Board says July, with no day. |
+| `IB` | 10 July | An estimate. **No official page read** for the day (the IB refused the request). |
+| `SG_A_Level` | 1 March | An estimate, inside the February to March window. **No official page read** for the day (SEAB refused the request). |
+
+These days are for 2027. Check them each year.
+
 ## Countries
 
 | Key | Applications | Answers | Where it comes from |
