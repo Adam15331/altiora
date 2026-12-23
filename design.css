@@ -394,6 +394,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .alt-course .alt-more__body > * + * { margin-top: 12px; }
 .alt-course .alt-more__body details { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--alt-line); }
 /* Evidence reads as lines of a list: no boxes, no indents, one size of text. */
+.alt-inner .reqs__badge--partial, .alt-inner .reqs__cycle { background: none; box-shadow: inset 0 0 0 1px currentColor; }   /* a caution, without the old yellow */
 .alt-inner :is(.reqs__meta, .reqs__label, .reqs__body, .reqs__note) { padding-inline: 0; }
 .alt-inner .reqs__meta { padding-block: 4px 0; border: 0; font-size: var(--alt-small); }
 .alt-inner .reqs__label { padding-block: 12px 2px; font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; }
