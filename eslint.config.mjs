@@ -22,7 +22,7 @@ export default [
   },
   {
     // The weekly plan's pages: browser only, on top of main.js's own helpers.
-    files: ['guide-ui.js', 'guide-tasks.js', 'guide-progress.js'],
+    files: ['guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser } },
   },
   {
