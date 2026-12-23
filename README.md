@@ -95,7 +95,8 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   the activities and projects suggested in each subject. All are pure, take today's date as input and use no AI. A requirement that isn't
   fully checked, or is for another entry year, leads to a check, never to a verdict. The screens are in
   `guide-ui.js`, `guide-tasks.js` and `guide-progress.js`. Tests: `tests/weekly.test.mjs` and
-  `tests/e2e/weekly.e2e.mjs`. How it was built and what is left: `docs/implementation-log.md`.
+  `tests/e2e/weekly.e2e.mjs`. `tests/e2e/clarity.e2e.mjs` keeps it simple: guidance within 60 seconds of the
+  homepage, and never more than one filled button on a page. How it was built and what is left: `docs/implementation-log.md`.
 - Development (grades, tests, projects): there is no second planner. `counsel.js` ranks this work with everything else.
   `progress.js` has the six kinds of difficulty a student can choose, with three rounds of different practice for each
   (`FIXES`), and finds repeated topics in the student's own words. It never reads free text for meaning and never turns a

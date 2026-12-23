@@ -158,8 +158,8 @@ a:hover { opacity: .8; }
   letter-spacing: .01em;
 }
 
-/* About credit pill (top right): filled butter pill matching the landing
- * page's Start button (same geometry, --ce-accent fill). Canvas panel,
+/* The pill at the top right: filled where it links to Altiora (the static
+ * pages), with the landing page's Start button geometry. Canvas panel,
  * hairline, no shadow. The panel anchors beneath the pill and clamps to
  * the viewport gutters at narrow widths, so it can never clip. */
 .about-wrap { position: relative; margin-left: auto; }
@@ -169,6 +169,8 @@ a:hover { opacity: .8; }
   border: 1px solid var(--ce-ink); border-radius: var(--ce-radius-pill);
   padding: 7px 16px; line-height: 1.6; cursor: pointer;
 }
+/* On app.html it is a button about Altiora, not the page's main action, so it isn't filled. */
+button.about-pill { background: transparent; }
 .about-pill:hover { transform: translateY(-1px); }
 .about-panel {
   display: none; position: absolute; right: 0; top: calc(100% + 8px);
@@ -5779,6 +5781,7 @@ button, input, select, textarea { font-family: inherit; }
 .section-nav .stage-tool { min-height: 44px; }
 .section-nav .stage-tool[aria-current="page"] { border-color: var(--ce-ink); color: var(--ce-ink); font-weight: 600; }
 .section-nav .fields-nav, .section-nav .shortlist-link { margin-left: 0; }
+.section-nav .shortlist-link--active { background: transparent; }
 .stage-bar { flex-direction: column; align-items: stretch; }
 
 .week, .home.week { max-width: 760px; margin: 0 auto; }
@@ -5804,6 +5807,17 @@ button, input, select, textarea { font-family: inherit; }
   font-family: var(--font-sans); font-size: var(--text-base); font-weight: var(--weight-semibold); line-height: 1.4;
   color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere;
 }
+/* The next step on the page it belongs to, and where the student stands on Home. */
+.week-here { margin: 0 0 var(--space-8); padding: var(--space-5); background: var(--ce-surface); border: var(--ce-hairline); }
+.week-here .home-next__eyebrow { margin: 0 0 var(--space-1); }
+.week-here .week-card__why { margin-bottom: var(--space-3); font-weight: var(--weight-semibold); }
+.week-here .home-next__btn { white-space: normal; text-align: left; }
+.week-where { margin-bottom: var(--space-8); }
+.week-where .applying-task__link { min-height: 24px; }
+.week .week-tabs + .card-uni-info { margin-bottom: var(--space-5); }
+.card-uni-info > summary > h2 { margin: 0; flex: 1 1 auto; }
+.results-group:not(.results-group--searching) > .results-group__grid--short > :nth-child(n+5) { display: none; }
+.results-group--searching > .results-group__all { display: none; }
 .week-month { border-bottom: var(--ce-hairline); padding: var(--space-2) 0; }
 .week-month > summary { min-height: 44px; display: flex; align-items: center; gap: var(--space-2); cursor: pointer; font-weight: var(--weight-semibold); }
 .week-move { width: 100%; }
@@ -5842,6 +5856,9 @@ button.week-cal__day[aria-pressed="true"] { border-color: var(--ce-ink); }
 .change-note .home-next__actions { margin-top: var(--space-4); }
 
 @media (max-width: 760px) {
+  .home.week { padding-top: var(--space-2); }
+  .week .home__header { margin-bottom: var(--space-5); }
+  .week-here .home-next__btn { width: 100%; }
   .main-nav__toggle { display: inline-flex; align-items: center; gap: var(--space-1); }
   .main-nav__more { display: none; order: 5; width: 100%; flex-direction: column; align-items: stretch; border-top: var(--ce-hairline); padding-top: var(--space-2); }
   .main-nav__more--open { display: flex; }

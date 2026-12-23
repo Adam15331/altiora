@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unfold } from './nav.mjs';
 
 const ROOT = resolve(process.env.ALTIORA_ROOT || fileURLToPath(new URL('../..', import.meta.url)));
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
@@ -83,7 +84,7 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   assert.match(await t.p.locator('#panel-applying').innerText(), /Every course on your list asks for grades well above your predicted ones/);
   for (const mode of ['shortlist', 'check', 'reverse', 'applying', 'home']) { await t.show(mode); assert.doesNotMatch(await t.p.locator('body').innerText(), /strong match|out of reach|good match|no verdict/i, mode); }
   assert.match(await t.p.locator('#panel-home [data-summary]').innerText(), /ambitious at BBB/);
-  assert.match(await t.p.locator('#panel-home').innerText(), /Every course on your list asks for grades well above/);
+  assert.match(await (await unfold(t.p.locator('#panel-home p', { hasText: 'Every course on your list asks' }))).innerText(), /Every course on your list asks for grades well above/);
   assert.deepEqual(t.errors, []);
   await t.close();
 });

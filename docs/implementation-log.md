@@ -486,3 +486,35 @@ Older saves and files load unchanged.
 - Three rounds, the hour a week and the two-week and four-week windows are Altiora's own (`RULES` in `counsel.js`).
 - Links can break. `checked` says when each was last opened. Nothing checks them automatically.
 - Several useful sites refuse automated checks (UKMT and the Khan Academy among them), so they aren't listed.
+
+# The same product, easier to use (Prompt 5)
+
+## What the audit found (a 390-pixel phone)
+
+- The homepage button was below the first screen of a small phone. Up to five questions came before any guidance, and
+  someone who read every word needed about 96 to 115 seconds.
+- Home had two filled buttons. My plan, the Shortlist, Applying and Fields and strengths had none, so nothing said where to start.
+- Check my subjects was 47 screens long. The check-in asked seven things. Adding a mark meant ten fields.
+- Every tool was on show from the first visit, including interview practice for someone in Year 10.
+
+## What changed
+
+- **First visit.** The entry year is no longer asked: the year group suggests it, Home says so, and Change is next to it.
+  The descriptions that repeated each choice are gone. Reading every word now takes about 49 to 59 seconds (an estimate:
+  238 words a minute and 1.5 seconds a tap, for four students in `tests/e2e/clarity.e2e.mjs`, which fails over 60).
+- **At most one filled button on each page** (Check my subjects and Your profile have none). Fields and strengths, the Shortlist, My progress and Applying open with "Next step
+  here": the highest-ranked advice Home already has for that part of the plan. It is the same step, not another list.
+- **Coming back.** Home says where things stand, what has happened since the last visit, what to do first, then the phase
+  and the next milestone. One question is open at a time; a second is a tap below it. On
+  results day the results question comes first.
+- **My plan** has four views. 30 days, 90 days, next school year and the filter are under "More views". Each step has Done
+  and Change; Change holds the date, the time and "Not relevant".
+- **Folded until wanted.** Tools that aren't relevant yet are under "More tools". A mark takes four answers. The check-in
+  starts with what was finished. Each group in Check my subjects shows four courses, then all; searching finds every one.
+
+Nothing was added to the advice, the saved data or the rules that judge a course.
+
+## Known limits
+
+- The 60 seconds is an estimate. No student has been timed.
+- Check my subjects is still 17 screens for a student in one field, and the Shortlist is over five. Both are for the redesign.

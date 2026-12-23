@@ -14,7 +14,7 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* global $, esc, state, courses, savedCourses, courseShortLabel, assessorFor, assessmentLabelHtml, assessmentTextHtml, plannerFields,
-   qualificationMappings, adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, afterEntry, markRoute, CATEGORY_LABEL_MAP,
+   qualificationMappings, adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, CARD_CHEVRON_ICON, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn, Acts = AltioraActivities, Proj = AltioraProjects;
@@ -33,18 +33,22 @@
     return `<form class="achv__form home-card" data-g-form="grade" data-where="${where}">
       <div class="achv__form-row">
         ${subs.length ? select(id('subject'), 'Subject', opts(subs.map(s => ({ id: s, label: s })), subs.includes(subject) ? subject : subs[0]), 'name="subject"') : input(id('subject'), 'Subject', 'name="subject" maxlength="80" required')}
+        ${select(id('grade'), 'Grade', opts(scale.map(g => ({ id: g, label: g })), '', 'No grade'), 'name="grade"')}
+      </div>
+      ${input(id('topic'), 'Topic', 'name="topic" maxlength="120"', '(optional)')}
+      ${select(id('difficulty'), 'What made it hard?', opts(Pr.DIFFICULTIES, '', 'Nothing in particular, or not sure'), 'name="difficulty"', '(this changes your next step)')}
+      <details class="card-uni-info" data-mark-more><summary>Add a score, date or comment ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
+      <div class="achv__form-row">
         ${select(id('kind'), 'What kind?', opts(Pr.KINDS, 'assessment'), 'name="kind" data-g-change="gradeKind"')}
         ${input(id('date'), 'Date', `name="date" type="date" value="${isoToday()}" required`)}
       </div>
       <div class="achv__form-row">
-        ${select(id('grade'), 'Grade', opts(scale.map(g => ({ id: g, label: g })), '', 'No grade'), 'name="grade"')}
         ${input(id('score'), 'Score', 'name="score" type="number" min="0" step="any" inputmode="decimal"', '(optional)')}
         ${input(id('outOf'), 'Out of', 'name="outOf" type="number" min="1" step="any" inputmode="decimal"')}
       </div>
-      ${input(id('topic'), 'Topic', 'name="topic" maxlength="120"', '(optional)')}
-      ${select(id('difficulty'), 'What made it hard?', opts(Pr.DIFFICULTIES, '', 'Nothing in particular, or not sure'), 'name="difficulty"', '(this changes your next step)')}
       <label class="achv__label" for="${id('feedback')}">What your teacher said <span class="achv__opt">(optional)</span><textarea id="${id('feedback')}" name="feedback" class="achv__input achv__textarea" rows="2" maxlength="1000"></textarea></label>
       ${input(id('review'), 'Look at it again on', `name="review" type="date" min="${isoToday()}"`, '(optional)')}
+      </div></details>
       <label class="applying-task hidden" data-use-grade><input type="checkbox" class="applying-task__box" name="use" checked><span class="applying-task__body"><span class="applying-task__label">Also use this grade when comparing courses</span></span></label>
       ${err}<div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Save this mark</button></div></form>`;
   };
@@ -146,7 +150,7 @@
     return `<li class="home-card" data-project="${esc(x.id)}"><h3 class="home-card__title">${name}</h3>
       <p class="achv-card__meta">${esc([now, x.milestones.length ? `${done} of ${G.plural(x.milestones.length, 'part')} done.` : ''].filter(Boolean).join(' '))}</p>
       ${x.goal ? `<p class="card-uni-note"><strong>What it’s for:</strong> ${esc(x.goal)}</p>` : ''}${n ? `<p data-project-next><strong>Next:</strong> ${esc(n.text)}.</p>` : ''}
-      <div class="home-next__actions">${it ? G.btn('task', 'Open this step', { id: it.id, primary: true, label: `Open the next step of ${x.title}` }) : n && todo.has(`project:${x.id}`) ? G.btn('advice', 'Open this step', { id: `project:${x.id}`, primary: true, label: `Open the next step of ${x.title}` }) : ''}${n ? '' : G.btn('project-resume', x.stage === 'done' ? 'Take it further' : 'Pick it up again', { id: x.id, label: `${x.stage === 'done' ? 'Take' : 'Pick up'} ${x.title} ${x.stage === 'done' ? 'further' : 'again'}` })}${story || (x.stage === 'idea' && !x.log.length) ? '' : G.btn('project-story', 'Save to my story bank', { id: x.id, label: `Save ${x.title} to my story bank` })}</div>
+      <div class="home-next__actions">${it ? G.btn('task', 'Open this step', { id: it.id, label: `Open the next step of ${x.title}` }) : n && todo.has(`project:${x.id}`) ? G.btn('advice', 'Open this step', { id: `project:${x.id}`, label: `Open the next step of ${x.title}` }) : ''}${n ? '' : G.btn('project-resume', x.stage === 'done' ? 'Take it further' : 'Pick it up again', { id: x.id, label: `${x.stage === 'done' ? 'Take' : 'Pick up'} ${x.title} ${x.stage === 'done' ? 'further' : 'again'}` })}${story || (x.stage === 'idea' && !x.log.length) ? '' : G.btn('project-story', 'Save to my story bank', { id: x.id, label: `Save ${x.title} to my story bank` })}</div>
       ${story ? '<p class="card-uni-note">In your story bank.</p>' : ''}
       ${x.log.length || x.feedback || x.change || x.reflection ? G.fold('What you’ve recorded', `<ul class="reqs__items">${[...x.log].reverse().map(l => `<li><strong>${esc(Proj.LOG.find(k => k.id === l.kind)?.label ?? '')}</strong>, ${esc(G.fmt(l.on))}${l.text ? `: ${esc(l.text)}` : ''}</li>`).join('')}${[['Feedback', x.feedback], ['Changed', x.change], ['What you learned', x.reflection]].filter(r => r[1]).map(r => `<li><strong>${r[0]}</strong>: ${esc(r[1])}</li>`).join('')}</ul>`) : ''}
       ${G.fold(`Change the aim or the parts`, projectForm(x), `data-project-edit${_open === x.id ? ' open' : ''}`)}</li>`;
@@ -196,14 +200,16 @@
     const logged = subjects.filter(s => p.gradeLog.some(e => e.subject === s));
     const tests = [...new Set([...p.attempts.map(a => a.test), ...p.testPlans.map(x => x.test)])];
     const stories = AltioraState.getAchievements().length, edit = p.attempts.find(a => a.id === _editing);
+    const here = G.nextHereHtml('progress');
     panel.innerHTML = `
     <div class="applying week">
       <header class="applying__header"><h1 class="applying__title" tabindex="-1">My progress</h1><p class="applying__sub">Your marks, tests and projects over time. Altiora compares like with like, and never predicts a grade.</p></header>
+      ${here}
       <section class="applying-section" aria-labelledby="progGrades"><h2 class="applying-section__head" id="progGrades" tabindex="-1">Grades</h2>
         <p class="card-uni-note">${pred ? `Predicted: ${esc(typeof pred === 'object' ? (p.subjects ?? []).map(s => `${s} ${predText(s) || '?'}`).join(', ') : `${pred}${p.qualificationSystem === 'IB' ? ' points' : ''}`)}.` : 'No predicted grades yet. That’s fine.'} ${G.link('t-tool', 'Change predicted grades', 'check')} ${G.link('t-tool', 'What if a grade changed?', 'whatif')}</p>
         ${logged.map(s => { const l = Pr.byDate(p.gradeLog.filter(e => e.subject === s)).reverse(); return `<div class="home-card" data-grade-subject-log="${esc(s)}"><h3 class="home-card__title">${esc(s)}</h3>${trendText(p, s) || '<p>Add another mark of the same kind to see a trend.</p>'}
           ${G.fold(`${G.plural(l.length, 'entry', 'entries')}`, `<ul class="home-list-plain">${l.map(e => recordRow('gradeLog', e.id, `${markText(e)} · ${kindLabel(e.kind)}`, `${G.fmt(e.date)}${e.topic ? ` · ${e.topic}` : ''}`, [e.difficulty ? Pr.DIFFICULTIES.find(d => d.id === e.difficulty)?.label : '', e.feedback].filter(Boolean).join(' · '))).join('')}</ul>`)}</div>`; }).join('')}
-        ${G.fold('Add a mark', G.gradeForm('progress'), `data-add-mark${logged.length ? '' : ' open'}`)}
+        ${G.fold('Add a mark', G.gradeForm('progress'), `data-add-mark${logged.length || here ? '' : ' open'}`)}
       </section>
       <section class="applying-section" aria-labelledby="progTests"><h2 class="applying-section__head" id="progTests" tabindex="-1">Tests</h2>
         ${tests.map(id => { const sum = Pr.testSummary(p.attempts, id), plan = p.testPlans.find(x => x.test === id), l = Pr.byDate(p.attempts.filter(a => a.test === id)).reverse(); return `<div class="home-card" data-test-log="${esc(id)}"><h3 class="home-card__title">${esc(id)}</h3>
@@ -267,11 +273,12 @@
         ${doneSince.length ? `<p class="card-uni-note">Already finished: ${esc(doneSince.slice(-5).map(i => i.text).join('; '))}.</p>` : ''}
         ${list.length ? `<fieldset class="week-pick"><legend class="home-card__title">What did you finish?</legend>${list.map(i => `<label class="applying-task"><input type="checkbox" class="applying-task__box" data-ci-done="${esc(i.id)}"${draft.done[i.id] ? ' checked' : ''}><span class="applying-task__body"><span class="applying-task__label">${esc(i.text)}</span><span class="applying-task__detail">${i.dueDate < p.today ? 'Late, ' : ''}${esc(G.day(i.dueDate))}</span></span></label>
           <label class="achv__label${draft.done[i.id] ? '' : ' hidden'}" data-ci-note="${esc(i.id)}" for="ci-${esc(i.id)}">${AltioraOutcomes.needsAnswer(i.type) ? `${esc(AltioraOutcomes.OUTCOMES[i.type].ask)}<div class="select-wrap"><select id="ci-${esc(i.id)}" class="achv__select" data-ci-text="${esc(i.id)}">${opts(AltioraOutcomes.OUTCOMES[i.type].options, draft.notes[i.id] ?? AltioraOutcomes.implied(i.type), 'Not said')}</select></div>` : `What came of it? <span class="achv__opt">(optional)</span><input id="ci-${esc(i.id)}" class="achv__input" maxlength="300" data-ci-text="${esc(i.id)}" value="${esc(draft.notes[i.id] ?? '')}">`}</label>`).join('')}</fieldset>` : ''}
+        <details class="card-uni-info" data-ci-more${draft.blocker || (draft.minutes !== '' && draft.minutes !== p.profile.availability.minutes) ? ' open' : ''}><summary>Something got in the way, or your time changed? ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
         ${select('ciMinutes', 'How much time do you have this week?', G.minutesOptions(draft.minutes === '' ? null : draft.minutes, 'Not sure'), 'data-ci="minutes"')}
         ${select('ciBlocker', 'What got in the way?', opts(BLOCKERS, draft.blocker), 'data-ci="blocker"')}
         <div class="achv__form-row${draft.blocker === 'exams' ? '' : ' hidden'}" data-ci-exams>${input('ciFrom', 'Exams from', `type="date" data-ci="from" value="${esc(draft.from)}"`)}${input('ciTo', 'to', `type="date" data-ci="to" value="${esc(draft.to)}"`)}</div>
         ${select('ciReason', 'What matters most now?', opts(AltioraCounsel.REASONS, draft.reason, 'No change'), 'data-ci="reason"')}
-        <p class="card-uni-note">New mark, course or date? ${G.link('t-tool', 'Add a mark', 'progress')} ${G.link('t-tool', 'Change my courses', 'shortlist')} ${G.link('t-tool', 'Change my entry year', 'profile')} Your answers here are kept.</p>
+        <p class="card-uni-note">New mark, course or date? ${G.link('t-tool', 'Add a mark', 'progress')} ${G.link('t-tool', 'Change my courses', 'shortlist')} ${G.link('t-tool', 'Change my entry year', 'profile')} Your answers here are kept.</p></div></details>
         ${err}
         <div class="home-next__actions"><button type="submit" class="home-next__btn home-next__btn--primary">See my updated week</button>${G.btn('ci-skip', 'Skip this week')}</div>
       </form></div>`;
@@ -411,9 +418,8 @@
   G.acts['wi-reset'] = () => { wi = null; renderWhatIf(); };
 
   /* ─── The first questions ─── */
-  const REASON_NOTE = { undecided: 'Start with something to try.', subjects: 'See what each choice keeps open.', courses: 'Compare real courses and grades.', improve: 'Find what to work on first.', deadline: 'The short way in. Straight to your dates.', other: 'We’ll start with a general week.' };
   G.showReason = () => {
-    $('reasonCards').innerHTML = AltioraCounsel.REASONS.map(r => `<button type="button" class="stage-card" role="listitem" data-g="reason" data-id="${r.id}"><span class="stage-card__title">${esc(r.label)}</span><span class="stage-card__desc">${esc(REASON_NOTE[r.id])}</span></button>`).join('');
+    $('reasonCards').innerHTML = AltioraCounsel.REASONS.map(r => `<button type="button" class="stage-card" role="listitem" data-g="reason" data-id="${r.id}"><span class="stage-card__title">${esc(r.label)}</span></button>`).join('');
     showEntryScreen('reasonSelect');
     markRoute({ v: 'reason' });
   };
@@ -426,18 +432,19 @@
     showEntryScreen('entrySelect');
     markRoute({ v: 'entry' });
   };
-  G.acts.entry = id => { AltioraState.setEntryYear(id === 'unsure' ? 'unsure' : Number(id)); afterEntry(); };
+  G.acts.entry = id => { AltioraState.setEntryYear(id === 'unsure' ? 'unsure' : Number(id)); showWorkspaceHome(); window.scrollTo(0, 0); };
+  G.acts['go-entry'] = () => { G.showEntry(); window.scrollTo(0, 0); };
 
   /* ─── Profile: entry year and time (inserted by renderProfilePanel) ─── */
   G.profileTimeHtml = () => {
     const c = planningContext(), p = c.profile, base = c.suggestedEntry ?? new Date().getFullYear() + 1, te = AltioraState.getState().targetEntry;
     const years = [...new Set([base - 1, base, base + 1, base + 2, ...(p.entryYear ? [p.entryYear] : [])])].sort();
     const list = years.map(y => ({ id: String(y), label: `${y}${y === c.suggestedEntry ? ' (suggested from your year group)' : ''}` })).concat([{ id: 'unsure', label: 'I’m not sure' }]);
-    return `<section class="applying-section" aria-labelledby="pfEntryHead"><h2 id="pfEntryHead" class="plan-keep__head">When you’d start, and the time you have</h2>
+    return `<section class="applying-section" aria-labelledby="pfEntryHead"><h2 id="pfEntryHead" class="plan-keep__head">When you’d start</h2>
       <div class="achv__form-row">${select('pfEntry', 'Entry year', opts(list, p.entryUnsure ? 'unsure' : String(c.entryYear ?? '')), 'data-g-change="entryYear"')}
       ${select('pfReason', 'What you came to work out', opts(AltioraCounsel.REASONS, p.visitReason ?? '', 'Not set'), 'data-g-change="visitReason"')}</div>
       ${savedCourses().length ? G.fold('A different entry year for one course', `<p class="card-uni-note">For example, if one application is for after a gap year.</p><div class="achv__form-row">${savedCourses().map((x, i) => select(`pfTe${i}`, courseShortLabel(x), opts(years.map(y => ({ id: String(y), label: String(y) })), te[x.id] ? String(te[x.id]) : '', 'Same as above'), `data-g-change="targetEntry" data-id="${esc(x.id)}"`)).join('')}</div>`, 'data-entry-each') : ''}
-      <div data-time>${G.availabilityHtml({ profile: p }, 'profile')}</div></section>`;
+      ${G.fold('Time you have, and weeks off', G.availabilityHtml({ profile: p }, 'profile'), 'data-time')}</section>`;
   };
   G.changes.entryYear = el => { AltioraState.setEntryYear(el.value === 'unsure' ? 'unsure' : Number(el.value)); };
   G.changes.visitReason = el => { AltioraState.setProfile({ visitReason: el.value || null }); };

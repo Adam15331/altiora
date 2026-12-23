@@ -487,7 +487,9 @@
     const awayAfter = Math.max(RULES.awayDays, Math.round(every * 1.5));
     const checkIn = [addDays(today, every), soon, nextTerm > addDays(today, 3) ? nextTerm : '', open && open > today ? open : ''].filter(Boolean).sort()[0];
 
-    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: qs.slice(0, RULES.questions), waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn,
+    // The same questions as ever; results come first of those asked, because Home opens only the first.
+    const showing = qs.slice(0, RULES.questions).sort((a, b) => Number(b.id.startsWith('results')) - Number(a.id.startsWith('results')));
+    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: showing, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn,
       calendars, apply, finals, chosenBy: sys.chosenBy, predicts: !!sys.predicts,
       facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
         // Every usual window has closed, nothing is waiting, and no place is held.

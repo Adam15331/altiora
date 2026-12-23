@@ -10,7 +10,7 @@
 // Env: ALTIORA_ROOT (site folder, default this checkout), CHROMIUM_PATH.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstQuestions, go } from './nav.mjs';
+import { firstQuestions, go, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -170,7 +170,7 @@ test('a date the student adds is visibly its own: who set it, "Not verified", da
   await p.reload();
   assert.deepEqual(uids((await addToCalendar(p, requests)).text), uids(first.text));
   await go(p, 'profile');
-  await p.locator('#panel-profile [data-deadline-done]').check();
+  await (await unfold(p.locator('#panel-profile [data-deadline-done]'))).check();
   assert.deepEqual(summaries((await addToCalendar(p, requests)).text), DURHAM_OXFORD_UPCOMING);
   assert.deepEqual(errors, []);
   await ctx.close();

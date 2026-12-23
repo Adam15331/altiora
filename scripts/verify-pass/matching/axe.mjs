@@ -60,9 +60,10 @@ const onboardTo = (/** @type {number} */ step, year = 'Year 13') => async (p) =>
   if (step >= 1) await p.locator('#reasonSelect .stage-card', { hasText: 'I’m deciding where to apply' }).click();
   if (step >= 2) await p.locator('#systemSelect .stage-card', { hasText: 'UK A-Levels' }).click();
   if (step >= 3) await p.locator('#yearSelect .stage-card', { hasText: year }).click();
-  if (step >= 4) await p.locator('#entrySelect [data-g="entry"]').first().click();
 };
 const press = (/** @type {string[]} */ ...sels) => async (/** @type {any} */ p) => { for (const x of sels) await p.locator(x).first().click(); };
+/** Opens folds, by selector, the way a student would. */
+const unfold = (/** @type {string[]} */ ...sels) => async (/** @type {any} */ p) => { for (const x of sels) if (!(await p.locator(x).first().evaluate((/** @type {any} */ d) => d.open))) await p.locator(`${x} > summary`).first().click(); };
 const wholePlan = press('[data-g="view"][data-id="all"]');
 /** Home's first step, opened. @param {any} p */
 const openTask = async (p) => { await p.evaluate(() => switchMode('home')); await p.locator('#panel-home [data-g="advice"]').first().click(); };
@@ -121,6 +122,7 @@ const VIEWS = [
   ['A step (asks what came of it)', '/app.html', st, null, async (/** @type {any} */ p) => { await AWAY(p); await openTask(p); }, visible('#panel-task [data-outcome]')],
   ['Applying (where each application stands)', '/app.html', st, null, async (/** @type {any} */ p) => { await OFFER(p); await p.evaluate(() => switchMode('applying')); }, visible('#panel-applying [data-applications] select')],
   ['Change note (a course was saved)', '/app.html', st, 'shortlist', async (/** @type {any} */ p) => { await p.evaluate(() => AltioraState.addToShortlist('uk-maths-durham')); await p.locator('#changeNote:not(.hidden)').waitFor(); }, visible('#changeNote')],
+  ['More tools open', '/app.html', PROFILE_FILLED, 'applying', async (/** @type {any} */ p) => { if (await p.locator('#moreTools').isVisible()) await p.click('#moreTools'); }, visible('#sectionNav [data-mode="interview"]')],
   ['Menu open', '/app.html', st, 'home', async (/** @type {any} */ p) => { if (await p.locator('#navMenuBtn').isVisible()) await p.click('#navMenuBtn'); }, visible('#mainNav [data-dest="plan"]')],
   ['My plan (this week)', '/app.html', st, 'timeline', null, `${appView('timeline')} && ${visible('#panel-timeline [data-task-row]')}`],
   ['My plan (to enrolment, official and own dates)', '/app.html', DEADLINES, 'timeline', wholePlan, `${appView('timeline')} && ${visible('#panel-timeline [data-source-type="student"]')}`],
@@ -132,8 +134,8 @@ const VIEWS = [
   ['My progress', '/app.html', HISTORY, 'progress', null, `${appView('progress')} && ${visible('#panel-progress [data-test-log]')} && ${visible('#panel-progress [data-project]')}`],
   ['A step (a project’s next part)', '/app.html', HISTORY, null, async (/** @type {any} */ p) => { await p.evaluate(() => switchMode('progress')); await p.locator('[data-project] .home-next__btn', { hasText: 'Open this step' }).first().click(); }, visible('#panel-task #t-note')],
   ['A step (a topic to work on)', '/app.html', { ...HISTORY, shortlist: [] }, null, async (/** @type {any} */ p) => p.locator('#panel-home [data-g="advice"]', { hasText: 'Physics:' }).first().click(), visible('#panel-task .week-steps')],
-  ['Check-in', '/app.html', HISTORY, 'checkin', null, `${appView('checkin')} && ${visible('#ciMinutes')}`],
-  ['Check-in (proposed changes)', '/app.html', HISTORY, 'checkin', async (/** @type {any} */ p) => { await p.selectOption('#ciMinutes', '30'); await p.click('[data-g-form="checkin"] [type="submit"]'); }, visible('#panel-checkin [data-ci-summary]')],
+  ['Check-in', '/app.html', HISTORY, 'checkin', unfold('[data-ci-more]'), `${appView('checkin')} && ${visible('#ciMinutes')}`],
+  ['Check-in (proposed changes)', '/app.html', HISTORY, 'checkin', async (/** @type {any} */ p) => { await unfold('[data-ci-more]')(p); await p.selectOption('#ciMinutes', '30'); await p.click('[data-g-form="checkin"] [type="submit"]'); }, visible('#panel-checkin [data-ci-summary]')],
   ['What if?', '/app.html', PROFILE_FILLED, 'whatif', async (/** @type {any} */ p) => p.locator('[data-wi-drop]').first().check(), visible('#panel-whatif [data-whatif-result]')],
   ['Check', '/app.html', st, 'check', null, appView('check')],
   ['Shortlist', '/app.html', st, 'shortlist', null, appView('shortlist')],
@@ -143,7 +145,7 @@ const VIEWS = [
     async (/** @type {any} */ p) => p.evaluate(() => document.querySelectorAll('#panel-shortlist [data-target-breakdown]').forEach((/** @type {any} */ d) => { d.open = true; })),
     `${visible('#panel-shortlist [data-target-check-row]')} && ${visible('#panel-shortlist [data-target-unverified]')}`],
   ['Shortlist (target search results)', '/app.html', PROFILE_FILLED, 'shortlist', async (/** @type {any} */ p) => p.fill('#targetSearch', 'durham'), visible('#targetSearchResults [data-target-add]')],
-  ['Your profile', '/app.html', PROFILE_FILLED, 'profile', null, `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
+  ['Your profile', '/app.html', PROFILE_FILLED, 'profile', unfold('#panel-profile [data-pf="pfTestsHead"]'), `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
   ['Share a copy (everything ticked, preview open)', '/app.html', PROFILE_FILLED, 'share', shareAll, `${appView('share')} && ${visible('#panel-share [data-share-text]')}`],
   ['Review suggestions (each kind of change)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => openSuggestions(p), `${visible('#panel-share [data-proposal-state="ready"]')} && ${visible('#panel-share [data-proposal-state="blocked"]')}`],
   ['Review suggestions (after applying)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await openSuggestions(p); await p.locator('[data-proposal-choice][value="accept"]').first().check(); await p.click('[data-proposal-apply]'); }, visible('#panel-share [data-proposal-result]')],
@@ -167,8 +169,8 @@ const VIEWS = [
   ['Onboarding: reason', '/app.html', null, null, onboardTo(0), visible('#reasonSelect')],
   ['Onboarding: qualification', '/app.html', null, null, onboardTo(1), visible('#systemSelect')],
   ['Onboarding: year', '/app.html', null, null, onboardTo(2), visible('#yearSelect')],
-  ['Onboarding: entry year', '/app.html', null, null, onboardTo(3), visible('#entrySelect')],
-  ['Onboarding: subject picker', '/app.html', null, null, onboardTo(4), visible('#subjectOnboard')],
+  ['Onboarding: entry year', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(3, 'Year 10')(p); await p.click('[data-g="go-entry"]'); }, visible('#entrySelect')],
+  ['Onboarding: subject picker', '/app.html', null, null, onboardTo(3), visible('#subjectOnboard')],
   ['New-school-year prompt', '/app.html', STALE_YEAR, null, null, `${visible('#yearSelect')} && /still your year group/.test(document.getElementById('yearSelectHeading').textContent)`],
   // On-demand surfaces (real clicks)
   ['Statement review panel', '/app.html', st, 'story', statementReview, visible('[data-stmt-review-out]')],
@@ -176,7 +178,7 @@ const VIEWS = [
   ['Restore-plan dialog', '/app.html', st, 'story', restoreDialog, 'document.getElementById("planDialog").open'],
   ['Erase-plan dialog', '/app.html', st, 'profile', async (/** @type {any} */ p) => { await p.click('#panel-profile [data-plan-erase]'); await p.locator('#planDialog[open]').waitFor(); },
     'document.getElementById("planDialog").open && document.getElementById("planDialogTitle").textContent.startsWith("Erase your plan")'],
-  ['Fields popover', '/app.html', st, 'strengths', async (/** @type {any} */ p) => { if (!(await p.locator('#fieldsLink').isVisible())) { await p.click('#navMenuBtn'); await p.click('#mainNav [data-dest="explore"]'); } await p.click('#fieldsLink'); }, visible('#fieldsMenu')],
+  ['Fields popover', '/app.html', st, 'strengths', async (/** @type {any} */ p) => { if (!(await p.locator('#fieldsLink').isVisible())) { await p.click('#navMenuBtn'); await p.click('#mainNav [data-dest="explore"]'); } if (!(await p.locator('#fieldsLink').isVisible())) await p.click('#moreTools'); await p.click('#fieldsLink'); }, visible('#fieldsMenu')],
   ['About popover', '/app.html', st, 'home', async (/** @type {any} */ p) => p.click('#aboutPill'), `document.getElementById('aboutPanel').classList.contains('open') && ${visible('#aboutPanel')}`],
   // Generated pages
   ['courses/index', '/courses/index.html', null, null, null, page()],
