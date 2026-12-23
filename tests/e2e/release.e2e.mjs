@@ -168,6 +168,105 @@ test('another qualification asks for its own subjects, and switching back brings
   await close();
 });
 
+/* ─── The first questions, before the rest has loaded (first-questions.js) ─── */
+
+/** A new student with the requirements held back until `release()`. @param {string} [url] */
+async function early(url = '/app.html') {
+  /** @type {() => void} */ let release = () => {};
+  const held = new Promise(r => { release = () => r(null); });
+  const s = await open(null, { route: async r => { if (/requirements\/2027\.js/.test(r.request().url())) await held; return r.continue(); } });
+  await s.p.goto(base + url, { waitUntil: 'commit' });
+  const answer = (/** @type {string} */ id, /** @type {string} */ text) => s.p.locator(`#${id}:not(.hidden) .alt-choice`, { hasText: text }).click();
+  const opened = () => s.p.waitForFunction(() => typeof AltioraGuide !== 'undefined' && !document.getElementById('pageOpening'));
+  return { ...s, answer, release, opened };
+}
+const heading = (/** @type {any} */ p) => p.locator('.alt-ask:not(.hidden) h1').innerText();
+const saved = (/** @type {any} */ p) => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('altiora_state_v1') ?? 'null'); return s && { profile: { ...s.profile, yearSetAt: !!s.profile.yearSetAt }, onboarded: s.meta.hasOnboarded, plan: s.planItems?.length ?? 0 }; });
+
+test('a new student answers three questions while the requirements are still loading, and what is saved is the same as waiting', async () => {
+  const results = [];
+  for (const wait of [false, true]) {
+    const { p, errors, answer, release, opened, close } = await early();
+    if (wait) { release(); await opened(); }
+    else assert.equal(await p.evaluate(() => typeof AltioraGuide), 'undefined', 'the rest has not loaded');
+    await answer('reasonSelect', 'Find universities');
+    assert.equal(await heading(p), 'Which qualification?');
+    assert.equal(await p.evaluate(() => document.activeElement?.id), 'systemSelectHeading', 'the keyboard and a screen reader follow');
+    // Back works before anything has loaded, too.
+    await p.locator('#navBack').click();
+    assert.equal(await heading(p), 'Where do you want to start?');
+    await answer('reasonSelect', 'Improve my grades');
+    await answer('systemSelect', 'International Baccalaureate');
+    await answer('yearSelect', 'IB DP Year 1');
+    if (!wait) {
+      await p.locator('#pageOpening', { hasText: 'Getting your next question' }).waitFor();
+      assert.equal(await saved(p), null, 'nothing is saved by the early questions');
+      release();
+    }
+    await p.locator('#aboutSelect:not(.hidden)').waitFor();
+    results.push(await saved(p));
+    for (const h of ['Which year are you in?', 'Which qualification?', 'Where do you want to start?']) {
+      await p.goBack();
+      await p.locator('.alt-ask:not(.hidden) h1', { hasText: h }).waitFor();
+      assert.equal(await p.locator('.alt-ask:not(.hidden) [aria-pressed="true"]').count(), 1, `${h} shows what was chosen`);
+    }
+    assert.deepEqual(errors, []);
+    await close();
+  }
+  assert.deepEqual(results[0], results[1]);
+  assert.deepEqual([results[0].profile.visitReason, results[0].profile.qualificationSystem, results[0].profile.yearGroup, results[0].profile.yearsUntilApplication], ['improve', 'IB', 'IB DP Year 1', 1]);
+});
+
+test('loading finishes under a student’s finger: the question, their place in it and the tap are all kept', async () => {
+  for (const at of ['first', 'third']) {
+    const { p, errors, answer, release, opened, close } = await early();
+    await p.locator('#reasonSelect:not(.hidden)').waitFor();
+    if (at === 'third') { await answer('reasonSelect', 'Choose my subjects'); await answer('systemSelect', 'Not sure yet'); }
+    const [box, last] = at === 'first' ? ['#reasonSelect', 'Something else'] : ['#yearSelect', 'Year 13 or Grade 12'], b = p.locator(`${box} .alt-choice`, { hasText: last });
+    await p.waitForTimeout(400);
+    await b.scrollIntoViewIfNeeded(); await b.evaluate((/** @type {any} */ e) => { e.dataset.same = '1'; });
+    await p.waitForTimeout(400);
+    const y = await p.evaluate(() => document.documentElement.scrollTop), r = await b.boundingBox();
+    await p.mouse.move(r.x + 60, r.y + r.height / 2); await p.mouse.down();
+    release(); await opened(); await p.waitForTimeout(400);
+    assert.equal(await p.locator(`${box}:not(.hidden) [data-same]`).count(), 1, 'the same button');
+    assert.equal(await p.evaluate(() => document.documentElement.scrollTop), y, 'the page did not move');
+    await p.mouse.up();
+    await p.locator(at === 'first' ? '#systemSelect:not(.hidden)' : '#aboutSelect:not(.hidden)').waitFor();
+    assert.equal(await p.evaluate(() => AltioraState.getProfile().visitReason), at === 'first' ? 'other' : 'subjects');
+    if (at === 'third') assert.deepEqual(await p.evaluate(() => [AltioraState.getProfile().qualificationSystem, AltioraState.getProfile().yearsUntilApplication]), [null, 0]);
+    assert.deepEqual(errors, []);
+    await close();
+  }
+});
+
+test('the early questions are only for someone new, and never stay when something fails', async () => {
+  // A saved plan, one that can't be read, and a link to a field's page all wait for Altiora as before.
+  for (const [url, keep] of /** @type {[string, string | null][]} */ ([['/app.html', JSON.stringify(student())], ['/app.html', '{not json'], ['/app.html?field=cs', null]])) {
+    const { p, release, opened, close } = await early('/privacy.html');
+    await p.evaluate((/** @type {string | null} */ s) => { if (s) localStorage.setItem('altiora_state_v1', s); }, keep);
+    await p.goto(base + url, { waitUntil: 'commit' });
+    await p.locator('#pageOpening', { hasText: 'Opening Altiora' }).waitFor();
+    assert.equal(await p.locator('.alt-ask:not(.hidden)').count(), 0, `${url} ${keep}`);
+    if (keep) assert.equal(await p.evaluate(() => localStorage.getItem('altiora_state_v1')), keep);
+    release(); await opened(); await close();
+  }
+  const { p, close } = await open(null, { route: r => (/counsel\.js/.test(r.request().url()) ? r.abort() : r.continue()) });
+  await p.goto(base + '/app.html');
+  await p.locator('#pageOpening[role="alert"]', { hasText: 'didn’t finish opening' }).waitFor();
+  assert.equal(await p.locator('.alt-ask:not(.hidden)').count(), 0);
+  await close();
+});
+
+test('the homepage never downloads Altiora’s data for someone who is only reading', async () => {
+  const asked = /** @type {string[]} */ ([]);
+  const { p, close } = await open(null, { route: r => { asked.push(new URL(r.request().url()).pathname); return r.continue(); } });
+  await p.goto(base + '/'); await p.evaluate(() => window.scrollTo(0, document.body.scrollHeight)); await p.waitForTimeout(500);
+  assert.deepEqual(asked.filter(f => /^\/(data\/|main\.js|state\.js|counsel\.js|app\.html)/.test(f)), []);
+  assert.equal(await p.locator('link[rel="prefetch"], link[rel="prerender"], script[type="speculationrules"]').count(), 0);
+  await close();
+});
+
 test('every link to a source is a full-size touch target', async () => {
   const { p, close } = await open(student({}, { shortlist: ['uk-electrical-imperial', 'uk-engineering-cambridge'] }));
   await p.goto(base + '/app.html');

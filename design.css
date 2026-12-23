@@ -156,9 +156,10 @@ body:has(> .alt-bar) { --bar-h: 77px; }
 @media print { .alt-note { display: none !important; } }
 
 /* ─── The first questions: one short question, large answers ─── */
-body:has(.alt-ask:not(.hidden)), body:has(#panel-home:not(.hidden) > .alt-home), body:has(#panel-task:not(.hidden)), body:has(.panel:not(.hidden) .alt-wide) { background: var(--alt-paper); }
+body:has(#pageOpening:not(.hidden)), body:has(.alt-ask:not(.hidden)), body:has(#panel-home:not(.hidden) > .alt-home), body:has(#panel-task:not(.hidden)), body:has(.panel:not(.hidden) .alt-wide) { background: var(--alt-paper); }
 /* One question at a time: the footer keeps its links and drops the rest. */
 body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none; }
+.page-opening__text { font: 1rem/1.6 var(--alt-reading); color: var(--alt-body); }
 .alt-ask { max-width: 650px; margin: 0 auto; padding: 24px 0 48px; }
 .alt-ask:not(.hidden) { animation: alt-in 200ms var(--alt-ease); }
 .alt-ask--wide { max-width: 760px; }

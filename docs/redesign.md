@@ -157,7 +157,28 @@ scripts now have `defer`: they download together and still run in the same order
 | Returning student, nothing cached | 12.2 to 12.4 s | 5.6 to 5.9 s |
 | Returning after the 10-minute cache has run out | 8.4 s | 2.3 s |
 
-The rest is the download: 820 KB at 195 KB a second is 4.2 s. What to do about it is in `docs/backlog.md`.
+The rest is the download: 820 KB at 195 KB a second is 4.2 s.
+
+### The first questions no longer wait for it
+
+`first-questions.js` (3.4 KB compressed) runs straight after the page's own HTML and asks why the student came, their qualification and their
+year. None of those needs a course. It only runs when nothing is saved on the device. It saves nothing itself: when `main.js` is
+ready it takes the answers and puts them through the same functions a tap uses, so the saved plan, Back and the browser's history
+come out the same. If someone is mid-tap at that moment, the button, the page's position and the keyboard's place are kept. If a
+file fails, the question goes and the usual "didn't finish opening" message shows. The other files still download together.
+
+| `app.html`, slow 4G and a slow phone, HTTP/2, in Chromium, three runs each | Before | After |
+|---|---|---|
+| New student, nothing cached: first question | 5.2 s | 0.7 s |
+| New student, nothing cached: largest paint | 5.4 s | 0.9 to 1.0 s |
+| New student, nothing cached: everything ready | 5.2 s | 5.1 to 5.2 s |
+| New student, files cached but expired: first question | 0.9 to 1.0 s | 0.45 s |
+| Returning student, nothing cached: Home | 5.9 to 6.0 s | 5.8 to 5.9 s |
+| Returning student, files cached but expired: Home | 1.3 to 1.4 s | 1.4 to 1.5 s |
+
+The differences for a returning student are within the spread between runs: nothing changed for them. The last row is lower than
+the 2.3 s in the table above because this test uses HTTP/2, as the live site does. No layout shift in any run. The homepage does
+not fetch any of these files in advance. What else could be done is in `docs/backlog.md`.
 
 ### Counts that looked wrong and aren't
 

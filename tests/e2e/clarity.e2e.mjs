@@ -88,6 +88,7 @@ test('from the homepage to something worth doing in 60 seconds, reading every wo
       await p.locator(`#${id} .alt-choice`, { hasText: text }).click();
     }
     // Interests (or the test) and the entry year: nothing has to be chosen, and grades and courses aren't asked for.
+    await p.locator('#aboutSelect:not(.hidden)').waitFor();   // the first three can be answered before it has loaded
     words += await p.evaluate(wordsTo, ['#aboutSelect', '']); taps += 1;
     assert.equal(await p.locator('#aboutForm [name="entry"]:checked').count(), 1, 'the usual entry year is already chosen');
     if (pick) { await p.locator('#aboutForm .alt-chip', { has: p.locator(`[value="${pick}"]`) }).click(); taps += 1; }

@@ -20,6 +20,7 @@
     "types/page-globals.d.ts",
     "data/requirements/config.js",
     "boot.js",
+    "first-questions.js",
     "requirement-records.js",
     "trust-ui.js",
     "requirements-view.js",

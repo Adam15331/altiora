@@ -12,7 +12,7 @@
 
 /* global $, finishOnboarding, esc, state, savedCourses, courseShortLabel, plannerFields,
    adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, CARD_CHEVRON_ICON, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
-   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide */
+   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide, AltioraFirst */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn, Acts = AltioraActivities, Proj = AltioraProjects;
   const profile = () => AltioraState.getProfile();
@@ -357,19 +357,9 @@
   G.acts['go-checkin'] = () => { _result = null; revision = null; toCheckIn(); };
 
   /* ─── The first questions ─── */
-  // One line drawing for each answer, all from the same pen.
-  const PEN = {
-    undecided: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
-    subjects: '<path d="M12 6.5C10 5 7 4.5 3.5 4.5v13c3.5 0 6.5.5 8.5 2 2-1.5 5-2 8.5-2v-13C17 4.5 14 5 12 6.5zM12 6.5v13"/>',
-    improve: '<path d="M3.5 17.5 9 12l3.5 3.5 8-8M15.5 7.5h5v5"/>',
-    courses: '<path d="M4 9.5 12 4.5l8 5zM6 9.5v8M10 9.5v8M14 9.5v8M18 9.5v8M4 20h16"/>',
-    tests: '<path d="M9 5H6v15.5h12V5h-3M9 3.5h6v3H9zM9 13.5l2 2 4-4"/>',
-    applying: '<path d="M20.5 3.5 3.5 10.5l6.5 3 3 7zM10 13.5l5-5"/>',
-    other: '<path d="M4 6h16v10.5H11L7 20v-3.5H4zM8.5 11.2h.01M12 11.2h.01M15.5 11.2h.01"/>',
-  };
-  const pen = id => `<svg class="alt-choice__pen" aria-hidden="true" focusable="false" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${PEN[id] ?? ''}</svg>`;
+  // What they say is in first-questions.js, which can show them before this file has loaded.
   G.showReason = () => {
-    $('reasonCards').innerHTML = AltioraCounsel.REASONS.filter(r => !r.past).map(r => `<button type="button" class="alt-choice" data-g="reason" data-id="${r.id}" aria-pressed="${r.id === AltioraState.getProfile().visitReason}">${pen(r.id)}<span>${esc(r.label)}</span></button>`).join('');
+    AltioraFirst.put($('reasonCards'), AltioraFirst.reasonCards(AltioraState.getProfile().visitReason));
     showEntryScreen('reasonSelect');
     markRoute({ v: 'reason' });
   };

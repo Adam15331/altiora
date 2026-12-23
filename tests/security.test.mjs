@@ -101,12 +101,13 @@ test('nothing the policy would block: no inline scripts, no inline event handler
   }
 });
 
-test('the scripts download together: the policy tag stops the browser looking ahead, so each one after boot.js is deferred', () => {
+test('the scripts download together: the policy tag stops the browser looking ahead, so each one after the first two is deferred', () => {
   const tags = [...read('app.html').matchAll(/<script\b([^>]*\bsrc="(?!https:)([^"?]+)[^>]*)>/g)].map(m => ({ attrs: m[1], src: m[2] }));
   assert.ok(tags.length > 40);
-  assert.equal(tags[0].src, 'boot.js'); assert.equal(tags.at(-1)?.src, 'main.js');   // deferred scripts run in this order
-  assert.doesNotMatch(tags[0].attrs, /\bdefer\b/, 'boot.js says the page is opening, so it runs at once');
-  for (const t of tags.slice(1)) assert.match(t.attrs, /^\s*defer\s/, `${t.src} would hold up every script after it`);
+  assert.deepEqual(tags.slice(0, 2).map(t => t.src), ['boot.js', 'first-questions.js']); assert.equal(tags.at(-1)?.src, 'main.js');   // deferred scripts run in this order
+  // These say the page is opening and ask the first questions, so they run at once. Asked for early, so nothing waits for them.
+  for (const t of tags.slice(0, 2)) { assert.doesNotMatch(t.attrs, /\bdefer\b/, t.src); assert.match(read('app.html'), new RegExp(`<link rel="preload" as="script" href="${/src="([^"]+)"/.exec(t.attrs)?.[1].replace(/[.?]/g, '\\$&')}"`), `${t.src}: the same address`); }
+  for (const t of tags.slice(2)) assert.match(t.attrs, /^\s*defer\s/, `${t.src} would hold up every script after it`);
   // A deferred script runs when the page has been read, so none may wait for an event that tells it so.
   for (const t of tags) assert.doesNotMatch(read(t.src), /DOMContentLoaded|document\.readyState|document\.write\(/, t.src);
 });
