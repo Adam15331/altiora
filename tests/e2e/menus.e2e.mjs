@@ -103,6 +103,7 @@ test('with a keyboard, a menu keeps the focus after a choice, so the next arrow 
   await p.waitForFunction(() => /** @type {any} */ (window).AltioraBoot?.state === 'ready');
   for (const [mode, id] of [['check', 'fieldFilter'], ['check', 'countryFilter'], ['whatif', 'tg-field'], ['timeline', 'planGroup'], ['timeline', 'ga-plan-min'], ['progress', 'gi-field'], ['profile', 'pfSystem'], ['profile', 'pfYear'], ['shortlist', 'tag-uk-engineering-cambridge']]) {
     await show(p, mode);
+    if (id === 'planGroup') await p.locator('[data-g="more-views"]').click();
     const at = p.locator(`#${id}`), was = await at.evaluate((/** @type {any} */ e) => e.selectedIndex);
     await at.focus();
     await p.keyboard.press(was ? 'ArrowUp' : 'ArrowDown');

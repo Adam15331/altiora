@@ -202,7 +202,7 @@ test('suggestions: a bad file is refused with the reason; discarding changes not
   await p.click('[data-share-home]');
   await go(p, 'plan');
   await p.click('[data-g="view"][data-id="all"]');
-  await p.locator('#panel-timeline details.week-month').evaluateAll((/** @type {any[]} */ els) => els.forEach(e => { e.open = true; }));
+  await p.locator('#panel-timeline [data-agenda] details').evaluateAll((/** @type {any[]} */ els) => els.forEach(e => { e.open = true; }));
   await p.locator('#panel-timeline [data-task-row]', { hasText: 'data-evil' }).locator('.week-open').click();
   assert.equal(await p.locator('#panel-timeline [data-evil], #panel-timeline [data-task-row] img, #panel-task [data-evil], #panel-task img').count(), 0);
   assert.equal((await saved(p)).planItems.filter((/** @type {any} */ i) => i.type === 'suggested').length, 1);

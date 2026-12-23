@@ -90,8 +90,6 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
   student's first question shows in under a second. See the speed plan above.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
-- "Compare Imperial … with another course" stays in the plan after another course is saved, until the pause is accepted.
-- "Working towards" shows a line about finding out what you enjoy on a project that has already launched.
 
 **P3**
 
@@ -101,11 +99,8 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
   and PR 208's files: it says Altiora didn't finish opening, and "Try again" fixes it. If it happens again, record `AltioraBoot.state` and
   the failed requests.
 - A fast double tap on one of the first questions also answers the next one, where the finger still is. Back undoes it.
-- When a later test date is chosen, an untouched timed paper can be moved earlier than it needs to be.
 - "Find out how and when I get my results" is still offered after results have usually come out.
 - The story bank calls a field with one entry "thin".
-- "TMUA and SAT or ACT: check whether you need it" should say "them".
 - "3 steps finished" counts steps Altiora ticked off from what the student recorded.
 - `index.html` has no `<main>` landmark.
 - The course and field pages still say "Check your subjects against real courses". True, but narrower than what Altiora now is.
-- Long pages on a phone: My plan's longer views.

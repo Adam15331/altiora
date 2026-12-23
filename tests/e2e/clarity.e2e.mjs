@@ -153,7 +153,7 @@ test('Home says the year and entry year, the one thing to do, then where they st
   assert.ok((await p.locator('[data-short]').innerText()).split(/\s+/).length <= 25, 'a short reason');
   assert.doesNotMatch(await p.locator('[data-main]').innerText(), /\d/, 'no minutes or dates in the button');
   await p.click('[data-main]');
-  assert.ok(await p.locator('#panel-task .week-steps li').count() >= 2, 'how to do it');
+  assert.ok(await p.locator('#panel-task .alt-steps li').count() >= 2, 'how to do it');
   assert.match(await p.locator('#panel-task').innerText(), /You’re done when you have:/);
   await close();
   // Nothing recorded: no empty areas to read.

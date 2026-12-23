@@ -86,7 +86,7 @@
       const a = Acts.find(it.params.activity)?.item;
       if (!a?.steps) return '';
       const has = AltioraState.getProfile().projects.some(p => p.activity === a.id || p.title === a.title);
-      return `<ol class="reqs__items week-steps">${a.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="card-uni-note"><strong>What you’ll have:</strong> ${esc(a.output)}</p>
+      return `<ol class="alt-steps">${a.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="card-uni-note"><strong>What you’ll have:</strong> ${esc(a.output)}</p>
         <div class="achv__form">${area(it, 'note', 'What happened', { rows: 3 })}${area(it, 'reflect', a.reflect)}</div>
         <div class="home-next__actions">${has ? '<span class="reqs__date">Saved as a project</span>' : '<button type="button" class="home-next__btn" data-g="t-project">Keep going: make this a project</button>'}</div>`;
     },
@@ -131,7 +131,7 @@
   // Something written about one project step. It joins the project's own record when the step is finished.
   const projectNote = (it, label) => `<div class="achv__form">${area(it, 'note', label, { rows: 3 })}</div><p class="card-uni-note">It’s added to your project’s record in My progress.</p>`;
   const projectIdeaHtml = G.projectIdeaHtml = a => `<div class="week-idea"><p><strong>What it’s for:</strong> ${esc(a.goal)}</p><p><strong>What you’d have:</strong> ${esc(a.outcome)}</p><p class="card-uni-note">${a.weeks >= 10 ? 'About a term' : `About ${a.weeks} weeks`}. You’d need: ${esc(a.needs.charAt(0).toLowerCase() + a.needs.slice(1))}.</p>
-    <ol class="reqs__items week-steps">${a.parts.map(([x, m]) => `<li>${esc(x)} <span class="achv__opt">(${G.mins(m)})</span></li>`).join('')}</ol><p class="card-uni-note">An idea, not a requirement. Change any of it.</p></div>`;
+    <ol class="reqs__items alt-steps">${a.parts.map(([x, m]) => `<li>${esc(x)} <span class="achv__opt">(${G.mins(m)})</span></li>`).join('')}</ol><p class="card-uni-note">An idea, not a requirement. Change any of it.</p></div>`;
   const opportunitiesHtml = G.opportunitiesHtml = field => `<ul class="home-list-plain">${AltioraOpportunities.forField(field).map(o => `<li class="achv-card"><div><p class="applying-task__label">${esc(o.title)}</p><p class="achv-card__meta">${esc(AltioraOpportunities.KINDS[o.kind])}${o.free ? ' · Free' : ''}</p><p class="card-uni-note">${esc(o.what)}${o.who ? ` ${esc(o.who)}` : ''}</p><p class="reqs__meta">${UI.lastCheckedHtml(o.checked)}<span class="reqs__sources">${UI.sourceLinkHtml({ url: o.url, label: o.title })}</span></p></div></li>`).join('')}</ul>
     <h3 class="home-card__title">Before you join anything, find out</h3><ul class="reqs__items">${AltioraOpportunities.CHECKS.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="card-uni-note">Altiora doesn’t run these and doesn’t know this year’s dates or rules. Universities near you often run free talks too: look on their own sites.</p>`;
   function projectBody(it, key, label) {
@@ -203,32 +203,38 @@
   });
 
   /* ─── The page ─── */
+  /* One order for every kind of step: what it is, the one thing to press, how to do it, a place to write, and how to finish.
+   * Everything else (notes nobody asked for, the reasons, moving it) is one tap away. */
   function renderTask() {
     const panel = $('panel-task'), it = AltioraState.getPlanItems().find(i => i.id === _id);
     if (!panel) return;
-    if (!it) { panel.innerHTML = `<div class="applying week week-task"><h1 class="applying__title" tabindex="-1">This step isn’t in your plan any more</h1><div class="home-next__actions">${G.btn('go-plan', 'Open my plan', { primary: true })}</div></div>`; return; }
+    if (!it) { panel.innerHTML = `<div class="alt-page alt-wide alt-step-page"><h1 class="alt-heading" tabindex="-1">This step isn’t in your plan any more</h1><div class="alt-answers">${G.act('go-plan', 'Open my plan', { kind: '' })}</div></div>`; return; }
     if (it.done) { renderDone(panel, it); return; }
     const p = G.position(), c = p.advice.all.find(x => x.key === it.priorityKey), g = AltioraCounsel.guideFor(it, projectOf(it)), today = p.today, tool = TOOL[it.type], small = it.data.small === 'yes';
-    const bare = ['late-options', 'exam-check'].includes(it.type), generic = !BODY[it.type] && !tool, ask = Out.OUTCOMES[it.type];
+    const bare = ['late-options', 'exam-check'].includes(it.type), generic = !BODY[it.type] && !tool, ask = Out.OUTCOMES[it.type], body = BODY[it.type]?.(it) ?? '';
+    // Said as a person would, with the exact day beside it.
+    const at = G.when(it, today), exact = G.day(it.dueDate), planned = it.outcome ? '' : it.dueDate < today ? `late, planned ${exact}` : it.pinned ? `you chose ${exact}` : at === exact ? `suggested for ${exact}` : at === 'today' ? 'suggested today' : `suggested ${at}, ${exact}`;
+    const notes = (generic || tool) && !bare ? area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 }) : '';
     panel.innerHTML = `
-    <div class="applying week week-task">
-      <header class="applying__header"><span class="home-next__eyebrow">${esc(it.priorityTitle && it.priorityTitle !== it.text ? it.priorityTitle : G.areaLabel(it.area))}</span>
-        <h1 class="applying__title" tabindex="-1">${esc(it.text)}</h1>
-        <p class="applying__sub">${[small ? '5 min to start' : G.mins(it.minutes), (w => (it.pinned ? `you chose ${w}` : /^\w{3} \d/.test(w) ? `suggested for ${w}` : `suggested ${w}`))(G.when(it, today)), it.dueDate < today && !it.outcome ? 'late' : ''].filter(Boolean).map(esc).join(' · ')}</p></header>
-      ${c ? `<p class="week-card__why">${esc(c.why)}</p>` : ''}
-      ${small && g ? `<section class="home-card" data-smaller><h2 class="home-card__title">Just start with this</h2><p>${esc(g.smaller)}</p><p class="card-uni-note">That’s enough for today. If you’re still stuck, show this page to a teacher, a parent or a school adviser.</p></section>` : ''}
-      ${it.type !== 'activity' && g?.steps.length ? `<ol class="reqs__items week-steps">${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
-      ${BODY[it.type]?.(it) ?? ''}
-      ${tool ? `<div class="home-next__actions">${G.btn('t-tool', tool[1], { id: tool[0], primary: true })}</div>` : ''}
-      ${(generic || tool) && !bare ? `<div class="achv__form">${area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 })}</div>` : ''}
-      ${g?.evidence ? `<p class="card-uni-note" data-evidence><strong>You’re done when you have:</strong> ${esc(g.evidence.charAt(0).toLowerCase() + g.evidence.slice(1))}</p>` : ''}
-      <p class="achv__note" role="status" data-t-status></p>
-      ${it.outcome ? `<p class="card-uni-note" data-outcome-now>Last time: ${esc(Out.label(it))}.</p>` : ''}
-      ${ask ? `<section class="home-card" aria-labelledby="tAsk" data-outcome><h2 class="home-card__title" id="tAsk" tabindex="-1">${esc(ask.ask)}</h2><div class="home-next__actions week-answers" role="group" aria-labelledby="tAsk">${ask.options.map(o => `<button type="button" class="home-next__btn" data-g="t-answer" data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('')}</div><p class="card-uni-note">${ask.options.every(o => o.again) ? 'It comes back later.' : 'One answer finishes this step. Waiting or unclear keeps it open.'}</p></section>` : ''}
-      <div class="home-next__actions">${ask ? '' : G.btn('done', 'Done', { id: it.id, primary: !tool })}${small ? '' : G.btn('t-help', 'I need help', { id: it.id })}${G.btn('move', 'Move', { id: it.id })}${G.btn('t-drop', 'Not relevant', { id: it.id })}</div>
-      <div class="week-move hidden" data-move-slot="${esc(it.id)}"></div>
-      ${c ? G.whyHtml(c) : `<p class="card-uni-note">${it.origin === 'student' ? 'You added this.' : 'From an earlier version of your plan.'}</p>`}
-      <p class="card-uni-note">What you write is saved on this device only.</p>
+    <div class="alt-page alt-wide alt-step-page">
+      <header class="alt-top"><p class="alt-eyebrow">${esc(it.priorityTitle && it.priorityTitle !== it.text ? it.priorityTitle : G.areaLabel(it.area))}</p>
+        <h1 class="alt-heading" tabindex="-1">${esc(it.text)}</h1>
+        <p class="alt-meta" data-planned>${[small ? '5 min to start' : G.mins(it.minutes), planned].filter(Boolean).map(esc).join(' · ')}</p>
+        ${c ? `<p class="alt-text">${esc(c.why)}</p>` : ''}</header>
+      ${small && g ? `<section class="alt-alert alt-alert--ask" data-smaller><h2 class="alt-row__title" tabindex="-1">Just start with this</h2><p class="alt-text">${esc(g.smaller)}</p><p class="alt-meta">That’s enough for today. Still stuck? Show this page to a teacher, a parent or a school adviser.</p></section>` : ''}
+      ${tool ? `<div class="alt-answers">${G.act('t-tool', tool[1], { id: tool[0], kind: '' })}</div>` : ''}
+      ${it.type !== 'activity' && g?.steps.length ? `<ol class="alt-steps">${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+      ${body ? `<div class="alt-inner">${body}</div>` : ''}
+      ${g?.evidence ? `<p class="alt-text" data-evidence><strong>You’re done when you have:</strong> ${esc(g.evidence.charAt(0).toLowerCase() + g.evidence.slice(1))}</p>` : ''}
+      ${it.outcome ? `<p class="alt-meta" data-outcome-now>Last time: ${esc(Out.label(it))}.</p>` : ''}
+      ${ask ? `<section class="alt-step-page__ask" aria-labelledby="tAsk" data-outcome><h2 class="alt-subheading" id="tAsk" tabindex="-1">${esc(ask.ask)}</h2><div class="alt-answers" role="group" aria-labelledby="tAsk">${ask.options.map(o => G.act('t-answer', o.label, { id: o.id })).join('')}</div><p class="alt-meta">${ask.options.every(o => o.again) ? 'It comes back later.' : 'One answer finishes this step. Waiting or unclear keeps it open.'}</p></section>` : ''}
+      <div class="alt-answers">${ask ? '' : G.act('done', 'Done', { id: it.id, kind: tool || body.includes('fo-btn--primary') ? 'quiet' : '' })}${small ? '' : G.act('t-help', 'I need help', { id: it.id })}</div>
+      <p class="alt-meta" role="status" data-t-status></p>
+      <div class="alt-row__acts">${G.textLink('move', 'Move', it.id)}${G.textLink('t-drop', 'Not relevant', it.id)}</div>
+      <div class="alt-inner hidden" data-move-slot="${esc(it.id)}"></div>
+      <div class="alt-folds alt-gap--small">${notes ? `<details class="alt-more" data-notes${it.data.note ? ' open' : ''}><summary>Notes</summary><div class="alt-more__body alt-inner">${notes}</div></details>` : ''}
+        ${c ? G.whyHtml(c) : ''}</div>
+      <p class="alt-meta">${c ? '' : it.origin === 'student' ? 'You added this. ' : 'From an earlier version of your plan. '}What you write is saved on this device only.</p>
     </div>`;
   }
 
@@ -240,14 +246,15 @@
     const reflectOn = ['activity', 'practice', 'project-change', 'test-review', 'test-topic', 'error-pattern', 'meeting'].includes(it.type) || it.type.startsWith('fix-');
     const words = (k, v) => (['group', 'difficulty'].includes(k) ? Pr.DIFFICULTIES.find(d => d.id === v)?.label ?? v : v);
     panel.innerHTML = `
-    <div class="applying week week-task">
-      <header class="applying__header"><h1 class="applying__title" tabindex="-1">${_justDone ? 'Done' : 'Finished'}: ${esc(it.text)}</h1><p class="applying__sub">${esc(G.fmt(it.doneOn || it.dueDate))}</p></header>
-      ${Out.label(it) ? `<p data-outcome-done><strong>${esc(Out.OUTCOMES[it.type].ask)}</strong> ${esc(Out.label(it))}.${Out.option(it.type, it.outcome)?.then ? ` ${esc(Out.option(it.type, it.outcome).then)}` : ''}</p>` : ''}
-      ${wrote ? `<dl class="home-card__dl">${Object.entries(it.data).filter(([k, v]) => !['small', 'asked', 'since'].includes(k) && v).map(([k, v]) => `<div><dt>${esc(({ topic: 'Topic', feedback: 'What was said', pattern: 'The pattern', note: 'Your note', prefer: 'You’d do again', reflect: 'Your answer', weak: 'Weakest topic', conditions: 'The offer asks for', replyBy: 'Reply by', sent: 'Sent on', sitting: 'Your test date', proof: 'How you’ll know', group: 'Why the marks went', difficulty: 'What makes it hard', subject: 'Subject', action: 'You agreed to' })[k] ?? 'You wrote')}</dt><dd>${esc(words(k, v))}</dd></div>`).join('')}</dl>`
-      : reflectOn ? `<div class="achv__form" data-reflect>${area(it, 'note', 'What came of it?', { hint: '(optional, one line is plenty)' })}</div><p class="card-uni-note">Altiora doesn’t assume anything improved. Your next mark will show that.</p>` : ''}
-      ${it.followUp ? `<p class="card-uni-note">You’ll come back to this on ${esc(G.fmt(it.followUp))}.</p>` : ''}
-      ${follows ? `<section class="home-card"><h2 class="home-card__title">Next: ${esc(follows.text)}</h2><p>${esc(cap(G.when(follows, p.today)))}${follows.minutes ? ` · ${G.mins(follows.minutes)}` : ''}</p></section>` : ''}
-      <div class="home-next__actions">${G.btn('go-home', 'Back to Home', { primary: true })}${follows ? G.btn('task', 'Open the next step', { id: follows.id }) : ''}${G.btn('undone', 'Not done after all', { id: it.id })}</div>
+    <div class="alt-page alt-wide alt-step-page">
+      <header class="alt-top"><h1 class="alt-heading" tabindex="-1">${_justDone ? 'Done' : 'Finished'}: ${esc(it.text)}</h1><p class="alt-meta">${esc(G.fmt(it.doneOn || it.dueDate))}</p></header>
+      ${Out.label(it) ? `<p class="alt-text" data-outcome-done><strong>${esc(Out.OUTCOMES[it.type].ask)}</strong> ${esc(Out.label(it))}.${Out.option(it.type, it.outcome)?.then ? ` ${esc(Out.option(it.type, it.outcome).then)}` : ''}</p>` : ''}
+      ${follows ? `<section class="alt-focus" data-follows><p class="alt-eyebrow">Next${follows.minutes ? ` · ${G.mins(follows.minutes)}` : ''}</p><h2 class="alt-subheading">${esc(follows.text)}</h2><p class="alt-meta">${esc(cap(G.when(follows, p.today)))}</p>${G.act('task', 'Open next step', { id: follows.id, kind: '' })}</section>` : ''}
+      ${wrote ? `<div class="alt-inner"><dl class="home-card__dl">${Object.entries(it.data).filter(([k, v]) => !['small', 'asked', 'since'].includes(k) && v).map(([k, v]) => `<div><dt>${esc(({ topic: 'Topic', feedback: 'What was said', pattern: 'The pattern', note: 'Your note', prefer: 'You’d do again', reflect: 'Your answer', weak: 'Weakest topic', conditions: 'The offer asks for', replyBy: 'Reply by', sent: 'Sent on', sitting: 'Your test date', proof: 'How you’ll know', group: 'Why the marks went', difficulty: 'What makes it hard', subject: 'Subject', action: 'You agreed to' })[k] ?? 'You wrote')}</dt><dd>${esc(words(k, v))}</dd></div>`).join('')}</dl></div>`
+      : reflectOn ? `<div class="alt-inner"><div class="achv__form" data-reflect>${area(it, 'note', 'What came of it?', { hint: '(optional, one line is plenty)' })}</div><p class="alt-meta">Altiora doesn’t assume anything improved. Your next mark will show that.</p></div>` : ''}
+      ${it.followUp ? `<p class="alt-text">You’ll come back to this on ${esc(G.fmt(it.followUp))}.</p>` : ''}
+      <div class="alt-answers">${G.act('go-home', 'Back to Home', { kind: follows ? 'quiet' : '' })}</div>
+      <div class="alt-row__acts">${G.textLink('undone', 'Not done after all', it.id)}</div>
     </div>`;
   }
 

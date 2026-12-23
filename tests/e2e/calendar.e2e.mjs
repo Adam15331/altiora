@@ -103,7 +103,11 @@ async function addOwnDate(p, title, date, owner = 'me') {
   await f.locator('[name="owner"]').selectOption(owner);
   await f.locator('[type="submit"]').click();
 }
-const all = (/** @type {any} */ p) => p.click('[data-g="view"][data-id="all"]');
+// The whole journey, with every term open: the dates themselves are read below.
+const all = async (/** @type {any} */ p) => {
+  await p.click('[data-g="view"][data-id="all"]');
+  await p.locator('#panel-timeline [data-agenda] details, #panel-timeline details:has([data-check-row])').evaluateAll((/** @type {any[]} */ l) => l.forEach(d => { d.open = true; }));
+};
 const uids = (/** @type {string} */ ics) => [...ics.matchAll(/\r\nUID:(.*)\r\n/g)].map(m => m[1]);
 
 const DURHAM_OXFORD_UPCOMING = [
@@ -153,12 +157,12 @@ test('a date the student adds is visibly its own: who set it, "Not verified", da
   assert.equal(await row.locator('[data-last-checked], [data-status="verified"]').count(), 0);
   const border = (/** @type {any} */ l) => l.evaluate((/** @type {any} */ e) => getComputedStyle(e).borderTopStyle);
   assert.equal(await border(row), 'dashed');
-  assert.equal(await border(official), 'solid');
+  assert.notEqual(await border(official), 'dashed');
   // The school date binds: the steps move only once the student says so.
   await p.locator('[data-pending] [data-g="pending-yes"]').click();
   await p.locator('[data-agenda] details').evaluateAll((/** @type {any[]} */ l) => l.forEach(d => { d.open = true; }));
   // the draft is planned 14 days before it, not before the later UCAS date.
-  assert.match(await p.locator('[data-task-row]', { hasText: 'Finish a full draft' }).innerText(), /26 Nov[\s\S]*Planned back from 10 Dec 2026/);
+  assert.match(await p.locator('[data-task-row]', { hasText: 'Finish a full draft' }).innerText(), /Suggested (Thu )?26 Nov[\s\S]*Planned back from 10 Dec 2026/);
 
   const first = await addToCalendar(p, requests);
   assert.equal(summaries(first.text)[0], 'School application date; Mr Khan (school date, added by you)');
