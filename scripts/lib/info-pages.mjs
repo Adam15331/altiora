@@ -40,7 +40,7 @@ const privacy = {
   title: 'Privacy policy · Altiora',
   eyebrow: 'Privacy',
   h1: 'Privacy policy',
-  intro: 'Altiora is a free website that helps students compare university course entry requirements with their own subjects and grades. This page explains, in plain English, what happens to your information when you use it.',
+  intro: 'Altiora is a free website that helps students explore what to study, compare course entry requirements with their own subjects and grades, and plan their way to university. This page explains, in plain English, what happens to your information when you use it.',
   description: 'How Altiora handles your information: no accounts, no cookies, and what you enter stays in your own browser.',
   sections: [
     { head: 'Who runs Altiora',
@@ -64,7 +64,7 @@ const privacy = {
         list([
           'your qualification system, year group, intended entry year and the stage you’re at;',
           'what brought you to Altiora, the time you have each week, any weeks off or exam weeks, and your time zone;',
-          'your subjects, with your current and predicted grades and when you last changed the predicted ones, and the marks you log: date, topic, what your teacher said, the topic and what made it hard;',
+          'your subjects, with your current and predicted grades and when you last changed the predicted ones (if you change qualification, the ones you had before are kept too), and the marks you log: date, topic, what your teacher said, the topic and what made it hard;',
           'your test plans (which test, how far you’ve got, a target date, and a target score if you set one), your practice and official scores, and your notes;',
           'projects you’re working on: what each is for, its parts and any dates you give them, how far it is, and what you recorded along the way;',
           'your interests and the fields you’ve kept;',

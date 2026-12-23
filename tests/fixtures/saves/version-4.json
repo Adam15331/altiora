@@ -1,0 +1,86 @@
+{
+ "profile": {
+  "stage": "building",
+  "qualificationSystem": "UK_A_Level",
+  "subjects": [
+   "Mathematics",
+   "Physics",
+   "Economics"
+  ],
+  "predictedGrades": {
+   "Mathematics": "B",
+   "Physics": "B",
+   "Economics": "A"
+  },
+  "interests": [],
+  "candidateFields": [
+   "engineering"
+  ],
+  "achievements": [
+   {
+    "type": "project",
+    "title": "Built a robot",
+    "organisation": "",
+    "level": "",
+    "date": "2026-10-01",
+    "description": "A line follower",
+    "situation": "",
+    "whatIDid": "",
+    "whatItTaught": "",
+    "whyItMattered": "",
+    "fields": [
+     "engineering"
+    ],
+    "id": "ach_mxvm7xc0d07azz"
+   }
+  ],
+  "applicationTasks": {
+   "personal-statement": true
+  },
+  "interviewPractice": {},
+  "statementDrafts": {
+   "q1": "I first took apart a radio.",
+   "q2": "",
+   "q3": ""
+  },
+  "yearGroup": "Year 12",
+  "yearsUntilApplication": 1,
+  "yearSetAt": "2026-12-01T09:00:00Z",
+  "currentGrades": {
+   "Mathematics": "C"
+  },
+  "testPlans": [
+   {
+    "id": "test_mxvm7xc0671fl7",
+    "test": "TMUA",
+    "status": "planned",
+    "targetDate": "2027-10-12"
+   }
+  ],
+  "notes": "Ask Mr Khan"
+ },
+ "schemaVersion": 4,
+ "shortlist": [
+  "uk-electrical-imperial",
+  "uk-engineering-cambridge"
+ ],
+ "targetTags": {
+  "uk-engineering-cambridge": "dream"
+ },
+ "deadlines": [
+  {
+   "id": "dl_mxvm7xc0rugi5u",
+   "title": "School form",
+   "date": "2027-02-01",
+   "courseId": null,
+   "done": false
+  }
+ ],
+ "planItems": [],
+ "progress": {},
+ "meta": {
+  "firstVisit": "2026-12-20T09:00:00.000Z",
+  "lastVisit": "2026-12-20T09:00:00.000Z",
+  "hasOnboarded": true
+ }
+}

@@ -1601,9 +1601,17 @@ function showSystemSelect() {
 // The first questions are full-screen: one at a time, the workspace hidden.
 const ENTRY_SCREENS = ['reasonSelect', 'systemSelect', 'yearSelect', 'aboutSelect', 'entrySelect', 'subjectOnboard'];
 function showEntryScreen(id) {
+  const was = ENTRY_SCREENS.find(s => !$(s).classList.contains('hidden'));
   ENTRY_SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('workspace').classList.toggle('hidden', !!id);
   if (id) window.scrollTo(0, 0);
+  // The button just pressed is gone: the keyboard and a screen reader carry on from the new screen's heading.
+  if (was && was !== id) queueMicrotask(() => {
+    const h = document.querySelector(id ? `#${id} h1` : '#workspace > .panel:not(.hidden) h1'), at = document.activeElement;
+    if (!h || (at && at !== document.body && at.checkVisibility())) return;
+    h.tabIndex = -1;
+    h.focus({ preventScroll: true });
+  });
 }
 
 // Reveal the workspace, without choosing which view to show.
@@ -1671,12 +1679,14 @@ function chooseSystem(sys) {
 // current view in the new system.
 function changeSystem(sys) {
   if (!qualificationMappings[sys] || sys === AltioraState.getProfile().qualificationSystem) return;
-  AltioraState.setProfile({ qualificationSystem: sys });
+  const had = AltioraState.getProfile().subjects.length;
+  AltioraState.switchSystem(sys, Object.keys(qualificationMappings[sys].subjects));
   applyProfileSystem(sys);
   remapYearLabelForSystem(sys);   // re-express the year in the new system's terms (same normalised value)
   logEvent('system_change', { system: sys });
   rerenderCurrentView();
-  showToast(`Now showing everything in ${SYSTEM_SHORT_LABELS[sys] ?? sys}`);
+  const name = SYSTEM_SHORT_LABELS[sys] ?? sys, now = AltioraState.getProfile().subjects.length;
+  showToast(had && now < had ? `Now in ${name}. Your old subjects are kept if you switch back.` : `Now showing everything in ${name}`);
 }
 
 // Apply the profile system to all tool state + dropdowns and rebuild the
@@ -4328,21 +4338,23 @@ function moveVisibleTarget(courseId, delta) {
 
 let _targetQuery = '';
 // Courses matching every word of the query (course, university or country),
-// not already targets. Display only: the add button saves the course id.
-function targetSearchResults(query, limit = 8) {
-  const words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
+// not already targets (or, with onList, the ones that are). Display only: the add button saves the course id.
+function targetSearchResults(query, limit = 8, onList = false) {
+  const words = searchWords(query);
   if (!words.length || typeof courses === 'undefined') return [];
   const saved = new Set(AltioraState.getShortlist());
   return courses.filter(c => {
-    if (saved.has(c.id)) return false;
-    const hay = `${c.name} ${c.university} ${COUNTRY_LABELS[c.country] ?? c.country} ${CATEGORY_LABEL_MAP[c.category] ?? ''}`.toLowerCase();
+    if (saved.has(c.id) !== onList) return false;
+    const hay = searchable(`${courseSearchText(c)} ${COUNTRY_LABELS[c.country] ?? c.country} ${CATEGORY_LABEL_MAP[c.category] ?? ''}`);
     return words.every(w => hay.includes(w));
   }).slice(0, limit);
 }
 function targetSearchResultsHtml(query) {
   if (!query.trim()) return '';
   const found = targetSearchResults(query);
-  if (!found.length) return `<p class="achv__note" role="status">No course on Altiora matches “${esc(query.trim())}”.</p>`;
+  const have = found.length ? [] : targetSearchResults(query, 2, true);
+  if (have.length) return `<p class="achv__note" role="status">${esc(have.map(courseShortLabel).join(' and '))} ${have.length === 1 ? 'is' : 'are'} already on your list.</p>`;
+  if (!found.length) return `<p class="achv__note" role="status">No course on Altiora matches “${esc(query.trim())}”. Try the university or the subject on its own.</p>`;
   return `<div role="list" aria-label="Matching courses">${found.map(c => `
     <div class="achv-card" role="listitem">
       <div>
@@ -4421,9 +4433,9 @@ function wireTargets(panel) {
   panel.querySelector('#targetSearchResults')?.addEventListener('click', e => {
     const btn = e.target.closest?.('[data-target-add]');
     if (!btn) return;
+    _targetQuery = '';   // found and added: ready for the next one
     toggleShortlist(btn.dataset.targetAdd);   // not saved → adds; the Shortlist re-renders
-    const box = $('targetSearch');
-    if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
+    $('targetSearch')?.focus();
   });
 }
 
@@ -5091,7 +5103,9 @@ function suggestedCourses(saved) {
   const ids = new Set(saved.map(c => c.id));
   const target = saved.find(c => ['below', 'missing', 'gap'].includes(assessmentFor(c).key)) ?? saved[0];
   if (!target) return { target: null, list: [], within: 0, limit: null };
-  return { target, ...AltioraAssessment.alternatives({ target: assessedCourse(target), courses: courses.filter(c => c.category === target.category && !ids.has(c.id)).map(assessedCourse) }) };
+  // “Within your grades” says nothing until there are grades.
+  const graded = !!AltioraState.getProfile().predictedGrades, found = AltioraAssessment.alternatives({ target: assessedCourse(target), courses: courses.filter(c => c.category === target.category && !ids.has(c.id)).map(assessedCourse) });
+  return { target, ...found, limit: graded ? found.limit : null };
 }
 
 // What better predicted grades would open in the target's field, counting only
@@ -5148,10 +5162,10 @@ function shortlistHelpHtml(saved) {
   const ideas = s.list.length ? `
       <section class="applying-section"><h3 class="home-card__title">${review.needsAlternative ? 'Courses with grades nearer yours' : 'Similar courses to compare'}</h3>
       ${adviceLabelHtml()}
-      <p class="card-uni-note">Same field as ${esc(courseShortLabel(first))}. ${s.within ? '' : `${esc(s.limit)} `}Nothing on your list changes unless you save one.</p>
+      <p class="card-uni-note">Same field as ${esc(courseShortLabel(first))}. ${s.within || !s.limit ? '' : `${esc(s.limit)} `}Nothing on your list changes unless you save one.</p>
       <details class="card-uni-info" data-suggested><summary>Compare ${s.list.length === 1 ? 'one course' : `${s.list.length} courses`}: ${esc(s.list.map(x => x.name).join(', '))} ${CARD_CHEVRON_ICON}</summary>
         <ul class="home-list-plain week-compare mt-8">${s.list.map(x => { const c = courses.find(y => y.id === x.id); return compareBoxHtml(c, first, `<div class="home-next__actions"><button type="button" class="home-next__btn" data-target-add="${esc(c.id)}" aria-label="Save ${esc(c.name)}, ${esc(c.university)}">Save this course too</button></div>`); }).join('')}</ul></details></section>`
-    : review.needsAlternative ? `<p class="card-uni-note mt-8" data-coverage-limit>${esc(s.limit)}</p>` : '';
+    : review.needsAlternative && s.limit ? `<p class="card-uni-note mt-8" data-coverage-limit>${esc(s.limit)}</p>` : '';
   const side = saved.length > 1 ? `
       <details class="card-uni-info mt-8" data-side-by-side><summary>Compare your saved courses side by side ${CARD_CHEVRON_ICON}</summary>
         <ul class="home-list-plain week-compare mt-8">${saved.map(c => compareBoxHtml(c, saved[0])).join('')}</ul></details>` : '';
@@ -6009,6 +6023,19 @@ function renderSummaryBar({ groups, total }) {
  * CHECK MODE — RESULTS
  * ═══════════════════════════════════════════════════════════════ */
 
+// The initials students use for universities whose name here is written out.
+const UNIVERSITY_SHORT = {
+  'London School of Economics': 'LSE', 'University College London': 'UCL', "King's College London": 'KCL',
+  'National University of Singapore': 'NUS', 'Nanyang Technological University': 'NTU', 'Singapore Management University': 'SMU', 'Singapore University of Technology & Design': 'SUTD',
+  'University of Hong Kong': 'HKU', 'Chinese University of Hong Kong': 'CUHK', 'Hong Kong Polytechnic University': 'PolyU', 'City University of Hong Kong': 'CityU',
+  'University of Pennsylvania': 'UPenn', 'Carnegie Mellon University': 'CMU', 'New York University': 'NYU', 'Johns Hopkins University': 'JHU', 'University of Southern California': 'USC',
+  'University of Virginia': 'UVA', 'University of Illinois Urbana-Champaign': 'UIUC', 'University of British Columbia': 'UBC', 'Simon Fraser University': 'SFU', 'Trinity College Dublin': 'TCD',
+};
+const searchable = text => String(text).toLowerCase().replace(/['’]/g, '');
+const searchWords = query => searchable(query ?? '').split(/\s+/).filter(Boolean);
+// What a course is found by: its university (and its initials) and its name, in any order.
+const courseSearchText = c => searchable(`${c.university} ${UNIVERSITY_SHORT[c.university] ?? ''} ${c.name}`);
+
 // Lightweight, instant client-side filter on the already-rendered result
 // cards by university OR course name. Runs on top of the country filter
 // (cards are already country/category-filtered when built) — no re-render,
@@ -6016,13 +6043,13 @@ function renderSummaryBar({ groups, total }) {
 function applyResultSearch(rawQuery) {
   const grid = $('courseGrid');
   if (!grid) return;
-  const q = (rawQuery ?? '').trim().toLowerCase();
+  const words = searchWords(rawQuery), q = words.length > 0;
   let shown = 0;
 
   grid.querySelectorAll('.results-group').forEach(sec => {
     let anyMatch = false;
     sec.querySelectorAll('.course-card').forEach(card => {
-      const match = !q || (card.dataset.search || '').includes(q);
+      const match = words.every(w => (card.dataset.search || '').includes(w));
       card.classList.toggle('hidden', !match);
       if (match) { anyMatch = true; shown++; }
     });
@@ -6751,7 +6778,7 @@ function buildCheckCard(course, a) {
   card.setAttribute('role', 'listitem');
   card.dataset.category = course.category ?? '';
   // Lowercased haystack for the in-results search filter (uni + course name).
-  card.dataset.search = `${course.university} ${course.name}`.toLowerCase();
+  card.dataset.search = courseSearchText(course);
 
   const graduationIcon = `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l7-4 7 4-7 4-7-4z"/><path d="M7 10v3.5c0 1.5 1.3 2 3 2s3-.5 3-2V10"/><path d="M17 8v4"/></svg>`;
 
@@ -8910,3 +8937,4 @@ function init() {
 }
 
 init();
+window.AltioraBoot?.ready();

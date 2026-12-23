@@ -1374,6 +1374,24 @@ main     { flex: 1; padding: var(--pad); }
   border-radius: var(--radius-md);
   text-align: center;
 }
+.data-error-banner__title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  margin-bottom: var(--space-3);
+}
+/* Until the first screen opens. It waits a moment, so a quick start shows no flash. */
+.page-opening {
+  padding: 64px 16px;
+  text-align: center;
+  opacity: 0;
+  animation: page-opening 0.2s 0.6s forwards;
+}
+.page-opening__text {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+@keyframes page-opening { to { opacity: 1; } }
 .data-error-banner__msg {
   font-size: var(--text-sm);
   color: var(--color-text-primary);

@@ -47,8 +47,8 @@ test('every page carries the shared preview image and the large summary card wit
 
 test('the app page has a descriptive title', () => {
   const html = read('app.html');
-  assert.match(html, /<title>Altiora · Check your subjects against real courses<\/title>/);
-  assert.equal(meta(html, 'og:title'), 'Altiora · Check your subjects against real courses');
+  assert.match(html, /<title>Altiora · Your plan for university<\/title>/);
+  assert.equal(meta(html, 'og:title'), 'Altiora · Your plan for university');
 });
 
 test('sitemap: <lastmod> only where the page shows a date, and it is that date', () => {

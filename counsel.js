@@ -620,7 +620,8 @@
           requirementIds: t.open.map((/** @type {any} */ r) => r.requirementId) })) });
     }
     const alts = s.alternatives?.list ?? [];
-    const ambitious = targets.length > 0 && targets.every(t => t.grade !== 'meets');
+    // Without grades there is nothing to compare, so nothing here may read as if the grades were low.
+    const graded = !!profile.predictedGrades, ambitious = graded && targets.length > 0 && targets.every(t => t.grade !== 'meets');
     // The list as a whole, in the words the Shortlist uses for it.
     const review = Assessment.reviewList(targets.filter(t => t.assessment));
     // One comparison at a time: changing the list isn't a reason to compare again the same week.
@@ -628,13 +629,15 @@
     if (applying && targets.length && (targets.length === 1 || ambitious || review.needsAlternative) && !(compared.length && Time.daysBetween(since(compared), today) < RULES.spacingDays)) {
       const t = targets.find(x => x.id === s.alternatives?.target?.id) ?? targets[0];
       add({ key: `compare:${targets.map(x => x.id).sort().join(',')}`, stream: 'shortlist', area: 'universities', title: 'Compare a course with different grades',
-        why: `${targets.length === 1 && !ambitious ? 'You’ve saved one course.' : review.headline} Keep ${targets.length === 1 ? 'it' : 'them'}, and look at one you’d also be glad to do.${alts.length ? '' : ` ${s.alternatives?.limit ?? ''}`}`,
+        why: `${targets.length === 1 && !ambitious ? 'You’ve saved one course.' : review.headline} Keep ${targets.length === 1 ? 'it' : 'them'}, and look at one you’d also be glad to do.${alts.length || !graded ? '' : ` ${s.alternatives?.limit ?? ''}`}`,
         claim: { kind: 'altiora', text: 'Meeting the grades isn’t the same as an offer.' }, either: 'Two good options are better than one, however your grades go.', targetIds: targets.map(x => x.id).slice(0, 2),
         change: 'Saving a course whose grades you already meet.', consequence: ambitious ? 3 : 2, time: years === 0 ? 3 : 1, unlocks: 0,
         tasks: [{ key: `compare:${targets.map(x => x.id).sort().join(',')}`, type: 'compare', text: `Compare ${t.name} with another course`, minutes: 20, params: { alternatives: alts.map((/** @type {any} */ x) => x.id).join(',') } }] });
     } else if (applying && !targets.length && (years == null || years <= 1 || reason?.id === 'courses' || upTo(Life.RULES.findCourse))) {
+      // The list can be empty again after a course was found: looking for the next one is a new step.
+      const found = items.filter(i => i.type === 'find-course' && i.done).length;
       add({ key: 'find', area: 'universities', title: `Save one ${fields.length ? `${Activities.FIELDS[fields[0]]?.label.toLowerCase() ?? ''} ` : ''}course you’re curious about`, why: 'You don’t need to decide. One real course shows what universities ask for.', claim: { kind: 'altiora', text: 'It isn’t required by any university.' }, either: 'You can remove it at any time.',
-        change: 'Saving a course.', consequence: 2, time: years === 0 || reason?.id === 'courses' ? 3 : 1, unlocks: 1, tasks: [{ key: 'find:first', type: 'find-course', text: 'Find one course you’re curious about', minutes: 20 }] });
+        change: 'Saving a course.', consequence: 2, time: years === 0 || reason?.id === 'courses' ? 3 : 1, unlocks: 1, tasks: [{ key: found ? `find:${found + 1}` : 'find:first', type: 'find-course', text: 'Find one course you’re curious about', minutes: 20 }] });
     }
 
     if (within(Life.RULES.visit[0], Life.RULES.visit[1]) && (targets.length || fields.length)) add({ key: `visit:${y}`, area: 'universities', title: 'See what studying there is like', why: 'An open day or a recorded talk tells you things an entry requirement can’t. Many are online and free.', claim: { kind: 'typical', text: 'Dates are on each university’s own site.' }, either: 'It helps you choose between courses with the same grades.', targetIds: targets.slice(0, 1).map(t => t.id), change: 'Going to one.', consequence: 1, time: 2,
@@ -664,7 +667,7 @@
         const late = wb.compressed ? ' Some usual steps are already behind you, so the rest are closer together.' : '';
         add({ key: `apply:${entryYear ?? 'any'}`, area: 'applications', title: `Get ready for ${anchor.title}`, why: `${anchor.owner === 'school' ? 'Your school’s date' : 'The date'} is ${niceDate(wb.binding)}.${anchor.owner === 'school' ? ' It comes before the university’s, so it’s the one to plan from.' : ''}${late}${wb.feasible ? '' : ' There may not be room for every step. Tell whoever handles applications at your school today.'}`,
           claim: { kind: anchor.sourceType === 'official' ? 'official' : 'student', text: anchor.sourceType === 'official' ? `Official date, checked ${anchor.lastChecked}.` : 'You entered this date.' }, either: 'References and drafts take longer than they look.',
-          targetIds: anchor.targets.map((/** @type {any} */ t) => t.id), change: 'The date changing.', consequence: 3, time: Time.daysBetween(today, wb.binding) <= 14 ? 4 : Time.daysBetween(today, wb.binding) <= 42 ? 3 : 2, unlocks: 1,
+          targetIds: anchor.targets.map((/** @type {any} */ t) => t.id), change: 'The date changing.', consequence: 3, time: Time.daysBetween(today, wb.binding) <= 14 || wb.compressed ? 4 : Time.daysBetween(today, wb.binding) <= 42 ? 3 : 2, unlocks: 1,   // behind already counts as close
           tasks: (written ? wb.steps : wb.steps.filter(x => !['reference', 'draft', 'review'].includes(x.id))).map(x => ({ key: `apply:${entryYear ?? 'any'}:${x.id}`, type: x.id, text: x.text, minutes: x.minutes, date: x.date, anchorId: anchor.id, anchorDate: wb.binding, params: { ideal: x.ideal, missed: x.missed ? 'yes' : '' } })) });
       }
       // The course that closed first last year comes first.
@@ -682,10 +685,12 @@
     const missed = dates.filter((/** @type {any} */ d) => (d.endDate ?? d.date) < today && Time.daysBetween(d.endDate ?? d.date, today) <= 60 && years === 0 && (d.targets.length || d.owner));
     // A date the student hasn't told us about is a question first (lifecycle.js). It becomes a step once they say they missed it.
     const said = (/** @type {any} */ d) => !d.targets.length || d.owner === 'school' || d.owner === 'me' || (unsent.some(t => d.targets.some((/** @type {any} */ x) => x.id === t.id)) && uniq(targets.map(t => t.country)).some(c => answers[`applied:${c}:${E}`]?.value === 'no'));
+    // They said they haven’t applied: every day counts now. Until they say, it may already be done.
+    const unasked = (/** @type {any} */ d) => !uniq(targets.map(t => t.country)).some(c => answers[`applied:${c}:${E}`]?.value === 'no') && d.owner !== 'me';
     for (const d of missed.filter((/** @type {any} */ x) => said(x) && !(targets.length && !unsent.length)).slice(-1)) {
       add({ key: `missed:${d.id}`, area: 'applications', title: `Check what’s still possible: ${d.title}`, why: `This date was ${niceDate(d.date)}. If you’ve applied, mark it done. If not, ask quickly. Altiora can’t assume an extension.`,
         claim: { kind: d.sourceType === 'official' ? 'official' : 'student', text: d.sourceType === 'official' ? 'The original official date.' : 'You entered this date.' }, either: 'Options shrink with time.', targetIds: d.targets.map((/** @type {any} */ t) => t.id), change: 'Marking the date done.',
-        consequence: 3, time: 3, tasks: [{ key: `missed:${d.id}`, type: 'missed-date', text: 'Ask what’s still possible', minutes: 15, params: { deadline: d.id } }] });
+        consequence: 3, time: unasked(d) ? 3 : 5, tasks: [{ key: `missed:${d.id}`, type: 'missed-date', text: 'Ask what’s still possible', minutes: 15, params: { deadline: d.id } }] });
     }
     appRule();
     if (E != null && !life.facts.started) finalYear();
@@ -702,6 +707,12 @@
     /* ─── Order, and the mix ─── */
     const order = AREAS.map(a => a.id);
     all.sort((a, b) => b.score - a.score || order.indexOf(a.area) - order.indexOf(b.area) || (a.key < b.key ? -1 : 1));
+    // Sending comes after what has to be ready first. In the last days it comes before: what isn't perfect goes as it is.
+    const send = all.findIndex(c => c.key.startsWith('submit:')), ready = all.findIndex(c => c.key.startsWith('apply:') && c.tasks.some(t => ['reference', 'draft', 'review'].includes(t.type) && !closed(t.key)));
+    if (send >= 0 && ready >= 0) {
+      const by = all[send].tasks[0].anchorDate, last = !!by && Time.daysBetween(today, by) <= 3, [a, b] = last ? [send, ready] : [ready, send];
+      if (a > b) all.splice(b, 0, ...all.splice(a, 1));
+    }
     /** @type {Candidate[]} */ const now = [];
     const inExams = (!!exams && exams.from <= today) || examsOn;
     const max = inExams ? 1 : RULES.max;   // during exams, one thing at most
@@ -731,7 +742,7 @@
     const waits = rest.map(c => ({ key: c.key, title: c.title, why: waitWhy(c) }));
     const waiting = items.filter(i => parked(i.key) && (unsent.length || !['date-check', 'ask-school', 'reference'].includes(i.type))).map(i => ({ id: i.id, key: i.key, text: i.text, outcome: i.outcome, type: i.type, on: i.dueDate })).sort((a, b) => a.on.localeCompare(b.on));
     const wanted = [...now, ...rest].slice(0, RULES.planned).flatMap(c => c.tasks.map(t => ({ ...t, origin: 'altiora', status: 'open', priorityKey: c.key, priorityTitle: c.title })));
-    return { now, waits, all, wanted: dedupe(wanted), roadmap: roadmap(), known: [...dated, ...all.flatMap(c => c.tasks)], valid: new Set([...dated.map(t => t.key), ...all.flatMap(c => c.tasks.map(t => t.key)), ...waiting.map(i => i.key)]), areas: areas(), summary: summary(), notice: notice(), came, exams, life, waiting, quiet: now.length ? null : quietly() };
+    return { now, waits, all, first: now.map(c => c.tasks.find(t => !closed(t.key))?.key ?? ''), wanted: dedupe(wanted), roadmap: roadmap(), known: [...dated, ...all.flatMap(c => c.tasks)], valid: new Set([...dated.map(t => t.key), ...all.flatMap(c => c.tasks.map(t => t.key)), ...waiting.map(i => i.key)]), areas: areas(), summary: summary(), notice: notice(), came, exams, life, waiting, quiet: now.length ? null : quietly() };
 
     // The same facts, further ahead: the steps between now and starting, and the dates the plan may not be ready for.
     function roadmap() {
@@ -1006,7 +1017,7 @@
         exploration: n || stopped ? '' : tries ? `${num(tries)} ${tries === 1 ? 'activity' : 'activities'} tried` : '',
         projects: stopped ? '' : project ? 'In progress' : parkedProject?.pausedOn ? 'Paused' : finished ? `${num(finished)} finished` : doneTypes(['story']) || profile.stories > 0 ? 'Saved in your story bank' : '',
         applications: accepted.length ? 'Place accepted' : offers.length ? `${num(offers.length)} ${offers.length === 1 ? 'offer' : 'offers'}` : result || !n ? '' : sent.length ? (sent.length === n ? 'All sent' : `${num(sent.length)} of ${n} sent`)
-          : today < apply.prep ? 'Not yet due' : apply.open && today < apply.open ? 'Time to prepare' : apply.close && today > apply.close ? 'Check your dates' : 'Open now',
+          : today < apply.prep ? 'Not yet due' : apply.open && today < apply.open ? 'Time to prepare' : (apply.close && today > apply.close) || (missed.some((/** @type {any} */ d) => d.kind === 'application' && d.targets.length) && !external) ? 'Check your dates' : 'Open now',
       });
     }
 

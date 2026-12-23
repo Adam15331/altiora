@@ -513,3 +513,39 @@ test('a version 4 save and file load with nothing lost, and plan steps are marke
   assert.equal(other.S.importBackup(fileFor(S, v4, 4)).ok, true);
   assert.deepEqual(plain(other.S.getPlanItems()), plain(S.getPlanItems()));
 });
+
+test('saves made by each older build’s own code open today with every value kept', () => {
+  // tests/fixtures/saves: written by the build of each version, in a browser (docs/release-readiness.md).
+  for (let v = 2; v <= 8; v++) {
+    const raw = read(`tests/fixtures/saves/version-${v}.json`), was = JSON.parse(raw), { S } = loadState({ [KEY]: raw });
+    assert.equal(S.loadProblem(), null, `version ${v}`);
+    let seen = 0;
+    const walk = (/** @type {any} */ a, /** @type {any} */ b, /** @type {string} */ at) => {
+      if (/^(schemaVersion|meta|review)/.test(at) || a == null || a === '' || a === false) return;
+      if (typeof a === 'object') { for (const k of Object.keys(a)) walk(a[k], b?.[k], at ? `${at}.${k}` : k); return; }
+      seen += 1; assert.equal(b, a, `version ${v}: ${at}`);
+    };
+    walk(was, plain(S.getState()), '');
+    assert.ok(seen >= 20, `version ${v}: ${seen} values`);
+    const file = S.exportBackup(), other = loadState();
+    assert.equal(other.S.importBackup(typeof file === 'string' ? file : JSON.stringify(file)).ok, true, `version ${v} as a file`);
+  }
+});
+
+test('changing qualification puts the old subjects and grades aside, and brings them back', () => {
+  const { S, store } = loadState();
+  fillAll(S);
+  const before = plain(S.getProfile()), pick = (/** @type {any} */ p) => [p.subjects, p.predictedGrades, p.currentGrades];
+  assert.equal(S.switchSystem('IB', ['Physics HL', 'Physics SL']), true);
+  assert.deepEqual(pick(plain(S.getProfile())), [[], null, {}]);
+  assert.equal(S.getShortlist().length, 3);
+  const again = loadState({ [KEY]: /** @type {string} */ (store.get(KEY)) }).S;   // kept through a reload
+  again.setProfile({ subjects: ['Physics HL'], predictedGrades: '36' });
+  assert.equal(again.switchSystem('UK_A_Level', []), true);
+  assert.deepEqual(pick(plain(again.getProfile())), pick(before));
+  assert.equal(again.switchSystem('IB', []), true);
+  assert.deepEqual(pick(plain(again.getProfile())), [['Physics HL'], '36', {}]);
+  // A subject both lists have stays; its grade, on another scale, doesn't.
+  const c = loadState().S; fillAll(c); c.switchSystem('HK_DSE', ['Physics', 'Chemistry']);
+  assert.deepEqual(pick(plain(c.getProfile())), [['Physics', 'Chemistry'], null, {}]);
+});

@@ -353,7 +353,10 @@
       const held = called.length && earlier ? earlier.records.filter((/** @type {any} */ d) => d.kind === 'interview' && d.targets.some((/** @type {any} */ t) => called.includes(t.id))).map((/** @type {any} */ d) => [d.date, d.endDate ?? d.date].map(x => `${Number(x.slice(0, 4)) + E - earlier.entryYear}${x.slice(4)}`)) : [];
       if (held.length) add('interviews', 'selection', 'Interviews', `${least(held.map((/** @type {string[]} */ h) => h[0])).slice(0, 7)}-01`, lastOf(most(held.map((/** @type {string[]} */ h) => h[1]))), 'typical');
       const hears = (sent.length ? [...new Set(sent.map(t => t.country))].map(calendar) : calendars);
-      add('answers', 'offers', 'Hear back from universities', least(hears.map(c => c.hear[0])), most(hears.map(c => c.hear[1])), 'typical', sent.length > 0 && !waitingFor.length);
+      // Nothing was sent, and the usual closing dates have gone: there is no answer to wait for.
+      const none = !sent.length && calendars.length > 0 && calendars.every(c => answers[`applied:${c.country}:${E}`]?.value === 'no')
+        && (today > apply.close || (closes.length > 0 && closes.every((/** @type {any} */ d) => (d.endDate ?? d.date) < today)));
+      if (!none) add('answers', 'offers', 'Hear back from universities', least(hears.map(c => c.hear[0])), most(hears.map(c => c.hear[1])), 'typical', sent.length > 0 && !waitingFor.length);
       if (finals) {
         add('exams', 'finals', 'Final exams', finals.from, finals.to, own.length ? 'student' : 'typical', !!result);
         if (finals.resultsKnown) add('results', 'finals', 'Final results', finals.results[0], finals.results[1], 'typical', !!result);

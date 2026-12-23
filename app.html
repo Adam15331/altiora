@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <!-- csp:start --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" /><!-- csp:end -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Check which university courses your subjects and predicted grades open up — 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
-  <title>Altiora · Check your subjects against real courses</title>
+  <meta name="description" content="Your next step to university: a personal plan, and what your subjects and predicted grades open up. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
+  <title>Altiora · Your plan for university</title>
   <link rel="canonical" href="https://usealtiora.com/app.html" />
   <link rel="icon" href="favicon.png" type="image/png" sizes="32x32" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any" />
@@ -20,8 +20,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://usealtiora.com/app.html" />
-  <meta property="og:title" content="Altiora · Check your subjects against real courses" />
-  <meta property="og:description" content="Check which university courses your subjects and predicted grades open up — 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
+  <meta property="og:title" content="Altiora · Your plan for university" />
+  <meta property="og:description" content="Your next step to university: a personal plan, and what your subjects and predicted grades open up. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
   <meta property="og:site_name" content="Altiora" />
   <meta property="og:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <meta property="og:image:width" content="1200" />
@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <link rel="stylesheet" href="tokens.css?v=f5458981" />
-  <link rel="stylesheet" href="styles.css?v=d4011145" />
+  <link rel="stylesheet" href="styles.css?v=de46fb7d" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -63,6 +63,13 @@
   <!-- ── Main content ───────────────────────────────────────── -->
   <main>
     <div class="content">
+
+      <!-- On show until main.js opens the first screen, and if it can't (boot.js). -->
+      <div id="pageOpening" class="page-opening" role="status">
+        <p class="page-opening__text">Opening Altiora…</p>
+        <p class="page-opening__text">If this stays here, refresh the page. Anything you’ve saved is still on this device.</p>
+        <noscript><p class="page-opening__text">Altiora needs JavaScript to build your plan. Turn it on for this site, then refresh the page.</p></noscript>
+      </div>
 
       <!-- ═══════════════════════════════════════════════════════
            First question: what brought them here.
@@ -420,7 +427,7 @@
           <div id="planCombinations"></div>
           <p class="plan-footer-note">
             Subject requirements only — grades and admission tests matter equally.
-            <button class="plan-switch-link" id="planSwitchToCheck" type="button">Use Check Combination</button>
+            <button class="plan-switch-link" id="planSwitchToCheck" type="button">Use Check my subjects</button>
             for full course-by-course details.
           </p>
         </div>
@@ -446,7 +453,7 @@
 
         <div id="strengthsResults" class="hidden results-section">
           <div class="disclaimer-banner" role="note">
-            <p>These are fields of study that match your strengths — not specific courses yet. Pick a field to explore real courses in Check Combination, across all countries.</p>
+            <p>These are fields of study that match your strengths — not specific courses yet. Pick a field to explore real courses in Check my subjects, across all countries.</p>
           </div>
           <div id="strengthsSuggestions" class="results-groups-container"></div>
         </div>
@@ -536,6 +543,8 @@
   <!-- Clipboard toast notification -->
   <div id="toast" class="toast" role="status" aria-live="assertive"></div>
 
+  <!-- First: says the page is opening, and says so if it can't -->
+  <script src="boot.js?v=8a60398c"></script>
   <!-- Data layer must be loaded before main.js -->
   <script src="data/qualificationMappings.js?v=e482c56a"></script>
   <script src="data/courseRequirements.js?v=a315fe2e"></script>
@@ -563,27 +572,27 @@
   <script src="target-comparison.js?v=27859905"></script>
   <script src="course-assessment.js?v=90243f0a"></script>
   <!-- Where the student is on the way to university, and what an answer changes -->
-  <script src="lifecycle.js?v=3600d825"></script>
+  <script src="lifecycle.js?v=85d250ca"></script>
   <script src="outcomes.js?v=5f0f3c32"></script>
   <!-- Open file formats: sharing a copy, and suggested changes (docs/context-schema.md) -->
   <script src="context-schema.js?v=e049fdb2"></script>
   <script src="shared-context.js?v=8e980a25"></script>
   <script src="proposals.js?v=f78bd679"></script>
   <script src="feature-flags.js?v=938fc347"></script>
-  <script src="state.js?v=1e11d825"></script>
+  <script src="state.js?v=05513a97"></script>
   <!-- The weekly plan: pure modules, then the pages that show them -->
-  <script src="timeline.js?v=965f3251"></script>
+  <script src="timeline.js?v=5b28fe31"></script>
   <script src="progress.js?v=7329fe61"></script>
   <script src="projects.js?v=af504d71"></script>
   <script src="roadmap.js?v=c9e72470"></script>
   <script src="activities.js?v=d98d1d3d"></script>
   <script src="data/opportunities.js?v=96ba878e"></script>
-  <script src="counsel.js?v=70cb638e"></script>
+  <script src="counsel.js?v=7661b844"></script>
   <script src="checkin.js?v=ed5e6aa5"></script>
   <script src="strengths-param.js?v=3b4c1333"></script>
-  <script src="guide-ui.js?v=a1832f88"></script>
+  <script src="guide-ui.js?v=bb2260af"></script>
   <script src="guide-tasks.js?v=6b08a688"></script>
   <script src="guide-progress.js?v=5a69530d"></script>
-  <script src="main.js?v=64789bad"></script>
+  <script src="main.js?v=cc044007"></script>
 </body>
 </html>

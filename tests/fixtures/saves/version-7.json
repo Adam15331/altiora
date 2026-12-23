@@ -1,0 +1,193 @@
+{
+ "profile": {
+  "stage": "building",
+  "qualificationSystem": "UK_A_Level",
+  "subjects": [
+   "Mathematics",
+   "Physics",
+   "Economics"
+  ],
+  "predictedGrades": {
+   "Mathematics": "B",
+   "Physics": "B",
+   "Economics": "A"
+  },
+  "interests": [],
+  "candidateFields": [
+   "engineering"
+  ],
+  "achievements": [
+   {
+    "type": "project",
+    "title": "Built a robot",
+    "organisation": "",
+    "level": "",
+    "date": "2026-10-01",
+    "description": "A line follower",
+    "situation": "",
+    "whatIDid": "",
+    "whatItTaught": "",
+    "whyItMattered": "",
+    "fields": [
+     "engineering"
+    ],
+    "id": "ach_mxvm7xc0i6ujzy"
+   }
+  ],
+  "applicationTasks": {
+   "personal-statement": true
+  },
+  "interviewPractice": {},
+  "statementDrafts": {
+   "q1": "I first took apart a radio.",
+   "q2": "",
+   "q3": ""
+  },
+  "yearGroup": "Year 12",
+  "yearsUntilApplication": 1,
+  "yearSetAt": "2026-12-01T09:00:00Z",
+  "currentGrades": {
+   "Mathematics": "C"
+  },
+  "testPlans": [
+   {
+    "id": "test_mxvm7xc0ibf8qe",
+    "test": "TMUA",
+    "status": "planned",
+    "targetDate": "2027-10-12"
+   }
+  ],
+  "notes": "Ask Mr Khan",
+  "predictedOn": "2026-12-20",
+  "entryYear": null,
+  "entryUnsure": false,
+  "visitReason": null,
+  "availability": {
+   "minutes": null,
+   "blocks": []
+  },
+  "gradeLog": [
+   {
+    "id": "gr_mxvm7xc0xfbtst",
+    "subject": "Physics",
+    "kind": "assessment",
+    "grade": "C",
+    "score": null,
+    "outOf": null,
+    "date": "2026-12-10",
+    "topic": "Mechanics",
+    "feedback": "",
+    "difficulty": ""
+   },
+   {
+    "id": "gr_mxvm7xc02sb3jw",
+    "subject": "Mathematics",
+    "kind": "working",
+    "grade": "C",
+    "score": null,
+    "outOf": null,
+    "date": "2026-12-20",
+    "topic": "",
+    "feedback": "",
+    "difficulty": ""
+   }
+  ],
+  "attempts": [],
+  "projects": [],
+  "timeZone": "UTC"
+ },
+ "schemaVersion": 7,
+ "shortlist": [
+  "uk-electrical-imperial",
+  "uk-engineering-cambridge"
+ ],
+ "targetTags": {
+  "uk-engineering-cambridge": "dream"
+ },
+ "deadlines": [
+  {
+   "id": "dl_mxvm7xc0rm2ptw",
+   "title": "School form",
+   "date": "2027-02-01",
+   "courseId": null,
+   "done": false,
+   "owner": "me"
+  }
+ ],
+ "planItems": [
+  {
+   "id": "plan_mxvm7xc0g7yevt",
+   "key": "meet:maths",
+   "priorityKey": "",
+   "priorityTitle": "",
+   "type": "meeting",
+   "text": "Meet Mr Khan",
+   "addedOn": "2026-12-20",
+   "dueDate": "2026-12-28",
+   "requirementIds": [],
+   "targetIds": [],
+   "done": false,
+   "area": "academics",
+   "minutes": 0,
+   "origin": "earlier",
+   "status": "open",
+   "started": false,
+   "edited": false,
+   "pinned": false,
+   "doneOn": "",
+   "followUp": "",
+   "anchorId": null,
+   "anchorDate": "",
+   "blocker": "",
+   "outcome": "",
+   "params": {},
+   "data": {}
+  },
+  {
+   "id": "plan_mxvm7xc0va9igd",
+   "key": "practice:one",
+   "priorityKey": "",
+   "priorityTitle": "",
+   "type": "practice",
+   "text": "Practise mechanics",
+   "addedOn": "2026-12-20",
+   "dueDate": "2027-01-03",
+   "requirementIds": [],
+   "targetIds": [],
+   "done": false,
+   "area": "academics",
+   "minutes": 40,
+   "origin": "altiora",
+   "status": "open",
+   "started": false,
+   "edited": false,
+   "pinned": false,
+   "doneOn": "",
+   "followUp": "",
+   "anchorId": null,
+   "anchorDate": "",
+   "blocker": "",
+   "outcome": "",
+   "params": {},
+   "data": {}
+  }
+ ],
+ "targetEntry": {},
+ "journey": {
+  "applications": {},
+  "answers": {}
+ },
+ "review": {
+  "lastOn": "",
+  "nextOn": "",
+  "log": [],
+  "undo": null
+ },
+ "progress": {},
+ "meta": {
+  "firstVisit": "2026-12-20T09:00:00.000Z",
+  "lastVisit": "2026-12-20T09:00:00.000Z",
+  "prevVisit": null,
+  "hasOnboarded": true
+ }
+}
