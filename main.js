@@ -1011,12 +1011,29 @@ function hideLoadingSpinner() {
  *   { v: 'field', fieldId, from }            – a field profile
  * ═══════════════════════════════════════════════════════════════ */
 
+let _pressed = '';             // the last control pressed: it may be redrawn before the next screen is recorded
 let _restoringRoute = false;   // true while applying a popstate route — suppresses pushes
 let _curIdx = 0;               // depth of the current entry in the app's linear history
 
 function sameRoute(a, b) {
   return !!a && !!b && a.v === b.v && a.mode === b.mode
       && a.task === b.task && a.fieldId === b.fieldId;
+}
+
+// What was pressed to leave each screen, so coming back puts the focus there again.
+const _leftFrom = /** @type {Record<number, string>} */ ({});
+function openerOf(el) {
+  if (!el || el === document.body) return '';
+  const part = k => (el.dataset?.[k] ? `[data-${k}="${CSS.escape(el.dataset[k])}"]` : '');
+  return el.id ? `#${CSS.escape(el.id)}` : ['g', 'id', 'dest', 'go', 'mode'].map(part).join('');
+}
+// The control that opened the screen just left, or the heading when it has gone.
+function focusAfterBack() {
+  const shown = e => e.getClientRects().length > 0 && !e.closest('.hidden'), all = q => [...document.querySelectorAll(q)].filter(shown);
+  const was = _leftFrom[_curIdx], el = (was && all(was).find(e => !e.disabled)) || all('main h1, main h2')[0];
+  if (!el) return;
+  if (/^H[12]$/.test(el.tagName) && !el.hasAttribute('tabindex')) el.tabIndex = -1;
+  el.focus();
 }
 
 // Record the current screen into history. Replaces the entry when this is the
@@ -1030,6 +1047,7 @@ function markRoute(route, { replace = false } = {}) {
     _curIdx = (history.state && typeof history.state.idx === 'number') ? history.state.idx : 0;
     history.replaceState({ altiora: route, idx: _curIdx }, '');
   } else {
+    _leftFrom[_curIdx] = _pressed;
     _curIdx += 1;
     history.pushState({ altiora: route, idx: _curIdx }, '');
   }
@@ -1257,7 +1275,7 @@ function yearNeedsConfirm(profile, now = new Date()) {
 }
 
 const YEAR_SELECT_COPY = {
-  heading: 'What year are you in?',
+  heading: 'Which year are you in?',
   sub: '',
 };
 
@@ -1268,19 +1286,15 @@ function showYearSelect({ confirm = false } = {}) {
   const p = AltioraState.getProfile();
   const sys = p.qualificationSystem;
   const options = YEAR_OPTIONS[sys] || YEAR_OPTIONS.UK_A_Level;
-  const saved = confirm ? p.yearGroup : null;
+  const saved = p.yearGroup;
   const setOn = confirm && !Number.isNaN(Date.parse(p.yearSetAt ?? ''))
     ? ` on ${new Date(p.yearSetAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
   $('yearSelectHeading').textContent = confirm ? 'Is this still your year group?' : YEAR_SELECT_COPY.heading;
   $('yearSelectSub').textContent = confirm
-    ? `You told us you were in ${saved}${setOn}. A new school year has started since then, so choose the year you're in now.`
+    ? `You were in ${saved}${setOn}. A new school year has started since.`
     : YEAR_SELECT_COPY.sub;
-  $('yearCards').innerHTML = options.map(o => `
-    <button class="stage-card stage-card--year${o.label === saved ? ' stage-card--saved' : ''}" data-year-label="${esc(o.label)}" data-years="${o.years}" role="listitem">
-      <span class="stage-card__title">${esc(o.label)}</span>${o.label === saved ? `
-      <span class="stage-card__desc">Your saved year group</span>` : ''}
-    </button>`).join('');
-  $$('#yearCards .stage-card').forEach(card =>
+  $('yearCards').innerHTML = options.map(o => `<button type="button" class="alt-choice" data-year-label="${esc(o.label)}" data-years="${o.years}" aria-pressed="${o.label === p.yearGroup}">${esc(o.label)}</button>`).join('');
+  $$('#yearCards .alt-choice').forEach(card =>
     card.addEventListener('click', () => chooseYear(card.dataset.yearLabel, parseInt(card.dataset.years, 10))));
   showEntryScreen('yearSelect');
   markRoute({ v: 'year' });
@@ -1296,7 +1310,7 @@ function chooseYear(label, years) {
     yearSetAt: new Date().toISOString(),
   });
   logEvent('year_select', { label, years });
-  if (!AltioraState.getProfile().stage) {   // the first visit
+  if (_firstVisit) {
     AltioraState.setStage(yearImpliedStage(years) || DEFAULT_STAGE);
     AltioraGuide.showAbout();
     return;
@@ -1307,11 +1321,12 @@ function chooseYear(label, years) {
 // The steps after each first question. Every one can be changed in Your profile.
 function afterReason() {
   const p = AltioraState.getProfile();
-  if (!p.qualificationSystem) showSystemSelect();
+  if (_firstVisit || !p.qualificationSystem) showSystemSelect();
   else if (p.yearsUntilApplication == null) showYearSelect();
   else finishOnboarding();
 }
 function finishOnboarding() {
+  _firstVisit = false;
   showWorkspace();
   AltioraGuide.refresh('Your first plan');   // whatever opens first, the plan is ready
   const mode = _strengthsLinkPending ? 'strengths' : _linkedView || 'home';
@@ -1594,16 +1609,22 @@ function remapYearLabelForSystem(sys) {
 // Show the full-screen qualification-system selection screen (first
 // onboarding step / the one-time prompt for old saves missing a system).
 function showSystemSelect() {
+  const sys = AltioraState.getProfile().qualificationSystem;
+  $$('#systemCards .alt-choice').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.system === sys)));
   showEntryScreen('systemSelect');
   markRoute({ v: 'system' });
 }
 
 // The first questions are full-screen: one at a time, the workspace hidden.
+let _firstVisit = false;   // four counted steps, in order, each showing what was chosen when they come back to it
 const ENTRY_SCREENS = ['reasonSelect', 'systemSelect', 'yearSelect', 'aboutSelect', 'entrySelect', 'subjectOnboard'];
 function showEntryScreen(id) {
   const was = ENTRY_SCREENS.find(s => !$(s).classList.contains('hidden'));
   ENTRY_SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('workspace').classList.toggle('hidden', !!id);
+  ['mainNav', 'profileNavBtn'].forEach(x => $(x).classList.toggle('hidden', !!id));
+  if (id && !AltioraState.getProfile().stage) _firstVisit = true;
+  $$('.alt-step').forEach(x => x.classList.toggle('hidden', !_firstVisit));
   if (id) window.scrollTo(0, 0);
   // The button just pressed is gone: the keyboard and a screen reader carry on from the new screen's heading.
   if (was && was !== id) queueMicrotask(() => {
@@ -1670,7 +1691,7 @@ function chooseSystem(sys) {
   remapYearLabelForSystem(sys);
   logEvent('system_select', { system: sys });
   // Year comes right after the system (its labels depend on it).
-  if (AltioraState.getProfile().yearsUntilApplication == null) showYearSelect();
+  if (_firstVisit || AltioraState.getProfile().yearsUntilApplication == null) showYearSelect();
   else finishOnboarding();   // a returning student whose save had no system
 }
 
@@ -8782,7 +8803,7 @@ function init() {
   }
 
   // System selection cards (second onboarding step)
-  $$('#systemSelect .stage-card').forEach(card =>
+  $$('#systemCards .alt-choice').forEach(card =>
     card.addEventListener('click', () => chooseSystem(card.dataset.system))
   );
 
@@ -8828,31 +8849,6 @@ function init() {
   });
   document.addEventListener('click', closeFieldsMenu);
 
-  // About pill: tap/click toggles, close control, click-away and Escape
-  // dismiss — same popover pattern as the fields menu. Hover-reveal is CSS,
-  // on hover-capable devices only.
-  const aboutSet = open => {
-    $('aboutPanel')?.classList.toggle('open', open);
-    $('aboutPill')?.setAttribute('aria-expanded', String(open));
-  };
-  $('aboutPill')?.addEventListener('click', e => {
-    e.stopPropagation();
-    aboutSet(!$('aboutPanel')?.classList.contains('open'));
-  });
-  // Closing from inside the panel hands focus back to the pill, so a
-  // keyboard user is never dropped onto <body>; tabbing out closes it.
-  const aboutCloseToPill = () => {
-    const inside = $('aboutPanel')?.contains(document.activeElement);
-    aboutSet(false);
-    if (inside) $('aboutPill')?.focus();
-  };
-  $('aboutClose')?.addEventListener('click', e => { e.stopPropagation(); aboutCloseToPill(); });
-  $('aboutPanel')?.addEventListener('click', e => e.stopPropagation());
-  $('aboutPanel')?.closest('.about-wrap')?.addEventListener('focusout', e => {
-    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) aboutSet(false);
-  });
-  document.addEventListener('click', () => aboutSet(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') aboutCloseToPill(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFieldsMenu(); });
   // One reactive fan-out keeps EVERY candidateFields surface in sync (nav
   // count/dropdown, field-profile pins, Strengths KEEP buttons, planner grid,
@@ -8893,7 +8889,9 @@ function init() {
     _restoringRoute = true;
     try { renderRoute(route); } finally { _restoringRoute = false; }
     updateBackControl();
+    focusAfterBack();
   });
+  document.addEventListener('click', e => { _pressed = openerOf(e.target.closest?.('button, a, summary')); }, true);
   $('planSwitchToCheck').addEventListener('click', () => switchMode('check'));
 
   // ── Entry router ─────────────────────────────────────────────

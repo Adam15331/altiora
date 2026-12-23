@@ -419,24 +419,27 @@
 
   /* ─── The first questions ─── */
   G.showReason = () => {
-    $('reasonCards').innerHTML = AltioraCounsel.REASONS.filter(r => !r.past).map(r => `<button type="button" class="stage-card stage-card--year" role="listitem" data-g="reason" data-id="${r.id}"><span class="stage-card__title">${esc(r.label)}</span></button>`).join('');
+    $('reasonCards').innerHTML = AltioraCounsel.REASONS.filter(r => !r.past).map(r => `<button type="button" class="alt-choice" data-g="reason" data-id="${r.id}" aria-pressed="${r.id === AltioraState.getProfile().visitReason}">${esc(r.label)}</button>`).join('');
     showEntryScreen('reasonSelect');
     markRoute({ v: 'reason' });
   };
   G.acts.reason = id => { AltioraState.setProfile({ visitReason: id }); afterReason(); };
+  let _about = null;   // what is on the form, so going back a question and forward again keeps it
   // One screen, nothing required: what they’re interested in, and the year they’d start.
   G.showAbout = () => {
     const c = planningContext(), y = c.suggestedEntry, reason = c.profile.visitReason, tests = reason === 'tests';
-    const chip = (type, name, id, label, on) => `<label class="subject-chip${on ? ' selected' : ''}"><input type="${type}" name="${name}" value="${esc(id)}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
-    const list = tests ? AltioraState.TESTS : Object.entries(AltioraActivities.FIELDS).map(([id, f]) => ({ id, label: f.label })), had = tests ? [] : c.profile.candidateFields ?? [];
-    const start = 'When do you expect to start university?', undecided = reason === 'undecided';
-    $('aboutSelectHeading').textContent = undecided ? start : tests ? 'Which test, if you know?' : 'What are you interested in studying, if anything?';
-    $('aboutForm').innerHTML = `<form data-g-form="about" class="about-form">
-      ${undecided ? '' : `<fieldset aria-labelledby="aboutSelectHeading"><div class="about-form__chips">${list.map(x => chip('checkbox', 'about', x.id, x.label, had.includes(x.id))).join('')}</div></fieldset>`}
-      <fieldset${undecided ? ' aria-labelledby="aboutSelectHeading">' : `><legend class="home-card__title">${start}</legend>`}
-        <div class="about-form__chips">${chip('radio', 'entry', y, `${y} (usual)`, true)}${chip('radio', 'entry', y + 1, y + 1, false)}${chip('radio', 'entry', 'unsure', 'I’m not sure', false)}</div></fieldset>
-      <p class="achv__note" role="status" data-about-status></p>
-      <button type="submit" class="fo-btn fo-btn--primary">Show me my next step</button></form>`;
+    const chip = (type, name, id, label, on) => `<label class="alt-chip${on ? ' alt-chip--on' : ''}"><input type="${type}" name="${name}" value="${esc(id)}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
+    const list = tests ? AltioraState.TESTS : Object.entries(AltioraActivities.FIELDS).map(([id, f]) => ({ id, label: f.label }));
+    const undecided = reason === 'undecided', kept = _about?.reason === reason ? _about : null, had = kept?.picked ?? (tests ? [] : c.profile.candidateFields ?? []);
+    const chosen = kept?.entry === 'unsure' ? 'unsure' : String(y + (kept?.later ?? 0)), start = v => (v === 'unsure' ? 'Entry year: not sure yet' : `Starting university in ${v}`);
+    const years = `<div class="alt-chips">${[[y, `${y} (usual)`], [y + 1, y + 1], ['unsure', 'Not sure']].map(([id, label]) => chip('radio', 'entry', id, label, String(id) === chosen)).join('')}</div>`;
+    $('aboutSelectHeading').textContent = undecided ? 'When would you start university?' : tests ? 'Which test?' : 'What interests you?';
+    $('aboutForm').innerHTML = `<form data-g-form="about" class="alt-form">
+      ${undecided ? `<fieldset aria-labelledby="aboutSelectHeading">${years}</fieldset>` : `<p class="alt-text alt-ask__sub">${tests ? 'Not sure? Skip this.' : `Choose up to ${AltioraState.MAX_CANDIDATE_FIELDS}, or skip.`}</p>
+      <fieldset aria-labelledby="aboutSelectHeading"><div class="alt-chips">${list.map(x => chip('checkbox', 'about', x.id, x.label, had.includes(x.id))).join('')}</div></fieldset>
+      <p class="alt-meta" role="status" data-about-status></p>
+      <details class="alt-year"><summary><span data-entry-now>${start(chosen)}</span> <span class="alt-link">Change</span></summary><fieldset><legend class="sr-only">When would you start university?</legend>${years}</fieldset></details>`}
+      <button type="submit" class="alt-action alt-action--main">See my next step</button></form>`;
     showEntryScreen('aboutSelect');
     markRoute({ v: 'about' });
   };
@@ -444,21 +447,25 @@
     if (!e.target.closest?.('#aboutForm')) return;
     const picked = [...document.querySelectorAll('#aboutForm [name="about"]:checked')], max = AltioraState.MAX_CANDIDATE_FIELDS, over = picked.length > max;
     if (over) e.target.checked = false;
-    document.querySelector('[data-about-status]').textContent = over ? `You can choose up to ${max}. Take one off to change it.` : '';
-    document.querySelectorAll('#aboutForm .subject-chip').forEach(l => l.classList.toggle('selected', l.querySelector('input').checked));
+    const note = document.querySelector('[data-about-status]'), y = document.querySelector('#aboutForm [name="entry"]:checked')?.value ?? '', now = document.querySelector('[data-entry-now]');
+    if (now) now.textContent = y === 'unsure' ? 'Entry year: not sure yet' : `Starting university in ${y}`;
+    _about = { reason: AltioraState.getProfile().visitReason, picked: [...document.querySelectorAll('#aboutForm [name="about"]:checked')].map(x => x.value), entry: y, later: y === 'unsure' ? 0 : Number(y) - planningContext().suggestedEntry };
+    if (note) note.textContent = over ? `You can choose up to ${max}. Take one off to change it.` : '';
+    document.querySelectorAll('#aboutForm .alt-chip').forEach(l => l.classList.toggle('alt-chip--on', l.querySelector('input').checked));
   });
   G.forms.about = f => {
     const d = new FormData(f), tests = AltioraState.getProfile().visitReason === 'tests', picked = d.getAll('about').map(String), entry = String(d.get('entry'));
     if (tests) picked.forEach(t => AltioraState.setTestPlan(t, 'planned', ''));
     else if (AltioraState.getProfile().visitReason !== 'undecided') { AltioraState.getProfile().candidateFields.filter(x => !picked.includes(x)).forEach(x => AltioraState.removeCandidateField(x)); picked.forEach(x => AltioraState.addCandidateField(x)); }
     AltioraState.setEntryYear(entry === 'unsure' ? 'unsure' : Number(entry));
+    _about = null;
     finishOnboarding();
   };
   G.showEntry = () => {
     const c = planningContext(), y = c.suggestedEntry;
-    const card = (id, title, note) => `<button type="button" class="stage-card stage-card--year" role="listitem" data-g="entry" data-id="${id}"><span class="stage-card__title">${esc(title)}</span><span class="stage-card__desc">${esc(note)}</span></button>`;
-    $('entrySub').textContent = `Most students in ${c.profile.yearGroup} would start in ${y}. Some dates and requirements depend on it.`;
-    $('entryCards').innerHTML = card(y, `${y}`, 'Suggested from your year group') + card(y + 1, `${y + 1}`, 'A gap year, or an extra year at school') + card('unsure', 'I’m not sure', 'Fine. Altiora won’t assume a year.');
+    const now = c.entryYear ?? 'unsure', card = (id, title, note) => `<button type="button" class="alt-choice" data-g="entry" data-id="${id}" aria-pressed="${id === now}">${esc(title)}<small>${esc(note)}</small></button>`;
+    $('entrySub').textContent = `${c.profile.yearGroup} usually means ${y} entry.`;
+    $('entryCards').innerHTML = card(y, `${y}`, 'Usual for your year') + card(y + 1, `${y + 1}`, 'A gap year or an extra year') + card('unsure', 'Not sure', 'You can set it later');
     showEntryScreen('entrySelect');
     markRoute({ v: 'entry' });
   };

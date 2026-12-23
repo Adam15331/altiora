@@ -57,9 +57,11 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 /* What is scrolled or tabbed to stops clear of the fixed top bar (55px), and of the change note while it is open. */
-html  { scroll-behavior: smooth; scroll-padding-top: 72px; }
-html:has(#changeNote:not(.hidden)) { scroll-padding-bottom: calc(45vh + var(--space-6)); }
-body:has(#changeNote:not(.hidden)) { padding-bottom: calc(45vh + var(--space-6)); }   /* so the end of the page can clear it too */
+html  { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar-h, 54px) + 18px); }
+html:has(.alt-tabs:not(.hidden)) { scroll-padding-top: 95px; }
+@media (max-width: 810px) { html:has(.alt-tabs:not(.hidden)) { scroll-padding: 18px 0 calc(77px + env(safe-area-inset-bottom)); } }
+html:has(#changeNote:not(.hidden)) { scroll-padding-bottom: calc(45vh + var(--space-6) + 60px); }
+body:has(#changeNote:not(.hidden)) { padding-bottom: calc(45vh + var(--space-6) + var(--tabs-h, 0px)); }   /* so the end of the page can clear it too */
 body  {
   font-family: var(--font-sans);
   font-size: var(--text-base);
@@ -105,29 +107,6 @@ a:hover { opacity: .8; }
   display: flex;
   align-items: center;
 }
-/* In-app back control — mirrors the browser Back button, shown only when
-   there's an app entry to return to. CE mono, hairline, quiet. */
-.nav__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-right: var(--space-4);
-  padding: 6px 12px;
-  border: var(--ce-hairline, 1px solid var(--color-border));
-  border-radius: var(--ce-radius-pill, 999px);
-  background: transparent;
-  color: var(--ce-ink, var(--color-text-primary));
-  font-family: var(--ce-font-mono, inherit);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--t-fast), border-color var(--t-fast);
-}
-.nav__back:hover { background: var(--ce-accent, var(--color-cat-cs-bg)); border-color: var(--ce-ink, var(--color-text-primary)); }
-.nav__back:focus-visible { outline: 2px solid var(--ce-ink, var(--color-text-primary)); outline-offset: 2px; }
-.nav__back.hidden { display: none; }
-
 /* The wordmark is the home control — a reset <button>, modest nav scale. */
 .nav__brand   {
   display: flex; flex-direction: column; align-items: flex-start;
@@ -172,33 +151,10 @@ a:hover { opacity: .8; }
 /* On app.html it is a button about Altiora, not the page's main action, so it isn't filled. */
 button.about-pill { background: transparent; }
 .about-pill:hover { transform: translateY(-1px); }
-.about-panel {
-  display: none; position: absolute; right: 0; top: calc(100% + 8px);
-  width: min(340px, calc(100vw - 24px));
-  background: var(--ce-bg); border: var(--ce-hairline); border-radius: 10px;
-  padding: 20px 22px; z-index: 200; text-align: left;
-}
 /* Anchored to the pill (the wrap is its positioned parent). At phone widths
    the pill can sit mid-nav, so the panel clamps to the viewport gutters
    instead of overflowing an edge. */
-@media (max-width: 560px) {
-  .about-panel { position: fixed; left: 12px; right: 12px; width: auto; top: 70px; }
-}
-.about-panel.open { display: block; }
-@media (hover: hover) and (pointer: fine) { .about-wrap:hover .about-panel { display: block; } }
-.about-panel p { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--ce-ink); padding-right: 14px; }
 /* The credit is a footnote, not a second claim: hairline rule, mono, muted. */
-.about-panel p.about-panel__credit {
-  margin-top: 14px; padding: 12px 0 0;
-  border-top: var(--ce-hairline);
-  font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .02em;
-  color: var(--ce-ink-60);
-}
-.about-panel__close {
-  position: absolute; top: 8px; right: 10px; background: none; border: none;
-  font-size: var(--text-base); line-height: 1; color: var(--ce-ink-60); cursor: pointer; padding: 4px;
-}
-
 /* ═══════════════════════════════════════════════════════════════
  * Main layout
  * ═══════════════════════════════════════════════════════════════ */
@@ -236,64 +192,6 @@ main     { flex: 1; padding: var(--pad); }
 /* ═══════════════════════════════════════════════════════════════
  * Stage selection — full-screen entry (onboarding)
  * ═══════════════════════════════════════════════════════════════ */
-.stage-select {
-  padding: var(--space-16) 0 var(--space-12);
-  text-align: center;
-  animation: panelIn .2s ease both;
-}
-.stage-select__heading {
-  font-family: var(--font-display);
-  font-size: clamp(2rem, 5vw, 3rem);
-  font-weight: 600;
-  letter-spacing: -.6px;
-  line-height: 1.1;
-  margin-bottom: var(--space-4);
-}
-.stage-select__sub {
-  font-size: var(--text-lg);
-  color: var(--color-text-secondary);
-  max-width: 480px;
-  margin: 0 auto var(--space-10);
-  line-height: 1.65;
-}
-.stage-cards {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-4);
-  max-width: 760px;
-  margin: 0 auto;
-}
-.stage-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  text-align: left;
-  gap: var(--space-2);
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  background: var(--color-surface);
-  cursor: pointer;
-  transition: border-color var(--t-base), box-shadow var(--t-base);
-}
-.stage-card:hover {
-  border-color: var(--color-text-primary);
-  box-shadow: 0 4px 16px rgba(0,0,0,.06);
-}
-.stage-card__title {
-  font-family: var(--font-sans);
-  font-size: var(--text-lg);
-  font-weight: 700;
-  letter-spacing: -.2px;
-  color: var(--color-text-primary);
-  line-height: 1.25;
-}
-.stage-card__desc {
-  font-size: var(--text-sm);
-  color: var(--color-text-secondary);
-  line-height: 1.65;
-}
-
 /* ═══════════════════════════════════════════════════════════════
  * Stage bar — indicator + tool sub-nav (replaces the old tab bar)
  * ═══════════════════════════════════════════════════════════════ */
@@ -1079,9 +977,7 @@ main     { flex: 1; padding: var(--pad); }
 
 
 @media (max-width: 640px) {
-  /* Stack stage cards on mobile */
-  .stage-cards { grid-template-columns: 1fr; }
-  .stage-bar { flex-direction: column; align-items: flex-start; }
+  /* Stack stage cards on mobile */  .stage-bar { flex-direction: column; align-items: flex-start; }
   /* Keep each toolbar row to the screen width: rows stretch instead of
      sizing to their content, so the wider Space Mono labels wrap within
      the 375px viewport rather than scrolling the page sideways. */
@@ -1099,7 +995,6 @@ main     { flex: 1; padding: var(--pad); }
   .fo-subjects { grid-template-columns: 1fr; }
   .fo__title { font-size: 2rem; }
   .fo-back { margin-left: 0; }
-  .stage-select__heading { font-size: 1.75rem; }
 }
 
 
@@ -1669,7 +1564,7 @@ main     { flex: 1; padding: var(--pad); }
   margin-bottom: var(--space-4);
   border-bottom: 2px solid currentColor;
   position: sticky;
-  top: 54px;
+  top: var(--bar-h, 54px);
   z-index: 10;
   background: var(--color-bg);
 }
@@ -2204,7 +2099,7 @@ main     { flex: 1; padding: var(--pad); }
  * ═══════════════════════════════════════════════════════════════ */
 .toast {
   position: fixed;
-  bottom: var(--space-8); left: 50%;
+  bottom: calc(var(--tabs-h, 0px) + var(--space-8)); left: 50%;
   transform: translateX(-50%) translateY(6px);
   background: var(--color-text-primary);
   color: #fff;
@@ -3243,21 +3138,8 @@ footer p {
 
 /* ── Display headings → Bricolage, confident weights ───────────── *
  * Several titles were set to the body sans in earlier passes; bring
- * them back to the display face now that it's the locked language. */
-.home__welcome,
-.fo__title,
-.stage-select__heading { font-weight: 700; }
-.home-next__text,
-.home-card__title,
-.field-card__name,
-.fo-section__head,
-.plan-section-head,
-.applying__title,
-.applying-section__head,
-.shortlist-insights__title,
-.stage-card__title,
-.empty-state h2,
-.empty-state h3 {
+ * them back to the display face now that it's the locked language. */.home__welcome, .fo__title { font-weight: 700; }
+.home-next__text, .home-card__title, .field-card__name, .fo-section__head, .plan-section-head, .applying__title, .applying-section__head, .shortlist-insights__title, .empty-state h2, .empty-state h3 {
   font-family: var(--ce-font-display);
   font-weight: 700;
   letter-spacing: -.02em;
@@ -3390,9 +3272,6 @@ footer p {
 .search-input { border: var(--ce-hairline); }
 
 /* ── Onboarding stage/system cards → flat hairline, selected state ─ */
-.stage-card { background: var(--ce-surface); }
-.stage-card:hover { border-color: var(--ce-ink); }
-
 /* ── Course Finder card → same hairline container as .course-card ─ */
 .reverse-card {
   background: var(--ce-surface);
@@ -3859,7 +3738,7 @@ button.plan-combo-tag--drop:focus-visible {
 /* Sits directly beneath the sticky site nav (54px tall), never under it. */
 .fo-anchornav {
   position: sticky;
-  top: 54px;
+  top: var(--bar-h, 54px);
   z-index: 40;
   display: flex;
   flex-wrap: wrap;
@@ -4230,7 +4109,7 @@ button.plan-combo-tag--drop:focus-visible {
    = nav height); plain text on canvas, hairline underline, no box. */
 .stmt__total {
   position: sticky;
-  top: 57px;
+  top: var(--bar-h, 57px);
   z-index: 5;
   margin: 0 0 var(--space-4);
   padding: 6px 0;
@@ -4794,10 +4673,6 @@ button.plan-combo-tag--drop:focus-visible {
  * YEAR-AWARE JOURNEY — year select, stage proposal, framing tones.
  * ═══════════════════════════════════════════════════════════════ */
 /* Year cards: compact single-line buttons in the stage-select layout */
-.stage-cards--years { max-width: 520px; }
-.stage-card--year { padding: var(--space-4) var(--space-5); }
-.stage-card--year .stage-card__title { font-size: 1.15rem; }
-
 /* Stage proposal — the reasoning is the hero */
 /* The in-copy door to Exploring fields — body text with an underline, in
    the reason's own style. A link in a sentence, not a banner or a pill. */
@@ -4873,22 +4748,6 @@ button.plan-combo-tag--drop:focus-visible {
   border-radius: var(--ce-radius);
   padding: var(--space-5);
 }
-.subject-onboard__actions {
-  margin-top: var(--space-6);
-  align-items: center;
-}
-.subject-onboard__skip {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: var(--ce-font-mono);
-  font-size: var(--text-sm);
-  color: var(--ce-ink-60);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  padding: var(--space-2) var(--space-3);
-}
-.subject-onboard__skip:hover { color: var(--ce-ink); }
 
 /* ═══════════════════════════════════════════════════════════════
  * COURSE FINDER — have/missing comparison against the student's
@@ -5680,8 +5539,6 @@ button.plan-combo-tag--drop:focus-visible {
 .month .home-next { margin-top: var(--space-8); }
 
 /* The year group a student saved last school year, in the confirm prompt. */
-.stage-card--saved { border-color: var(--ce-ink); }
-
 /* ═══════════════════════════════════════════════════════════════
  * ACCESSIBILITY BASELINE
  * One unmistakable keyboard focus ring for every interactive element —
@@ -5776,25 +5633,6 @@ button, input, select, textarea { font-family: inherit; }
  * THE WEEKLY PLAN — navigation, Home, My plan, steps, check-in.
  * (guide-ui.js, guide-tasks.js, guide-progress.js)
  * ═══════════════════════════════════════════════════════════════ */
-.main-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); width: 100%; }
-.main-nav__more { display: contents; }
-.main-nav__btn {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  color: var(--color-text-secondary);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-}
-.main-nav__btn:hover { color: var(--color-text-primary); }
-.main-nav__btn[aria-current="page"], .main-nav__btn--within { color: var(--color-text-primary); font-weight: var(--weight-bold); border-bottom-color: var(--ce-ink); }
-.main-nav__toggle { display: none; }
-.main-nav__profile { margin-left: auto; border: var(--ce-hairline); border-radius: var(--radius-full); padding: 0 var(--space-5); }
-.main-nav__profile[aria-current="page"] { border-color: var(--ce-ink); }
 .section-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); width: 100%; margin-top: var(--space-2); }
 .section-nav .stage-tool { min-height: 44px; }
 .section-nav .stage-tool[aria-current="page"] { border-color: var(--ce-ink); color: var(--ce-ink); font-weight: 600; }
@@ -5830,8 +5668,6 @@ button, input, select, textarea { font-family: inherit; }
 .week-here .home-next__eyebrow { margin: 0 0 var(--space-1); }
 .week-here .week-card__why { margin-bottom: var(--space-3); font-weight: var(--weight-semibold); }
 .week-here .home-next__btn { white-space: normal; text-align: left; }
-.week-where { margin-bottom: var(--space-8); }
-.week-where .applying-task__link { min-height: 24px; }
 .week .week-tabs + .card-uni-info { margin-bottom: var(--space-5); }
 .card-uni-info > summary > h2 { margin: 0; flex: 1 1 auto; }
 .results-group:not(.results-group--searching) > .results-group__grid--short > :nth-child(n+5) { display: none; }
@@ -5866,64 +5702,31 @@ button.week-cal__day[aria-pressed="true"] { border-color: var(--ce-ink); }
 .week-cal__day span { font-size: var(--text-xs); line-height: 1; }
 .week-cal td[aria-current="date"] .week-cal__day { text-decoration: underline; text-underline-offset: 4px; }
 
-.change-note {
-  position: fixed; left: 50%; bottom: var(--space-4); transform: translateX(-50%); z-index: 60;
-  width: min(520px, calc(100vw - 32px)); max-height: 45vh; overflow: auto;
-  padding: var(--space-5); background: var(--color-surface); border: 1px solid var(--ce-ink); border-radius: var(--radius-lg);
-}
-.change-note .home-next__actions { margin-top: var(--space-4); }
-
 @media (max-width: 760px) {
   .home.week { padding-top: var(--space-2); }
   .week .home__header { margin-bottom: var(--space-5); }
   .week-here .home-next__btn { width: 100%; }
-  .main-nav__toggle { display: inline-flex; align-items: center; gap: var(--space-1); }
-  .main-nav__more { display: none; order: 5; width: 100%; flex-direction: column; align-items: stretch; border-top: var(--ce-hairline); padding-top: var(--space-2); }
-  .main-nav__more--open { display: flex; }
-  .main-nav__more .main-nav__btn { text-align: left; border-bottom: 0; }
-  .main-nav__btn { padding: 0 var(--space-2); }
-  .main-nav__profile { padding: 0 var(--space-4); }
   .week .home-next__btn { width: 100%; text-align: left; white-space: normal; }
-  .change-note .home-next__btn { flex: 1 1 auto; }
   /* Answers sit side by side, so a question doesn't push the first step off the screen. */
   .week .week-answers { gap: var(--space-2); }
   .week .week-answers .home-next__btn { width: auto; max-width: 100%; padding-inline: var(--space-4); }
   .week .achv__form-row > .achv__label { flex: none; width: 100%; }
 }
-@media print { .change-note { display: none !important; } }
 /* On the week's cards a source fold sits on the card's own surface, so its badges keep full contrast. */
 .week .card-uni-info__body { background: var(--ce-surface); }
 /* Text-style buttons keep a comfortable touch height. */
 .applying-task__link, .stmt__copy, .card-more__guide-link, .cs-backup-link { display: inline-flex; align-items: center; min-height: 28px; }
 .section-nav .stage-tool { white-space: normal; max-width: 100%; }
 
-/* The last of the first questions: optional chips, then one button. */
-.about-form { max-width: 620px; margin: 0 auto; text-align: left; display: grid; gap: var(--space-6); }
-.about-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.about-form legend { padding: 0; margin-bottom: var(--space-1); }
-.about-form__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
-.about-form .achv__note:empty, .stage-select__sub:empty { display: none; }
-.stage-select__heading:has(+ :is(#aboutForm, .stage-select__sub:empty, .stage-cards)) { margin-bottom: var(--space-8); }
-#aboutSelect .stage-select__heading { font-size: clamp(1.6rem, 4vw, 2.4rem); }
-.about-form .fo-btn { justify-self: start; }
 .subject-chip input[type="radio"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 
-/* Home: where the student is, in a few short lines. */
-.week-journey > p { margin-bottom: var(--space-1); }
-.week-journey .applying-task__link { min-height: 24px; font-family: inherit; font-size: var(--text-sm); }
-.week-areas { margin: var(--space-3) 0 0; border-top: var(--ce-hairline); }
-.week-areas > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); border-bottom: var(--ce-hairline); padding: 1px 0; font-size: var(--text-sm); }
-.week-areas dt { flex: none; }
-.week-areas dd { margin: 0; text-align: right; color: var(--color-text-primary); }
-.week .home-next .home-next__text { margin-bottom: var(--space-3); }
+/* Home: where the student is, in a few short lines. */.week .home-next .home-next__text { margin-bottom: var(--space-3); }
 [data-came] .applying-task__link { display: inline; min-height: 24px; font-family: inherit; font-size: inherit; letter-spacing: 0; text-align: left; }
 /* On a phone the space goes to the words, so the first step is on the first screen. */
 @media (max-width: 600px) {
   .home.week { padding-top: 0; margin-top: calc(-1 * var(--space-6)); }
   .week > .home__header { margin-bottom: var(--space-3); }
   .week .home__welcome { font-size: 1.5rem; margin-bottom: 0; }
-  .week-areas { margin-top: var(--space-2); }
-  .week-areas > div { padding: 0; line-height: 1.3; }
   .week .home-next { padding: var(--space-3) var(--space-4) var(--space-4); }
   .week .home-next__eyebrow { margin-bottom: var(--space-1); }
   .week .home-next .home-next__text { font-size: 1.25rem; margin-bottom: var(--space-2); }

@@ -11,8 +11,8 @@
 /* ─── Type ─── */
 .alt-title { margin: 0; font: 400 clamp(3.5rem, 6.65vw, 8rem)/1.05 var(--alt-display); letter-spacing: -.05em; text-wrap: balance; }
 .alt-title em { color: var(--alt-sage); }
-.alt-heading { margin: 0; font: 400 clamp(2.4rem, 4.3vw, 4.3rem)/1.05 var(--alt-display); letter-spacing: -.05em; text-wrap: balance; }
-.alt-subheading { margin: 0; font: 400 1.85rem/1.12 var(--alt-display); letter-spacing: -.035em; text-wrap: balance; }
+.alt-heading { margin: 0; color: inherit; font: 400 clamp(2.4rem, 4.3vw, 4.3rem)/1.05 var(--alt-display); letter-spacing: -.05em; text-wrap: balance; }
+.alt-subheading { margin: 0; color: inherit; font: 400 1.85rem/1.12 var(--alt-display); letter-spacing: -.035em; text-wrap: balance; }
 .alt-text { margin: 0; max-width: var(--alt-measure); color: var(--alt-body); text-wrap: pretty; }
 .alt-text strong { color: var(--alt-forest); font-weight: 600; }
 .alt-lead { font-size: clamp(1.1rem, 1.4vw, 1.32rem); }
@@ -34,6 +34,10 @@
 .alt-action--plain:hover { background: var(--alt-active); }
 .alt-link { color: var(--alt-forest); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .alt-link:hover { text-decoration-thickness: 2px; }
+.alt-link--tap { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+/* Several equal answers on the forest panel: outlined, so none looks like the right one. */
+.alt-focus .alt-action--light { background: transparent; border-color: #ffffff8c; color: #fff; }
+.alt-focus .alt-action--light:hover { background: #ffffff1f; }
 
 /* ─── The forest panel: the one thing to do ─── */
 .alt-focus { position: relative; overflow: hidden; isolation: isolate; color: #fff; background: var(--alt-forest); border-radius: var(--alt-radius); padding: clamp(1.5rem, 4vw, 3rem); }
@@ -48,14 +52,15 @@
 /* The dome beside the words, on wide screens only. The words keep to the plain part. */
 @media (min-width: 811px) {
   .alt-focus--art > * { max-width: 56%; }
-  .alt-home .home-next > * { max-width: 60%; }
-  .alt-focus--art::before, .alt-home .home-next::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 58%; background: url("images/campus-panel-1060.jpg") 70% center / cover; background-image: image-set(url("images/campus-panel-1060.avif") type("image/avif"), url("images/campus-panel-1060.webp") type("image/webp"), url("images/campus-panel-1060.jpg") type("image/jpeg")); -webkit-mask-image: linear-gradient(90deg, transparent, #000 80%); mask-image: linear-gradient(90deg, transparent, #000 80%); }
+  .alt-focus--art::before { content: ''; position: absolute; z-index: -1; inset: 0 0 0 58%; background: url("images/campus-panel-1060.jpg") 70% center / cover; background-image: image-set(url("images/campus-panel-1060.avif") type("image/avif"), url("images/campus-panel-1060.webp") type("image/webp"), url("images/campus-panel-1060.jpg") type("image/jpeg")); -webkit-mask-image: linear-gradient(90deg, transparent, #000 80%); mask-image: linear-gradient(90deg, transparent, #000 80%); }
 }
 
 /* ─── Rows, status words and things that open ─── */
 .alt-rows { margin: 0; padding: 0; list-style: none; }
-.alt-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 22px 0; border-bottom: 1px solid var(--alt-line); }
-.alt-row__title { display: block; font-size: 1.1rem; font-weight: 600; }
+.alt-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 14px; padding: 22px 0; border-bottom: 1px solid var(--alt-line); }
+.alt-row > div { flex: 1 1 190px; min-width: 0; overflow-wrap: anywhere; }
+.alt-row > .alt-action { flex: none; }
+.alt-row__title { display: block; margin: 0; font: 600 1.1rem/1.35 var(--alt-reading); letter-spacing: 0; }
 .alt-status { font-weight: 600; }
 .alt-status--ok { color: var(--alt-ok); }
 .alt-status--caution { color: var(--alt-caution); }
@@ -64,62 +69,175 @@
 .alt-more > summary::-webkit-details-marker { display: none; }
 .alt-more > summary::after { content: ''; flex: none; width: 9px; height: 9px; margin-right: 6px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg) translate(-2px, -2px); transition: transform var(--alt-quick) var(--alt-ease); }
 .alt-more[open] > summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+.alt-more[open] > :not(summary) { animation: alt-in var(--alt-quick) var(--alt-ease); }
+.alt-more__body { padding-bottom: 20px; }
+.alt-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@keyframes alt-in { from { opacity: 0; transform: translateY(4px); } }
 
 /* ─── Fields ─── */
 .alt-field { width: 100%; min-height: var(--alt-tap); padding: 15px; border: 1px solid var(--alt-field-line); border-radius: var(--alt-radius-field); background: var(--alt-raised); color: var(--alt-forest); font: 400 1rem/1.4 var(--alt-reading); }
 
-/* ─── Home, first pass ───
- * The approved look on Home as it is today: same order, same words, same buttons. Phase 2 rebuilds the
- * screen from the parts above, and this block goes with it. The old tokens are pointed at the new ones
- * here, on Home only, so the parts it borrows from other screens follow. */
-body:has(#panel-home:not(.hidden) > .alt-home), body:has(#panel-home:not(.hidden) > .alt-home) .nav { background: var(--alt-paper); }
-.alt-home {
-  --ce-bg: var(--alt-paper); --ce-surface: var(--alt-paper); --ce-ink: var(--alt-forest); --ce-ink-60: var(--alt-muted); --ce-hairline: 1px solid var(--alt-line);
-  --ce-font-display: var(--alt-display); --ce-font-mono: var(--alt-reading); --ce-font-body: var(--alt-reading);
-  --font-display: var(--alt-display); --font-sans: var(--alt-reading); --font-mono: var(--alt-reading);
-  --color-text-primary: var(--alt-forest); --color-text-secondary: var(--alt-body); --color-text-tertiary: var(--alt-muted); --color-border: var(--alt-line); --color-surface: var(--alt-paper);
-  --text-xs: var(--alt-label); --text-sm: var(--alt-small);
-}
-.alt-home.home.week { max-width: var(--alt-content); }
-.alt-home.home.week > .home__header { margin-bottom: 28px; }
-.alt-home .home__welcome { font: 400 clamp(2.2rem, 4.3vw, 4.3rem)/1.05 var(--alt-display); letter-spacing: -.05em; }
-.alt-home .applying-section__head { font: 400 1.85rem/1.12 var(--alt-display); letter-spacing: -.035em; color: var(--alt-forest); text-transform: none; }
-.alt-home .home-card__title { font: 600 1.1rem/1.4 var(--alt-reading); letter-spacing: 0; }
-.alt-home .applying-task__link, .alt-home a { color: inherit; letter-spacing: 0; }
-.alt-home .week-areas > div, .alt-home .week-areas .applying-task__link { font-size: var(--alt-label); }
-.alt-home .home-next__btn { min-height: var(--alt-tap); padding: .8125rem 1.5625rem; border: 1px solid var(--alt-outline); border-radius: 99px; background: transparent; color: var(--alt-forest); font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; transition: background-color var(--alt-quick), transform var(--alt-quick) var(--alt-ease); }
-.alt-home .home-next__btn:hover { background: var(--alt-active); border-color: var(--alt-outline); }
-.alt-home .home-next__btn:active { transform: scale(.98); }
-/* The one thing to do: the forest panel, with its button in lime. */
-.alt-home .home-next { position: relative; overflow: hidden; isolation: isolate; padding: clamp(1.5rem, 4vw, 3rem); border: 0; border-radius: var(--alt-radius); background: var(--alt-forest); color: #fff;
-  --color-text-primary: #fff; --color-text-secondary: var(--alt-on-forest); --color-text-tertiary: var(--alt-on-forest); --ce-ink: #fff; --ce-ink-60: var(--alt-on-forest); --ce-hairline: 1px solid #ffffff3d; --ce-bg: var(--alt-forest); --ce-surface: var(--alt-forest); --alt-focus: #fff; }
-.alt-home .home-next .home-next__eyebrow { color: var(--alt-lime); font: 600 var(--alt-label)/1.4 var(--alt-reading); letter-spacing: .1em; }
-.alt-home .home-next .home-next__text { max-width: none; font: 400 clamp(1.9rem, 3.4vw, 3.5rem)/1.05 var(--alt-display); letter-spacing: -.05em; color: #fff; text-wrap: balance; }
-.alt-home .home-next .week-card__why { max-width: var(--alt-measure); color: var(--alt-on-forest); }
-.alt-home .home-next .home-next__btn--primary { border-color: transparent; background: var(--alt-lime); color: var(--alt-on-lime); }
-.alt-home .home-next .home-next__btn--primary:hover { background: var(--alt-lime-hover); }
-/* The verified / partly verified / not checked labels keep their own colours, on ivory: their tints are for a light page. */
-.alt-home .home-next .reqs__badge { --ce-ink: var(--alt-forest); --ce-ink-60: var(--alt-muted); --color-text-secondary: var(--alt-body); background: var(--alt-paper); }
-/* What comes next: quiet rows with a rule between, not cards. */
-.alt-home .home-list-plain > .week-card { margin: 0; padding: 22px 0; border: 0; border-bottom: 1px solid var(--alt-line); border-radius: 0; background: transparent; }
+/* ─── The bar and the five places ───
+ * Slim at the top of a wide screen, with the places in the middle. On a phone the bar scrolls away and the places
+ * sit along the bottom, clear of the home indicator. --bar-h is what sticks to the top, for anything that sticks under it. */
+body:has(> .alt-bar) { --bar-h: 77px; }
+.alt-bar { position: sticky; top: 0; z-index: 100; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; min-height: 77px; padding: 10px max(5.3%, env(safe-area-inset-right)) 10px max(5.3%, env(safe-area-inset-left)); border-bottom: 1px solid var(--alt-line); }
+.alt-bar__start { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.alt-bar .alt-logo { min-height: 44px; align-items: center; }
+.alt-bar .nav__logo { font-size: inherit; }
+.alt-bar .nav__logo svg { width: auto; height: 34px; }
+.alt-bar__profile { justify-self: end; min-height: 46px; padding-block: .625rem; }
+.alt-bar__profile[aria-current="page"] { background: var(--alt-active); }
+.alt-back { display: inline-flex; align-items: center; gap: 4px; min-width: 44px; min-height: 44px; margin-left: -12px; padding: 0 12px 0 8px; border: 0; border-radius: 99px; background: none; color: inherit; font: 500 1rem/1 var(--alt-reading); cursor: pointer; transition: background-color var(--alt-quick); }
+@media (hover: hover) { .alt-back:hover { background: var(--alt-active); } }
+.alt-back svg { flex: none; }
+.alt-tabs { display: flex; gap: 3px; }
+.alt-tab { min-height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: inherit; font: 500 1rem/1.2 var(--alt-reading); cursor: pointer; transition: background-color var(--alt-quick); }
+@media (hover: hover) { .alt-tab:hover { background: #e7ecdf80; } }
+.alt-tab[aria-current="page"] { background: var(--alt-active); font-weight: 600; }
+.alt-skip { position: absolute; left: 12px; top: -80px; z-index: 200; padding: 13px 22px; border-radius: 99px; background: var(--alt-forest); color: #fff; font: 600 1rem/1.4 var(--alt-reading); }
+.alt-skip:focus { top: 12px; outline: 3px solid var(--alt-focus); outline-offset: 3px; }
+#content:focus { outline: none; }
+.alt-foot p, .alt-foot a { font: 400 var(--alt-label)/1.5 var(--alt-reading); }
+.alt-foot a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 2px; }
 
-/* A phone: until Phase 2 moves the summary down, the space goes to the words, so the first step stays on the first screen. */
-@media (max-width: 600px) {
-  .alt-home .home__welcome { font-size: 1.75rem; }
-  .alt-home.home.week > .home__header { margin-bottom: 10px; }
-  .alt-home .home-next { padding: 14px 18px 18px; }
-  .alt-home .home-next .home-next__eyebrow { margin-bottom: 2px; }
-  .alt-home .home-next .home-next__text { font-size: 1.6rem; margin-bottom: 6px; }
-  .alt-home .home-next .week-card__why { line-height: 1.4; margin-bottom: 10px; }
-  .alt-home .home-next__btn { padding: .625rem 1.25rem; line-height: 1.3; }
+@media (max-width: 810px) {
+  body:has(> .alt-bar) { --bar-h: 0px; --tabs-h: 0px; }
+  body:has(.alt-tabs:not(.hidden)) { --tabs-h: calc(59px + env(safe-area-inset-bottom)); padding-bottom: var(--tabs-h); }
+  .alt-bar { position: static; grid-template-columns: 1fr auto; min-height: 65px; }
+  .alt-bar .nav__logo svg { height: 28px; }
+  .alt-bar__profile { min-height: 44px; padding-inline: 1.125rem; }
+  .alt-tabs { position: fixed; z-index: 100; inset: auto 0 0; justify-content: space-evenly; gap: 0; padding: 6px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); border-top: 1px solid var(--alt-line); background: var(--alt-paper); }
+  .alt-tab { min-height: 46px; padding: 0 9px; font-size: var(--alt-label); }
 }
 @media (max-width: 370px) {
-  .alt-home .home__welcome { font-size: 1.6rem; }
-  .alt-home .week-journey > p { margin-bottom: 0; font-size: var(--alt-label); }
-  .alt-home .home-next { padding: 12px 14px 16px; }
-  .alt-home .home-next .home-next__text { font-size: 1.45rem; }
-  .alt-home .home-next__btn { padding: .5rem 1rem; }
+  .alt-tab { padding: 0 6px; }
+  .alt-back__label { display: none; }
 }
+@media (max-width: 340px) {
+  .alt-tabs { padding-inline: 2px; }
+  .alt-tab { padding: 0 4px; }
+}
+@media print { .alt-bar, .alt-skip { display: none !important; } }
+
+/* The pages inside a place. The buttons keep their old names while the screens under them move over. */
+.alt-sub { background: none; }
+.alt-sub.stage-bar { margin-bottom: 28px; padding: 0 0 14px; border-bottom: 1px solid var(--alt-line); }
+.alt-sub .section-nav { gap: 6px; margin: 0; }
+.alt-sub :is(.stage-tool, .shortlist-link) { gap: 0; white-space: pre-wrap; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--alt-forest); font: 500 var(--alt-small)/1.2 var(--alt-reading); letter-spacing: 0; text-transform: none; }
+.alt-sub .stage-tool[aria-current="page"], .alt-sub :is(.stage-tool, .shortlist-link):hover { border-color: transparent; color: var(--alt-forest); }
+.alt-sub .stage-tool[aria-current="page"] { background: var(--alt-active); }
+@media (hover: hover) { .alt-sub :is(.stage-tool, .shortlist-link):hover { background: var(--alt-active); } }
+.alt-sub .stage-tool[aria-current="page"] { font-weight: 600; }
+
+/* What a change did, over the bottom of the page. */
+.alt-note { position: fixed; left: 50%; bottom: calc(var(--tabs-h, 0px) + 14px); z-index: 60; width: min(520px, calc(100vw - 28px)); max-height: 45vh; overflow: auto; transform: translateX(-50%); padding: 16px 18px 12px; border: 1px solid var(--alt-outline); border-radius: var(--alt-radius-field); background: var(--alt-raised); color: var(--alt-forest); font: 400 var(--alt-small)/1.45 var(--alt-reading); box-shadow: 0 10px 30px #133f3426; }
+.alt-note p { margin: 0; }
+.alt-note__list { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; }
+.alt-note__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.alt-note .alt-action { min-height: 44px; padding: 9px 13px; }
+@media print { .alt-note { display: none !important; } }
+
+/* ─── The first questions: one short question, large answers ─── */
+body:has(.alt-ask:not(.hidden)), body:has(#panel-home:not(.hidden) > .alt-home), body:has(#panel-task:not(.hidden)) { background: var(--alt-paper); }
+.alt-ask { max-width: 650px; margin: 0 auto; padding: 24px 0 48px; }
+.alt-ask:not(.hidden) { animation: alt-in 200ms var(--alt-ease); }
+.alt-ask--wide { max-width: 760px; }
+.alt-step { margin: 0 0 32px; font-size: var(--alt-label); font-weight: 600; color: var(--alt-body); }
+.alt-step::after { content: ''; display: block; height: 5px; margin-top: 12px; border-radius: 4px; background: linear-gradient(var(--alt-sage) 0 0) 0 / var(--step, 25%) 100% no-repeat var(--alt-line); }
+.alt-step[data-step="2"] { --step: 50%; }
+.alt-step[data-step="3"] { --step: 75%; }
+.alt-step[data-step="4"] { --step: 100%; }
+.alt-ask__sub { margin-top: 12px; }
+.alt-ask__sub:empty { display: none; }
+.alt-ask__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.alt-choices { display: grid; gap: 12px; margin-top: 28px; }
+.alt-choice { display: block; width: 100%; min-height: 60px; padding: 16px 22px; border: 1px solid var(--alt-outline); border-radius: 15px; background: var(--alt-raised); color: var(--alt-forest); font: 500 1.1rem/1.4 var(--alt-reading); text-align: left; cursor: pointer; transition: background-color var(--alt-quick), border-color var(--alt-quick), transform var(--alt-quick) var(--alt-ease); }
+.alt-choice:hover, .alt-choice[aria-pressed="true"] { background: var(--alt-active); border-color: var(--alt-sage); }
+.alt-choice:active { transform: scale(.99); }
+.alt-choice small { display: block; font-size: var(--alt-small); font-weight: 400; color: var(--alt-body); }
+.alt-form fieldset { min-width: 0; margin: 18px 0 0; padding: 0; border: 0; }
+.alt-form .alt-meta:empty { display: none; }
+.alt-form > .alt-meta { margin-top: 12px; }
+.alt-form > .alt-action { margin-top: 14px; }
+.alt-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.alt-chip { position: relative; display: inline-flex; align-items: center; min-height: 46px; padding: 8px 15px; border: 1px solid var(--alt-outline); border-radius: 99px; background: var(--alt-raised); font-weight: 500; cursor: pointer; transition: background-color var(--alt-quick), border-color var(--alt-quick); }
+.alt-chip:hover, .alt-chip--on { background: var(--alt-active); border-color: var(--alt-sage); }
+.alt-chip--on { font-weight: 600; }
+.alt-chip input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.alt-chip:has(:focus-visible) { outline: 3px solid var(--alt-focus); outline-offset: 3px; }
+.alt-year { margin-top: 12px; }
+.alt-year > summary { display: flex; flex-wrap: wrap; align-items: center; column-gap: 14px; min-height: var(--alt-tap); list-style: none; cursor: pointer; }
+.alt-year > summary::-webkit-details-marker { display: none; }
+.alt-year > fieldset { margin-top: 6px; }
+.alt-year[open] > fieldset { animation: alt-in var(--alt-quick) var(--alt-ease); }
+
+/* ─── Home ─── */
+.alt-home, .home.week.alt-home { width: 100%; max-width: var(--alt-content); margin: 0 auto; padding: 24px 0 40px; }
+.alt-home > section:not(.alt-focus) { margin: 0 0 40px; }
+.alt-home__top { margin-bottom: 24px; }
+.alt-home__who { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+.alt-home__who { margin-bottom: 4px; }
+.alt-home__who .alt-link { margin: -8px 0; padding-inline: 4px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.alt-home .alt-focus { margin-bottom: 28px; }
+.alt-home .alt-focus .alt-text { margin: 12px 0 20px; }
+.alt-home .alt-focus .alt-meta { margin-top: 14px; }
+.alt-alert p { margin: 0; line-height: 1.4; }
+.alt-alert { margin: 0 0 14px; padding: 10px 16px; border: 1px solid var(--alt-outline); border-radius: var(--alt-radius-field); background: var(--alt-raised); }
+.alt-notes { display: grid; gap: 8px; margin-bottom: 32px; }
+.alt-notes [data-away] { display: grid; gap: 8px; }
+.alt-answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.alt-home [data-questions] .alt-text { margin-top: 8px; }
+.alt-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
+.alt-home [data-where] { align-items: center; margin-top: 10px; }
+.alt-home [data-where] a { display: inline-flex; align-items: center; min-height: 44px; }
+.alt-home .alt-stats { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: 24px; margin: 0; padding: 0; list-style: none; }
+.alt-stat { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; height: 100%; min-height: 64px; padding: 20px 0; border: 0; border-top: 1px solid var(--alt-outline); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.alt-stat__label { display: block; font-size: var(--alt-small); text-decoration: underline; text-underline-offset: 4px; }
+.alt-stat:hover .alt-stat__label { text-decoration-thickness: 2px; }
+.alt-stat__value { display: block; margin-top: 6px; font: 400 1.4rem/1.2 var(--alt-display); letter-spacing: -.02em; text-wrap: balance; }
+.alt-stat .alt-meta { display: block; margin-top: 4px; }
+.alt-folds { margin-bottom: 24px; border-top: 1px solid var(--alt-line); }
+.alt-folds > .alt-more { border-bottom: 1px solid var(--alt-line); }
+.alt-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.alt-home [data-privacy-note] a { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 810px) {
+  .alt-ask { padding-top: 8px; }
+  .alt-step { margin-bottom: 24px; }
+  .alt-choices { margin-top: 22px; }
+  .alt-home, .home.week.alt-home { padding-top: 2px; }
+  .alt-home__top { margin-bottom: 14px; }
+  .alt-alert { margin-bottom: 12px; padding-block: 8px; }
+  .alt-home .alt-heading { font-size: 2.4rem; }
+  .alt-home .alt-focus { margin-bottom: 24px; }
+  .alt-home .alt-focus .alt-eyebrow { margin-bottom: 10px; }
+  .alt-home .alt-focus .alt-text { margin: 10px 0 18px; }
+  .alt-home .alt-stats { grid-template-columns: 1fr; }
+  .alt-stat { flex-flow: row wrap; align-items: baseline; justify-content: space-between; column-gap: 16px; min-height: 48px; padding: 14px 0; }
+  .alt-stat__value { margin: 0; font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; }
+  .alt-stat .alt-meta { width: 100%; margin: 0; }
+}
+
+/* ─── A step's own page, first pass ───
+ * Home's button opens it, so it wears the same colours, type and buttons. Phase 4 rebuilds it with My plan, and this
+ * block goes with it. The dates students add on Home borrow the same form. */
+.week-task, .alt-home {
+  --ce-bg: var(--alt-paper); --ce-surface: var(--alt-paper); --ce-ink: var(--alt-forest); --ce-ink-60: var(--alt-muted); --ce-hairline: 1px solid var(--alt-line); --ce-accent: var(--alt-active);
+  --ce-font-display: var(--alt-display); --ce-font-mono: var(--alt-reading); --ce-font-body: var(--alt-reading);
+  --font-display: var(--alt-display); --font-sans: var(--alt-reading); --font-mono: var(--alt-reading);
+  --color-text-primary: var(--alt-forest); --color-text-secondary: var(--alt-body); --color-text-tertiary: var(--alt-muted); --color-border: var(--alt-line); --color-surface: var(--alt-raised);
+  --text-xs: var(--alt-label); --text-sm: var(--alt-small);
+}
+.week-task .card-uni-info > summary { min-height: 44px; }
+.week-task .week-steps { margin-top: 20px; }
+.week-task .applying__title { font: 400 clamp(2rem, 4vw, 3.2rem)/1.08 var(--alt-display); letter-spacing: -.04em; text-wrap: balance; }
+.week-task .home-card__title, .alt-home .home-card__title { font: 600 1.1rem/1.4 var(--alt-reading); letter-spacing: 0; }
+:is(.week-task, .alt-home) :is(.home-next__btn, .fo-btn) { min-height: var(--alt-tap); padding: .75rem 1.5rem; border: 1px solid var(--alt-outline); border-radius: 99px; background: transparent; color: var(--alt-forest); font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; transition: background-color var(--alt-quick), transform var(--alt-quick) var(--alt-ease); }
+:is(.week-task, .alt-home) :is(.home-next__btn, .fo-btn):hover { background: var(--alt-active); }
+:is(.week-task, .alt-home) :is(.home-next__btn--primary, .fo-btn--primary) { border-color: transparent; background: var(--alt-forest); color: #fff; }
+:is(.week-task, .alt-home) :is(.home-next__btn--primary, .fo-btn--primary):hover { background: var(--alt-forest-hover); }
+:is(.week-task, .alt-home) :is(.achv__input, .achv__select, .achv__textarea) { min-height: var(--alt-tap); border: 1px solid var(--alt-field-line); border-radius: var(--alt-radius-field); font-size: 1rem; }
 
 @media (max-width: 810px) {
   .alt-title { font-size: clamp(3.1rem, 10.7vw, 4.7rem); line-height: 1.01; }
@@ -127,5 +245,5 @@ body:has(#panel-home:not(.hidden) > .alt-home), body:has(#panel-home:not(.hidden
   .alt-logo svg { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .alt-page, .alt-page *, .alt-page *::before, .alt-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .alt-page, .alt-page *, .alt-page *::before, .alt-page *::after, .week-task * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

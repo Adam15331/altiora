@@ -162,7 +162,6 @@
         <h1 class="applying__title" tabindex="-1">${esc(it.text)}</h1>
         <p class="applying__sub">${[small ? '5 min to start' : G.mins(it.minutes), `${it.pinned ? 'you chose' : 'suggested for'} ${G.day(it.dueDate)}`, it.dueDate < today && !it.outcome ? 'late' : ''].filter(Boolean).map(esc).join(' · ')}</p></header>
       ${c ? `<p class="week-card__why">${esc(c.why)}</p>` : ''}
-      ${c?.objective ? `<p class="achv-card__meta" data-objective><strong>Working towards:</strong> ${esc(c.objective)}${c.milestone ? ` <strong>Next milestone:</strong> ${esc(c.milestone.title)}, ${esc(G.when1(c.milestone))}.` : ''}</p>` : ''}
       ${small && g ? `<section class="home-card" data-smaller><h2 class="home-card__title">Just start with this</h2><p>${esc(g.smaller)}</p><p class="card-uni-note">That’s enough for today. If you’re still stuck, show this page to a teacher, a parent or a school adviser.</p></section>` : ''}
       ${it.type !== 'activity' && g?.steps.length ? `<ol class="reqs__items week-steps">${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
       ${BODY[it.type]?.(it) ?? ''}
