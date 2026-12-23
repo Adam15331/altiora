@@ -192,6 +192,21 @@ The differences for a returning student are within the spread between runs: noth
 the 2.3 s in the table above because this test uses HTTP/2, as the live site does. No layout shift in any run. The homepage does
 not fetch any of these files in advance. What else could be done is in `docs/backlog.md`.
 
+### Menus
+
+Choosing one thing closes its list. Choosing several keeps it open.
+
+- **Every menu is the browser's own `<select>`.** On an iPhone or iPad, WebKit opens a select's menu whenever a script
+  focuses it. Altiora draws a panel again after a choice and then puts the focus back on the control that was used, so
+  the menu a student had just used opened again and stayed until they tapped elsewhere. Browsers on a computer don't do this.
+- **`AltioraGuide.refocus()` is the one way to put focus back on a control.** On an iPhone or iPad it focuses the box
+  around the select, which keeps a screen reader's place and opens nothing. Everywhere else it focuses the select, so
+  the arrow keys still work. Don't call `.focus()` on a select directly.
+- **The entry-year list in the first questions** closes once a year is chosen. Arrow keys only move through the years;
+  Space or Escape closes it. The list of up to three fields in Compare subjects stays open.
+- `tests/e2e/menus.e2e.mjs` uses every menu with the iPhone rule switched on. The rule comes from WebKit's source
+  (`WKContentViewInteraction`), not from a test on an iPhone.
+
 ### Counts that looked wrong and aren't
 
 - **25 or 34 engineering courses that need maths.** 25 name Mathematics. Another 9, all in Canada, name advanced

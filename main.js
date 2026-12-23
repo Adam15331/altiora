@@ -3310,7 +3310,7 @@ function wireStatementDrafting() {
     // "Set your year": the profile pill popover, where the year lives.
     if (e.target.closest?.('[data-stmt-open-profile]')) {
       switchMode('profile');
-      $('pfYear')?.focus();
+      AltioraGuide.refocus($('pfYear'));
     }
   });
   // Flush a pending draft if the page is being left inside the debounce window.
@@ -4329,10 +4329,12 @@ function renderProfilePanel() {
 function wireProfilePanel(panel) {
   panel.querySelector('#pfSystem')?.addEventListener('change', e => {
     if (e.target.value) changeSystem(e.target.value);   // re-renders this view
+    AltioraGuide.refocus($('pfSystem'));
   });
   panel.querySelector('#pfYear')?.addEventListener('change', e => {
     const o = yearOptions(AltioraState.getProfile().qualificationSystem).find(x => x.label === e.target.value);
     if (o) changeYear(o.label, o.years);
+    AltioraGuide.refocus($('pfYear'));
   });
   panel.querySelectorAll('[data-current-grade]').forEach(sel => sel.addEventListener('change', () => {
     AltioraState.setCurrentGrade(sel.dataset.currentGrade, sel.value);
@@ -4350,7 +4352,7 @@ function wireProfilePanel(panel) {
   panel.querySelectorAll('[data-test-remove]').forEach(btn => btn.addEventListener('click', () => {
     AltioraState.removeTestPlan(btn.dataset.testRemove);
     renderProfilePanel();
-    $('testAddTest')?.focus();
+    AltioraGuide.refocus($('testAddTest'));
   }));
   panel.querySelector('[data-test-add]')?.addEventListener('click', () => {
     const date = $('testAddDate')?.value ?? '';
@@ -4361,7 +4363,7 @@ function wireProfilePanel(panel) {
       return;
     }
     renderProfilePanel();
-    $('testAddTest')?.focus();
+    AltioraGuide.refocus($('testAddTest'));
   });
 
   // Deadlines.

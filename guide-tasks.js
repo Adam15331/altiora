@@ -370,7 +370,7 @@
     G.refresh('Your applications are updated.');
     const box = document.querySelector('[data-applications]');
     if (box) box.outerHTML = G.applicationsHtml();
-    $(el.id)?.focus();
+    G.refocus($(el.id));
   };
 
   G.views.task = renderTask;

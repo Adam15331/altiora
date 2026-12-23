@@ -989,7 +989,16 @@ const AltioraGuide = (() => {
     renderPlan();
     document.querySelector(`[data-g="cal-${n < 0 ? 'prev' : 'next'}"]`)?.focus();
   }
-  function keepOpen(sel) { render(state.mode); const d = document.querySelector(`#panel-${state.mode} ${sel}`); if (d) { d.open = true; d.querySelector('select, input, button')?.focus(); } }
+  // An iPhone or iPad opens a select's menu whenever a script focuses it, so a menu just used would open again
+  // (docs/redesign.md, "Menus"). There the focus goes to the box around the select: same place, no menu.
+  const opensOnFocus = () => CSS.supports('-webkit-touch-callout', 'none');
+  function refocus(el, how) {
+    if (!el) return;
+    const box = el.matches('select') && opensOnFocus() ? el.parentElement : null;
+    if (box) box.tabIndex = -1;
+    (box ?? el).focus(how);
+  }
+  function keepOpen(sel) { render(state.mode); const d = document.querySelector(`#panel-${state.mode} ${sel}`); if (d) { d.open = true; refocus(d.querySelector('select, input, button')); } }
 
   const forms = {
     date: f => {
@@ -1015,7 +1024,7 @@ const AltioraGuide = (() => {
     },
   };
   const changes = {
-    group: el => { ui.group = el.value; renderPlan(); $('planGroup')?.focus(); },
+    group: el => { ui.group = el.value; renderPlan(); refocus($('planGroup')); },
     minutes: el => { AltioraState.setAvailability({ minutes: el.value === '' ? null : Number(el.value) }); keepOpen('[data-time]'); },
   };
 
@@ -1047,6 +1056,6 @@ const AltioraGuide = (() => {
     _last = ready() ? inputs() : null;
   }
 
-  return { nextHere, nextHereHtml, when, sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
+  return { nextHere, nextHereHtml, when, sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, refocus, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
     whyHtml, dateRow, areaLabel, fold, btn, link, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
 })();
