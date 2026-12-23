@@ -17,7 +17,7 @@ export default [
   },
   {
     // Classic browser scripts that also export for Node.
-    files: ['requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'calendar-export.js', 'interview-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'timeline.js', 'roadmap.js', 'progress.js', 'activities.js', 'counsel.js', 'checkin.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'data/requirements/*.js', 'data/deadlines/*.js'],
+    files: ['requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'calendar-export.js', 'interview-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'timeline.js', 'roadmap.js', 'progress.js', 'activities.js', 'projects.js', 'counsel.js', 'checkin.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'data/requirements/*.js', 'data/deadlines/*.js', 'data/opportunities.js'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, module: 'writable' } },
   },
   {

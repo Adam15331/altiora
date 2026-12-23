@@ -15,9 +15,9 @@
 
 /* global $, esc, state, courses, savedCourses, courseShortLabel, assessorFor, assessmentLabelHtml, assessmentTextHtml, plannerFields,
    qualificationMappings, adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, afterEntry, markRoute, CATEGORY_LABEL_MAP,
-   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, applyProfileSystem, AltioraGuide */
+   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide */
 (() => {
-  const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn;
+  const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn, Acts = AltioraActivities, Proj = AltioraProjects;
   const profile = () => AltioraState.getProfile();
   const opts = (list, cur, blank) => profileOptions(list, cur ?? '', blank);
   const select = (id, label, options, attrs = '', note = '') => `<label class="achv__label" for="${id}">${esc(label)}${note ? ` <span class="achv__opt">${esc(note)}</span>` : ''}<div class="select-wrap"><select id="${id}" class="achv__select" ${attrs}>${options}</select></div></label>`;
@@ -75,7 +75,7 @@
       </div>
       <div data-sections>${sectionsHtml(cur, a)}</div>
       ${input('ga-version', 'Which paper', `name="version" maxlength="80" value="${esc(a.version ?? '')}"`, '(optional)')}
-      ${input('ga-weak', 'Weakest topic', `name="weak" maxlength="200" value="${esc(a.weak ?? '')}"`, '(optional)')}
+      ${input('ga-weak', 'Topics that went worst', `name="weak" maxlength="200" value="${esc(a.weak ?? '')}"`, '(optional, with commas between them)')}
       ${err}<div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Save this attempt</button></div></form>`;
   };
   function sectionsHtml(test, a = {}) {
@@ -116,13 +116,81 @@
   }
   const recordRow = (kind, id, title, meta, desc = '') => `<li class="achv-card"><div><p class="applying-task__label">${esc(title)}</p><p class="achv-card__meta">${esc(meta)}</p>${desc ? `<p class="achv-card__desc">${esc(desc)}</p>` : ''}</div>
     <div class="achv-card__actions">${kind === 'attempts' ? `<button type="button" class="achv-card__btn" data-g="attempt-edit" data-id="${esc(id)}" aria-label="Edit ${esc(title)}, ${esc(meta)}">Edit</button>` : ''}<button type="button" class="achv-card__btn achv-card__btn--del" data-g="record-remove" data-kind="${kind}" data-id="${esc(id)}" aria-label="Remove ${esc(title)}, ${esc(meta)}">Remove</button></div></li>`;
-  const STAGE_TEXT = { try: 'First version made. Next: show someone.', feedback: 'You’ve had feedback. Next: fix one thing.', change: 'You’ve changed it. Next: write it up.', reflect: 'Being written up.', done: 'Finished and written up.' };
-  let _editing = '';
+  let _editing = '', _ideas = '', _open = '';
+  const fields = () => Object.entries(CATEGORY_LABEL_MAP).map(([id, label]) => ({ id, label }));
+
+  // The student's own target score for a test. A number they chose: nothing here says what it leads to.
+  const goalForm = (id, plan) => { const t = Pr.TESTS[id]?.total; return t ? `<form class="achv__form" data-g-form="goal" novalidate data-id="${esc(id)}"><div class="achv__form-row">${input(`gt-${id}`, 'Your own target', `name="target" type="number" min="${t.min}" max="${t.max}" step="${t.step ?? 1}" inputmode="numeric" value="${plan?.target ?? ''}"`, '(optional)')}</div>${err}
+    <div class="achv__form-actions"><button type="submit" class="fo-btn" aria-label="Save my ${esc(id)} target">Save my target</button></div><p class="card-uni-note">You choose this. Reaching a score doesn’t guarantee a place anywhere.</p></form>` : ''; };
+  G.forms.goal = f => {
+    const id = f.dataset.id, v = f.elements.target.value, t = Pr.TESTS[id].total, n = v === '' ? null : Number(v), plan = profile().testPlans.find(x => x.test === id);
+    if (n != null && !Pr.onScale(n, t)) { G.fail(f, `Use a score from ${t.min} to ${t.max}${t.step ? `, in steps of ${t.step}` : ''}.`); return; }
+    if (!plan) AltioraState.setTestPlan(id, 'planned', '');
+    AltioraState.updateTestPlan((plan ?? profile().testPlans.find(x => x.test === id)).id, { target: n });
+    showToast(n == null ? 'Target removed' : 'Target saved');
+    renderProgress();
+    $(`gt-${id}`)?.focus();
+  };
+  // What a test's history says: like with like, topics in the student's own words.
+  function testText(p, id, sum, plan) {
+    if (!sum) return '<p>No attempts yet.</p>';
+    const kind = sum.last.official ? 'official' : 'practice', seen = Pr.testFindings({ attempts: p.attempts, items: AltioraState.getPlanItems(), test: id }), names = seen.topics.slice(0, 3).map(x => `${x.name}${x.times > 1 ? ` (${x.times} times)` : ''}`);
+    return `<p data-test-change>${sum.last.total != null ? `<strong>Latest ${kind} total ${sum.last.total}.</strong> ` : ''}${sum.change != null ? `${sum.change >= 0 ? '+' : '−'}${Math.abs(sum.change)} since the ${kind} score before. ` : ''}${sum.sectionChange.length ? `${esc(sum.sectionChange.map(x => `${x.label} ${x.by >= 0 ? '+' : '−'}${Math.abs(x.by)}`).join(', '))}. ` : ''}${sum.missing.length ? `Add ${esc(AltioraCounsel.joinAnd(sum.missing))} to see where the marks are.` : sum.weakest ? `Lowest section: ${esc(sum.weakest)}.` : ''}</p>
+      ${names.length ? `<p class="card-uni-note" data-test-topics>Topics you’ve named: ${esc(names.join(', '))}.</p>` : ''}${plan?.target != null && sum.last.total != null ? `<p class="card-uni-note" data-test-goal>${sum.last.total >= plan.target ? `At or above the target you set (${plan.target})${sum.last.official ? '' : ', in practice'}.` : `${plan.target - sum.last.total} below the target you set (${plan.target}).`}</p>` : ''}`;
+  }
+
+  /* ─── Projects ─── */
+  function projectCard(x, todo) {
+    const n = Proj.next(x), done = x.milestones.filter(m => m.doneOn).length, it = n && AltioraState.getPlanItems().find(i => i.key === `project:${x.id}:${n.id}` && Time.isOpen(i)), story = AltioraState.getAchievements().some(a => a.id === x.story), name = esc(x.title);
+    const now = x.pausedOn ? `Resting since ${G.fmt(x.pausedOn)}.` : Proj.STAGES.find(s => s.id === x.stage)?.now ?? '';
+    return `<li class="home-card" data-project="${esc(x.id)}"><h3 class="home-card__title">${name}</h3>
+      <p class="achv-card__meta">${esc([now, x.milestones.length ? `${done} of ${G.plural(x.milestones.length, 'part')} done.` : ''].filter(Boolean).join(' '))}</p>
+      ${x.goal ? `<p class="card-uni-note"><strong>What it’s for:</strong> ${esc(x.goal)}</p>` : ''}${n ? `<p data-project-next><strong>Next:</strong> ${esc(n.text)}.</p>` : ''}
+      <div class="home-next__actions">${it ? G.btn('task', 'Open this step', { id: it.id, primary: true, label: `Open the next step of ${x.title}` }) : n && todo.has(`project:${x.id}`) ? G.btn('advice', 'Open this step', { id: `project:${x.id}`, primary: true, label: `Open the next step of ${x.title}` }) : ''}${n ? '' : G.btn('project-resume', x.stage === 'done' ? 'Take it further' : 'Pick it up again', { id: x.id, label: `${x.stage === 'done' ? 'Take' : 'Pick up'} ${x.title} ${x.stage === 'done' ? 'further' : 'again'}` })}${story || (x.stage === 'idea' && !x.log.length) ? '' : G.btn('project-story', 'Save to my story bank', { id: x.id, label: `Save ${x.title} to my story bank` })}</div>
+      ${story ? '<p class="card-uni-note">In your story bank.</p>' : ''}
+      ${x.log.length || x.feedback || x.change || x.reflection ? G.fold('What you’ve recorded', `<ul class="reqs__items">${[...x.log].reverse().map(l => `<li><strong>${esc(Proj.LOG.find(k => k.id === l.kind)?.label ?? '')}</strong>, ${esc(G.fmt(l.on))}${l.text ? `: ${esc(l.text)}` : ''}</li>`).join('')}${[['Feedback', x.feedback], ['Changed', x.change], ['What you learned', x.reflection]].filter(r => r[1]).map(r => `<li><strong>${r[0]}</strong>: ${esc(r[1])}</li>`).join('')}</ul>`) : ''}
+      ${G.fold(`Change the aim or the parts`, projectForm(x), `data-project-edit${_open === x.id ? ' open' : ''}`)}</li>`;
+  }
+  // The same record the steps write to. Only a name is needed: everything else can wait, or never be filled in.
+  function projectForm(x) {
+    const id = k => `pe-${k}-${x.id}`, rows = [...x.milestones, ...(x.milestones.length < AltioraState.MAX_MILESTONES ? [{ id: '', text: '', date: '' }] : [])];
+    return `<form class="achv__form" data-g-form="projectEdit" data-id="${esc(x.id)}">${input(id('title'), 'Name', `name="title" maxlength="120" required value="${esc(x.title)}"`)}
+      <label class="achv__label" for="${id('goal')}">What it’s for<textarea id="${id('goal')}" name="goal" class="achv__input achv__textarea" rows="2" maxlength="300">${esc(x.goal)}</textarea></label>
+      <label class="achv__label" for="${id('outcome')}">What finished would look like<textarea id="${id('outcome')}" name="outcome" class="achv__input achv__textarea" rows="2" maxlength="300">${esc(x.outcome)}</textarea></label>
+      <div class="achv__form-row">${select(id('kind'), 'What kind?', opts(Proj.KINDS, Proj.kindOf(x)), 'name="kind"')}${select(id('stage'), 'How far is it?', opts(Proj.STAGES, x.stage), 'name="stage"')}</div>
+      <fieldset class="share-fieldset"><legend class="achv__label">Parts, in order <span class="achv__opt">(a date is optional, and puts the part in My plan)</span></legend>
+      ${rows.map((m, i) => `<div class="achv__form-row"><input type="hidden" name="mid" value="${esc(m.id)}">${input(id(`m${i}`), m.id ? `Part ${i + 1}${m.doneOn ? ' (done)' : ''}` : 'Add a part', `name="mtext" maxlength="200" value="${esc(m.text)}"`)}${input(id(`d${i}`), 'By', `name="mdate" type="date" value="${esc(m.date)}"`)}</div>`).join('')}
+      <p class="card-uni-note">Clear a part’s name to remove it.</p></fieldset>
+      ${err}<div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Save changes</button>${x.pausedOn || x.stage === 'done' ? '' : `<button type="button" class="fo-btn" data-g="project-rest" data-id="${esc(x.id)}">Rest it for now</button>`}<button type="button" class="fo-btn" data-g="record-remove" data-kind="projects" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.title)}">Remove</button></div></form>`;
+  }
+  G.forms.projectEdit = f => {
+    const x = profile().projects.find(p => p.id === f.dataset.id), d = new FormData(f), ids = d.getAll('mid'), dates = d.getAll('mdate');
+    if (!x) return;
+    if (!String(d.get('title')).trim()) { G.fail(f, 'Give it a name.'); return; }
+    const milestones = d.getAll('mtext').map((text, i) => ({ ...(x.milestones.find(m => m.id === ids[i]) ?? {}), text: String(text), date: dates[i] })).filter(m => m.text.trim()), stage = d.get('stage');
+    AltioraState.updateRecord('projects', x.id, { title: d.get('title'), goal: d.get('goal'), outcome: d.get('outcome'), kind: d.get('kind'), stage, milestones, endedOn: stage === 'done' ? x.endedOn || isoToday() : '' });
+    _open = x.id;
+    showToast('Saved');
+    renderProgress();
+    _open = '';
+    document.querySelector(`[data-project="${CSS.escape(x.id)}"] [data-project-edit] summary`)?.focus();
+  };
+  // Ideas from the library, for a student who wants to look for themselves.
+  function ideasHtml(p) {
+    const f = _ideas || plannerFields()[0] || p.projects[0]?.field || fields()[0].id, F = Acts.FIELDS[f], have = new Set(p.projects.map(x => x.activity));
+    const level = (id, list) => `<h3 class="home-card__title">${esc(Acts.LEVELS.find(l => l.id === id).label)}</h3>${list}`;
+    return `${select('gi-field', 'Subject area', opts(fields(), f), 'data-g-change="ideaField"')}
+      ${level('explore', `<ul class="home-list-plain">${F.activities.map(a => `<li data-idea="${a.id}">${G.fold(`${esc(a.title)} <span class="achv__opt">(${G.mins(a.minutes)})</span>`, `<ol class="reqs__items week-steps">${a.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="card-uni-note"><strong>What you’ll have:</strong> ${esc(a.output)}</p>`)}</li>`).join('')}</ul>`)}
+      ${['develop', 'extend'].map(l => level(l, `<ul class="home-list-plain">${F.projects.filter(a => a.level === l).map(a => `<li data-idea="${a.id}">${G.fold(esc(a.title), `${G.projectIdeaHtml(a)}<div class="home-next__actions">${have.has(a.id) ? '<span class="reqs__date">Already in your projects</span>' : G.btn('idea-start', 'Start this', { id: a.id, label: `Start this: ${a.title}` })}</div>`)}</li>`).join('')}</ul>`)).join('')}
+      <p class="card-uni-note">Ideas, not requirements. One taken a long way teaches more than several begun.</p>`;
+  }
+  G.changes.ideaField = el => { _ideas = el.value; const b = el.closest('.card-uni-info__body'); if (b) { b.innerHTML = ideasHtml(profile()); $('gi-field')?.focus(); } const o = document.querySelector('[data-places] .card-uni-info__body'); if (o) o.innerHTML = G.opportunitiesHtml(_ideas); };
 
   function renderProgress() {
     const panel = $('panel-progress'), p = profile();
     if (!panel) return;
     const subjects = [...new Set([...(p.subjects ?? []), ...p.gradeLog.map(e => e.subject)])];
+    const todo = p.projects.length ? new Set(G.position().advice.all.map(c => c.key)) : new Set();   // advice there is a step for, planned yet or not
     const pred = p.predictedGrades;
     const predText = s => (pred && typeof pred === 'object' ? pred[s] : '') || '';
     const logged = subjects.filter(s => p.gradeLog.some(e => e.subject === s));
@@ -140,27 +208,35 @@
       <section class="applying-section" aria-labelledby="progTests"><h2 class="applying-section__head" id="progTests" tabindex="-1">Tests</h2>
         ${tests.map(id => { const sum = Pr.testSummary(p.attempts, id), plan = p.testPlans.find(x => x.test === id), l = Pr.byDate(p.attempts.filter(a => a.test === id)).reverse(); return `<div class="home-card" data-test-log="${esc(id)}"><h3 class="home-card__title">${esc(id)}</h3>
           ${plan ? `<p class="card-uni-note">Your plan: ${esc(AltioraState.TEST_STATUSES.find(s => s.id === plan.status)?.label ?? '')}${plan.targetDate ? `, ${esc(G.fmt(plan.targetDate))}` : ''}</p>` : ''}
-          ${sum ? `<p data-test-change>${sum.last.total != null ? `<strong>Latest total ${sum.last.total}.</strong> ` : ''}${sum.change != null ? `${sum.change >= 0 ? '+' : '−'}${Math.abs(sum.change)} since the one before. ` : ''}${sum.sectionChange.length ? `${esc(sum.sectionChange.map(x => `${x.label} ${x.by >= 0 ? '+' : '−'}${Math.abs(x.by)}`).join(', '))}. ` : ''}${sum.missing.length ? `Add ${esc(AltioraCounsel.joinAnd(sum.missing))} to see where the marks are.` : sum.weakest ? `Lowest section: ${esc(sum.weakest)}.` : ''}</p>` : '<p>No attempts yet.</p>'}
+          ${testText(p, id, sum, plan)}${goalForm(id, plan) ? G.fold(plan?.target != null ? `Your target: ${plan.target}` : 'Set your own target', goalForm(id, plan), 'data-goal') : ''}
           ${l.length ? G.fold(G.plural(l.length, 'attempt'), `<ul class="home-list-plain">${l.map(a => recordRow('attempts', a.id, `${a.total ?? (Object.values(a.sections).join(', ') || 'Note only')} · ${a.official ? 'Official' : 'Practice'}`, `${G.fmt(a.date)}${a.version ? ` · ${a.version}` : ''}`, [Object.entries(a.sections).map(([k, v]) => `${Pr.TESTS[id]?.sections.find(s => s.id === k)?.label ?? k} ${v}`).join(', '), a.weak, a.note].filter(Boolean).join(' · '))).join('')}</ul>`) : ''}</div>`; }).join('')}
         ${edit ? `<h3 class="home-card__title">Edit this attempt</h3>${G.attemptForm(edit)}` : G.fold('Add a practice or official attempt', G.attemptForm({ test: tests[0] }), 'data-add-attempt')}
       </section>
       <section class="applying-section" aria-labelledby="progProjects"><h2 class="applying-section__head" id="progProjects" tabindex="-1">Projects</h2>
-        ${p.projects.length ? `<ul class="home-list-plain">${p.projects.map(x => recordRow('projects', x.id, x.title, STAGE_TEXT[x.stage], x.feedback)).join('')}</ul>` : '<p class="card-uni-note">Anything you’ve made or are making counts: a website, a drawing, an experiment, an essay nobody asked for.</p>'}
-        ${G.fold('Add something you’ve made', `<form class="achv__form home-card" data-g-form="project">${input('gp-title', 'What is it?', 'name="title" maxlength="120" required')}
-          <div class="achv__form-row">${select('gp-field', 'Subject area', opts(Object.entries(CATEGORY_LABEL_MAP).map(([id, label]) => ({ id, label })), plannerFields()[0] ?? '', 'Not sure'), 'name="field"')}
-          ${select('gp-stage', 'How far is it?', opts([{ id: 'try', label: 'I’ve made a first version' }, { id: 'feedback', label: 'Someone else has tried it' }, { id: 'change', label: 'I changed it because of them' }], 'try'), 'name="stage"')}</div>${err}
+        ${p.projects.length ? `<ul class="home-list-plain">${[...p.projects].sort((a, b) => Number(Proj.active(b)) - Number(Proj.active(a))).map(x => projectCard(x, todo)).join('')}</ul>` : '<p class="card-uni-note">Anything you’ve made or are making counts: a website, a drawing, an experiment, an essay nobody asked for.</p>'}
+        ${G.fold('Add your own project', `<form class="achv__form home-card" data-g-form="project">${input('gp-title', 'What is it?', 'name="title" maxlength="120" required')}
+          <div class="achv__form-row">${select('gp-field', 'Subject area', opts(fields(), plannerFields()[0] ?? '', 'Not sure'), 'name="field"')}
+          ${select('gp-stage', 'How far is it?', opts(Proj.STAGES, 'try'), 'name="stage"')}</div>${select('gp-kind', 'What kind?', opts(Proj.KINDS, '', 'Not sure'), 'name="kind"', '(this changes what comes next)')}${err}
           <div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Add this project</button></div></form>`, 'data-add-project')}
+        ${G.fold('Look for an idea', ideasHtml(p), 'data-ideas')}
+        ${G.fold('Competitions, lectures and real research', G.opportunitiesHtml(_ideas || plannerFields()[0] || p.projects[0]?.field || fields()[0].id), 'data-places')}
         <p class="card-uni-note">${stories ? `${G.plural(stories, 'entry', 'entries')} in your story bank.` : 'Your story bank is empty.'} ${G.link('t-tool', 'Open my story bank', 'story')}</p>
       </section>
     </div>`;
   }
   G.forms.project = f => {
     const d = Object.fromEntries(new FormData(f));
-    if (!AltioraState.addRecord('projects', { ...d, startedOn: isoToday() })) { G.fail(f, 'Give it a name.'); return; }
+    if (!AltioraState.addRecord('projects', { ...d, startedOn: isoToday(), endedOn: d.stage === 'done' ? isoToday() : '' })) { G.fail(f, 'Give it a name.'); return; }
     renderProgress();
     $('progProjects')?.focus();
   };
   G.acts['record-remove'] = (id, b) => { AltioraState.removeRecord(b.dataset.kind, id); showToast('Removed'); renderProgress(); };
+  Object.assign(G.acts, {
+    'project-resume': id => { const p = profile().projects.find(x => x.id === id); AltioraState.updateRecord('projects', id, { pausedOn: '', endedOn: '', ...(p?.stage === 'done' ? { stage: 'live' } : {}) }); showToast('Back in your plan'); renderProgress(); $('progProjects')?.focus(); },
+    'project-rest': id => { AltioraState.updateRecord('projects', id, { pausedOn: isoToday() }); showToast('Resting. Everything is kept.'); renderProgress(); $('progProjects')?.focus(); },
+    'project-story': id => { G.saveStory(id); renderProgress(); $('progProjects')?.focus(); },
+    'idea-start': id => { const x = Acts.find(id); if (x && AltioraState.addRecord('projects', { ...Proj.fromLibrary(x.item, x.field), startedOn: isoToday() })) showToast('Started. Its first part is in your plan.'); renderProgress(); $('progProjects')?.focus(); },
+  });
   G.acts['attempt-edit'] = id => { _editing = id; renderProgress(); _editing = ''; $('ga-date')?.focus(); };
 
   /* ─── The check-in ─── */

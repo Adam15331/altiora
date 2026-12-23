@@ -64,9 +64,9 @@ const privacy = {
         list([
           'your qualification system, year group, intended entry year and the stage you’re at;',
           'what brought you to Altiora, the time you have each week, any weeks off or exam weeks, and your time zone;',
-          'your subjects, with your current and predicted grades and when you last changed the predicted ones, and the marks you log: date, topic, what your teacher said and what made it hard;',
-          'your test plans (which test, how far you’ve got, and a target date), your practice and official scores, and your notes;',
-          'projects you’re working on, with your notes about them;',
+          'your subjects, with your current and predicted grades and when you last changed the predicted ones, and the marks you log: date, topic, what your teacher said, the topic and what made it hard;',
+          'your test plans (which test, how far you’ve got, a target date, and a target score if you set one), your practice and official scores, and your notes;',
+          'projects you’re working on: what each is for, its parts and any dates you give them, how far it is, and what you recorded along the way;',
           'your interests and the fields you’ve kept;',
           'the courses on your shortlist, in your order, with any label you give them;',
           'deadlines you add yourself;',

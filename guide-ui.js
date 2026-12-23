@@ -26,7 +26,7 @@
 /* global $, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
    targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    privacyNoteHtml, showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
-   AltioraLifecycle, AltioraRoadmap, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords,
+   AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
 /* exported AltioraGuide */
 const AltioraGuide = (() => {
@@ -61,6 +61,7 @@ const AltioraGuide = (() => {
       targets, fields: plannerFields(), deadlines, items, availability: profile.availability,
       testInfo: typeof admissionTestInfo !== 'undefined' ? admissionTestInfo : {}, sittings: AltioraTestSittings, alternatives: suggestedCourses(savedCourses()), lift: bestLift(),
       startMonth: ACADEMIC_YEAR_START_MONTH[profile.qualificationSystem] ?? 9, earlier, journey: AltioraState.getJourney(),
+      experience: AltioraState.getAchievements().map(a => ({ type: a.type, fields: a.fields ?? [] })), opportunities: AltioraOpportunities.RECORDS,
       interviews: targets.filter(t => AltioraInterviewView.interviews(courseInterview(t.id))).map(t => t.id),
     });
     const all = Time.build({ deadlines, earlier, items, entryYear, today, steps: advice.roadmap.steps });
@@ -77,7 +78,7 @@ const AltioraGuide = (() => {
   const inputs = () => {
     const s = AltioraState.getState(), p = s.profile;
     return { shortlist: s.shortlist, subjects: [...(p.subjects ?? [])].sort(), predicted: p.predictedGrades, current: p.currentGrades, tests: p.testPlans, entry: [p.entryYear, p.entryUnsure, p.yearsUntilApplication, s.targetEntry],
-      deadlines: s.deadlines, gradeLog: p.gradeLog, attempts: p.attempts, projects: p.projects, reason: p.visitReason, time: p.availability, stories: (p.achievements ?? []).length, fields: p.candidateFields, system: p.qualificationSystem, journey: s.journey };
+      deadlines: s.deadlines, gradeLog: p.gradeLog, attempts: p.attempts, projects: p.projects, reason: p.visitReason, time: p.availability, stories: (p.achievements ?? []).map(a => [a.type, a.fields]), fields: p.candidateFields, system: p.qualificationSystem, journey: s.journey };
   };
 
   const daysAway = today => { const v = AltioraState.getState().meta.prevVisit; return v ? Math.max(0, Time.daysBetween(localIso(v), today)) : 0; };
@@ -98,7 +99,8 @@ const AltioraGuide = (() => {
       else if (open && i.type === 'log-grade' && markAnswers(i, p.items, log)) done(i);
       else if (open && i.type === 'test-timed' && (prof.attempts ?? []).some(a => a.test === test && a.date >= i.addedOn)) done(i);
       else if (i.type === 'test-book' && ['registered', 'taken'].includes(plan(test))) done(i, 'booked');
-      else if (open && test && plan(test) === 'taken' && !['test-sections', 'test-review', 'test-reason'].includes(i.type)) set(i, { status: 'dismissed' });
+      else if (open && test && plan(test) === 'taken' && !['test-sections', 'test-review', 'test-reason', 'test-again'].includes(i.type)) set(i, { status: 'dismissed' });
+      else if (open && i.params?.project && i.type !== 'project-next' && !(prof.projects ?? []).some(x => x.id === i.params.project && AltioraProjects.active(x))) set(i, { status: 'dismissed' });
       else if (i.type === 'submit' && sent) done(i, 'submitted');
       else if (open && ['missed-date', 'late-options'].includes(i.type) && sent) done(i, 'applied');
       else if (open && i.type === 'exam-dates' && !p.advice.valid.has(i.key) && p.life.finals && today < p.life.finals.from) done(i);
@@ -164,6 +166,8 @@ const AltioraGuide = (() => {
         else if (e.do === 'entryYear') { AltioraState.setEntryYear(e.year); }
         else if (e.do === 'gradesConfirmed') AltioraState.confirmGrades();
         else if (e.do === 'go') to = e.to;
+        else if (e.do === 'project') { const x = AltioraActivities.find(e.activity); if (x) AltioraState.addRecord('projects', { ...AltioraProjects.fromLibrary(x.item, x.field), startedOn: today }); }
+        else if (e.do === 'projectPatch') AltioraState.updateRecord('projects', e.id, e.patch);
         // They applied, so the preparation behind it was done. A test they've finished with needs no more steps.
         else if (e.do === 'close' && e.prefix) open().filter(i => i.key.startsWith(e.prefix)).forEach(i => AltioraState.updatePlanItem(i.id, { done: true, doneOn: today }));
         else if (e.do === 'close') open().filter(i => i.params?.test === e.test && i.id !== e.not).forEach(i => AltioraState.updatePlanItem(i.id, { status: 'dismissed' }));

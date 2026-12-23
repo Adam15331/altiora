@@ -211,7 +211,7 @@ test('an unreadable save: a banner, the data left untouched, download it, then s
   await banner.getByRole('button', { name: 'Start again' }).click();
   await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
   const fresh = await savedState(p);
-  assert.equal(fresh.schemaVersion, 7);
+  assert.equal(fresh.schemaVersion, 8);
   assert.deepEqual(fresh.shortlist, []);
   assert.equal(await p.locator('[data-load-problem]').count(), 0);
   assert.deepEqual(errors, []);
@@ -230,6 +230,12 @@ test('restore: the preview lists the new parts and replaces only on confirm; a f
     S.setTargetTag('uk-maths-oxford', 'reach');
     S.addDeadline({ title: 'Open day', date: '2026-06-20' });
   });
+  // Home brings the plan up to date with what was just added. Looking again adds nothing.
+  await go(p, 'home');
+  const settled = await saved(p);
+  await go(p, 'profile');
+  await go(p, 'home');
+  assert.deepEqual(JSON.parse(await saved(p) ?? '{}').planItems, JSON.parse(settled ?? '{}').planItems, 'a second look changes nothing');
   await go(p, 'profile');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#panel-profile [data-plan-save]')]);
   const file = await readFile(await dl.path(), 'utf8');

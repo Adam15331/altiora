@@ -41,9 +41,12 @@ const DEADLINES = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApp
 
 // Marks, test attempts and a project, so My progress and a check-in have something to show.
 const HISTORY = with_({
-  gradeLog: [{ id: 'g1', subject: 'Physics', grade: 'C', date: '2026-10-10', kind: 'assessment', topic: 'Circuits', difficulty: 'timing', feedback: '' }, { id: 'g2', subject: 'Physics', grade: 'B', date: '2026-12-01', kind: 'assessment', topic: 'Waves', difficulty: 'technique', feedback: '' }],
+  gradeLog: [{ id: 'g1', subject: 'Physics', grade: 'C', date: '2026-10-10', kind: 'assessment', topic: 'Circuits', difficulty: 'timing', feedback: '' }, { id: 'g2', subject: 'Physics', grade: 'C', date: '2026-12-15', kind: 'assessment', topic: 'Waves', difficulty: 'technique', feedback: '' }],
   attempts: [{ id: 'a1', test: 'SAT', date: '2026-10-10', official: false, total: 990, sections: { rw: 480, math: 510 } }, { id: 'a2', test: 'SAT', date: '2026-12-12', official: false, total: 1240, sections: { rw: 560, math: 680 } }],
-}, { schemaVersion: 6 });
+  testPlans: [{ id: 't1', test: 'SAT', status: 'planned', targetDate: '', target: 1400 }],
+  projects: [{ id: 'p1', title: 'Study site', field: 'cs', stage: 'live', kind: 'product', goal: 'Help students revise', outcome: '', startedOn: '2026-09-01', milestones: [{ id: 'm1', text: 'Interview five users', minutes: 60, date: '', doneOn: '2026-12-10' }, { id: 'm2', text: 'Add search', minutes: 90, date: '2027-01-20', doneOn: '' }], log: [{ on: '2026-12-10', kind: 'needs', text: 'They want search.' }] },
+    { id: 'p2', title: 'Bike light', field: 'engineering', stage: 'done', startedOn: '2026-03-01', endedOn: '2026-06-01' }],
+}, { schemaVersion: 8 });
 
 // ── Guards: is the surface this view checks actually on screen? ──
 const visible = (/** @type {string} */ sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)});
@@ -126,7 +129,9 @@ const VIEWS = [
   ['My plan (moving a step)', '/app.html', st, 'timeline', press('#panel-timeline [data-g="move"]'), visible('#panel-timeline [data-move-slot] input')],
   ['A step', '/app.html', PROFILE_FILLED, null, openTask, visible('#panel-task h1')],
   ['A step (made smaller)', '/app.html', PROFILE_FILLED, null, async (/** @type {any} */ p) => { await openTask(p); await p.click('#panel-task [data-g="t-help"]'); }, visible('#panel-task [data-smaller]')],
-  ['My progress', '/app.html', HISTORY, 'progress', null, `${appView('progress')} && ${visible('#panel-progress [data-test-log]')}`],
+  ['My progress', '/app.html', HISTORY, 'progress', null, `${appView('progress')} && ${visible('#panel-progress [data-test-log]')} && ${visible('#panel-progress [data-project]')}`],
+  ['A step (a project’s next part)', '/app.html', HISTORY, null, async (/** @type {any} */ p) => { await p.evaluate(() => switchMode('progress')); await p.locator('[data-project] .home-next__btn', { hasText: 'Open this step' }).first().click(); }, visible('#panel-task #t-note')],
+  ['A step (a topic to work on)', '/app.html', { ...HISTORY, shortlist: [] }, null, async (/** @type {any} */ p) => p.locator('#panel-home [data-g="advice"]', { hasText: 'Physics:' }).first().click(), visible('#panel-task .week-steps')],
   ['Check-in', '/app.html', HISTORY, 'checkin', null, `${appView('checkin')} && ${visible('#ciMinutes')}`],
   ['Check-in (proposed changes)', '/app.html', HISTORY, 'checkin', async (/** @type {any} */ p) => { await p.selectOption('#ciMinutes', '30'); await p.click('[data-g-form="checkin"] [type="submit"]'); }, visible('#panel-checkin [data-ci-summary]')],
   ['What if?', '/app.html', PROFILE_FILLED, 'whatif', async (/** @type {any} */ p) => p.locator('[data-wi-drop]').first().check(), visible('#panel-whatif [data-whatif-result]')],

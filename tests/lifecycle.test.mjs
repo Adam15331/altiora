@@ -94,7 +94,7 @@ test('an open answer comes back later each time, never after the step’s last u
 });
 test('every kind that asks has a guide, a closed answer or a record to add, and plain labels', () => {
   for (const [type, q] of Object.entries(Out.OUTCOMES)) {
-    assert.ok(Counsel.GUIDES[type], type);
+    assert.ok(Counsel.guideFor({ type }), type);
     assert.ok(['log-grade', 'date-check', 'exam-dates'].includes(type) || q.options.some((/** @type {any} */ o) => !o.again), `${type} can be finished`);
     assert.doesNotMatch(JSON.stringify(q), /\bapp\b|chance|likel|guarantee/i, type);
   }
@@ -174,7 +174,7 @@ test('time away is measured between days, and stays on the device', () => {
 test('a plan can hold every kind of step there is a guide for, and the older kinds', () => {
   const { S } = loadState('2027-01-10T09:00:00Z');
   const older = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested', 'own'];
-  assert.deepEqual([...new Set(plain(S.PLAN_TYPES))].sort(), [...new Set([...older, ...Object.keys(Counsel.GUIDES)])].sort());
+  assert.deepEqual([...new Set(plain(S.PLAN_TYPES))].sort(), [...new Set([...older, ...Counsel.TYPES])].sort());
 });
 
 /* ─── Every qualification and country has its own calendar ─── */

@@ -127,14 +127,15 @@ test('each difficulty leads to a different step, and progress is recognised with
     assert.match(c.why, new RegExp(d.label.slice(0, 12)));
     return c.tasks[0].type;
   });
-  assert.equal(new Set(steps).size, 4);
+  assert.equal(new Set(steps).size, 6);
   const up = Counsel.advise(base({ targets: [target(F.courses[0])], profile: { ...F.profile, gradeLog: [entry({ date: '2026-11-01', grade: 'C' }), entry({ date: '2026-12-10', grade: 'B', difficulty: 'timing' })] } }));
   assert.match(JSON.stringify(up.areas), /Physics moved from C to B/);
   assert.match(up.summary, /BBB/, 'the prediction is still BBB');
   assert.ok(up.all.some((/** @type {any} */ c) => c.key === 'review'), 'and the review stays');
 });
 test('guides: every task type can be done, says what finishes it, and makes no claim about admission', () => {
-  for (const [type, g] of Object.entries(Counsel.GUIDES)) {
+  for (const type of Counsel.TYPES) {
+    const g = Counsel.guideFor({ type });
     assert.ok(g.smaller, type);
     if (type !== 'activity') assert.ok(g.steps.length >= 1 && g.evidence, type);
     assert.doesNotMatch(JSON.stringify(g), /\bapp\b|chance|guarantee|probab|likel/i, type);
@@ -243,7 +244,7 @@ test('SAT 990 then 1240: +250, section scores asked for, nothing guessed', () =>
   const st = base({ years: 1, targets: [us], profile: { qualificationSystem: 'US_AP', subjects: ['AP Calculus BC'], predictedGrades: null, attempts, stories: 0 } });
   const c = Counsel.advise(st).all.find((/** @type {any} */ x) => x.area === 'tests');
   assert.match(c.why, /went up by 250/);
-  assert.deepEqual(c.tasks.map((/** @type {any} */ t) => t.type), ['test-sections', 'test-review', 'test-timed'], 'mistakes before another timed paper');
+  assert.deepEqual(c.tasks.map((/** @type {any} */ t) => t.type), ['test-sections', 'test-review', 'test-topic', 'test-timed'], 'mistakes before another timed paper');
   assert.doesNotMatch(JSON.stringify(c), /1[34]\d\d|target score/i, 'no made-up target');
   // Exams first.
   const busy = Counsel.advise({ ...st, availability: { minutes: 120, blocks: [{ kind: 'exams', title: 'Mocks', from: '2027-01-04', to: '2027-01-15' }] } });
@@ -345,7 +346,7 @@ test('an old save is upgraded, and kept as it was', () => {
   const old = JSON.stringify({ schemaVersion: 5, profile: { qualificationSystem: 'UK_A_Level', subjects: ['Physics'], predictedGrades: { Physics: 'B' } }, shortlist: ['uk-engineering-cambridge'], planItems: [{ key: 'test#1', type: 'test', text: 'ESAT', addedOn: '2026-12-01', dueDate: '2026-12-20' }], meta: { hasOnboarded: true } });
   const { S, store } = loadState({ altiora_state_v1: old });
   assert.equal(store.get('altiora_before_v6'), old);
-  assert.equal(S.getState().schemaVersion, 7);
+  assert.equal(S.getState().schemaVersion, 8);
   assert.equal(S.getPlanItems()[0].origin, 'earlier');
   assert.equal(S.getPlanItems()[0].area, 'tests');
   assert.ok(!('altiora_before_v6' in S.exportBackup().data), 'the copy stays on the device');
@@ -397,6 +398,12 @@ test('a recent mark with a stated cause leads; an older or rising one does not',
   assert.equal(top([mark('m1', day(-7), 'C')]), 'fix:m1');
   assert.equal(top([mark('m1', day(-40), 'C')]), 'review');
   assert.equal(top([mark('m1', day(-40), 'C'), mark('m2', day(-7), 'B')]), 'review');
+});
+test('one thread of work on grades: the cause they named leads, and the general review waits for it', () => {
+  const b = base({ targets: [target(F.courses[0])] });
+  const a = Counsel.advise({ ...b, profile: { ...b.profile, gradeLog: [{ id: 'm1', subject: 'Physics', grade: 'C', date: Time.addDays(b.today, -7), kind: 'assessment', difficulty: 'timing', topic: 'Circuits', feedback: '' }] } });
+  assert.ok(a.now.some((/** @type {any} */ c) => c.key === 'fix:m1'));
+  assert.equal(a.waits.find((/** @type {any} */ w) => w.key === 'review')?.why, 'After your work on Circuits.');
 });
 test('during exams: one thing at most, and the rest says it waits', () => {
   const b = base({ targets: [target(F.courses[0])] });

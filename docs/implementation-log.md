@@ -446,3 +446,43 @@ SAT or ACT, the October sitting for Cambridge, moving steps out of a holiday add
 - Altiora doesn't know which test centres run which date, and says so.
 - Lead times, the six-week line and the 150 days are Altiora's own (`RULES` in `roadmap.js`, `PREP_DAYS` in `lifecycle.js`).
 - A student who sat the SAT but never recorded it is asked once the usual time has passed.
+
+# Grades, tests and projects through the school years (Prompt 4)
+
+## What was there, and what was wrong
+
+- Marks, test attempts, starter activities and projects all existed. The advice built on them stopped early: one step for
+  each of four difficulties, then the same step again.
+- Four pieces of advice about grades could run side by side (the teacher review, the topic work, "keep going" and
+  "decide what your mark means"). In a 24-month simulation they kept a student's own project waiting for months.
+- The library had two activities in six of the ten fields. Projects ended after four stages.
+- One finished practice paper after an official sitting marked the test as taken again.
+- The UCAT practice link was dead, and the TARA link had moved.
+
+## What changed
+
+- **Grades.** Six kinds of difficulty, each with three rounds of different practice. After three rounds without a change,
+  Altiora suggests a person. Repeated topics and causes are counted from the student's own choices. Teacher feedback is
+  kept but never interpreted: the student picks the topic, the difficulty and the next action. One thread at a time: a
+  cause the student named leads, and the general review waits. A new mark with a cause isn't followed by another question.
+- **Tests.** Practice is compared with practice and official with official. The student can set their own target. Weak
+  topics are used by name. Missing section scores are asked for, never guessed. Close to a sitting, no more full papers.
+- **Activities.** Ten fields, three levels: 30 short activities and 40 projects. What a student has already made decides
+  where they start, and a change of field keeps that. Someone with no field who likes the same subject twice is offered
+  something deeper in it.
+- **Their own projects.** An aim, an outcome, parts with optional dates, one next step at a time, a review, a rest, and a
+  record that becomes a story bank entry. Dated parts appear in My plan. Only a name is needed to start.
+- **Places to look.** 26 pages from the organisations that run them, all opened on 22 December 2026. No dates or prices are held.
+- **Limited time.** With exams near, or an hour a week, work nobody set waits, and Altiora says why.
+
+## Saved data
+
+Version 8 adds fields only: a test's own target, and a project's kind, aim, outcome, parts, record, rest and finish dates.
+Older saves and files load unchanged.
+
+## Known limits
+
+- Altiora can't see a student's work. It relies on what they choose to say about it.
+- Three rounds, the hour a week and the two-week and four-week windows are Altiora's own (`RULES` in `counsel.js`).
+- Links can break. `checked` says when each was last opened. Nothing checks them automatically.
+- Several useful sites refuse automated checks (UKMT and the Khan Academy among them), so they aren't listed.
