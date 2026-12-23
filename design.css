@@ -544,6 +544,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .alt-row__title + .alt-meta { margin-top: 3px; }
 .alt-row__acts { display: flex; gap: 20px; }
 .alt-rows > .alt-row:last-child { border-bottom: 0; }
+@media (max-width: 640px) { .alt-row[data-check-row] > div { flex-basis: 100%; } }
 
 /* The way there: a line, with a stop for each term or month. */
 .alt-line { margin: 0; padding: 0; list-style: none; }

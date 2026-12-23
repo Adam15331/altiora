@@ -118,6 +118,8 @@
     'test-reason': it => `<div class="achv__form">${area(it, 'note', 'Any other reason to keep it?')}</div><div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-pause-test" data-id="${esc(it.params.test)}">Pause my ${esc(it.params.test)} steps</button></div><p class="card-uni-note">Your scores stay saved. You can bring the steps back.</p>`,
     'ask-school': () => `${G.ownDateForm('task', G.position(), 'Add your school’s date', 'It goes in your plan next to the university’s date. Altiora plans from whichever is earlier.')}`,
     'date-check': it => `${official(it.params.url, 'Official source')}${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${G.ownDateForm('task', G.position(), 'Add the date you found', 'It’s saved as added by you. Choose who set it.')}<div class="achv__form">${followUp(it)}</div>`,
+    'results-check': () => resultsForm('Your results day', 'Altiora then asks on that day, and not before.'),
+    'results-help': () => `<div class="alt-answers">${G.textLink('results-now', 'I have them now')}</div>${resultsForm('Did they give you a day?', 'Altiora will ask again then.')}`,
     'exam-dates': () => `<form data-g-form="block" data-where="task" class="achv__form"><input type="hidden" name="kind" value="finals"><div class="achv__form-row">
       <label class="achv__label" for="t-from">First exam<input id="t-from" name="from" type="date" class="achv__input" required></label>
       <label class="achv__label" for="t-to">Last exam<input id="t-to" name="to" type="date" class="achv__input" required></label></div>
@@ -128,6 +130,8 @@
     'test-late': it => `${testSource(it.params.test)}<div class="achv__form">${area(it, 'note', 'What they told you')}</div>`,
     'subject-check': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}<div class="achv__form">${area(it, 'note', 'What the page says, and what your school said')}</div>`,
   };
+  const resultsForm = (label, note) => `<form data-g-form="results" class="achv__form"><label class="achv__label" for="t-results">${label} <span class="achv__opt">(optional)</span><input id="t-results" name="date" type="date" class="achv__input" required></label><p class="card-uni-note">${note}</p>
+      <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn">Save this day</button></div></form>`;
   // Something written about one project step. It joins the project's own record when the step is finished.
   const projectNote = (it, label) => `<div class="achv__form">${area(it, 'note', label, { rows: 3 })}</div><p class="card-uni-note">It’s added to your project’s record in My progress.</p>`;
   const projectIdeaHtml = G.projectIdeaHtml = a => `<div class="week-idea"><p><strong>What it’s for:</strong> ${esc(a.goal)}</p><p><strong>What you’d have:</strong> ${esc(a.outcome)}</p><p class="card-uni-note">${a.weeks >= 10 ? 'About a term' : `About ${a.weeks} weeks`}. You’d need: ${esc(a.needs.charAt(0).toLowerCase() + a.needs.slice(1))}.</p>

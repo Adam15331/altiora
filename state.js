@@ -114,7 +114,7 @@ const AltioraState = (() => {
     'reference', 'draft', 'review', 'own',
     'term-review', 'decide', 'field-review', 'visit', 'settle-list', 'test-late', 'notes', 'predicted', 'final-check', 'submit',
     'interview-check', 'interview-practise', 'offer-conditions', 'compare-offers', 'next-route', 'exam-plan', 'results-check', 'enrol',
-    'exam-dates', 'exam-check', 'results-plan', 'late-options', 'year-plan',
+    'exam-dates', 'exam-check', 'results-plan', 'results-help', 'late-options', 'year-plan',
     'fix-careless', 'fix-practice', 'test-topic', 'test-again', 'project-start', 'project-aim', 'project-first', 'project-step', 'project-needs', 'project-assume',
     'project-improve', 'project-measure', 'project-write', 'project-review', 'project-next', 'opportunity'];
   const PLAN_AREAS = ['academics', 'tests', 'exploration', 'projects', 'universities', 'applications'];

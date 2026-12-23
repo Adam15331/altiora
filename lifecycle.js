@@ -62,6 +62,7 @@
     resultDays: 45,          // before asking whether a university has answered
     questions: 2,
     missedDays: 60,          // how long after a date has passed it is still worth asking what can be done
+    resultsAgain: { day: 1, decision: 2, usual: 7 },   // days before asking again about results that aren't in: once their day has come, while a university is waiting, otherwise
     missedLeads: 28,         // and for how long that comes before everything else
   };
 
@@ -85,16 +86,17 @@
    * count from January of the entry year, so 0 is the December before and −2
    * the October before. They are for planning only, never shown as a deadline. */
   /**
-   * exams, results and the first day to ask about results. settled: years before
+   * exams, results and the first day to ask about results: the earliest day they are known to come out, where a page
+   * says so (docs/calendars.md). A day the student gives replaces it. settled: years before
    * applying from which subjects are already chosen. choose: when they usually are.
    * predicts: schools give predicted grades around the summer before applying.
    * @type {Record<string, {exams: [number, number], results: [number, number], ask: string, settled: number, choose: [number, number], chosenBy: number, home: string, predicts?: boolean, terms?: Array<[number, number, string]>}>}
    */
   const SYSTEMS = {
-    UK_A_Level: { exams: [5, 6], results: [8, 8], ask: '08-15', settled: 1, choose: [-21, -15], chosenBy: 24, home: 'UK', predicts: true },
+    UK_A_Level: { exams: [5, 6], results: [8, 8], ask: '08-12', settled: 1, choose: [-21, -15], chosenBy: 24, home: 'UK', predicts: true },
     IB: { exams: [5, 5], results: [7, 7], ask: '07-10', settled: 1, choose: [-21, -15], chosenBy: 24, home: '', predicts: true },
     US_AP: { exams: [5, 5], results: [7, 7], ask: '07-15', settled: 1, choose: [-21, -15], chosenBy: 24, home: 'US', terms: [[0, 3, 'fall semester'], [4, 8, 'spring semester'], [9, 11, 'summer break']] },
-    HK_DSE: { exams: [4, 5], results: [7, 7], ask: '07-17', settled: 2, choose: [-33, -28], chosenBy: 36, home: 'HK', terms: [[0, 4, 'first term'], [5, 9, 'second term'], [10, 11, 'summer break']] },
+    HK_DSE: { exams: [4, 5], results: [7, 7], ask: '07-14', settled: 2, choose: [-33, -28], chosenBy: 36, home: 'HK', terms: [[0, 4, 'first term'], [5, 9, 'second term'], [10, 11, 'summer break']] },
     SG_A_Level: { exams: [-2, -1], results: [2, 3], ask: '03-01', settled: 1, choose: [-23, -22], chosenBy: 31, home: 'SG', terms: [[0, 2, 'first term'], [3, 5, 'second term'], [6, 8, 'third term'], [9, 10, 'last term'], [11, 11, 'year-end break']] },
   };
   const TERMS = /** @type {Array<[number, number, string]>} */ ([[0, 3, 'autumn term'], [4, 6, 'spring term'], [7, 9, 'summer term'], [10, 11, 'summer break']]);
@@ -300,7 +302,8 @@
     const started = answers[`started:${E}`]?.value === 'started';
     // Final exams are usually in the entry year's own school year. Someone who moved their entry year back a year keeps the exam year they had.
     const F = E == null ? null : Number(answers[`finals:${E}`]?.value) || E;
-    const finals = F == null ? null : { year: F, from: first(F, sys.exams[0]), to: last(F, sys.exams[1]), results: [first(F, sys.results[0]), last(F, sys.results[1])], resultsKnown: true, ask: `${F}-${sys.ask}` };
+    /** @type {{year: number, from: string, to: string, results: [string, string], resultsKnown: boolean, ask: string, day: string} | null} */
+    const finals = F == null ? null : { day: '', year: F, from: first(F, sys.exams[0]), to: last(F, sys.exams[1]), results: [first(F, sys.results[0]), last(F, sys.results[1])], resultsKnown: true, ask: `${F}-${sys.ask}` };
     // The student's own final exam dates say when these exams really are, in any month. Other exam weeks (mocks) count only near the usual months.
     const blocks = !finals ? [] : (profile.availability?.blocks ?? []).filter((/** @type {any} */ b) => b.kind === 'exams');
     const named = blocks.filter((/** @type {any} */ b) => b.title === FINALS && finals && b.to >= addMonths(finals.from, -10) && b.from <= addDays(finals.to, 60));
@@ -309,6 +312,11 @@
     // A sitting in other months has other results dates. Altiora doesn't know them, so it names no month and asks later or sooner by the same gap.
     if (finals && shift) { finals.resultsKnown = false; finals.results = [addMonths(finals.results[0], shift), lastOf(addMonths(finals.results[1], shift))]; finals.ask = addMonths(finals.ask, shift).slice(0, 8) + finals.ask.slice(8); }
     if (finals && own.length) { finals.from = own.map((/** @type {any} */ b) => b.from).sort()[0]; finals.to = own.map((/** @type {any} */ b) => b.to).sort().pop(); }
+    // The student's own results day settles it. The latest one counts, so a delay is one new date.
+    const resultsDay = !finals ? '' : (deadlines?.records ?? []).filter((/** @type {any} */ d) => d.kind === 'results' && d.date > finals.from && d.date <= addDays(finals.results[1], 180)).map((/** @type {any} */ d) => d.date).sort().pop() ?? '';
+    if (finals && resultsDay) Object.assign(finals, { results: [resultsDay, resultsDay], resultsKnown: true, ask: resultsDay, day: resultsDay });
+    // Final grades added to My progress after the exams mean the results are out, whatever the calendar says.
+    const gradesIn = !!finals && (profile.gradeLog ?? []).some((/** @type {any} */ g) => g.kind === 'final' && g.date > finals.to && g.date <= today);
     const result = F == null ? '' : ['met', 'missed'].includes(answers[`results:${F}`]?.value) ? answers[`results:${F}`].value : '';
     const examsOn = !!finals && finals.from <= today && today <= finals.to, examsDone = !!finals && finals.to < today;
     // The countries that matter now: those still to send, else those saved, else where this qualification usually leads.
@@ -363,7 +371,7 @@
       if (!none) add('answers', 'offers', 'Hear back from universities', least(hears.map(c => c.hear[0])), most(hears.map(c => c.hear[1])), 'typical', sent.length > 0 && !waitingFor.length);
       if (finals) {
         add('exams', 'finals', 'Final exams', finals.from, finals.to, own.length ? 'student' : 'typical', !!result);
-        if (finals.resultsKnown) add('results', 'finals', 'Final results', finals.results[0], finals.results[1], 'typical', !!result);
+        if (finals.resultsKnown) add('results', 'finals', 'Final results', finals.results[0], finals.results[1], finals.day ? 'student' : 'typical', !!result);
       }
       const starts = accepted.length ? [calendar(accepted[0].country)] : calendars;
       add('start', 'enrolment', `Start university`, least(starts.map(c => c.start[0])), most(starts.map(c => c.start[1])), 'typical', started);
@@ -422,6 +430,7 @@
 
     /* ─── Questions time has raised ─── */
     /** @type {any[]} */ const qs = [];
+    /** @type {any} */ let unasked = null;   // the results question, when it isn't being asked
     // During final exams only a reply, which has a date of its own, is worth asking about. The rest waits.
     const ask = (/** @type {any} */ q) => { if ((q.again || !answered(q.id)) && (!examsOn || q.id.startsWith('reply:'))) qs.push(q); };
     const later = (/** @type {string} */ id, /** @type {string} */ value, /** @type {number} */ days) => ({ do: 'answer', id, value, again: addDays(today, days) });
@@ -487,11 +496,18 @@
           ...offers.slice(0, 5).map(t => ({ value: t.id, label: t.name, effects: [{ do: 'application', ids: [t.id], patch: { reply: 'accepted' } }, say(q, t.id)] })),
           { value: 'undecided', label: 'I haven’t decided', effects: [later(q, 'undecided', 14)] }] });
       }
-      if (finals && today >= finals.ask && !result) {
-        const q = `results:${finals.year}`;
-        ask({ id: q, text: 'Do you have your final results?', why: !finals.resultsKnown ? 'Your exam board says when they come out.' : `They usually come out in ${month(finals.results[0]).split(' ')[0]}${finals.results[0].slice(0, 7) === finals.results[1].slice(0, 7) ? '' : ` or ${month(finals.results[1]).split(' ')[0]}`}.`, options: [
-          { value: 'met', label: accepted.length ? 'Yes, and they meet my offer' : 'Yes, about what I expected', effects: [say(q, 'met')] }, { value: 'missed', label: accepted.length ? 'Yes, below my offer' : 'Yes, lower than I hoped', effects: [say(q, 'missed')] },
-          { value: 'not-yet', label: 'Not yet', effects: [later(q, 'not-yet', 14)] }] });
+      if (finals && examsDone && !result) {
+        // Asked on the day the student gave, or from when results usually come out. An answer from before that day says nothing about it.
+        const q = `results:${finals.year}`, out = !!finals.day && today >= finals.day, decided = offers.length > 0 || waitingFor.length > 0 || (resultsFirst && today <= apply.close);
+        const soon = month(finals.results[0]).split(' ')[0], again = out ? RULES.resultsAgain.day : decided ? RULES.resultsAgain.decision : RULES.resultsAgain.usual;
+        const item = { id: q, again: out && (answers[q]?.on ?? '') < finals.day, leads: daysBetween(finals.ask, today) <= RULES.missedLeads, over: out && today === finals.day ? 'Results day' : 'Your results', text: 'Do you have your final results?',
+          why: gradesIn ? 'You added final grades to My progress.' : out ? `Your results day ${today === finals.day ? 'is today' : `was ${nice(finals.day)}`}.` : finals.day ? `Your results day is ${nice(finals.day)}.` : !finals.resultsKnown ? 'Your exam board says when they come out.'
+            : `They usually come out in ${soon}${finals.results[0].slice(0, 7) === finals.results[1].slice(0, 7) ? '' : ` or ${month(finals.results[1]).split(' ')[0]}`}. Your school has the exact day.`, options: [
+            { value: 'met', label: accepted.length ? 'Yes, and they meet my offer' : 'Yes, about what I expected', effects: [say(q, 'met')] }, { value: 'missed', label: accepted.length ? 'Yes, below my offer' : 'Yes, lower than I hoped', effects: [say(q, 'missed')] },
+            { value: 'not-yet', label: 'Not yet', effects: [later(q, 'not-yet', again)] }] };
+        if (today >= finals.ask || gradesIn) ask(item);
+        // Results can come early, or between two times of asking, so the student can always say they have them.
+        if (!qs.some(x => x.id === q)) unasked = { ...item, again: false };
       }
       if (today >= addDays(accepted.length ? calendar(accepted[0].country).start[0] : `${E}-09-01`, 14)) {
         const q = `started:${E}`;
@@ -523,13 +539,14 @@
     const nextTerm = addDays(term.to, 8);
     // Someone who comes back when Altiora suggested hasn't been away.
     const awayAfter = Math.max(RULES.awayDays, Math.round(every * 1.5));
-    const checkIn = [addDays(today, every), soon, nextTerm > addDays(today, 3) ? nextTerm : '', open && open > today ? open : ''].filter(Boolean).sort()[0];
+    const resultsAgain = finals && !result ? answers[`results:${finals.year}`]?.again ?? '' : '';
+    const checkIn = [addDays(today, every), soon, resultsAgain > today ? resultsAgain : '', examsDone && !result && finals.day > today ? finals.day : '', nextTerm > addDays(today, 3) ? nextTerm : '', open && open > today ? open : ''].filter(Boolean).sort()[0];
 
     // One that decides everything after it comes first, then results, because Home opens only the first.
     const showing = [...qs].sort((a, b) => Number(!!b.leads) - Number(!!a.leads)).slice(0, RULES.questions).sort((a, b) => Number(!!b.leads) - Number(!!a.leads) || Number(b.id.startsWith('results')) - Number(a.id.startsWith('results')));
-    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: showing, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn, missed, closing: Object.fromEntries(live.map(t => [t.id, dateOf(t.id)])),
+    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, resultsQuestion: unasked, questions: showing, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn, missed, closing: Object.fromEntries(live.map(t => [t.id, dateOf(t.id)])),
       calendars, apply, finals, chosenBy: sys.chosenBy, predicts: !!sys.predicts,
-      facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
+      facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, resultsDue: !!finals && !result && (gradesIn || today >= finals.ask), noResults: !!finals && answers[`results:${finals.year}`]?.value === 'not-yet', examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
         // Every usual window has closed, nothing is waiting, and no place is held.
         needsRoute: E != null && today > apply.close && !started && live.length > 0 && !offers.length && !waitingFor.length } };
   }

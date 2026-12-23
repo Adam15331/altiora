@@ -132,6 +132,8 @@ const AltioraGuide = (() => {
       else if (open && i.type === 'predicted' && prof.predictedOn && prof.predictedOn > i.addedOn) done(i);
       else if (open && i.type === 'compare' && /^compare:/.test(i.key) && p.targets.length > i.key.slice(8).split(',').length) done(i, 'saved');
       else if (open && i.type === 'date-check' && /^date-check:/.test(i.key) && !p.advice.valid.has(i.key) && (p.deadlines?.records ?? []).some(d => d.sourceType === 'student' && d.owner === 'university' && !d.done)) done(i);
+      // Results day has come, or the results are in: getting ready for it is over, even for a step they moved or began. Finished ones stay finished.
+      else if (open && i.origin !== 'student' && !p.advice.valid.has(i.key) && pastResults(i, p.life)) { if (i.type === 'results-help' && p.life.facts.result) done(i); else set(i, { status: 'missed' }); }
       else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today && !ahead.has(i.key) && !(i.anchorId ?? '').startsWith('sit:')))) set(i, { status: 'missed' });
       else if (open && Time.isFree(i) && !i.outcome && i.dueDate < Time.addDays(today, -7) && !p.advice.valid.has(i.key)) set(i, { status: 'missed' });
       else did = false;
@@ -139,6 +141,11 @@ const AltioraGuide = (() => {
     }
     return n > 0;
   }
+  const pastResults = (i, l) => {
+    const prep = /^results:(\d{4})(:ifs|:find)?$/.exec(i.key), f = l.finals;
+    if (!prep) return i.type === 'offer-conditions' && !!l.facts.result && l.facts.accepted.length > 0;
+    return !!f && (Number(prep[1]) < f.year || (Number(prep[1]) === f.year && (prep[2] === ':find' ? !l.facts.resultsDue : !!l.facts.result || l.facts.resultsDue)));
+  };
   // Does a mark logged since the step was planned answer it? A mark that should follow practice only counts once that is done.
   function markAnswers(i, items, log) {
     if (i.key === 'marks:log') return log.length >= 2;
@@ -442,10 +449,11 @@ const AltioraGuide = (() => {
   // Only what Altiora can’t work out. Each answer is one tap, and all can be left.
   const answersHtml = (q, by, kind = 'quiet') => `<div class="alt-answers" role="group" aria-labelledby="${by}">${q.options.map(o => `<button type="button" class="alt-action alt-action--${kind}" data-g="answer" data-id="${esc(q.id)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div>`;
   // One is open. A second is one tap below, so leaving the first never hides it.
-  function questionsHtml(list) {
+  // under: the results question is already on top, so these wait one tap below it.
+  function questionsHtml(list, under = false) {
     if (!list.length) return '';
-    const [first, ...rest] = list;
-    return `<section data-questions><div data-question="${esc(first.id)}"><h2 class="alt-subheading" id="hq-0" tabindex="-1">${esc(first.text)}</h2><p class="alt-text">${esc(first.why)}</p>${answersHtml(first, 'hq-0')}</div>
+    const [first, ...rest] = under ? [null, ...list] : list;
+    return `<section data-questions>${first ? `<div data-question="${esc(first.id)}"><h2 class="alt-subheading" id="hq-0" tabindex="-1">${esc(first.text)}</h2><p class="alt-text">${esc(first.why)}</p>${answersHtml(first, 'hq-0')}</div>` : ''}
       ${rest.length ? more('Another question', rest.map((q, n) => `<div data-question="${esc(q.id)}"><h3 class="alt-row__title" id="hq-${n + 1}">${esc(q.text)}</h3><p class="alt-text">${esc(q.why)}</p>${answersHtml(q, `hq-${n + 1}`)}</div>`).join(''), 'data-more-questions') : ''}</section>`;
   }
   // A question in place of the one thing to do: a date has passed, or an answer decides what comes next.
@@ -510,11 +518,13 @@ const AltioraGuide = (() => {
     const q = p.advice.quiet, l = p.life;
     if (q.kind === 'information' && l.questions.length) return askPanel(l.questions[0], QUIET.information, 'information', where);
     return `<section class="alt-focus${where === 'home' ? ' alt-focus--art' : ''}" data-next aria-labelledby="${where}Now" data-quiet="${q.kind}"><p class="alt-eyebrow">This week</p><h2 class="alt-subheading" id="${where}Now">${QUIET[q.kind]}</h2>
-        <p class="alt-text">${esc(q.why)}${q.optional ? ` ${esc(q.optional)}` : ''}</p>${l.facts.examsOn ? '' : act('go-progress', 'Log result', { kind: '', attrs: 'data-main' })}
+        <p class="alt-text">${esc(q.why)}${q.optional ? ` ${esc(q.optional)}` : ''}</p>${l.facts.examsOn ? '' : l.resultsQuestion && q.kind === 'external' ? act('results-now', 'I have my results', { kind: '', attrs: 'data-main' }) : act('go-progress', 'Log result', { kind: '', attrs: 'data-main' })}
         <p class="alt-meta">Check back ${esc(day(q.checkIn))}</p></section>`;
   }
-  const leadOf = p => p.life.questions.find(q => q.leads) ?? null;
-  const topHtml = (p, where) => { const lead = leadOf(p), c = p.advice.now[0]; return lead ? askPanel(lead, 'A date has passed', 'passed', where) : c ? nowHtml(c, p, where) : quietHtml(p, where); };
+  // Results the student says have come early, or between two times of asking, are asked about straight away.
+  const leadOf = p => p.life.questions.find(q => q.leads) ?? (ui.results ? p.life.resultsQuestion : null);
+  const resultsLink = p => (p.life.resultsQuestion && !leadOf(p) && (p.advice.now.length || p.advice.quiet.kind !== 'external') ? `<p class="alt-text" data-results-now>Already have your results? ${textLink('results-now', 'Add them')}</p>` : '');
+  const topHtml = (p, where) => { const lead = leadOf(p), c = p.advice.now[0]; return lead ? askPanel(lead, lead.over ?? 'A date has passed', lead.over ? 'results' : 'passed', where) : c ? nowHtml(c, p, where) : quietHtml(p, where); };
 
   function renderHome() {
     const panel = $('panel-home');
@@ -523,7 +533,7 @@ const AltioraGuide = (() => {
     refresh();
     const p = position(), a = p.advice, l = p.life, now = a.now, review = AltioraState.getReview();
     _topKey = now[0]?.key ?? '';
-    const urgent = Time.urgent(p.entries, p.today);
+    const urgent = Time.urgent(p.entries, p.today).filter(e => !(e.deadline.kind === 'results' && leadOf(p)?.over));   // the panel already says so
     const started = p.items.length ? p.items.map(i => i.addedOn).sort()[0] : '';
     const due = AltioraCheckIn.due({ lastOn: review.lastOn, nextOn: review.nextOn, startedOn: started, today: p.today });
     const lateCount = p.items.filter(i => Time.isOpen(i) && i.dueDate < p.today && !i.outcome).length;
@@ -546,7 +556,7 @@ const AltioraGuide = (() => {
       ${topHtml(p, 'home')}
       ${notes ? `<div class="alt-notes">${notes}</div>` : ''}
       ${needDate ? ownDateForm('home', p, 'Add your deadline', 'Your plan will work back from it.') : ''}
-      ${questionsHtml(asks)}
+      ${resultsLink(p)}${questionsHtml(asks, !!lead?.over)}
       <section aria-labelledby="homeAlso"><div class="alt-section"><h2 class="alt-subheading" id="homeAlso">Coming up</h2>${textLink('go-plan', 'Full plan')}</div>
         ${rows ? `<ul class="alt-rows">${rows}</ul>` : `<p class="alt-text">Nothing else for now.</p>`}
         <div class="alt-meta" data-where>${adviceLabelHtml(BASIS)}</div></section>
@@ -579,7 +589,7 @@ const AltioraGuide = (() => {
   }
 
   /* ─── My plan ─── */
-  const ui = { view: 'week', more: false, group: 'all', cal: false, month: '', pick: '' };
+  const ui = { results: false, view: 'week', more: false, group: 'all', cal: false, month: '', pick: '' };
   // The views most weeks need. The others, and the filter, are one tap away.
   const MAIN_VIEWS = ['week', 'quarter', 'all'];
   const VIEW_LABELS = [['week', 'This week'], ['month', '30 days'], ['quarter', '90 days'], ['year', 'This school year'], ['next', 'Next school year'], ['all', 'Full journey']];
@@ -704,7 +714,11 @@ const AltioraGuide = (() => {
 
   // A date the plan may not be ready for: how long there is, what is left, and the first thing to do.
   function risksHtml(p, week, shown) {
-    const list = p.advice.roadmap.risks;
+    const all = p.advice.roadmap.risks, near = r => week || (r.unconfirmed && r.left <= SOON);
+    return riskList(p, all.filter(near), true, shown) + riskList(p, all.filter(r => !near(r)), false, shown);
+  }
+  const SOON = 30;   // days: nearer than this, a date nobody has confirmed is never folded away
+  function riskList(p, list, week, shown) {
     if (!list.length) return '';
     const name = list.length === 1 ? 'A date that needs attention' : 'Dates that need attention', body = `<ul class="alt-rows">${list.map(r => {
       const first = p.items.find(i => Time.isOpen(i) && i.anchorId === r.id && i.text === r.steps[0]), moves = (r.options ?? []).filter(o => o.move);
@@ -712,7 +726,7 @@ const AltioraGuide = (() => {
         ${r.options ? more('What you could do', `<ul class="alt-points">${r.options.map(o => `<li>${esc(o.text)}</li>`).join('')}</ul>${moves.length ? `<div class="alt-answers">${moves.map(o => act('sit-on', o.label, { id: `${r.test}|${o.move}` })).join('')}</div>` : ''}`) : ''}
         ${first && first.id !== shown ? `<div class="alt-answers">${act('task', 'Start', { id: first.id, label: `Start: ${first.text}` })}</div>` : ''}</div></li>`;
     }).join('')}</ul>`;
-    // In full for this week. The longer views are for looking ahead, so there it folds to one line.
+    // In full for this week, and in any view when it is close and not confirmed. Otherwise it folds to one line.
     return week ? `<section aria-labelledby="planRisks" data-risks><h2 class="alt-subheading" id="planRisks">${name}</h2>${body}</section>` : `<div class="alt-folds">${more(list.length === 1 ? name : `${name} (${list.length})`, body, 'data-risks')}</div>`;
   }
 
@@ -805,6 +819,9 @@ const AltioraGuide = (() => {
     // The panel at the top of the week is Home's first step, so the list below it leaves that one out.
     const shown = week && !leadOf(p) && p.advice.now[0] ? stepFor(p.advice.now[0], p.items)?.id ?? '' : '', others = l => l.filter(e => !shown || e.item?.id !== shown);
     const late = others(v.late), list = week ? others(inOrder(coming)).filter(e => !(p.life.facts.examsOn && e.step)) : [];   // in exam weeks, later steps aren't offered
+    // Last year's date is close, and there is none for this year: that can't sit in a fold. Once every course it was for is settled, it can.
+    const settled = e => (e.group === 'tests' ? (p.profile.testPlans ?? []).some(t => t.status === 'taken' && e.title.startsWith(t.test)) : e.targets.length > 0 && e.targets.every(t => p.life.facts.sent.some(s => s.id === t.id)));
+    const soon = v.checks.filter(e => e.soon && !settled(e)), rest = v.checks.filter(e => !soon.includes(e));
     const agenda = ui.cal ? `<div class="alt-inner">${calendarHtml(p, p.entries.filter(e => (ui.group === 'all' || e.group === ui.group) && e.status === 'open' && e.kind !== 'step'))}</div>`
       : ui.view === 'all' ? journeyHtml(p, v)
       : week ? `<div class="alt-section"><h2 class="alt-subheading">${shown ? 'Also coming up' : 'Coming up'}</h2><p class="alt-meta" data-range>${esc(rangeLabel(p, v))}</p></div>${list.length ? rows(list, p) : `<p class="alt-text">Nothing${shown ? ' else' : ''} planned. That’s fine.</p>`}`
@@ -816,16 +833,17 @@ const AltioraGuide = (() => {
       <div id="planMore" class="alt-plan__more${extra ? '' : ' hidden'}" data-more-views>
         <div class="alt-segs alt-segs--wrap" role="group" aria-label="Other views">${VIEW_LABELS.filter(([id]) => !MAIN_VIEWS.includes(id)).map(viewBtn).join('')}${tab('cal', '', 'Calendar', ui.cal)}</div>
         <label class="alt-pick alt-plan__filter" for="planGroup">Show<span class="alt-pick__box"><select id="planGroup" class="alt-field" data-g-change="group">${profileOptions(GROUPS.map(([id, label]) => ({ id, label })), ui.group)}</select></span></label></div>
-      ${week ? `${loadHtml(p)}${topHtml(p, 'plan')}${overHtml(p)}` : ''}
+      ${week ? `${loadHtml(p)}${topHtml(p, 'plan')}${resultsLink(p)}${overHtml(p)}` : ''}
       ${week ? '' : `<p class="alt-meta alt-plan__range" data-range>${esc(ui.cal ? 'Calendar' : rangeLabel(p, v))}</p>`}
       ${pendingHtml()}
       ${ui.cal ? '' : risksHtml(p, week, shown)}
+      ${soon.length ? `<section aria-labelledby="planConfirm" data-checks-now><h2 class="alt-subheading" id="planConfirm">Confirm ${soon.length === 1 ? 'this date' : 'these dates'} now</h2>${rows(soon, p)}</section>` : ''}
       ${late.length ? `<section aria-labelledby="planLate" data-late-list><h2 class="alt-subheading" id="planLate">Late</h2>${rows(late, p)}${late.length > 3 ? `<div class="alt-answers">${act('go-checkin', 'Make it smaller')}</div>` : ''}</section>` : ''}
       <section aria-label="${ui.cal ? 'Calendar' : VIEW_LABELS.find(x => x[0] === ui.view)[1]}" data-agenda>${agenda}</section>
       <div class="alt-answers">${act('go-checkin', 'Check in')}${review.undo?.planItems?.length ? act('undo', 'Undo last change', { label: `Undo last change: ${review.undo.label || 'your plan'}` }) : ''}</div>
       <div class="alt-folds alt-gap--small">
       ${under.length && !ui.cal ? more(`Under way now (${under.length})`, rows(under, p), 'data-under-way') : ''}
-      ${v.checks.length ? more(`Dates still to confirm (${v.checks.length})`, rows(v.checks, p), 'data-checks') : ''}
+      ${rest.length ? more(`Dates still to confirm (${rest.length})`, rows(rest, p), 'data-checks') : ''}
       ${more('Add a date or a task', `<div class="alt-inner">${ownDateForm('plan', p, 'Add a date', 'A school date, a university date, or your own.')}
         <form class="achv__form home-card" data-g-form="own"><h2 class="home-card__title">Add a task</h2>
           <label class="achv__label" for="ownText">Task<input id="ownText" name="text" class="achv__input" maxlength="200" required></label>
@@ -959,8 +977,9 @@ const AltioraGuide = (() => {
     'cal-prev': () => shiftMonth(-1), 'cal-next': () => shiftMonth(1), 'cal-export': exportChosen, 'checkin-export': () => downloadIcs(checkInEvent()),
     done: id => AltioraGuide.finish(id),
     answer: (id, b) => {
-      const q = position().life.questions.find(x => x.id === id), o = q?.options.find(x => x.value === b.dataset.value);
+      const l = position().life, q = [...l.questions, l.resultsQuestion].find(x => x?.id === id), o = q?.options.find(x => x.value === b.dataset.value);
       if (!o) { render(state.mode); return; }
+      ui.results = false;
       const to = applyEffects(o.effects), r = refresh('Your answer is saved.');
       if (to) { switchMode(to); window.scrollTo(0, 0); return; }
       changeNote('Your answer is saved.', r, null);
@@ -969,6 +988,12 @@ const AltioraGuide = (() => {
       const at = document.querySelector(`#panel-${on} :is([data-questions], [data-next][data-question]) h2`) ?? document.querySelector(`#panel-${on} h1`);
       at?.scrollIntoView({ block: 'nearest' });
       at?.focus({ preventScroll: true });
+    },
+    'results-now': () => {
+      ui.results = true;
+      if (state.mode !== 'timeline' || ui.view !== 'week' || ui.cal) switchMode('home'); else renderPlan();
+      const h = document.querySelector(`#panel-${state.mode} [data-next][data-question] h2`);
+      h?.scrollIntoView({ block: 'nearest' }); h?.focus({ preventScroll: true });
     },
     drop: id => { change(id, { status: 'dismissed' }); showToast('Set aside. It’s under “Paused, passed or not relevant”.'); render(state.mode); },
     back: id => { change(id, { status: 'open', pinned: true, outcome: '', dueDate: item(id).dueDate < isoToday() ? isoToday() : item(id).dueDate }); render(state.mode); },
@@ -1034,6 +1059,15 @@ const AltioraGuide = (() => {
       const d = Object.fromEntries(new FormData(f));
       if (!AltioraState.addDeadline({ title: d.title, date: d.date, owner: d.owner, courseId: d.course || null })) { fail(f, 'Give it a name and a full date.'); return; }
       render(state.mode);
+    },
+    // The day final results come out. A new day replaces the one before it, so a delay is one change.
+    results: f => {
+      const date = f.elements.date.value, l = position().life, old = AltioraState.getState().deadlines.filter(d => AltioraDeadlines.isResultsDay(d.title) && (!l.finals || d.date > l.finals.from)).pop();
+      _busy = true;   // the step is finished before the plan is worked out again
+      const saved = old ? AltioraState.updateDeadline(old.id, { date, done: false }) : AltioraState.addDeadline({ title: AltioraDeadlines.RESULTS_DAY, date, owner: 'school' });
+      _busy = false;
+      if (!saved) { fail(f, 'Give a full date.'); return; }
+      AltioraGuide.finish(AltioraGuide.taskRoute(), '');
     },
     own: f => {
       const d = Object.fromEntries(new FormData(f)), today = isoToday();
