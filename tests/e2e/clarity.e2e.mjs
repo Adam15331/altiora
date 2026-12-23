@@ -1,5 +1,5 @@
 // @ts-check
-/* global document, window, NodeFilter, AltioraState, AltioraGuide, switchMode, localStorage, innerHeight, scrollTo */
+/* global document, window, NodeFilter, AltioraState, AltioraGuide, switchMode, localStorage, innerHeight, innerWidth, scrollTo, location, getComputedStyle */
 /* ═══════════════════════════════════════════════════════════════
  * Is it easy? What a student sees and is asked on a phone.
  *
@@ -80,7 +80,7 @@ test('from the homepage to something worth doing in 60 seconds, reading every wo
     const { p, close } = await open(null, { url: '/' });
     const cta = await p.locator('#startBtn').boundingBox();
     assert.ok(cta.y + cta.height < 667, 'the homepage button is on the first screen of a small phone');
-    let words = await p.evaluate(wordsTo, ['.hero .wrap > div', '#startBtn']), taps = 1;
+    let words = await p.evaluate(wordsTo, ['.hero', '#startBtn']), taps = 1;
     await p.click('#startBtn');
     for (const [id, text] of [['reasonSelect', reason], ['systemSelect', 'UK A-Levels'], ['yearSelect', year]]) {
       await p.locator(`#${id}:not(.hidden)`).waitFor();
@@ -107,10 +107,19 @@ test('the homepage says what Altiora is, and a returning student carries on from
   assert.equal(await fresh.p.locator('h1').innerText(), 'Your next step to university.');
   assert.equal(await fresh.p.locator('#startBtn').innerText(), 'Find my path');
   assert.equal(await fresh.p.locator('#startNote').innerText(), 'Free. No account needed. Your data stays yours.');
-  assert.equal(await fresh.p.locator('#journey .step').count(), 6);
+  assert.equal(await fresh.p.locator('#journey .help').count(), 3);
+  // The sample plan is for reading: it's on this page, has nothing to press, and saves nothing.
+  assert.equal(await fresh.p.locator('#navStart').innerText(), 'View sample plan');
+  await fresh.p.click('#navStart');
+  await fresh.p.waitForFunction(() => location.hash === '#example');
+  assert.match(await fresh.p.locator('.sample').innerText(), /sample plan[\s\S]*made-up student[\s\S]*Nothing here is saved/i);
+  assert.equal(await fresh.p.locator('.sample :is(a, button, input, select)').count(), 0);
+  assert.equal(await fresh.p.evaluate(() => localStorage.length), 0, 'looking at the sample writes nothing');
   await fresh.close();
   const back = await open(student({ yearGroup: 'Year 12' }), { url: '/' });
   assert.equal(await back.p.locator('#startBtn').innerText(), 'Continue my journey');
+  assert.equal(await back.p.locator('#navStart').innerText(), 'My journey');
+  assert.equal(await back.p.locator('#navStart').getAttribute('href'), 'app.html');
   assert.doesNotMatch(await back.p.locator('body').innerText(), /Imperial Electrical.*saved|Year 12 ·/, 'nothing from the plan is shown on a shared device');
   await back.p.click('#startBtn');
   await back.p.locator('#panel-home [data-journey]').waitFor();
@@ -346,4 +355,21 @@ test('a mark takes four answers, and the rest is there when wanted', async () =>
   await form.getByRole('button', { name: 'Save this mark' }).click();
   assert.ok(await p.locator('#gg-progress-date').isVisible());
   await close();
+});
+
+test('the homepage picture never gets in the way: with it blocked, the words and the button are where they were', async () => {
+  for (const [width, height] of [[360, 640], [390, 844], [1440, 900]]) {
+    const at = [];
+    for (const blocked of [false, true]) {
+      const { p, close } = await open(null, { url: '/404.html', width, height });
+      if (blocked) await p.route(/\/images\//, (/** @type {any} */ r) => r.abort());
+      await p.goto(new URL('/', p.url()).href);
+      const box = await p.locator('#startBtn').boundingBox();
+      assert.ok(box.y + box.height < height, 'on the first screen');
+      assert.equal(await p.locator('h1').evaluate((/** @type {Element} */ e) => getComputedStyle(e).opacity), '1');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}`);
+      at.push(Math.round(box.y)); await close();
+    }
+    assert.equal(at[0], at[1], `${width}: the button doesn't move`);
+  }
 });

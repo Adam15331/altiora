@@ -229,8 +229,8 @@ const indexPath = path.join(ROOT, 'index.html');
 const index = fs.readFileSync(indexPath, 'utf8');
 const START = '<!-- field-links:start -->', END = '<!-- field-links:end -->';
 if (!index.includes(START) || !index.includes(END)) throw new Error('index.html is missing the field-links markers.');
-const links = keys.map(k => `<a class="step__link" href="fields/${k}.html">${esc(fieldProfiles[k].name)}</a>`).join(' · ');
-const block = `${START}<p class="step__desc">Read the guides: ${links}.</p>${END}`;
+const links = keys.map(k => `<a class="alt-link" href="fields/${k}.html">${esc(fieldProfiles[k].name)}</a>`).join(' · ');
+const block = `${START}<p class="alt-text">Read the guides: ${links}.</p>${END}`;
 fs.writeFileSync(indexPath, index.replace(new RegExp(`${START}[\\s\\S]*?${END}`), () => block));
 
 console.log(`Built ${pages.size} field pages, fields/index.html, sitemap.xml (${urlCount} URLs), index.html field links.`);
