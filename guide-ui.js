@@ -480,7 +480,7 @@ const AltioraGuide = (() => {
   function renderHome() {
     const panel = $('panel-home');
     if (!panel) return;
-    if (!ready()) { panel.innerHTML = `<div class="home"><h1 class="home__welcome">Your journey</h1><p class="home__stage">Tell Altiora your year group to build your plan.</p><div class="home-next__actions">${btn('year', 'Choose your year group', { primary: true })}</div></div>`; return; }
+    if (!ready()) { panel.innerHTML = `<div class="home alt-page alt-home"><h1 class="home__welcome">Your journey</h1><p class="home__stage">Tell Altiora your year group to build your plan.</p><div class="home-next__actions">${btn('year', 'Choose your year group', { primary: true })}</div></div>`; return; }
     refresh();
     const p = position(), a = p.advice, l = p.life, now = a.now, review = AltioraState.getReview();
     _topKey = now[0]?.key ?? '';
@@ -513,7 +513,7 @@ const AltioraGuide = (() => {
     const away = awayHtml(p);
 
     panel.innerHTML = `
-    <div class="home week">
+    <div class="home week alt-page alt-home">
       <header class="home__header">
         <h1 class="home__welcome" tabindex="-1">Your journey</h1>
         ${standingHtml(p)}
