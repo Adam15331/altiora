@@ -160,6 +160,11 @@ body:has(#pageOpening:not(.hidden)), body:has(.alt-ask:not(.hidden)), body:has(#
 /* One question at a time: the footer keeps its links and drops the rest. */
 body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none; }
 .page-opening__text { font: 1rem/1.6 var(--alt-reading); color: var(--alt-body); }
+/* While the fourth question is on its way. The words wait a moment, so a quick start shows only the step. With animation off they show at once. */
+.page-next__text { animation: page-next 200ms 600ms var(--alt-ease) backwards; }
+.page-next__text:focus { outline: none !important; }
+.page-next__late { margin-top: 8px; animation-delay: 8s; }
+@keyframes page-next { from { opacity: 0; } }
 .alt-ask { max-width: 650px; margin: 0 auto; padding: 24px 0 48px; }
 .alt-ask:not(.hidden) { animation: alt-in 200ms var(--alt-ease); }
 .alt-ask--wide { max-width: 760px; }

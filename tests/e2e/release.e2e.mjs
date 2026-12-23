@@ -187,23 +187,35 @@ test('a new student answers three questions while the requirements are still loa
   const results = [];
   for (const wait of [false, true]) {
     const { p, errors, answer, release, opened, close } = await early();
+    let after4 = async () => {};
     if (wait) { release(); await opened(); }
     else assert.equal(await p.evaluate(() => typeof AltioraGuide), 'undefined', 'the rest has not loaded');
     await answer('reasonSelect', 'Find universities');
     assert.equal(await heading(p), 'Which qualification?');
     assert.equal(await p.evaluate(() => document.activeElement?.id), 'systemSelectHeading', 'the keyboard and a screen reader follow');
-    // Back works before anything has loaded, too.
-    await p.locator('#navBack').click();
+    // Back works before anything has loaded, too. It keeps its name where only the arrow shows.
+    await p.setViewportSize({ width: 360, height: 640 });
+    assert.equal(await p.locator('#navBack .alt-back__label').isVisible(), false);
+    await p.getByRole('button', { name: 'Back', exact: true }).click();
+    await p.setViewportSize({ width: 375, height: 667 });
     assert.equal(await heading(p), 'Where do you want to start?');
     await answer('reasonSelect', 'Improve my grades');
     await answer('systemSelect', 'International Baccalaureate');
     await answer('yearSelect', 'IB DP Year 1');
     if (!wait) {
       await p.locator('#pageOpening', { hasText: 'Getting your next question' }).waitFor();
+      // The step stays where question 4 will have it, and the keyboard has a place meanwhile.
+      const bar = (/** @type {string} */ s) => p.locator(`${s} .alt-step`).boundingBox();
+      await p.waitForTimeout(400);
+      const held = await bar('#pageOpening');
+      assert.equal(await p.evaluate(() => document.activeElement?.textContent), 'Getting your next question…');
+      after4 = async () => { await p.waitForTimeout(400); assert.deepEqual(await bar('#aboutSelect'), held); };
       assert.equal(await saved(p), null, 'nothing is saved by the early questions');
       release();
     }
     await p.locator('#aboutSelect:not(.hidden)').waitFor();
+    await after4();
+    assert.equal(await p.evaluate(() => document.activeElement?.id), 'aboutSelectHeading');
     results.push(await saved(p));
     for (const h of ['Which year are you in?', 'Which qualification?', 'Where do you want to start?']) {
       await p.goBack();

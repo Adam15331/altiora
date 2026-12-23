@@ -96,6 +96,7 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 
 **P3**
 
+- A fast double tap on one of the first questions also answers the next one, where the finger still is. Back undoes it.
 - When a later test date is chosen, an untouched timed paper can be moved earlier than it needs to be.
 - "Find out how and when I get my results" is still offered after results have usually come out.
 - The story bank calls a field with one entry "thin".

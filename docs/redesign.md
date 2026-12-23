@@ -176,6 +176,12 @@ file fails, the question goes and the usual "didn't finish opening" message show
 | Returning student, nothing cached: Home | 5.9 to 6.0 s | 5.8 to 5.9 s |
 | Returning student, files cached but expired: Home | 1.3 to 1.4 s | 1.4 to 1.5 s |
 
+If all three answers come before the rest has loaded, "Step 4 of 4" stays where question 4 will have it, with "Getting your next
+question…" under it after 0.6 seconds, and Back works. The way from question 3 to question 4 was also checked in WebKitGTK 2.52,
+the Linux build of Safari's engine, at 390 by 664 and 375 by 553: taps, a press held while loading finishes, the keyboard, Back and
+Forward, a reload, a return visit and a file that fails. That is a simulation. It sends clicks, not real touches, and is not a
+test on an iPhone.
+
 The differences for a returning student are within the spread between runs: nothing changed for them. The last row is lower than
 the 2.3 s in the table above because this test uses HTTP/2, as the live site does. No layout shift in any run. The homepage does
 not fetch any of these files in advance. What else could be done is in `docs/backlog.md`.

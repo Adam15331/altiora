@@ -102,14 +102,15 @@
     SCREENS.forEach(s => $(s)?.classList.toggle('hidden', s !== at));
     const box = $('pageOpening');
     box?.classList.toggle('hidden', at !== 'next');
-    if (box && at === 'next') box.innerHTML = '<p class="page-opening__text">Getting your next question…</p><p class="page-opening__text">If this stays here, refresh the page.</p>';
+    // The fourth question's own frame, where it will be, so only the question itself arrives.
+    if (box && at === 'next') { box.className = 'alt-page alt-ask page-next'; box.removeAttribute('role'); box.innerHTML = '<p class="alt-step" data-step="4">Step 4 of 4</p><p class="alt-text page-next__text" tabindex="-1">Getting your next question…</p><p class="alt-text page-next__text page-next__late">If this stays here, refresh the page.</p>'; }
     $('navBack')?.classList.toggle('hidden', at === SCREENS[0]);
     root.scrollTo(0, 0);
   }
   /** The button just pressed is gone: a keyboard and a screen reader carry on from the new heading. @param {string} at */
   function go(at) {
     show(at);
-    const h = /** @type {HTMLElement | null} */ (document.querySelector(`#${at} h1`));
+    const h = /** @type {HTMLElement | null} */ (document.querySelector(at === 'next' ? '.page-next__text' : `#${at} h1`));
     if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); }
   }
   /** @param {MouseEvent} e */
