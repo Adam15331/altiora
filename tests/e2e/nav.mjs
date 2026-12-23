@@ -13,13 +13,21 @@ export async function go(p, dest, mode) {
 }
 
 /**
- * The first questions, up to the subject step (or Home for a student with years to go).
+ * The first questions, up to Home. The last screen is left as it comes: no interests, and the usual entry year.
  * @param {any} p @param {string} year @param {string} [reason]
  */
-export async function firstQuestions(p, year, reason = 'I’m deciding where to apply') {
+export async function firstQuestions(p, year, reason = 'I need to find suitable universities') {
   await p.locator('#reasonSelect .stage-card', { hasText: reason }).click();
   await p.locator('#systemSelect .stage-card', { hasText: 'UK A-Levels' }).click();
   await p.locator('#yearSelect .stage-card', { hasText: year }).click();
+  await p.click('#aboutForm [type="submit"]');
+}
+
+/** From Home: “Choose my subjects”, then the subjects. @param {any} p @param {string[]} subjects */
+export async function takeSubjects(p, subjects) {
+  await p.locator('#panel-home [data-advice="subjects:own"] [data-g="advice"]').click();
+  for (const s of subjects) await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator(`input[value="${s}"]`) }).click();
+  await p.click('#subjectOnboardContinue');
 }
 
 /**

@@ -83,7 +83,7 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   await t.show('applying');
   assert.match(await t.p.locator('#panel-applying').innerText(), /Every course on your list asks for grades well above your predicted ones/);
   for (const mode of ['shortlist', 'check', 'reverse', 'applying', 'home']) { await t.show(mode); assert.doesNotMatch(await t.p.locator('body').innerText(), /strong match|out of reach|good match|no verdict/i, mode); }
-  assert.match(await t.p.locator('#panel-home [data-summary]').innerText(), /ambitious at BBB/);
+  assert.match(await t.p.locator('#panel-home [data-summary]').textContent(), /ambitious at BBB/);
   assert.match(await (await unfold(t.p.locator('#panel-home p', { hasText: 'Every course on your list asks' }))).innerText(), /Every course on your list asks for grades well above/);
   assert.deepEqual(t.errors, []);
   await t.close();
@@ -116,7 +116,7 @@ test('(d, f) the entry year and what isn’t confirmed are said on the card, in 
 
 test('(e) a better predicted grade changes the card, the list, the count, Home and What if', async () => {
   const t = await open({}, [IMPERIAL, POLYU]), { p, show } = t;
-  const read = async () => { await show('shortlist'); const label = clean(await p.locator(`[data-target-row="${IMPERIAL}"] [data-assessment]`).textContent()); const glance = await p.locator('#panel-shortlist').textContent(); await show('check'); const count = await p.locator('#panel-check').innerText(); await show('home'); return { label, glance, count: count.match(/Your predicted grades meet (\d+)/)?.[1], home: await p.locator('#panel-home [data-summary]').innerText() }; };
+  const read = async () => { await show('shortlist'); const label = clean(await p.locator(`[data-target-row="${IMPERIAL}"] [data-assessment]`).textContent()); const glance = await p.locator('#panel-shortlist').textContent(); await show('check'); const count = await p.locator('#panel-check').innerText(); await show('home'); return { label, glance, count: count.match(/Your predicted grades meet (\d+)/)?.[1], home: `${await p.locator('#panel-home [data-area-states]').innerText()} ${await p.locator('#panel-home [data-summary]').textContent()}` }; };
   const was = await read();
   // What if shows the change before it is made, and saves nothing.
   await show('whatif');

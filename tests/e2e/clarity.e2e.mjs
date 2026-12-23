@@ -71,45 +71,118 @@ function filled() {
   return { text: all.map(e => e.textContent?.trim()), bottom: all[0]?.getBoundingClientRect().bottom ?? 0, screen: innerHeight, wide: document.documentElement.scrollWidth > window.innerWidth };
 }
 
-test('from the homepage to something worth doing in under 60 seconds, reading every word', async () => {
-  for (const [reason, year, first] of /** @type {const} */ ([
-    ['I don’t know what to study', 'Year 12', /./], ['I’m deciding where to apply', 'Year 12', /marks/], ['I want better grades or test scores', 'Year 10', /./], ['I have a deadline coming up', 'Year 13', /./],
-  ])) {
+test('from the homepage to something worth doing in 60 seconds, reading every word, from each starting point', async () => {
+  await Promise.all(/** @type {[string, string, string, RegExp][]} */ ([
+    ['I have no idea what I want to study', 'Year 12', '', /^Try two subjects/], ['I need to choose my school subjects', 'Year 11', 'engineering', /subject combinations/],
+    ['I want to improve my grades', 'Year 10', 'sciences', /costing you marks/], ['I need to find suitable universities', 'Year 12', 'engineering', /engineering course/],
+    ['I need to prepare for an admissions test', 'Year 12', 'ESAT', /the ESAT/], ['I’m applying to university', 'Year 13', 'law', /./],
+  ]).map(async ([reason, year, pick, first]) => {
     const { p, close } = await open(null, { url: '/' });
-    const cta = await p.locator('.hero a.btn').boundingBox();
+    const cta = await p.locator('#startBtn').boundingBox();
     assert.ok(cta.y + cta.height < 667, 'the homepage button is on the first screen of a small phone');
-    let words = await p.evaluate(wordsTo, ['.hero .wrap > div', '.hero a.btn']), taps = 1;
-    await p.click('.hero a.btn');
+    let words = await p.evaluate(wordsTo, ['.hero .wrap > div', '#startBtn']), taps = 1;
+    await p.click('#startBtn');
     for (const [id, text] of [['reasonSelect', reason], ['systemSelect', 'UK A-Levels'], ['yearSelect', year]]) {
       await p.locator(`#${id}:not(.hidden)`).waitFor();
       words += await p.evaluate(wordsTo, [`#${id}`, '']); taps += 1;
       await p.locator(`#${id} .stage-card`, { hasText: text }).click();
     }
-    assert.equal(await p.locator('#entrySelect').isVisible(), false, 'the entry year isn’t asked: the year group suggests it');
-    if (await p.locator('#subjectOnboard').isVisible()) {
-      words += 15;   // the heading and note; subjects are picked out, not read through
-      for (const s of ['Mathematics', 'Physics', 'Chemistry']) { await p.locator('#subjectOnboardSlot label.subject-chip', { has: p.locator(`input[value="${s}"]`) }).click(); taps += 1; }
-      await p.click('#subjectOnboardContinue'); taps += 1;
-    }
+    // Interests (or the test) and the entry year: nothing has to be chosen, and grades and courses aren't asked for.
+    words += await p.evaluate(wordsTo, ['#aboutSelect', '']); taps += 1;
+    assert.equal(await p.locator('#aboutForm [name="entry"]:checked').count(), 1, 'the usual entry year is already chosen');
+    if (pick) { await p.locator('#aboutForm .subject-chip', { has: p.locator(`[value="${pick}"]`) }).click(); taps += 1; }
+    await p.click('#aboutForm [type="submit"]');
     const act = p.locator('#panel-home .home-next [data-g="advice"]');
     await act.waitFor();
     words += await p.evaluate(wordsTo, ['#panel-home', '#panel-home .home-next__btn']);
     const seconds = Math.round(words / 238 * 60 + taps * 1.5);
     assert.ok(seconds <= 60, `${reason}: ${words} words and ${taps} taps, about ${seconds} seconds`);
-    assert.match(await act.innerText(), first);
+    assert.match(await p.locator('#homeNow').innerText(), first, reason);
     await close();
-  }
+  }));
 });
 
-test('the entry year Altiora assumed is said on Home, and changed in two taps', async () => {
+test('the homepage says what Altiora is, and a returning student carries on from it', async () => {
+  const fresh = await open(null, { url: '/' });
+  assert.equal(await fresh.p.locator('h1').innerText(), 'Your next step to university.');
+  assert.equal(await fresh.p.locator('#startBtn').innerText(), 'Find my path');
+  assert.equal(await fresh.p.locator('#startNote').innerText(), 'Free. No account needed. Your data stays yours.');
+  assert.equal(await fresh.p.locator('#journey .step').count(), 6);
+  await fresh.close();
+  const back = await open(student({ yearGroup: 'Year 12' }), { url: '/' });
+  assert.equal(await back.p.locator('#startBtn').innerText(), 'Continue my journey');
+  assert.doesNotMatch(await back.p.locator('body').innerText(), /Imperial Electrical.*saved|Year 12 ·/, 'nothing from the plan is shown on a shared device');
+  await back.p.click('#startBtn');
+  await back.p.locator('#panel-home [data-journey]').waitFor();
+  await back.close();
+});
+
+test('Home first says where they are: the year, the direction, the next milestone and the areas that apply', async () => {
+  const { p, close } = await open(STUDENTS[2][1]);
+  assert.match(await p.locator('[data-entry-line]').innerText(), /^Year 12 · Starting 2028 · Engineering/);
+  assert.match(await p.locator('[data-phase]').innerText(), /^Next milestone: /);
+  const areas = await p.locator('[data-area-states] > div').allInnerTexts();
+  assert.deepEqual(areas.map((/** @type {string} */ t) => t.replace(/\s*\n\s*/g, ': ')), ['Academics: Needs attention', 'University choices: Two ambitious courses saved', 'Admissions tests: ESAT: preparation not started', 'Projects: In progress', 'Applications: Not yet due']);
+  assert.doesNotMatch(await p.locator('[data-journey]').innerText(), /%|score|ready/i, 'no readiness score');
+  // The first step says why, how to begin, what it gives, how long and when.
+  const card = await p.locator('.home-next').innerText();
+  for (const part of [/Start by:/, /You’ll have:/, /\d+ min/, /Suggested for/]) assert.match(card, part);
+  await p.locator('[data-area-states] button', { hasText: 'University choices' }).click();
+  await p.locator('#panel-shortlist:not(.hidden)').waitFor();
+  await close();
+  // Nothing recorded: no empty areas to read.
+  const young = await open(STUDENTS[1][1]);
+  assert.equal(await young.p.locator('[data-area-states]').count(), 0);
+  await young.close();
+});
+
+test('the entry year is changed from Home in two taps', async () => {
   const { p, close } = await open(student());
-  assert.match(await p.locator('[data-entry-line]').innerText(), /Planning for 2028 entry, the usual year for Year 12\./);
   await p.click('[data-g="go-entry"]');
   await p.locator('#entrySelect [data-id="2029"]').click();
-  assert.match(await p.locator('[data-entry-line]').innerText(), /Planning for 2029 entry\./);
+  assert.match(await p.locator('[data-entry-line]').innerText(), /Starting 2029/);
   await p.click('[data-g="go-entry"]');
   await p.locator('#entrySelect [data-id="unsure"]').click();
-  assert.match(await p.locator('[data-entry-line]').innerText(), /You haven’t chosen an entry year\./);
+  assert.match(await p.locator('[data-entry-line]').innerText(), /Entry year not chosen/);
+  await close();
+});
+
+test('a mock result leads to what it means, then the step it suggests, then back to the plan', async () => {
+  const { p, close } = await open(student());
+  await p.locator('[data-area-states] button', { hasText: 'Academics' }).click();
+  await p.click('[data-add-mark] > summary');
+  await p.selectOption('#gg-progress-subject', 'Physics');
+  await p.selectOption('#gg-progress-grade', 'C');
+  await p.fill('#gg-progress-topic', 'Fields');
+  await p.selectOption('#gg-progress-difficulty', 'application');
+  await p.locator('[data-add-mark] form').getByRole('button', { name: 'Save this mark' }).click();
+  const note = p.locator('#changeNote:not(.hidden)');
+  await note.waitFor();
+  assert.match(await note.innerText(), /One mark doesn’t change your predicted grades[\s\S]*Most useful now: Physics: work on Fields/);
+  await note.getByRole('button', { name: 'Open this step' }).click();
+  assert.match(await p.locator('#panel-task h1').innerText(), /Physics:.*Fields/);
+  await p.locator('#panel-task [data-g="done"], #panel-task [data-g="t-answer"]').first().click();
+  await p.getByRole('button', { name: 'Back to Home' }).click();
+  await p.locator('#panel-home [data-journey]').waitFor();
+  await close();
+});
+
+test('each kind of change says what it did', async () => {
+  const { p, close } = await open(student());
+  await p.evaluate(() => switchMode('profile'));
+  const note = p.locator('#changeNote:not(.hidden)');
+  /** @type {[() => void, RegExp][]} */ const changes = [
+    [() => AltioraState.setProfile({ predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } }), /^Your predicted grades changed\.[\s\S]*Academics: .*\(was: needs attention\)/],
+    [() => AltioraState.removeFromShortlist('uk-engineering-cambridge'), /is removed\.[\s\S]*University choices: one course saved \(was: two courses saved\)/],
+    [() => AltioraState.addRecord('projects', { title: 'Bridge model', field: 'engineering', stage: 'live', kind: 'product', startedOn: '2026-12-01' }), /^“Bridge model” is saved\.[\s\S]*Projects: in progress/],
+    [() => AltioraState.addDeadline({ title: 'School date', date: '2027-10-01', owner: 'school', courseId: null }), /^“School date” is saved for /],
+  ];
+  for (const [change, says] of changes) {
+    await p.evaluate(() => document.querySelector('#changeNote')?.classList.add('hidden'));
+    await p.evaluate(change);
+    await note.waitFor();
+    assert.match(await note.innerText(), says);
+  }
   await close();
 });
 
@@ -158,8 +231,8 @@ test('coming back: what changed, where they stand and what’s next, before anyt
   const since = await p.locator('[data-since]').innerText();
   assert.match(since, /^Since Wed,? 16 Dec: 1 step finished/);
   assert.match(since, /1 step late/);
-  const top = await p.evaluate(() => ['[data-summary]', '[data-since]', '.home-next', '[data-where]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
-  assert.deepEqual([...top].sort((a, b) => a - b), top, 'the summary, what changed, the next step, then the wider picture');
+  const top = await p.evaluate(() => ['[data-journey]', '[data-since]', '.home-next', '[data-where]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
+  assert.deepEqual([...top].sort((a, b) => a - b), top, 'where they are, what changed, then the next step');
   assert.ok(await p.locator('#panel-home [data-question]:visible').count() <= 1, 'one question open at a time');
   await close();
   const fresh = await open(student());

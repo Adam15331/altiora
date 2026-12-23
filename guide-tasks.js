@@ -111,6 +111,8 @@
     'test-sections': it => { const a = AltioraState.getProfile().attempts.find(x => x.id === it.params.attempt); return a ? G.attemptForm(a) : G.attemptForm({ test: it.params.test }); },
     'test-timed': it => `<p class="card-uni-note">Saving an attempt finishes this step.</p>${testSource(it.params.test)}${G.attemptForm({ test: it.params.test })}`,
     'test-try': it => `${testSource(it.params.test)}<div class="achv__form">${line(it, 'weak', 'The topics you found hardest', { hint: '(use the test’s own names, with commas between them)' })}${area(it, 'note', 'Anything else you noticed', { hint: '(optional)' })}</div>${pauseTest(it)}`,
+    'test-choose': () => `<div class="achv__form"><label class="achv__label" for="t-which">The test you’re preparing for<div class="select-wrap"><select id="t-which" class="achv__select">${profileOptions(AltioraState.TESTS, '', 'Choose one')}</select></div></label></div>
+      <div class="home-next__actions">${G.btn('t-which', 'Save my test', { primary: true })}</div><p class="card-uni-note">${G.link('t-tool', 'Look at courses and the tests they name', 'check')}</p>`,
     'test-check': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${testSource(it.params.test)}<div class="achv__form">${area(it, 'note', 'Does your entry year need it?')}${followUp(it)}</div>`,
     'test-book': it => `${testSource(it.params.test)}${G.sittingsHtml(it.params.test, true)}<div class="achv__form">${line(it, 'sitting', 'Your test date', { type: 'date' })}<p class="card-uni-note">Registering, booking, sitting and getting results are separate dates. Add each one you find in My plan.</p></div>`,
     'test-review': it => `${testSource(it.params.test)}<div class="achv__form">${line(it, 'topic', 'The topic with the most mistakes', { hint: '(Altiora uses this name in your next steps)' })}${choice(it, 'group', 'Why most of those marks went', Pr.DIFFICULTIES, { hint: '(this decides how to practise it)', blank: 'Not sure' })}${area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 })}</div>`,
@@ -191,7 +193,7 @@
       : reflectOn ? `<div class="achv__form" data-reflect>${area(it, 'note', 'What came of it?', { hint: '(optional, one line is plenty)' })}</div><p class="card-uni-note">Altiora doesn’t assume anything improved. Your next mark will show that.</p>` : ''}
       ${it.followUp ? `<p class="card-uni-note">You’ll come back to this on ${esc(G.fmt(it.followUp))}.</p>` : ''}
       ${follows ? `<section class="home-card"><h2 class="home-card__title">Next: ${esc(follows.text)}</h2><p>${esc(G.day(follows.dueDate))}${follows.minutes ? ` · ${G.mins(follows.minutes)}` : ''}</p></section>` : ''}
-      <div class="home-next__actions">${G.btn('go-home', 'Back to this week', { primary: true })}${follows ? G.btn('task', 'Open the next step', { id: follows.id }) : ''}${G.btn('undone', 'Not done after all', { id: it.id })}</div>
+      <div class="home-next__actions">${G.btn('go-home', 'Back to Home', { primary: true })}${follows ? G.btn('task', 'Open the next step', { id: follows.id }) : ''}${G.btn('undone', 'Not done after all', { id: it.id })}</div>
     </div>`;
   }
 
@@ -279,6 +281,7 @@
     't-copy': async () => { const it = G.item(_id); try { await navigator.clipboard.writeText(agendaText(it)); showToast('Agenda copied'); } catch { showToast('Couldn’t copy. Select the text instead.'); } },
     't-save-course': id => { if (!AltioraState.isInShortlist(id)) toggleShortlist(id); const b = document.querySelector(`[data-g="t-save-course"][data-id="${CSS.escape(id)}"]`); if (b) b.textContent = 'Saved ✓'; },
     't-project': () => { const it = G.item(_id), a = Acts.find(it.params.activity).item; AltioraState.addRecord('projects', { title: a.title, field: it.params.field, activity: a.id, stage: 'try', startedOn: isoToday() }); renderTask(); },
+    't-which': () => { const t = $('t-which')?.value; if (!t) { showToast('Choose a test first.'); return; } AltioraState.setTestPlan(t, 'planned', ''); G.go('home'); },
     't-pause-test': id => {
       G.quiet(() => AltioraState.getPlanItems().filter(i => Time.isOpen(i) && i.params.test === id && i.id !== _id).forEach(i => AltioraState.updatePlanItem(i.id, { status: 'paused' })));
       const { entryYear } = G.position();

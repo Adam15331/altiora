@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <link rel="stylesheet" href="tokens.css?v=f5458981" />
-  <link rel="stylesheet" href="styles.css?v=3f011572" />
+  <link rel="stylesheet" href="styles.css?v=04e66b0b" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -69,8 +69,7 @@
            Cards rendered by JS (guide-progress.js, showReason).
            ═══════════════════════════════════════════════════════ -->
       <section id="reasonSelect" class="stage-select hidden" aria-labelledby="reasonSelectHeading">
-        <h1 id="reasonSelectHeading" class="stage-select__heading">What do you want to work out?</h1>
-        <p class="stage-select__sub">A few taps, then your first week.</p>
+        <h1 id="reasonSelectHeading" class="stage-select__heading">Where do you want to start?</h1>
         <div id="reasonCards" class="stage-cards" role="list"></div>
       </section>
 
@@ -79,7 +78,6 @@
            ═══════════════════════════════════════════════════════ -->
       <section id="systemSelect" class="stage-select hidden" aria-labelledby="systemSelectHeading">
         <h1 id="systemSelectHeading" class="stage-select__heading">Which qualification are you studying?</h1>
-        <p class="stage-select__sub">You can change this later.</p>
 
         <div class="stage-cards stage-cards--systems" role="list">
           <button class="stage-card" data-system="UK_A_Level" role="listitem">
@@ -106,16 +104,26 @@
            ═══════════════════════════════════════════════════════ -->
       <section id="yearSelect" class="stage-select hidden" aria-labelledby="yearSelectHeading">
         <h1 id="yearSelectHeading" class="stage-select__heading">What year are you in?</h1>
-        <p id="yearSelectSub" class="stage-select__sub">You can change this later.</p>
+        <p id="yearSelectSub" class="stage-select__sub"></p>
         <div id="yearCards" class="stage-cards stage-cards--years" role="list">
           <!-- rendered by JS for the chosen system (showYearSelect) -->
         </div>
       </section>
 
       <!-- ═══════════════════════════════════════════════════════
-           Entry-year selection. Not asked on the first visit: Altiora plans
-           for the year group's usual entry year, says so on Home, and opens
-           this from “Change”. Cards rendered by JS (showEntry).
+           The last of the first questions: interests (or, for someone here
+           about a test, which one) and the entry year. Both can be left: the
+           usual year for the year group is already chosen, and Home says so.
+           Rendered by JS (showAbout).
+           ═══════════════════════════════════════════════════════ -->
+      <section id="aboutSelect" class="stage-select hidden" aria-labelledby="aboutSelectHeading">
+        <h1 id="aboutSelectHeading" class="stage-select__heading"></h1>
+        <div id="aboutForm"></div>
+      </section>
+
+      <!-- ═══════════════════════════════════════════════════════
+           Entry year, opened from “Change” on Home. Cards rendered by JS
+           (showEntry).
            ═══════════════════════════════════════════════════════ -->
       <section id="entrySelect" class="stage-select hidden" aria-labelledby="entrySelectHeading">
         <h1 id="entrySelectHeading" class="stage-select__heading">When would you start university?</h1>
@@ -124,8 +132,8 @@
       </section>
 
       <!-- ═══════════════════════════════════════════════════════
-           Onboarding subject capture — late years only (subjects
-           are set). The LIVE Check Combination picker is moved into
+           Subject capture, opened from Home's “Choose my subjects”: asked
+           when it has a use, not on the first visit. The LIVE Check Combination picker is moved into
            #subjectOnboardSlot for this step and moved back after —
            a placement of the existing component, not a copy.
            Grades are deliberately NOT asked here.
@@ -197,9 +205,9 @@
         <div id="changeNote" class="change-note hidden" role="status"></div>
 
       <!-- ═══════════════════════════════════════════════════════
-           Panel — Home: what to do this week
+           Panel — Home: where you are, and what to do next
            ═══════════════════════════════════════════════════════ -->
-      <div id="panel-home" class="panel hidden" role="region" aria-label="This week">
+      <div id="panel-home" class="panel hidden" role="region" aria-label="Your journey">
         <!-- rendered by JS (guide-ui.js) -->
       </div><!-- /panel-home -->
 
@@ -562,7 +570,7 @@
   <script src="shared-context.js?v=8e980a25"></script>
   <script src="proposals.js?v=f78bd679"></script>
   <script src="feature-flags.js?v=938fc347"></script>
-  <script src="state.js?v=309220d6"></script>
+  <script src="state.js?v=1e11d825"></script>
   <!-- The weekly plan: pure modules, then the pages that show them -->
   <script src="timeline.js?v=965f3251"></script>
   <script src="progress.js?v=7329fe61"></script>
@@ -570,12 +578,12 @@
   <script src="roadmap.js?v=c9e72470"></script>
   <script src="activities.js?v=d98d1d3d"></script>
   <script src="data/opportunities.js?v=96ba878e"></script>
-  <script src="counsel.js?v=095de869"></script>
+  <script src="counsel.js?v=322ce279"></script>
   <script src="checkin.js?v=ed5e6aa5"></script>
   <script src="strengths-param.js?v=3b4c1333"></script>
-  <script src="guide-ui.js?v=e5b3605a"></script>
-  <script src="guide-tasks.js?v=e361f86a"></script>
-  <script src="guide-progress.js?v=40b41a28"></script>
-  <script src="main.js?v=795778b2"></script>
+  <script src="guide-ui.js?v=01225fd3"></script>
+  <script src="guide-tasks.js?v=6b08a688"></script>
+  <script src="guide-progress.js?v=5a69530d"></script>
+  <script src="main.js?v=64789bad"></script>
 </body>
 </html>

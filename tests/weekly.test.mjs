@@ -438,3 +438,27 @@ test('nothing new enters a shared file', () => {
   const Shared = fs.readFileSync(path.join(ROOT, 'shared-context.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'context-schema.js'), 'utf8');
   for (const k of ['gradeLog', 'attempts', 'projects', 'availability', 'visitReason', 'blocker', 'data:']) assert.ok(!new RegExp(`\\b${k.replace(':', '')}\\b`).test(k === 'data:' ? '' : Shared), k);
 });
+
+/* ─── Starting points, and where each area stands ─── */
+test('what a student came for leads, with nothing else known', () => {
+  const none = { qualificationSystem: 'UK_A_Level', subjects: [], predictedGrades: null, stories: 0 };
+  const first = (/** @type {string} */ reason, /** @type {any} */ more = {}) => Counsel.advise(base({ years: 1, entryYear: 2028, reason, profile: { ...none, ...more } })).now[0].tasks[0].type;
+  assert.equal(first('undecided'), 'activity');
+  assert.equal(first('subjects'), 'subjects');
+  assert.equal(first('improve'), 'log-grade');
+  assert.equal(first('courses'), 'find-course');
+  assert.equal(first('tests'), 'test-choose', 'a test, but not which');
+  assert.equal(first('tests', { testPlans: [{ id: 't', test: 'ESAT', status: 'planned', targetDate: '' }] }), 'test-try');
+  const offered = Counsel.REASONS.filter((/** @type {any} */ r) => !r.past).map((/** @type {any} */ r) => r.id);
+  assert.deepEqual(offered, ['undecided', 'subjects', 'improve', 'courses', 'tests', 'applying', 'other']);
+  assert.ok(Counsel.REASONS.some((/** @type {any} */ r) => r.id === 'deadline'), 'an older save still means something');
+});
+test('each area says where it stands in words, or nothing when it doesn’t apply', () => {
+  const states = (/** @type {any} */ s) => Object.fromEntries(Counsel.advise(base(s)).areas.filter((/** @type {any} */ a) => a.state).map((/** @type {any} */ a) => [a.id, a.state]));
+  assert.deepEqual(states({ years: 3, entryYear: 2030, profile: { qualificationSystem: 'UK_A_Level', subjects: [], predictedGrades: null, stories: 0 } }), {});
+  const s = states({ targets: [target(F.courses[0])], fields: ['engineering'] });
+  assert.equal(s.academics, 'Needs attention');
+  assert.equal(s.universities, 'One ambitious course saved');
+  assert.equal(s.applications, 'Not yet due');
+  assert.doesNotMatch(JSON.stringify(s), /%|\bscore|likel|chance|ready/i);
+});

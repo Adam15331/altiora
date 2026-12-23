@@ -518,3 +518,35 @@ Nothing was added to the advice, the saved data or the rules that judge a course
 
 - The 60 seconds is an estimate. No student has been timed.
 - Check my subjects is still 17 screens for a student in one field, and the Shortlist is over five. Both are for the redesign.
+
+# A counsellor, not a weekly planner (Prompt 6)
+
+## Homepage
+
+- The headline, description, button and trust line are the ones in the brief. Six cards say how Altiora helps. The example
+  week is further down, as a demonstration.
+- `resume.js` reads whether a plan is saved on this device. If so, the same button says "Continue my journey". It writes
+  nothing and shows nothing from the plan, because a device can be shared.
+
+## First questions
+
+- Six starting points (plus "Something else"), then the qualification, the year, and one last screen: interests, or the test
+  for someone who came for one, and the entry year with the usual one already chosen. Nothing on it is required.
+- Subjects are no longer asked before Home. A student in the last two years is offered "Choose my subjects" there.
+- What they came for leads: marks for grades, a real course for universities, sample questions for a test, or finding out
+  which test when they don't know. These are candidates in `counsel.js`, ranked with everything else.
+- "I have a deadline coming up" is no longer offered. Saves that hold it still load and still work.
+
+## Home
+
+- "Your journey" comes first: year, entry year, fields, the next milestone, and a few words for each area that applies
+  (`areaStates` in `counsel.js`). No percentages and no score. With nothing recorded, no areas show.
+- The first step says why, how to begin, what you'll have, how long and when. The others say it in their fold.
+- To make room, the phase, the summary sentence and the detail for each area moved into the folds below.
+- A change note says what the change did to each area ("Academics: grades meet what can be compared (was: needs
+  attention)") and opens the step it leads to. After a mark it says that one mark doesn't change predicted grades.
+
+## Known limits
+
+- The 60 seconds is still an estimate (about 53 to 60 seconds). No student has been timed.
+- On a small phone (375 by 667) with every area in use, the first button ends just below the first screen.

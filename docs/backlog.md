@@ -50,3 +50,8 @@ Counted on 22 December 2026 for a strong student in each system, starting in 202
 
 - Every requirement is for 2027 entry. The 2028 cycle is the largest single improvement for today's Year 12s:
   start with the most-saved courses as their pages are published.
+
+## Scrolling under the top bar
+
+- Pages that scroll to a form leave no room for the fixed top bar (`html` has no `scroll-padding-top`), so a field can stop
+  beneath it. Seen once in `tests/e2e/statement-review.e2e.mjs` on a busy machine. The same applies to keyboard focus.
