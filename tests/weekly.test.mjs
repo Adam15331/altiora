@@ -538,3 +538,13 @@ test('a closing date missed and not applied: what is still possible comes first,
   assert.ok(!a.life.milestones.some((/** @type {any} */ m) => m.id === 'answers'));
   assert.ok(of({}).life.milestones.some((/** @type {any} */ m) => m.id === 'answers'), 'not said: still possible');
 });
+test('every kind of step has a short button, with no minutes or dates in it', () => {
+  for (const type of [...Counsel.TYPES, ...Object.keys(Counsel.LABELS)]) {
+    const label = Counsel.labelFor({ type });
+    assert.ok(label !== 'Open step' && label.split(' ').length <= 4 && !/\d/.test(label), `${type}: ${label}`);
+  }
+});
+test('a long reason is cut at a sentence, never inside one', () => {
+  assert.equal(Counsel.brief('One short line. Another short line. Then ' + 'word '.repeat(20).trim() + '.'), 'One short line. Another short line.');
+  assert.equal(Counsel.brief('Only one.'), 'Only one.');
+});
