@@ -65,11 +65,9 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 
 **P2**
 
-- Five official source pages no longer open at the address held (checked 23 December 2026). The facts and quotes were checked
-  when the pages were up, and each row shows that date, but a student who taps Source gets an error page. Each needs the new
-  page found and the fact checked again before the link changes: Oxford Economics admissions criteria (5 rows, also used by PPE),
-  Glasgow Medicine international requirements (2), HKU Engineering (4), CityU Business (4), NTU grade profile (3).
-  Of 535 links, 418 opened, 93 refused a script and 19 didn't answer in time; those 112 need a person to open them.
+- 111 official pages refuse automated requests, so a person needs to open them. They are listed by importance in
+  [source-checks.md](source-checks.md), with six facts still open. The six pages that had gone were replaced and checked again on
+  23 December 2026.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
 - A school date that passed leads the Year 13 plan, ahead of a missed UCAS date, until the student says whether they applied.

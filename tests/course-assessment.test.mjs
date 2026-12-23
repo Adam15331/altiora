@@ -115,8 +115,19 @@ test('(d) a subject rule in words is never "no required subjects", or green', ()
   // The rules no subject list can hold, or that depend on the school. Read by hand on 22 December 2026:
   // a new course here means its row needs reading, and a rule adding if its words allow one.
   assert.deepEqual(rule.filter(a => a.subjects.state === 'rule').map(a => a.courseId).sort(), ['uk-architecture-edinburgh', 'uk-law-edinburgh', 'uk-law-glasgow', 'uk-law-leeds', 'uk-law-manchester', 'uk-law-nottingham']);
-  assert.deepEqual(rule.filter(a => a.subjects.state !== 'rule').map(a => a.courseId).sort(), ['uk-cs-cambridge', 'uk-cs-oxford', 'uk-economics-glasgow', 'uk-engineering-cambridge', 'uk-maths-bristol', 'uk-maths-oxford', 'uk-pharmacy-bath']);
+  assert.deepEqual(rule.filter(a => a.subjects.state !== 'rule').map(a => a.courseId).sort(), ['sg-engineering-ntu', 'uk-cs-cambridge', 'uk-cs-oxford', 'uk-economics-glasgow', 'uk-engineering-cambridge', 'uk-maths-bristol', 'uk-maths-oxford', 'uk-pharmacy-bath']);
   for (const a of read.filter(x => x.subjects.rule)) { assert.notEqual(a.tone, 'green', a.courseId); assert.doesNotMatch(a.explanation, /doesn’t list any required subjects/, a.courseId); }
+});
+
+test('(d) HKU Engineering asks for Mathematics and one science, not for Physics itself', () => {
+  const hku = courses.find(c => c.id === 'hk-engineering-hku');
+  /** @param {string[]} subjects @param {string[]} codes @param {object} [over] */
+  const at = (subjects, codes, over = {}) => assess(hku, student({ subjects, predictedGrades: all('A*', subjects), ...over }), { codes, codeOf: Object.fromEntries(subjects.map((s, i) => [s, codes[i]])), entryYear: 2027 });
+  assert.equal(at(['Mathematics', 'Chemistry', 'Economics'], ['Mathematics_Standard', 'Chemistry', 'Economics']).key, 'fits');
+  assert.equal(at(['Mathematics', 'History', 'Economics'], ['Mathematics_Standard', 'History', 'Economics']).subjects.state, 'missing');
+  // The page doesn't say which IB level, so an IB student is told about the rule and never shown green.
+  const ib = at(['Mathematics AA HL', 'History HL', 'Economics HL'], ['Mathematics_Standard', 'History', 'Economics'], { qualificationSystem: 'IB', predictedGrades: '40' });
+  assert.notEqual(ib.tone, 'green');
 });
 
 test('(e) a better predicted grade moves the reading, step by step', () => {
