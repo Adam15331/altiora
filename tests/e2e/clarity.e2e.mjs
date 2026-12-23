@@ -1,5 +1,5 @@
 // @ts-check
-/* global document, window, NodeFilter, AltioraState, AltioraGuide, switchMode, localStorage, innerHeight, scrollTo */
+/* global courses, document, window, NodeFilter, AltioraState, AltioraGuide, switchMode, localStorage, innerHeight, innerWidth, scrollTo, location, getComputedStyle */
 /* ═══════════════════════════════════════════════════════════════
  * Is it easy? What a student sees and is asked on a phone.
  *
@@ -17,7 +17,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { go } from './nav.mjs';
+import { findCourse, go } from './nav.mjs';
 
 const ROOT = resolve(process.env.ALTIORA_ROOT || fileURLToPath(new URL('../..', import.meta.url)));
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -67,34 +67,33 @@ function wordsTo([box, stop]) {
 /** Runs in the page: the filled buttons on show, and where the first one ends. */
 function filled() {
   scrollTo(0, 0);
-  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is(.home-next__btn--primary, .fo-btn--primary)')).filter(e => e.checkVisibility() && e.getClientRects().length);
+  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is([data-main], .home-next__btn--primary, .fo-btn--primary)')).filter(e => e.checkVisibility() && e.getClientRects().length);
   return { text: all.map(e => e.textContent?.trim()), bottom: all[0]?.getBoundingClientRect().bottom ?? 0, screen: innerHeight, wide: document.documentElement.scrollWidth > window.innerWidth };
 }
 
 test('from the homepage to something worth doing in 60 seconds, reading every word, from each starting point', async () => {
   await Promise.all(/** @type {[string, string, string, RegExp][]} */ ([
-    ['I have no idea what I want to study', 'Year 12', '', /^Try two subjects/], ['I need to choose my school subjects', 'Year 11', 'engineering', /subject combinations/],
-    ['I want to improve my grades', 'Year 10', 'sciences', /costing you marks/], ['I need to find suitable universities', 'Year 12', 'engineering', /engineering course/],
-    ['I need to prepare for an admissions test', 'Year 12', 'ESAT', /the ESAT/], ['I’m applying to university', 'Year 13', 'law', /./],
+    ['Explore my interests', 'Year 12', '', /^Try two subjects/], ['Choose my subjects', 'Year 11', 'engineering', /subject combinations/],
+    ['Improve my grades', 'Year 10', 'sciences', /costing you marks/], ['Find universities', 'Year 12', 'engineering', /engineering course/],
+    ['Prepare for a test', 'Year 12', 'ESAT', /the ESAT/], ['Start applying', 'Year 13', 'law', /./],
   ]).map(async ([reason, year, pick, first]) => {
     const { p, close } = await open(null, { url: '/' });
     const cta = await p.locator('#startBtn').boundingBox();
     assert.ok(cta.y + cta.height < 667, 'the homepage button is on the first screen of a small phone');
-    let words = await p.evaluate(wordsTo, ['.hero .wrap > div', '#startBtn']), taps = 1;
+    let words = await p.evaluate(wordsTo, ['.hero', '#startBtn']), taps = 1;
     await p.click('#startBtn');
     for (const [id, text] of [['reasonSelect', reason], ['systemSelect', 'UK A-Levels'], ['yearSelect', year]]) {
       await p.locator(`#${id}:not(.hidden)`).waitFor();
       words += await p.evaluate(wordsTo, [`#${id}`, '']); taps += 1;
-      await p.locator(`#${id} .stage-card`, { hasText: text }).click();
+      await p.locator(`#${id} .alt-choice`, { hasText: text }).click();
     }
     // Interests (or the test) and the entry year: nothing has to be chosen, and grades and courses aren't asked for.
     words += await p.evaluate(wordsTo, ['#aboutSelect', '']); taps += 1;
     assert.equal(await p.locator('#aboutForm [name="entry"]:checked').count(), 1, 'the usual entry year is already chosen');
-    if (pick) { await p.locator('#aboutForm .subject-chip', { has: p.locator(`[value="${pick}"]`) }).click(); taps += 1; }
+    if (pick) { await p.locator('#aboutForm .alt-chip', { has: p.locator(`[value="${pick}"]`) }).click(); taps += 1; }
     await p.click('#aboutForm [type="submit"]');
-    const act = p.locator('#panel-home .home-next [data-g="advice"]');
-    await act.waitFor();
-    words += await p.evaluate(wordsTo, ['#panel-home', '#panel-home .home-next__btn']);
+    await p.locator('#panel-home [data-next] [data-main]').waitFor();
+    words += await p.evaluate(wordsTo, ['#panel-home', '#panel-home [data-main]']);
     const seconds = Math.round(words / 238 * 60 + taps * 1.5);
     assert.ok(seconds <= 60, `${reason}: ${words} words and ${taps} taps, about ${seconds} seconds`);
     assert.match(await p.locator('#homeNow').innerText(), first, reason);
@@ -107,32 +106,58 @@ test('the homepage says what Altiora is, and a returning student carries on from
   assert.equal(await fresh.p.locator('h1').innerText(), 'Your next step to university.');
   assert.equal(await fresh.p.locator('#startBtn').innerText(), 'Find my path');
   assert.equal(await fresh.p.locator('#startNote').innerText(), 'Free. No account needed. Your data stays yours.');
-  assert.equal(await fresh.p.locator('#journey .step').count(), 6);
+  assert.equal(await fresh.p.locator('#journey .help').count(), 3);
+  // The sample plan is for reading: it's on this page, has nothing to press, and saves nothing.
+  assert.equal(await fresh.p.locator('#navStart').innerText(), 'Sample plan', 'the short label on a phone');
+  await fresh.p.setViewportSize({ width: 1280, height: 800 });
+  assert.equal(await fresh.p.locator('#navStart').innerText(), 'View sample plan', 'the full one with room for it');
+  await fresh.p.setViewportSize({ width: 375, height: 667 });
+  await fresh.p.click('#navStart');
+  await fresh.p.waitForFunction(() => location.hash === '#example');
+  assert.match(await fresh.p.locator('.sample').innerText(), /sample plan[\s\S]*made-up student[\s\S]*Nothing here is saved/i);
+  assert.equal(await fresh.p.locator('.sample :is(a, button, input, select)').count(), 0);
+  assert.equal(await fresh.p.evaluate(() => localStorage.length), 0, 'looking at the sample writes nothing');
   await fresh.close();
   const back = await open(student({ yearGroup: 'Year 12' }), { url: '/' });
   assert.equal(await back.p.locator('#startBtn').innerText(), 'Continue my journey');
+  assert.equal(await back.p.locator('#navStart').innerText(), 'My journey');
+  assert.equal(await back.p.locator('#navStart').getAttribute('href'), 'app.html');
   assert.doesNotMatch(await back.p.locator('body').innerText(), /Imperial Electrical.*saved|Year 12 ·/, 'nothing from the plan is shown on a shared device');
   await back.p.click('#startBtn');
   await back.p.locator('#panel-home [data-journey]').waitFor();
   await back.close();
 });
 
-test('Home first says where they are: the year, the direction, the next milestone and the areas that apply', async () => {
+test('Home says the year and entry year, the one thing to do, then where they stand', async () => {
   const { p, close } = await open(STUDENTS[2][1]);
-  assert.match(await p.locator('[data-entry-line]').innerText(), /^Year 12 · Starting 2028 · Engineering/);
-  assert.match(await p.locator('[data-phase]').innerText(), /^Next milestone: /);
-  const areas = await p.locator('[data-area-states] > div').allInnerTexts();
-  assert.deepEqual(areas.map((/** @type {string} */ t) => t.replace(/\s*\n\s*/g, ': ')), ['Academics: Needs attention', 'University choices: Two ambitious courses saved', 'Admissions tests: ESAT: preparation not started', 'Projects: In progress', 'Applications: Not yet due']);
+  assert.match(await p.locator('[data-entry-line]').innerText(), /^Year 12\s*\/\s*2028 entry/i);
+  assert.match(await p.locator('[data-phase]').innerText(), /^Next milestone\s+\S/);
+  // Three areas to begin with, the ones that matter most now. The rest are one tap away.
+  const said = async () => (await p.locator('[data-area-states] [data-area]:visible').allInnerTexts()).map((/** @type {string} */ t) => t.replace(/\s*\n\s*/g, ': '));
+  assert.equal(await p.locator('[data-area-states] .alt-stat:visible').count(), 3);
+  assert.deepEqual(await said(), ['Academics: Needs attention', 'Shortlist: Two ambitious courses saved'], 'after the next milestone, what needs attention');
+  await p.locator('[data-stand-more] > summary').click();
+  const areas = await said();
+  assert.match(await p.locator('[data-interests]').innerText(), /^Interests\s+Engineering$/);
+  assert.deepEqual([...areas].sort(), ['Academics: Needs attention', 'Shortlist: Two ambitious courses saved', 'Tests: ESAT: preparation not started', 'Projects: In progress', 'Applications: Not yet due'].sort());
   assert.doesNotMatch(await p.locator('[data-journey]').innerText(), /%|score|ready/i, 'no readiness score');
-  // The first step says why, how to begin, what it gives, how long and when.
-  const card = await p.locator('.home-next').innerText();
-  for (const part of [/Start by:/, /You’ll have:/, /\d+ min/, /Suggested for/]) assert.match(card, part);
-  await p.locator('[data-area-states] button', { hasText: 'University choices' }).click();
+  const tops = await p.evaluate(() => ['[data-entry-line]', '[data-next]', '#homeAlso', '[data-journey]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
+  assert.deepEqual([...tops].sort((a, b) => a - b), tops, 'the status rows come after the recommendation and what follows it');
+  await p.locator('[data-area-states] button', { hasText: 'Shortlist' }).click();
   await p.locator('#panel-shortlist:not(.hidden)').waitFor();
+  // The first step says why, how long and when. How to begin and what it gives are said once it’s open.
+  await go(p, 'home');
+  const card = await p.locator('[data-next]').innerText();
+  for (const part of [/\d+ min/i, /This week|Next week|Today|Late/i]) assert.match(card, part);
+  assert.ok((await p.locator('[data-short]').innerText()).split(/\s+/).length <= 25, 'a short reason');
+  assert.doesNotMatch(await p.locator('[data-main]').innerText(), /\d/, 'no minutes or dates in the button');
+  await p.click('[data-main]');
+  assert.ok(await p.locator('#panel-task .week-steps li').count() >= 2, 'how to do it');
+  assert.match(await p.locator('#panel-task').innerText(), /You’re done when you have:/);
   await close();
   // Nothing recorded: no empty areas to read.
   const young = await open(STUDENTS[1][1]);
-  assert.equal(await young.p.locator('[data-area-states]').count(), 0);
+  assert.equal(await young.p.locator('[data-area-states] [data-area]').count(), 0);
   await young.close();
 });
 
@@ -140,10 +165,10 @@ test('the entry year is changed from Home in two taps', async () => {
   const { p, close } = await open(student());
   await p.click('[data-g="go-entry"]');
   await p.locator('#entrySelect [data-id="2029"]').click();
-  assert.match(await p.locator('[data-entry-line]').innerText(), /Starting 2029/);
+  assert.match(await p.locator('[data-entry-line]').innerText(), /2029 entry/i);
   await p.click('[data-g="go-entry"]');
   await p.locator('#entrySelect [data-id="unsure"]').click();
-  assert.match(await p.locator('[data-entry-line]').innerText(), /Entry year not chosen/);
+  assert.match(await p.locator('[data-entry-line]').innerText(), /Entry year not set/i);
   await close();
 });
 
@@ -158,8 +183,8 @@ test('a mock result leads to what it means, then the step it suggests, then back
   await p.locator('[data-add-mark] form').getByRole('button', { name: 'Save this mark' }).click();
   const note = p.locator('#changeNote:not(.hidden)');
   await note.waitFor();
-  assert.match(await note.innerText(), /One mark doesn’t change your predicted grades[\s\S]*Most useful now: Physics: work on Fields/);
-  await note.getByRole('button', { name: 'Open this step' }).click();
+  assert.match(await note.innerText(), /One mark doesn’t change your predicted grades[\s\S]*Up next: Physics: work on Fields/);
+  await note.getByRole('button', { name: 'Open step' }).click();
   assert.match(await p.locator('#panel-task h1').innerText(), /Physics:.*Fields/);
   await p.locator('#panel-task [data-g="done"], #panel-task [data-g="t-answer"]').first().click();
   await p.getByRole('button', { name: 'Back to Home' }).click();
@@ -171,15 +196,16 @@ test('what they came for is in the first advice, and if something else leads, it
   const none = { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, subjects: [], predictedGrades: null };
   const first = async (/** @type {any} */ profile, /** @type {string} */ on) => {
     const { p, close } = await open(student({ ...none, ...profile }, { shortlist: [], planItems: [] }), { on });
-    const out = { title: await p.locator('#homeNow').innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), all: await p.locator('#panel-home').innerText() };
-    if (out.note && await p.locator('[data-came] button').count()) { await p.locator('[data-came] button').click(); await p.locator('#panel-task:not(.hidden)').waitFor(); }
+    const out = { title: await p.locator('#homeNow').innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), theirs: (await p.locator('[data-came] button').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.getAttribute('aria-label')))).join(''), all: await p.locator('#panel-home').innerText() };
+    if (out.note && await p.locator('[data-came] button').count()) { await p.locator('[data-came] button').click(); await p.locator(':is(#panel-task, #panel-check):not(.hidden)').waitFor(); }
     await close();
     return out;
   };
   assert.match((await first({ visitReason: 'improve' }, '2026-12-23')).title, /costing you marks/, 'grades, with the application date still in the list');
   const find = await first({ visitReason: 'courses' }, '2026-12-23');
   assert.match(find.title, /Ask your school/);
-  assert.match(find.note, /^You came to find suitable universities\. This is first because your school may need things earlier than universities do\. Yours is below: Save one .*course/);
+  assert.match(find.note, /^You came to find universities\. This is first because your school may need things earlier than universities do\. Do mine instead$/);
+  assert.match(find.theirs, /^Do mine instead: Save one .*course/);
   // A test they named, with no course saved: the verified date, and what it doesn't cover.
   const esat = { visitReason: 'tests', testPlans: [{ id: 't', test: 'ESAT', status: 'planned', targetDate: '' }] };
   const open_ = await first(esat, '2026-11-20');
@@ -225,7 +251,7 @@ test('each kind of change says what it did', async () => {
   const note = p.locator('#changeNote:not(.hidden)');
   /** @type {[() => void, RegExp][]} */ const changes = [
     [() => AltioraState.setProfile({ predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } }), /^Your predicted grades changed\.[\s\S]*Academics: .*\(was: needs attention\)/],
-    [() => AltioraState.removeFromShortlist('uk-engineering-cambridge'), /is removed\.[\s\S]*University choices: one course saved \(was: two courses saved\)/],
+    [() => AltioraState.removeFromShortlist('uk-engineering-cambridge'), /is removed\.[\s\S]*Shortlist: one course saved \(was: two courses saved\)/],
     [() => AltioraState.addRecord('projects', { title: 'Bridge model', field: 'engineering', stage: 'live', kind: 'product', startedOn: '2026-12-01' }), /^“Bridge model” is saved\.[\s\S]*Projects: in progress/],
     [() => AltioraState.addDeadline({ title: 'School date', date: '2027-10-01', owner: 'school', courseId: null }), /^“School date” is saved for /],
   ];
@@ -257,23 +283,113 @@ test('each main page has one filled button, and it is on the first screen', asyn
     }
     // The step itself: one thing to do there too.
     await p.evaluate(() => switchMode('home'));
-    const act = p.locator('#panel-home .home-next [data-g="advice"]');
+    const act = p.locator('#panel-home [data-next] [data-g="advice"]');
     if (await act.count()) { await act.click(); const f = await p.evaluate(filled); assert.ok(f.text.length <= 1, `${who}, step: ${f.text.join(' | ')}`); }
     await close();
   }
 });
 
+// Runs in the page: what the first screen of Home holds.
+function homeScreen() {
+  scrollTo(0, 0);
+  const main = document.querySelector('#panel-home [data-main]')?.getBoundingClientRect(), bar = document.querySelector('#mainNav')?.getBoundingClientRect();
+  // Links inside a sentence are read with it; everything else is a target of its own.
+  const small = Array.from(document.querySelectorAll('.alt-bar :is(a, button), #panel-home :is(button, a, summary)')).filter(e => e.checkVisibility() && e.getClientRects().length && !(e.closest('.reqs__meta') || (e.closest('p') && !e.closest('[data-entry-line]'))))
+    .map(e => [e.textContent?.trim().slice(0, 30), Math.round(Math.max(e.getBoundingClientRect().height, parseFloat(getComputedStyle(e, '::after').height) || 0))]).filter(x => Number(x[1]) < 44);
+  return { main: main?.bottom ?? 0, bar: bar?.top ?? 0, small, buttons: Array.from(document.querySelectorAll('#panel-home :is([data-main], .alt-row .alt-action)')).map(e => e.textContent?.trim() ?? '') };
+}
+test('Home on a phone: the first button ends within 500px, every control is 44px, and each button is a few words', async () => {
+  const away = { meta: { hasOnboarded: true, lastVisit: '2026-04-20T18:00:00Z' } };
+  const APPLYING = { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, stage: 'applying' };
+  const cases = /** @type {[string, any, string][]} */ ([...STUDENTS, ['back after eight months', student({}, away), '2026-12-23'], ['Year 13, back after the deadline', student(APPLYING, away), '2027-02-14'], ['Year 13, a date in three days', student(APPLYING, { deadlines: [{ id: 'd', title: 'School reference date', date: '2026-12-26', owner: 'school', courseId: null, done: false }] }), '2026-12-23']]);
+  for (const [who, state, on] of cases) for (const [width, height] of [[360, 640], [375, 667], [390, 844]]) {
+    const { p, close } = await open(state, { on, width, height });
+    const s = await p.evaluate(homeScreen);
+    assert.ok(s.main > 0 && s.main <= 500, `${who} at ${width}: the first button ends at ${Math.round(s.main)}`);
+    assert.ok(s.main < s.bar, `${who} at ${width}: and isn’t under the bottom bar`);
+    assert.deepEqual(s.small, [], `${who} at ${width}: small targets`);
+    for (const b of s.buttons) assert.ok(b.split(/\s+/).length <= 3 && !/\d/.test(b), `${who}: “${b}”`);
+    await close();
+  }
+});
+
+test('Home stays short: no more words on show than this, whoever they are', async () => {
+  // Before the redesign these ran from 160 to 343 words.
+  { // The label under the list is one line of text, not stretched to the height of the link beside it.
+    const { p, close } = await open(STUDENTS[0][1], { on: STUDENTS[0][2], width: 1440, height: 900 });
+    assert.ok(((await p.locator('#panel-home [data-recommendation] .card-ib-chip').first().boundingBox())?.height ?? 99) < 34, 'the label is stretched');
+    await close();
+  }
+  for (const [i, most] of [[0, 145], [1, 90], [2, 140], [3, 190]]) {
+    const { p, close } = await open(STUDENTS[i][1], { on: STUDENTS[i][2] });
+    const n = await p.evaluate(wordsTo, ['#panel-home', '']);
+    assert.ok(n <= most, `${STUDENTS[i][0]}: ${n} words`);
+    await close();
+  }
+});
+
+test('going back puts the keyboard where it was, and opening a step puts it on that step', async () => {
+  const { p, close } = await open(STUDENTS[0][1], { on: STUDENTS[0][2] });
+  const focused = () => p.evaluate(() => (document.activeElement === document.body ? 'nothing' : document.activeElement?.closest('[data-main]') ? 'the main button' : document.activeElement?.tagName ?? ''));
+  await p.focus('#panel-home [data-main]');
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('#panel-task:not(.hidden)');
+  assert.equal(await focused(), 'H1');
+  await p.goBack();
+  await p.waitForSelector('#panel-home [data-main]');
+  await p.waitForFunction(() => document.activeElement !== document.body);
+  assert.equal(await focused(), 'the main button');
+  await close();
+});
+
+test('the first questions: Back keeps every answer, and nothing is assumed for a student with no direction', async () => {
+  const { p, close } = await open(null);
+  const step = () => p.locator('.alt-step:visible').innerText();
+  assert.match(await step(), /Step 1 of 4/);
+  await p.locator('#reasonSelect .alt-choice', { hasText: 'Find universities' }).click();
+  assert.match(await step(), /Step 2 of 4/);
+  await p.locator('#systemSelect .alt-choice', { hasText: 'International Baccalaureate' }).click();
+  assert.match(await step(), /Step 3 of 4/);
+  await p.locator('#yearSelect .alt-choice').first().click();
+  assert.match(await step(), /Step 4 of 4/);
+  await p.locator('#aboutForm .alt-chip', { hasText: 'Law' }).click();
+  for (const id of ['yearSelect', 'systemSelect']) {
+    await p.click('#navBack');
+    await p.locator(`#${id}:not(.hidden)`).waitFor();
+    assert.equal(await p.locator(`#${id} .alt-choice[aria-pressed="true"]`).count(), 1, `${id}: their answer is still marked`);
+  }
+  await p.locator('#systemSelect .alt-choice[aria-pressed="true"]').click();
+  await p.locator('#yearSelect .alt-choice[aria-pressed="true"]').click();
+  assert.equal(await p.locator('#aboutForm [name="about"]:checked').count(), 1, 'the interest is still ticked');
+  await close();
+  const none = await open(null);
+  await none.p.locator('#reasonSelect .alt-choice', { hasText: 'Explore my interests' }).click();
+  await none.p.locator('#systemSelect .alt-choice', { hasText: 'International Baccalaureate' }).click();
+  await none.p.locator('#yearSelect .alt-choice').first().click();
+  assert.equal(await none.p.locator('#aboutForm [name="about"]').count(), 0, 'not asked for the subject they said they don’t know');
+  await none.p.click('#aboutForm [type="submit"]');
+  await none.p.locator('#panel-home [data-main]').waitFor();
+  const profile = await none.p.evaluate(() => AltioraState.getState().profile);
+  assert.deepEqual([profile.candidateFields ?? [], profile.subjects], [[], []], 'nothing chosen for them');
+  await none.close();
+});
+
 test('a page’s next step is Home’s advice for that part of the plan, never a second list', async () => {
   const { p, close } = await open(STUDENTS[2][1]);
-  for (const mode of ['progress', 'shortlist', 'applying', 'strengths']) {
-    await p.evaluate((/** @type {string} */ m) => switchMode(m), mode);
-    const key = await p.locator(`#panel-${mode} [data-here]`).getAttribute('data-here');
-    assert.ok(await p.evaluate((/** @type {string} */ k) => AltioraGuide.position().advice.all.some((/** @type {any} */ c) => c.key === k), key ?? ''), `${mode}: ${key}`);
-  }
+  const known = async (/** @type {any} */ page, /** @type {string} */ mode, /** @type {string} */ at, /** @type {string} */ is) => {
+    await page.evaluate((/** @type {string} */ m) => switchMode(m), mode);
+    const key = await page.locator(`#panel-${mode} ${at}`).getAttribute(is);
+    assert.ok(await page.evaluate((/** @type {string} */ k) => AltioraGuide.position().advice.all.some((/** @type {any} */ c) => c.key === k), key ?? ''), `${mode}: ${key}`);
+  };
+  for (const mode of ['progress', 'applying']) await known(p, mode, '[data-here]', 'data-here');
+  const young = await open(STUDENTS[1][1]);   // someone still choosing: Explore offers something to try
+  await known(young.p, 'strengths', '.alt-try [data-g="advice"]', 'data-id');
+  await young.close();
   await go(p, 'progress');
-  const want = await p.locator('#panel-progress [data-here] button').innerText();
+  const key = await p.locator('#panel-progress [data-here]').getAttribute('data-here');
   await p.locator('#panel-progress [data-here] button').click();
-  assert.ok(want.startsWith(await p.locator('#panel-task h1').innerText()), 'it opens that step');
+  const step = await p.locator('#panel-task h1').innerText();
+  assert.ok(await p.evaluate((/** @type {[string | null, string]} */ [k, t]) => AltioraGuide.position().advice.all.find((/** @type {any} */ c) => c.key === k)?.tasks.some((/** @type {any} */ x) => x.text === t), [key, step]), `it opens that step: ${key}, ${step}`);
   await close();
 });
 
@@ -283,8 +399,8 @@ test('coming back: what changed, where they stand and what’s next, before anyt
   const since = await p.locator('[data-since]').innerText();
   assert.match(since, /^Since Wed,? 16 Dec: 1 step finished/);
   assert.match(since, /1 step late/);
-  const top = await p.evaluate(() => ['[data-journey]', '[data-since]', '.home-next', '[data-where]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
-  assert.deepEqual([...top].sort((a, b) => a - b), top, 'where they are, what changed, then the next step');
+  const top = await p.evaluate(() => ['[data-next]', '[data-since]', '[data-where]', '[data-journey]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
+  assert.deepEqual([...top].sort((a, b) => a - b), top, 'the next step, what changed, what follows, then where they stand');
   assert.ok(await p.locator('#panel-home [data-question]:visible').count() <= 1, 'one question open at a time');
   await close();
   const fresh = await open(student());
@@ -311,17 +427,22 @@ test('tools that aren’t relevant yet are one tap away, and appear once they ar
 test('Check my subjects is read a few courses at a time, and searching still finds all of them', async () => {
   const { p, close } = await open(student());
   await go(p, 'universities', 'check');
-  await p.locator('.results-group__all:visible').first().waitFor();
-  const group = p.locator(`#${await p.evaluate(() => Array.from(document.querySelectorAll('.results-group__all')).find(b => b.checkVisibility())?.closest('.results-group')?.id)}`);
-  const shown = () => group.locator('.course-card:visible').count();
-  assert.equal(await shown(), 4);
-  const total = await group.locator('.course-card').count(), last = (await group.locator('.course-card').last().getAttribute('data-search') ?? '').slice(0, 40);
-  await p.fill('#resultSearchInput', last);
-  await p.waitForFunction((/** @type {string} */ q) => Array.from(document.querySelectorAll('.course-card')).some(c => c.checkVisibility() && (/** @type {any} */ (c).dataset.search ?? '').startsWith(q)), last);
-  await p.fill('#resultSearchInput', '');
-  await group.locator('.results-group__all').click();
+  // Their interest is the filter to begin with, and it can be seen and cleared.
+  assert.equal(await p.locator('#fieldFilter').inputValue(), 'engineering');
+  const key = await p.locator('#panel-check [data-g="uni-more"]').first().getAttribute('data-id'), group = p.locator(`#results-group-${key}`);
+  const shown = () => group.locator('.alt-course').count(), before = await shown(), total = Number(await group.locator('.alt-group__n').innerText());
+  assert.ok(before <= 6 && before < total, `${before} of ${total}`);
+  await group.locator('[data-g="uni-more"]').click();
   assert.equal(await shown(), total);
-  assert.match(await p.locator('#categoryPickerSection summary').innerText(), /Subject area: Engineering/);
+  // The last of them is found by name from a fresh list, and so is a course outside the filter.
+  const last = await group.locator('.alt-course').last().getAttribute('data-course');
+  // @ts-ignore -- browser globals
+  await findCourse(p, last ?? '', await p.evaluate((/** @type {string | null} */ id) => { const c = courses.find((/** @type {any} */ x) => x.id === id); return `${c.university} ${c.name}`; }, last));
+  await findCourse(p, 'uk-law-warwick', 'warwick law');
+  await p.fill('#resultSearchInput', '');
+  await p.click('[data-g="uni-reset"]');
+  assert.match(await p.locator('#resultSummary').innerText(), /^327 courses\./, 'every course, each once');
+  assert.equal(await p.locator('#panel-check [data-g="uni-reset"]').count(), 0);
   await close();
 });
 
@@ -346,4 +467,21 @@ test('a mark takes four answers, and the rest is there when wanted', async () =>
   await form.getByRole('button', { name: 'Save this mark' }).click();
   assert.ok(await p.locator('#gg-progress-date').isVisible());
   await close();
+});
+
+test('the homepage picture never gets in the way: with it blocked, the words and the button are where they were', async () => {
+  for (const [width, height] of [[360, 640], [390, 844], [1440, 900]]) {
+    const at = [];
+    for (const blocked of [false, true]) {
+      const { p, close } = await open(null, { url: '/404.html', width, height });
+      if (blocked) await p.route(/\/images\//, (/** @type {any} */ r) => r.abort());
+      await p.goto(new URL('/', p.url()).href);
+      const box = await p.locator('#startBtn').boundingBox();
+      assert.ok(box.y + box.height < height, 'on the first screen');
+      assert.equal(await p.locator('h1').evaluate((/** @type {Element} */ e) => getComputedStyle(e).opacity), '1');
+      assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}`);
+      at.push(Math.round(box.y)); await close();
+    }
+    assert.equal(at[0], at[1], `${width}: the button doesn't move`);
+  }
 });

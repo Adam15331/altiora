@@ -53,8 +53,8 @@ some students. Plan steps were created once and never revised.
 |---|---|
 | Home | `home` |
 | My plan | `timeline` (`month` now opens it), `task`, `checkin` |
-| Explore | `strengths`, `plan` (Subject Planner), `whatif`, `field-overview` |
-| Universities | `check`, `reverse`, `shortlist` |
+| Explore | `strengths`, `plan` (Compare subjects), `whatif` (Try grades), `field-overview` |
+| Universities | `check` (`reverse` now opens it), `shortlist`, `compare` |
 | My progress | `progress`, `story` |
 | Applications | `applying`, `interview`, `summary` |
 | Profile (always visible) | `profile`, `share`, and the qualification, year and backup menu |

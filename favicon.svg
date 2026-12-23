@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Altiora mark: crossbar-less A (flat cuts, splayed legs) over a butter
-       bar, on the CE canvas tile. Flat fills only; tokens, not samples. -->
-  <rect width="100" height="100" rx="22" fill="#F5F4EF"/>
-  <path fill="#1F1A17" d="M43 14 L57 14 L82 74 L66 74 L50 36 L34 74 L18 74 Z"/>
-  <rect x="30" y="80" width="40" height="13" fill="#F2D64B"/>
+  <!-- Altiora's drawn peak, the same shape as the logo on every page, on the forest
+       tile. Colours: the paper and forest values in tokens.css. -->
+  <rect width="100" height="100" rx="22" fill="#103E33"/>
+  <path fill="#FCFAF3" transform="translate(18.9 15.5) scale(.741)" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/>
 </svg>

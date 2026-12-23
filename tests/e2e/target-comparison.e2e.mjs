@@ -10,7 +10,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { go } from './nav.mjs';
+import { details, go } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -67,11 +67,12 @@ async function openShortlist(/** @type {string} */ raw) {
   return { ctx, p, panel, errors };
 }
 const card = (/** @type {any} */ panel, /** @type {string} */ id) =>
-  panel.locator(`.course-card--saved:has([data-target-breakdown="${id}"])`);
+  panel.locator(`[data-target-row="${id}"]`);
 
 test('breakdown: met, not met, at risk and insufficient data, each tied to a verified requirement and its source', async () => {
   const { ctx, p, panel, errors } = await openShortlist(seed());
   const notts = card(panel, NOTTINGHAM);
+  await details(notts);
   const breakdown = notts.locator(`[data-target-breakdown="${NOTTINGHAM}"]`);
   assert.match((await breakdown.locator('summary').innerText()).replace(/\s+/g, ' '),
     /Your profile against each requirement: 1 met · 1 not met · 1 at risk · 1 insufficient data/);
@@ -95,7 +96,7 @@ test('breakdown: met, not met, at risk and insufficient data, each tied to a ver
   assert.ok(chips >= 4);
   assert.equal(await panel.locator('[data-target-check-row] [data-check-status]').count(), chips);
   const rows = await panel.locator('[data-target-check-row]').evaluateAll((/** @type {Element[]} */ els) => els.map(el => {
-    const cardEl = el.closest('.course-card');
+    const cardEl = el.closest('.alt-course');
     const id = el.getAttribute('data-requirement-id') ?? '';
     const req = cardEl?.querySelector(`.reqs [data-requirement-id="${CSS.escape(id)}"]`);
     return {
@@ -127,6 +128,8 @@ test('breakdown: a registered test is at risk; an unverified requirement is list
     currentGrades: {},
     testPlans: [{ id: 'tp1', test: 'UCAT', status: 'registered', targetDate: '2027-08-10' }],
   }));
+  await details(card(panel, NOTTINGHAM));
+  await details(card(panel, OXFORD_CS));
   const notts = card(panel, NOTTINGHAM).locator(`[data-target-breakdown="${NOTTINGHAM}"]`);
   await notts.locator('summary').click();
   const ucat = notts.locator('[data-target-check-row]', { has: p.locator('.reqs__label', { hasText: 'Admissions test: UCAT' }) });
@@ -152,6 +155,7 @@ test('breakdown: a registered test is at risk; an unverified requirement is list
 test('breakdown: "Requirement <id>" opens the entry requirements at that row; keyboard reachable', async () => {
   const { ctx, p, panel, errors } = await openShortlist(seed());
   const notts = card(panel, NOTTINGHAM);
+  await details(notts);
   const summary = notts.locator(`[data-target-breakdown="${NOTTINGHAM}"] summary`);
   await summary.focus();
   await p.keyboard.press('Enter');

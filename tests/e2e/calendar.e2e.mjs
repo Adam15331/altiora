@@ -71,7 +71,7 @@ async function student(year, ctxOpts = { viewport: { width: 1280, height: 900 } 
   await go(p, 'universities');
   for (const [uni, course] of shortlist) {
     await p.fill('#resultSearchInput', uni);
-    await p.locator('.course-card', { hasText: course }).filter({ hasText: uni }).locator('.save-btn').first().click();
+    await p.locator('#panel-check .alt-course', { hasText: course }).filter({ hasText: uni }).locator('[data-g="save"]').first().click();
   }
   await p.fill('#resultSearchInput', '');
   return { ctx, p, requests, errors };
@@ -233,7 +233,7 @@ test('Interview practice: every way in is a full-size button (44px or taller)', 
   const card = await size(p.locator('#panel-shortlist [data-iv-practise]').first());
   for (const [where, m] of [['Story', story], ['Shortlist card', card]]) {
     assert.ok(m.h >= 44, `${where}: ${m.h}px tall`);
-    assert.equal(m.fs, '14px', where);
+    assert.ok(parseFloat(m.fs) >= 14, `${where}: ${m.fs}`);
     assert.match(m.text, /^Practise interview questions/, where);
   }
   assert.deepEqual(errors, []);

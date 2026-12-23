@@ -19,7 +19,7 @@ export const SITE = 'https://usealtiora.com';
 // `version` is the ?v= on the URL: the picture's content hash, so apps that cached the old
 // picture fetch the new one automatically (sync-assets does the hand-written copies).
 const SOCIAL_IMAGE_VERSION = fileHash('og-image.png');
-export const SOCIAL_IMAGE = { url: `${SITE}/og-image.png?v=${SOCIAL_IMAGE_VERSION}`, version: SOCIAL_IMAGE_VERSION, width: 1200, height: 630, alt: 'The Altiora logo: a stylised letter A' };
+export const SOCIAL_IMAGE = { url: `${SITE}/og-image.png?v=${SOCIAL_IMAGE_VERSION}`, version: SOCIAL_IMAGE_VERSION, width: 1200, height: 630, alt: 'The Altiora logo above a river, a stone bridge and a sunlit university campus' };
 
 /**
  * Link-preview tags every page carries after its og:title / og:description: the site name, the shared
@@ -107,7 +107,7 @@ export function appPieces(root = ROOT) {
     return m[1] ?? m[0];
   };
   return {
-    lockup: pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<span class="nav__tagline">/, 'the header lockup'),
+    lockup: pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<\/a>/, 'the header lockup'),
     analytics: pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet'),
     stylesV: fileHash('styles.css', root),
     tokensV: fileHash('tokens.css', root),

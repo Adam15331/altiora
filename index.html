@@ -12,7 +12,7 @@
 <!-- Add to home screen: name and icons only. No service worker and no
      caching — every visit loads the live site. -->
 <link rel="manifest" href="/manifest.webmanifest" />
-<meta name="theme-color" content="#F5F4EF" />
+<meta name="theme-color" content="#FCFAF3" />
 <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 <meta name="apple-mobile-web-app-title" content="Altiora" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -23,12 +23,12 @@
 <meta property="og:title" content="Altiora · Your next step to university">
 <meta property="og:description" content="A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
 <meta property="og:site_name" content="Altiora">
-<meta property="og:image" content="https://usealtiora.com/og-image.png?v=1d615f72">
+<meta property="og:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Altiora logo: a stylised letter A">
+<meta property="og:image:alt" content="The Altiora logo above a river, a stone bridge and a sunlit university campus">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72">
+<meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -45,382 +45,239 @@
 }
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
-<link rel="stylesheet" href="tokens.css?v=f5458981">
+<link rel="stylesheet" href="tokens.css?v=ae09804b">
+<link rel="stylesheet" href="design.css?v=78ae33f9">
 <style>
-/* ═══ Confident Editorial — same tokens as the app (tokens.css) ═══
-   Palette used on this page, all from --ce-*:
-   canvas #F5F4EF · surface #FBFAF6 · ink #1F1A17 · accent #F2D64B
-   coral #E89B7D · sage #86C99A · lavender #B9A3D9 · hairline rgba(31,26,23,.12) */
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-/* Reduced motion: no smooth scrolling, no transitions or animations (as styles.css does for the app). */
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
-}
-body {
-  font-family: var(--ce-font-body);
-  background: var(--ce-bg);
-  color: var(--ce-ink);
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-}
-a { color: inherit; text-decoration: none; }
-button, input, select, textarea { font-family: inherit; }
-.wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+/* The homepage's own layout. Type, colour, buttons and the forest panel come from design.css and tokens.css. */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
 
-/* mono functional layer */
-.mono {
-  font-family: var(--ce-font-mono);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-/* ─── Nav ─── */
-.nav {
-  position: sticky; top: 0; z-index: 100;
-  background: var(--ce-bg);
-  border-bottom: var(--ce-hairline);
-}
-.nav__inner {
-  max-width: 1040px; margin: 0 auto; padding: 0 20px;
-  height: 58px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-}
-.nav__logo { font-family: var(--ce-font-display); font-weight: 800; font-size: 1.25rem; }
-/* Hover affordance: the butter bar stretches into an underline (SVG ignores text-decoration). */
-.nav__logo svg rect { transition: width var(--t-base); }
-.nav__logo:hover svg rect, .nav__logo:focus-visible svg rect { width: 360px; }
-.nav__links { display: flex; align-items: center; gap: 22px; list-style: none; }
-.nav__links a { font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .04em; color: var(--ce-ink-60); }
-.nav__links a:hover { color: var(--ce-ink); }
-.btn {
-  display: inline-block;
-  font-family: var(--ce-font-mono); font-size: var(--text-sm); font-weight: 700; letter-spacing: .03em;
-  background: var(--ce-accent); color: var(--ce-ink);
-  border: 1px solid var(--ce-ink);
-  border-radius: var(--ce-radius-pill);
-  padding: 9px 20px;
-  cursor: pointer;
-}
-.btn:hover { transform: translateY(-1px); }
-/* Buttons don't inherit the body line-height that <a> pills get — pin it so
-   the About button and the Start link render the same height. */
-button.btn { line-height: 1.6; font-family: var(--ce-font-mono); }
-.btn--nav { padding: 7px 16px; font-size: var(--text-xs); }
-/* About credit pill: the Start button's own classes (.btn.btn--nav), so fill
-   and geometry can never drift apart. Panel: canvas, hairline, no shadow,
-   anchored beneath the pill; clamps to the viewport at narrow widths. */
+/* ─── Top bar ─── */
+.top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 24px 5.3%; }
+.top nav { display: flex; align-items: center; gap: 6px; }
+.top__links { display: flex; }
+.top .alt-action--quiet { margin-left: 8px; }
+.top__short { display: none; }
 .about-wrap { position: relative; }
-.about-wrap .btn--nav { background: transparent; }
-.about-panel {
-  display: none; position: absolute; right: 0; top: calc(100% + 8px);
-  width: min(340px, calc(100vw - 24px));
-  background: var(--ce-bg); border: var(--ce-hairline); border-radius: 10px;
-  padding: 20px 22px; z-index: 200; text-align: left;
-}
-/* Anchored to the pill (the wrap is its positioned parent). At phone widths
-   the pill can sit mid-nav, so the panel clamps to the viewport gutters
-   instead of overflowing an edge. */
-@media (max-width: 560px) {
-  .about-panel { position: fixed; left: 12px; right: 12px; width: auto; top: 70px; }
-}
+.about-panel { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; width: min(340px, calc(100vw - 24px)); padding: 22px 24px; background: var(--alt-raised); border: 1px solid var(--alt-outline); border-radius: var(--alt-radius); }
 .about-panel.open { display: block; }
-@media (hover: hover) and (pointer: fine) { .about-wrap:hover .about-panel { display: block; } }
-.about-panel p { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--ce-ink); padding-right: 14px; }
-/* The credit is a footnote, not a second claim: hairline rule, mono, muted. */
-.about-panel p.about-panel__credit {
-  margin-top: 14px; padding: 12px 0 0;
-  border-top: var(--ce-hairline);
-  font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .02em;
-  color: var(--ce-ink-60);
-}
-.about-panel__close {
-  position: absolute; top: 8px; right: 10px; background: none; border: none;
-  font-size: var(--text-base); line-height: 1; color: var(--ce-ink-60); cursor: pointer; padding: 4px;
-}
+@media (hover: hover) and (pointer: fine) { .about-wrap:hover .about-panel { display: block; } .about-wrap::after { content: ''; position: absolute; inset: 100% 0 auto; height: 8px; } }
+.about-panel p { padding-right: 22px; color: var(--alt-body); }
+.about-panel p.about-panel__credit { margin-top: 14px; padding: 14px 0 0; border-top: 1px solid var(--alt-line); font-size: var(--alt-small); color: var(--alt-muted); }
+.about-panel__close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--alt-forest); font: 1.4rem/1 var(--alt-reading); cursor: pointer; }
+.about-panel__close:hover { background: var(--alt-active); }
 
-/* ─── Hero ─── */
-.hero { padding: 72px 0 64px; border-bottom: var(--ce-hairline); }
-h1 {
-  font-family: var(--ce-font-display); font-weight: 800;
-  font-size: clamp(2.1rem, 5.2vw, 3.4rem);
-  line-height: 1.06; letter-spacing: -.02em;
-  margin-bottom: 20px;
-}
-.hero__sub { font-size: 1.06rem; color: var(--ce-ink-60); max-width: 54ch; margin-bottom: 26px; }
-.hero__ctaline { margin: 10px 0 26px; font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .04em; color: var(--ce-ink-60); }
-
-/* Hero demo — subjects only, the app's REAL no-grade labels. No grades exist
-   anywhere in this mock, so no grade-language may appear either. */
-.demo {
-  background: var(--ce-surface);
-  border: var(--ce-hairline);
-  padding: 18px;
-  max-width: 62ch;
-}
-.demo__label { color: var(--ce-ink-60); margin-bottom: 12px; }
-.demo__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.demo__chip {
-  font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .02em;
-  border: 1px solid var(--ce-ink);
-  border-radius: var(--ce-radius-pill);
-  padding: 4px 12px;
-  background: var(--ce-bg);
-}
-.demo__row {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-  padding: 10px 0;
-  border-top: var(--ce-hairline);
-}
-.demo__course { min-width: 0; }
-.demo__name { font-family: var(--ce-font-display); font-weight: 700; font-size: .95rem; display: block; }
-.demo__uni { font-size: .8rem; color: var(--ce-ink-60); }
-.demo__verdict { font-family: var(--ce-font-mono); font-size: var(--text-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
-.demo__verdict--fit    { color: var(--ce-status-strong); }
-.demo__verdict--partly { color: var(--ce-status-possible); }
-.demo__verdict--not    { color: var(--ce-status-reach); }
-.demo__foot { margin-top: 12px; font-size: .78rem; color: var(--ce-ink-60); line-height: 1.5; }
+/* ─── First screen: words, action, river ─── */
+.landing { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: calc(100vh - 98px); min-height: calc(100svh - 98px); overflow: hidden; }
+.hero { padding: clamp(20px, 6vh, 90px) 18px 0; text-align: center; }
+.hero .alt-lead { max-width: 555px; margin: 23px auto 26px; text-wrap: balance; }
+.hero .alt-meta { margin-top: 14px; text-wrap: balance; }
+/* The box has its size before the picture arrives, so nothing moves, and the page reads the same if it never does. */
+.art { flex: 1 0 auto; position: relative; z-index: -1; height: clamp(390px, 58vh, 56vw); margin-top: -10vh; }
+.art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 64%; -webkit-mask-image: linear-gradient(transparent, #000 31%); mask-image: linear-gradient(transparent, #000 31%); }
 
 /* ─── Sections ─── */
-section { padding: 64px 0; border-bottom: var(--ce-hairline); }
-.sec__eyebrow { margin-bottom: 10px; }
-.sec__eyebrow, .step__num { color: var(--ce-ink-60); }
-.swatch { display: inline-block; width: 9px; height: 9px; margin-right: 8px; vertical-align: baseline; }
-.swatch--accent   { background: var(--ce-accent); }
-.swatch--coral    { background: var(--ce-coral); }
-.swatch--sage     { background: var(--ce-sage); }
-.swatch--lavender { background: var(--ce-lavender); }
-h2 {
-  font-family: var(--ce-font-display); font-weight: 800;
-  font-size: clamp(1.5rem, 3.4vw, 2.1rem);
-  line-height: 1.15; letter-spacing: -.01em;
-  margin-bottom: 12px;
+.part { padding: 110px 0; }
+.part + .part { padding-top: 0; }
+.part__lead { margin-top: 18px; }
+.helps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 40px 0 28px; }
+.helps > li { padding: 23px 0; border-top: 1px solid var(--alt-outline); }
+.helps .alt-text { margin-top: 12px; }
+.guides { margin-top: 8px; border-block: 1px solid var(--alt-line); }
+.guides .alt-text { padding-bottom: 14px; line-height: 1.75; }
+.guides__example { display: block; margin-bottom: 4px; font-weight: 600; }
+.sample { margin-top: 34px; }
+.sample .alt-focus .alt-text { margin-top: 14px; }
+.sample__time { flex: none; font-size: var(--alt-small); color: var(--alt-muted); }
+.sample .alt-meta { margin-top: 16px; }
+.trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; }
+.trust > li { padding: 20px 0; border-top: 1px solid var(--alt-outline); }
+.trust strong { display: block; margin-bottom: 6px; font-size: 1.1rem; line-height: 1.35; }
+.key { display: grid; gap: 10px; margin-top: 14px; }
+.key .alt-status { margin-right: 8px; }
+.last { padding: 0 0 96px; text-align: center; }
+.last .alt-action { margin-top: 28px; }
+.last .small { margin-top: 18px; text-wrap: balance; font-size: var(--alt-small); color: var(--alt-muted); }
+.site-foot { padding: 26px 0 40px; border-top: 1px solid var(--alt-line); text-align: center; font-size: var(--alt-small); color: var(--alt-muted); line-height: 2.2; }
+.site-foot a { color: inherit; text-underline-offset: 4px; }
+.site-foot a:hover { color: var(--alt-forest); }
+
+@media (max-width: 810px) {
+  .top { padding: 18px 5%; }
+  .top__links { display: none; }
+  .top nav { gap: 0; }
+  .landing { min-height: calc(100svh - 82px); }
+  .hero { padding-top: 6svh; }
+  .hero .alt-lead { max-width: 370px; }
+  .art { height: 45svh; min-height: 320px; margin-top: -3vh; }
+  .art img { object-position: 56% 50%; }
+  .part { padding: 64px 0; }
+  .helps, .trust { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .last { padding-bottom: 72px; }
 }
-.sec__lead { color: var(--ce-ink-60); max-width: 58ch; margin-bottom: 34px; }
-
-/* Journey steps */
-.steps { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px; }
-.step {
-  background: var(--ce-surface);
-  border: var(--ce-hairline);
-  padding: 22px;
+@media (max-width: 560px) { .about-panel { position: fixed; left: 12px; right: 12px; top: 78px; width: auto; } }
+/* A narrow phone: one row, with the shorter label. The words stay 16px and the targets 44px. */
+@media (max-width: 430px) {
+  .top { gap: 4px; padding-block: 14px; }
+  .top .alt-action { padding-inline: 10px; white-space: nowrap; }
+  .top .alt-action--quiet { min-height: 44px; padding: .625rem 14px; margin-left: 0; }
+  .top__full { display: none; }
+  .top__short { display: inline; }
+  .landing { min-height: calc(100svh - 74px); }
 }
-.step__num { display: block; margin-bottom: 10px; }
-.step__title { font-family: var(--ce-font-display); font-weight: 700; font-size: 1.12rem; margin-bottom: 6px; }
-.step__desc { font-size: .93rem; color: var(--ce-ink-60); }
-.step__example {
-  display: inline-block; margin-top: 12px;
-  font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .02em;
-  color: var(--ce-ink);
-  background: var(--ce-accent-tint);
-  padding: 3px 10px;
-}
-.step a.step__link { text-decoration: underline; text-underline-offset: 3px; }
-
-/* Trust bullets */
-.trust { list-style: none; display: grid; gap: 18px; max-width: 62ch; }
-.trust li { padding-top: 18px; border-top: var(--ce-hairline); font-size: .97rem; color: var(--ce-ink-60); }
-.trust li strong { color: var(--ce-ink); font-weight: 600; }
-.trust-legend { list-style: none; display: grid; gap: 8px; max-width: 62ch; margin-top: 18px; font-size: .93rem; color: var(--ce-ink-60); }
-.trust-legend .demo__verdict { margin-right: 8px; }
-.step__note { margin-top: 10px; }
-
-/* Prose sections */
-.prose { max-width: 60ch; color: var(--ce-ink-60); font-size: 1rem; }
-.prose strong { color: var(--ce-ink); font-weight: 600; }
-
-/* Footer CTA */
-.foot-cta { text-align: center; padding: 72px 0 26px; border-bottom: none; }
-.foot-cta h2 { margin-bottom: 22px; }
-.foot-cta .small {
-  margin-top: 26px;
-  font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .05em;
-  color: var(--ce-ink-60);
-}
-.foot-cta .small .dot { padding: 0 6px; }
-
-/* Site-information links (generated by scripts/build-info-pages.mjs) */
-.site-foot { padding: 0 0 36px; text-align: center; }
-.site-foot p {
-  font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .05em;
-  color: var(--ce-ink-60);
-}
-.site-foot a { text-decoration: underline; text-underline-offset: 3px; }
-.site-foot a:hover { color: var(--ce-ink); }
-
-/* ─── Phone ─── */
-@media (max-width: 760px) {
-  .nav__links { display: none; }
-  .hero { padding: 44px 0 44px; }
-  section { padding: 44px 0; }
-  .steps { grid-template-columns: minmax(0,1fr); }
+@media (max-width: 350px) { .top { padding-inline: 14px; } .top .alt-logo { padding: 8px 0; font-size: 1.5rem; } .top .alt-logo svg { width: 26px; height: 26px; } .top .alt-action { padding-inline: 6px; } .top .alt-action--quiet { padding-inline: 11px; } }
+/* A short phone: less empty space, and the picture's sky goes behind the words, so more of the campus shows. */
+@media (max-width: 560px) and (max-height: 720px) {
+  .hero { padding-top: 10px; }
+  .hero .alt-lead { margin: 14px auto 18px; }
+  .hero .alt-meta { margin-top: 10px; }
+  .art { margin-top: -52px; }
 }
 </style>
 </head>
-<body>
+<body class="alt-page">
 
-<nav class="nav" aria-label="Main">
-  <div class="nav__inner">
-    <a class="nav__logo" href="#top" aria-label="Altiora"><svg viewBox="0 0 400 100" height="26" style="display:block" aria-hidden="true" focusable="false"><path fill="currentColor" d="M25 14 L39 14 L64 74 L48 74 L32 36 L16 74 L0 74 Z"/><rect x="12" y="82" width="40" height="10" fill="#F2D64B"/><text x="84" y="74" font-family="'Bricolage Grotesque',system-ui,sans-serif" font-weight="800" font-size="60" letter-spacing="2" fill="currentColor">ALTIORA</text></svg></a>
-    <ul class="nav__links">
-      <li><a href="courses/">Courses</a></li>
-      <li><a href="#journey">How it helps</a></li>
-      <li><a href="#trust">Trust</a></li>
-    </ul>
+<header class="top" id="top">
+  <a class="alt-logo" href="#top" aria-label="Altiora"><svg viewBox="0 0 88 88" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/></svg><span aria-hidden="true">Altiora</span></a>
+  <nav aria-label="Main">
+    <div class="top__links">
+      <a class="alt-action alt-action--plain" href="courses/">Courses</a>
+      <a class="alt-action alt-action--plain" href="#journey">How it works</a>
+    </div>
     <div class="about-wrap">
-      <button type="button" id="aboutPill" class="btn btn--nav" aria-expanded="false" aria-controls="aboutPanel">About</button>
+      <button type="button" id="aboutPill" class="alt-action alt-action--plain" aria-expanded="false" aria-controls="aboutPanel">About</button>
       <div id="aboutPanel" class="about-panel" role="dialog" aria-label="About Altiora">
         <button type="button" id="aboutClose" class="about-panel__close" aria-label="Close">&times;</button>
         <p>Altiora is free, has no accounts, and keeps your data on your device. Every requirement is labelled verified, partly verified or not yet checked.</p>
         <p class="about-panel__credit">Developed by Adam Arab, a Year 12 student in Dubai, UAE.</p>
       </div>
     </div>
-    <a class="btn btn--nav" id="navStart" href="app.html">Start →</a>
-  </div>
-</nav>
-
-<header class="hero" id="top">
-  <div class="wrap">
-    <div>
-      <h1>Your next step to university.</h1>
-      <p class="hero__sub">A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university.</p>
-      <!-- resume.js: with a plan saved on this device, the button carries on with it. -->
-      <a class="btn" id="startBtn" href="app.html">Find my path</a>
-      <p class="hero__ctaline" id="startNote">Free. No account needed. Your data stays yours.</p>
-    </div>
-  </div>
+    <!-- resume.js: with a plan saved on this device, this opens the plan. -->
+    <a class="alt-action alt-action--quiet" id="navStart" href="#example"><span class="top__full">View sample plan</span><span class="top__short">Sample plan</span></a>
+  </nav>
 </header>
 
-<section id="journey">
-  <div class="wrap">
-    <p class="mono sec__eyebrow"><span class="swatch swatch--accent" aria-hidden="true"></span>How Altiora helps</p>
-    <h2>Wherever you are, start from there.</h2>
-    <p class="hero__sub">From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
-    <p class="hero__sub">For A-Levels, IB, APs, Singapore A-Levels and HK DSE.</p>
-    <div class="steps">
-      <div class="step">
-        <span class="mono step__num"><span class="swatch swatch--accent" aria-hidden="true"></span>1</span>
-        <h3 class="step__title">Discover what you might want to study</h3>
-        <p class="step__desc"><a class="step__link" href="app.html?mode=strengths">Start from your strengths and interests</a>, try a subject for half an hour, and read honest guides to ten fields.</p>
-        <!-- field-links:start --><p class="step__desc">Read the guides: <a class="step__link" href="fields/engineering.html">Engineering</a> · <a class="step__link" href="fields/cs.html">Computer Science</a> · <a class="step__link" href="fields/mathematics.html">Mathematics</a> · <a class="step__link" href="fields/sciences.html">Natural Sciences</a> · <a class="step__link" href="fields/medicine.html">Medicine</a> · <a class="step__link" href="fields/economics.html">Economics &amp; Finance</a> · <a class="step__link" href="fields/law.html">Law</a> · <a class="step__link" href="fields/business.html">Business</a> · <a class="step__link" href="fields/psychology.html">Psychology &amp; Social Sciences</a> · <a class="step__link" href="fields/architecture.html">Architecture</a>.</p><!-- field-links:end -->
-      </div>
-      <div class="step">
-        <span class="mono step__num"><span class="swatch swatch--coral" aria-hidden="true"></span>2</span>
-        <h3 class="step__title">Choose subjects that keep your options open</h3>
-        <p class="step__desc">Compare the combinations you could take, and see what each one closes.</p>
-        <!-- Figure and caveat are recomputed from the dataset by
-             scripts/lib/coverage-copy.mjs (`npm run sync-copy`); the
-             coverage-copy test fails if they drift from the data. -->
-        <span class="step__example">Without Maths: UK Engineering 16 → 0</span>
-        <p class="step__desc step__note">Across all 51 engineering courses, the only ones left without Maths are 17 holistic US courses, which name no essential subjects.</p>
-      </div>
-      <div class="step">
-        <span class="mono step__num"><span class="swatch swatch--sage" aria-hidden="true"></span>3</span>
-        <h3 class="step__title">Understand university requirements</h3>
-        <p class="step__desc">Check your subjects and grades against each course&rsquo;s own requirements, and see what isn&rsquo;t confirmed yet.</p>
-        <!-- course-links:start --><p class="step__desc"><a class="step__link" href="courses/">Browse entry requirements on 318 course pages at 74 universities</a>.</p><!-- course-links:end -->
-      </div>
-      <div class="step">
-        <span class="mono step__num"><span class="swatch swatch--lavender" aria-hidden="true"></span>4</span>
-        <h3 class="step__title">Improve your academic and application readiness</h3>
-        <p class="step__desc">Turn a disappointing mark into something to practise. Prepare for a test, or make a project you can talk about.</p>
-      </div>
-      <div class="step">
-        <span class="mono step__num"><span class="swatch swatch--accent" aria-hidden="true"></span>5</span>
-        <h3 class="step__title">Build a personalised university roadmap</h3>
-        <p class="step__desc">One plan from today to your first day, worked back from each date. It changes when your grades, courses or plans do.</p>
-      </div>
-      <div class="step">
-        <span class="mono step__num"><span class="swatch swatch--coral" aria-hidden="true"></span>6</span>
-        <h3 class="step__title">Know what to focus on next</h3>
-        <p class="step__desc">One thing to do first, why it matters and how long it takes. The rest can wait.</p>
-      </div>
-    </div>
+<main>
+<section class="landing">
+  <div class="hero">
+    <h1 class="alt-title">Your next step to <em>university.</em></h1>
+    <p class="alt-text alt-lead">Discover what to study, find universities that fit and get a personal plan to take you there.</p>
+    <!-- resume.js: with a plan saved on this device, the button carries on with it. -->
+    <a class="alt-action alt-action--main" id="startBtn" href="app.html">Find my path</a>
+    <p class="alt-meta" id="startNote">Free. No account needed. Your data stays yours.</p>
+  </div>
+  <!-- Made by scripts/build-artwork.py. A phone gets its own part of the river, not the whole panorama. -->
+  <picture class="art">
+    <source media="(max-width: 810px)" type="image/avif" srcset="images/campus-narrow-820.avif 820w, images/campus-narrow-1230.avif 1230w" sizes="max(100vw, 90vh)">
+    <source media="(max-width: 810px)" type="image/webp" srcset="images/campus-narrow-820.webp 820w, images/campus-narrow-1230.webp 1230w" sizes="max(100vw, 90vh)">
+    <source media="(max-width: 810px)" srcset="images/campus-narrow-820.jpg 820w, images/campus-narrow-1230.jpg 1230w" sizes="max(100vw, 90vh)">
+    <source type="image/avif" srcset="images/campus-wide-1448.avif 1448w, images/campus-wide-2172.avif 2172w" sizes="max(100vw, 175vh)">
+    <source type="image/webp" srcset="images/campus-wide-1448.webp 1448w, images/campus-wide-2172.webp 2172w" sizes="max(100vw, 175vh)">
+    <img src="images/campus-wide-1448.jpg" srcset="images/campus-wide-1448.jpg 1448w, images/campus-wide-2172.jpg 2172w" sizes="max(100vw, 175vh)" width="2172" height="724" fetchpriority="high" decoding="async" alt="A stone bridge leading to a sunlit university campus across the river">
+  </picture>
+</section>
+
+<section class="part" id="journey">
+  <div class="alt-shell">
+    <h2 class="alt-heading">One plan, from school to campus.</h2>
+    <ul class="helps">
+      <li class="help">
+        <h3 class="alt-subheading">Explore your interests</h3>
+        <p class="alt-text">Try a short activity to see what a subject feels like.</p>
+        <p class="alt-text"><a class="alt-link" href="app.html?mode=strengths">Start from your interests</a></p>
+      </li>
+      <li class="help">
+        <h3 class="alt-subheading">Compare courses</h3>
+        <p class="alt-text">See how your subjects and grades line up with entry requirements.</p>
+        <!-- course-links:start --><p class="alt-text"><a class="alt-link" href="courses/">Browse entry requirements on 318 course pages at 74 universities</a></p><!-- course-links:end -->
+      </li>
+      <li class="help">
+        <h3 class="alt-subheading">Know what&rsquo;s next</h3>
+        <p class="alt-text">Follow a roadmap that changes as you make progress.</p>
+        <p class="alt-text"><a class="alt-link" href="#example">See a sample week</a></p>
+      </li>
+    </ul>
+    <details class="alt-more guides">
+      <summary>Choosing subjects, and guides to ten fields</summary>
+      <!-- Figure and caveat are recomputed from the dataset by
+           scripts/lib/coverage-copy.mjs (`npm run sync-copy`); the
+           coverage-copy test fails if they drift from the data. -->
+      <span class="guides__example">Without Maths: UK Engineering 16 → 0</span>
+        <p class="alt-text">Across all 51 engineering courses, the only ones left without Maths are 17 holistic US courses, which name no essential subjects.</p>
+      <!-- field-links:start --><p class="alt-text">Read the guides: <a class="alt-link" href="fields/engineering.html">Engineering</a> · <a class="alt-link" href="fields/cs.html">Computer Science</a> · <a class="alt-link" href="fields/mathematics.html">Mathematics</a> · <a class="alt-link" href="fields/sciences.html">Natural Sciences</a> · <a class="alt-link" href="fields/medicine.html">Medicine</a> · <a class="alt-link" href="fields/economics.html">Economics &amp; Finance</a> · <a class="alt-link" href="fields/law.html">Law</a> · <a class="alt-link" href="fields/business.html">Business</a> · <a class="alt-link" href="fields/psychology.html">Psychology &amp; Social Sciences</a> · <a class="alt-link" href="fields/architecture.html">Architecture</a>.</p><!-- field-links:end -->
+    </details>
   </div>
 </section>
 
-<section id="example">
-  <div class="wrap">
-    <p class="mono sec__eyebrow"><span class="swatch swatch--coral" aria-hidden="true"></span>See it work</p>
-    <h2>One student, one week.</h2>
-    <p class="sec__lead">A Year 12 student has saved one course that asks for more than their predicted grades. This is what Altiora suggests this week.</p>
+<section class="part" id="example">
+  <div class="alt-shell">
+    <h2 class="alt-heading">One student, one week.</h2>
+    <p class="alt-text alt-lead part__lead">A Year 12 student is predicted BBB and has saved Electrical &amp; Electronic Engineering at Imperial. This is what Altiora suggests.</p>
     <!-- A synthetic student: Year 12, BBB predicted, one saved course (uk-electrical-imperial). These are the three
          steps counsel.js gives that student; tests/weekly.test.mjs fails if they stop matching. -->
-    <div class="demo" aria-label="Example week for a made-up student">
-      <p class="mono demo__label">Example week</p>
-      <div class="demo__chips">
-        <span class="demo__chip">Year 12</span>
-        <span class="demo__chip">Predicted BBB</span>
-        <span class="demo__chip">Imperial Electrical &amp; Electronic Engineering</span>
+    <div class="sample" role="group" aria-label="Sample plan for a made-up student">
+      <div class="alt-focus alt-focus--art">
+        <p class="alt-eyebrow">Sample plan &nbsp;·&nbsp; <span data-sample-minutes="15">15 min</span></p>
+        <h3 class="alt-subheading">Agree with a teacher what to improve first</h3>
+        <p class="alt-text">The course looks ambitious at BBB. A teacher who marks your work can say which topic would move you most.</p>
       </div>
-      <div class="demo__row">
-        <span class="demo__course">
-          <span class="demo__name">Prepare my teacher meeting</span>
-          <span class="demo__uni">Agree which topic to improve first</span>
-        </span>
-        <span class="demo__verdict demo__verdict--fit">15 min</span>
-      </div>
-      <div class="demo__row">
-        <span class="demo__course">
-          <span class="demo__name">Compare with another course</span>
-          <span class="demo__uni">Keep the first choice, and find one more</span>
-        </span>
-        <span class="demo__verdict demo__verdict--partly">20 min</span>
-      </div>
-      <div class="demo__row">
-        <span class="demo__course">
-          <span class="demo__name">Check the official page</span>
-          <span class="demo__uni">Some details aren&rsquo;t confirmed for 2028 entry</span>
-        </span>
-        <span class="demo__verdict demo__verdict--partly">10 min</span>
-      </div>
-      <p class="demo__foot">A made-up student and a real course. These are suggestions, not requirements.</p>
+      <ul class="alt-rows">
+        <li class="alt-row"><span><span class="alt-row__title">Compare a course with different grades</span><span class="alt-meta">Keep the first choice, and look at one more.</span></span><span class="sample__time" data-sample-minutes="20">20 min</span></li>
+        <li class="alt-row"><span><span class="alt-row__title">Check the official page for 2028 entry</span><span class="alt-meta">Some details aren&rsquo;t confirmed yet.</span></span><span class="sample__time" data-sample-minutes="10">10 min</span></li>
+      </ul>
+      <p class="alt-meta">A made-up student and a real course. Nothing here is saved. These are suggestions, not requirements.</p>
     </div>
   </div>
 </section>
 
-<section id="trust">
-  <div class="wrap">
-    <p class="mono sec__eyebrow"><span class="swatch swatch--sage" aria-hidden="true"></span>Why you can trust the answers</p>
-    <h2>Verified, or honestly unsure.</h2>
+<section class="part" id="trust">
+  <div class="alt-shell">
+    <h2 class="alt-heading">Verified, or honestly unsure.</h2>
+    <p class="alt-text alt-lead part__lead" data-coverage>From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
     <ul class="trust">
-      <li><strong>Every requirement is labelled verified, partly verified or not yet checked.</strong> Checked requirements carry the official source and the date they were checked. When we can't confirm something, we tell you &mdash; instead of guessing.</li>
-      <li><strong>No made-up numbers.</strong> If a university doesn't publish something, Altiora won't pretend it does.</li>
-      <li><strong>Deadlines move every year,</strong> so an official date shows its source and the day it was checked. If your entry year isn&rsquo;t confirmed, Altiora says so and links to the official page.</li>
+      <li class="alt-text"><strong>Every requirement is labelled verified, partly verified or not yet checked.</strong> Checked ones carry the official source and the date they were checked.</li>
+      <li class="alt-text"><strong>No made-up numbers.</strong> If a university doesn&rsquo;t publish something, Altiora won&rsquo;t pretend it does.</li>
+      <li class="alt-text"><strong>Deadlines move every year.</strong> An official date shows its source. If your entry year isn&rsquo;t confirmed, Altiora says so and links to the official page.</li>
     </ul>
-    <ul class="trust-legend" aria-label="What the verification labels mean">
-      <li><span class="demo__verdict demo__verdict--fit">Verified</span>Checked against the university&rsquo;s own page, with the source and date shown.</li>
-      <li><span class="demo__verdict demo__verdict--partly">Partly verified</span>Some of it checked; the rest is flagged, not guessed.</li>
-      <li><span class="demo__verdict demo__verdict--not">Not yet checked</span>Not confirmed yet &mdash; check the official page before relying on it.</li>
-    </ul>
+    <details class="alt-more guides">
+      <summary>What the three labels mean</summary>
+      <ul class="key alt-text">
+        <li><span class="alt-status alt-status--ok">Verified</span>Checked against the university&rsquo;s own page, with the source and date shown.</li>
+        <li><span class="alt-status alt-status--caution">Partly verified</span>Some of it checked; the rest is flagged, not guessed.</li>
+        <li><span class="alt-status alt-status--stop">Not yet checked</span>Not confirmed yet. Check the official page before relying on it.</li>
+      </ul>
+    </details>
   </div>
 </section>
 
-<section id="privacy">
-  <div class="wrap">
-    <p class="mono sec__eyebrow"><span class="swatch swatch--lavender" aria-hidden="true"></span>Yours, privately</p>
-    <h2>No account. No cookies.</h2>
-    <p class="prose">No account, no cookies. Everything you build stays on your device, and you can back it up to a file you keep. We count visits with cookieless analytics that never sees what you enter.</p>
+<section class="part" id="privacy">
+  <div class="alt-shell">
+    <h2 class="alt-heading">No account. No cookies.</h2>
+    <p class="alt-text alt-lead part__lead">Everything you build stays on your device, and you can back it up to a file you keep. We count visits with cookieless analytics that never sees what you enter.</p>
   </div>
 </section>
 
-<section class="foot-cta">
-  <div class="wrap">
-    <h2>Start where you are.</h2>
-    <a class="btn" id="footStart" href="app.html">Find my path</a>
-    <p class="small">327 courses<span class="dot">·</span>5 qualification systems<span class="dot">·</span>always free</p>
+<section class="last">
+  <div class="alt-shell">
+    <h2 class="alt-heading">Start where you are.</h2>
+    <a class="alt-action alt-action--main" id="footStart" href="app.html">Find my path</a>
+    <p class="small">327 courses<span> · for A-Levels, IB, APs, Singapore A-Levels and HK DSE</span></p>
   </div>
 </section>
+</main>
 
 <footer class="site-foot">
-  <div class="wrap">
+  <div class="alt-shell">
+    <p><a href="courses/">Courses</a> · <a href="universities/">Universities</a> · <a href="fields/">Field guides</a></p>
     <p><!-- info-links:start --><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a> · <a href="how-altiora-works.html">How it works</a> · <a href="mailto:support@usealtiora.com">support@usealtiora.com</a><!-- info-links:end --></p>
   </div>
 </footer>
 
-<script src="resume.js?v=ea43c1e3"></script>
+<script src="resume.js?v=f28970e7"></script>
 <script src="about-pill.js?v=0e99771a"></script>
 </body>
 </html>

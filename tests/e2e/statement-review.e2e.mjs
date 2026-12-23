@@ -11,7 +11,7 @@
 //      CHROMIUM_PATH Chromium binary (default: /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstQuestions, go, takeSubjects, unfold } from './nav.mjs';
+import { firstQuestions, go, takeSubjects } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -62,8 +62,8 @@ async function studentWithStory() {
   await firstQuestions(p, 'Year 13');
   await takeSubjects(p, ['Mathematics', 'Physics', 'Computer Science']);
   await go(p, 'universities');
-  await (await unfold(p.locator('.filter-btn', { hasText: 'UK' }))).click();
-  await p.locator('.save-btn:visible').first().click();         // a UK course on the shortlist
+  await p.selectOption('#countryFilter', 'UK');
+  await p.locator('#panel-check [data-g="save"]').first().click();         // a UK course on the shortlist
   await go(p, 'progress', 'story');
   for (const [title, type] of [['Robotics club', 'Club or society'], ['Hospital volunteering', 'Volunteering / Community']]) {
     await p.click('#achvAddBtn');

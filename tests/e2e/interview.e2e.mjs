@@ -5,7 +5,7 @@
 // Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { go } from './nav.mjs';
+import { go, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -39,8 +39,7 @@ test('Toronto Engineering: practice view titled with the university\'s term, nev
   await p.addInitScript((/** @type {string} */ s) => localStorage.setItem('altiora_state_v1', s), JSON.stringify(state));
   await p.goto(`${base}/app.html`);
   await go(p, 'universities', 'shortlist');
-  await p.locator('#panel-shortlist details.reqs').first().evaluate((/** @type {any} */ d) => { d.open = true; });
-  await p.getByRole('button', { name: 'Practise for the Personal Profile' }).click();
+  await (await unfold(p.locator('#panel-shortlist [data-iv-practise]', { hasText: 'Practise for the Personal Profile' }))).click();
   const title = (await p.locator('#panel-interview h1').innerText()).trim();
   assert.equal(title, 'Personal Profile practice');
   const headings = await p.locator('#panel-interview h1, #panel-interview h2, #panel-interview h3').allInnerTexts();

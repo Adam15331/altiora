@@ -28,21 +28,16 @@ const dataLoadError =
 const state = {
   mode:               'strengths',
   checkSystem:        '',   // set from profile.qualificationSystem after onboarding
-  reverseSystem:      '',
   planCategory:       '',
-  planSystem:         '',
   selectedSubjects:   [],
   countryFilter:      'All',
   selectedCategories: new Set(),
-  searchQuery:        '',
   resultSearch:       '',   // free-text filter on Check results (uni / course name)
   predictedGrade:     null,
-  exploreField:       null,   // { category, name } when arriving from Start with Strengths
+  exploreField:       null,   // { category, name, fieldId }: the field page that is open
   pickerCollapsed:    false,  // Check picker view: compact summary row vs full picker (session-only)
 };
 
-/* ─── Constants ─────────────────────────────────────────────────── */
-const COUNTRY_FLAGS  = { UK:'🇬🇧', US:'🇺🇸', CA:'🇨🇦', SG:'🇸🇬', HK:'🇭🇰', IE:'🇮🇪', ES:'🇪🇸' };
 const COUNTRY_LABELS = { UK:'UK',  US:'US',  CA:'Canada', SG:'Singapore', HK:'Hong Kong', IE:'Ireland', ES:'Spain' };
 
 // How many subjects a full set usually has. Only used to suggest adding more:
@@ -68,18 +63,6 @@ const CATEGORIES = [
   { id: 'mathematics',  label: 'Mathematics',           icon: '∑' },
 ];
 
-const TIER_LABELS = {
-  'world-top-5':      'World Top 5',
-  'world-top-10':     'World Top 10',
-  'world-top-25':     'World Top 25',
-  'world-top-50':     'World Top 50',
-  'world-top-100':    'World Top 100',
-  'national-top-10':  'National Top 10',
-  'national-top-25':  'National Top 25',
-  'national-top-50':  'National Top 50',
-  'national-leading': 'Leading National University',
-  'regional':         'Regional University',
-};
 const SYSTEM_GRADE_KEY = {
   UK_A_Level: 'aLevels',
   IB:         'ib',
@@ -191,8 +174,6 @@ function readableTag(tag) {
   }
   return parts.join(' ');
 }
-
-function humanTag(tag) { return tag.replace(/_/g, ' '); }
 
 /* ─── Subject display normalisation (system + field aware) ───────
  * Two subtleties handled here, consistently across every screen:
@@ -481,193 +462,13 @@ const IB_MUTUAL_EXCLUSION_GROUPS = [
 ];
 
 /* ═══════════════════════════════════════════════════════════════
- * TAG DERIVATION
- * ═══════════════════════════════════════════════════════════════ */
-
-function deriveTagsFromSubjects(subjects, systemKey) {
-  const forward = qualificationMappings[systemKey]?.subjects ?? {};
-  const tags = new Set();
-
-  for (const name of subjects) {
-    const tag = forward[name];
-    if (tag) tags.add(tag);
-  }
-
-  // Advanced maths always satisfies a standard maths requirement
-  if (tags.has('Mathematics_Advanced')) tags.add('Mathematics_Standard');
-  return tags;
-}
-
-/* ═══════════════════════════════════════════════════════════════
  * EMPTY STATE — MODE A SUGGESTIONS
  * ═══════════════════════════════════════════════════════════════ */
 
-const EMPTY_SUGGESTIONS = {
-  UK_A_Level: [
-    { label: 'Maths + Chemistry + Biology',        subjects: ['Mathematics','Chemistry','Biology'] },
-    { label: 'Maths + Further Maths + Physics',    subjects: ['Mathematics','Further Mathematics','Physics'] },
-    { label: 'History + Economics + Politics',     subjects: ['History','Economics','Politics'] },
-  ],
-  IB: [
-    { label: 'Maths AA HL + Chemistry HL + Biology HL',  subjects: ['Mathematics: Analysis and Approaches HL','Chemistry HL','Biology HL'] },
-    { label: 'Maths AA HL + Physics HL + CS HL',         subjects: ['Mathematics: Analysis and Approaches HL','Physics HL','Computer Science HL'] },
-    { label: 'History HL + Economics HL + Politics HL',  subjects: ['History HL','Economics HL','Global Politics HL'] },
-  ],
-  US_AP: [
-    { label: 'Calc BC + Chemistry + Biology',            subjects: ['AP Calculus BC','AP Chemistry','AP Biology'] },
-    { label: 'Calc BC + Physics C + CS A',               subjects: ['AP Calculus BC','AP Physics C: Mechanics','AP Computer Science A'] },
-    { label: 'US History + Macroeconomics + English Lit',subjects: ['AP US History','AP Macroeconomics','AP English Literature and Composition'] },
-  ],
-  SG_A_Level: [
-    { label: 'H2 Maths + H2 Chemistry + H2 Biology',        subjects: ['H2 Mathematics','H2 Chemistry','H2 Biology'] },
-    { label: 'H2 Maths + H2 Physics + H2 Further Maths',    subjects: ['H2 Mathematics','H2 Physics','H2 Further Mathematics'] },
-    { label: 'H2 Economics + H2 History + H2 Geography',    subjects: ['H2 Economics','H2 History','H2 Geography'] },
-  ],
-  HK_DSE: [
-    { label: 'Maths + Chemistry + Biology',                  subjects: ['Mathematics Compulsory Part','Chemistry','Biology'] },
-    { label: 'Maths M2 + Physics + Chemistry',               subjects: ['Mathematics Extended Part Module 2 (M2)','Physics','Chemistry'] },
-    { label: 'Economics + History + Geography',              subjects: ['Economics','History','Geography'] },
-  ],
-};
-
 let _subjectDebounce = null;
-// Tracks whether Check results are currently on screen, so we smooth-scroll to
-// them only on their first appearance after an empty state, not every toggle.
-let _checkResultsSeen = false;
-
-// Field-relevant combinations for the active field, translated to the
-// selected system. Returns null if no field filter, no system, or none
-// of the field's combinations are valid for that system.
-function fieldEmptySuggestions(category, system) {
-  const combos = FIELD_COMBO_TAGS[category];
-  if (!combos || !system) return null;
-  const isQuant = isQuantitativeCategory(category);
-  const rmap = getReverseMap(system);
-  const seen = new Set();
-  const out = [];
-  for (const tags of combos) {
-    if (!tags.every(t => rmap[t]?.length)) continue;       // every subject must exist here
-    // System/quant-aware labels (rigorous maths; one maths entry where
-    // the system has levels rather than a separate Further Maths subject).
-    const subjects = comboLabels(tags, system, isQuant);
-    const key = [...subjects].sort().join('|');
-    if (seen.has(key)) continue;                            // dedupe identical sets
-    seen.add(key);
-    out.push({ label: subjects.join(' + '), subjects });
-  }
-  return out.length ? out : null;
-}
-
-// What the Check my subjects page says above the results. `result` is the
-// object renderCheckResults grouped, so the intro and the summary agree.
-function updateCheckFraming(result = null) {
-  const retro = planIsRetro();   // the same normalised-year rule as the planner
-  const intro = $('checkIntro');
-  if (intro) {
-    const have = state.selectedSubjects.length > 0;
-    const r = have ? result ?? assessPool(checkPool()) : null;
-    const compared = r ? r.total - ['ungraded', 'whole', 'unclear', 'start', 'missing', 'gap'].reduce((n, k) => n + (r.groups[k]?.length ?? 0), 0) : 0;
-    const line = r ? `You have the subjects for at least ${r.subjectsOk} of these ${r.total} course${r.total === 1 ? '' : 's'}.` : '';
-    intro.textContent = !have ? `${retro ? 'Add your subjects' : 'Pick some subjects'} to see which courses they suit. Your qualification system is set from your profile. You can change it at any time in Your profile.`
-      : compared ? `${line} Your predicted grades meet ${(r.groups.fits?.length ?? 0) + (r.groups.close?.length ?? 0)} of the ${compared} offers Altiora can compare.`
-        : r.groups.ungraded?.length ? `${line} Add your predicted grades to compare them with the offers.` : line;
-  }
-  // "Select 3–5 subjects" is choosing language — it only shows when the
-  // picker is genuinely being used to choose (2+ years out, or nothing saved
-  // yet so the picker is still a sandbox).
-  const hint = $('subjectPickerHint');
-  if (hint) {
-    const savedCount = (typeof AltioraState !== 'undefined' && Array.isArray(AltioraState.getProfile().subjects))
-      ? AltioraState.getProfile().subjects.length : 0;
-    hint.classList.toggle('hidden', retro && savedCount > 0);
-  }
-}
-
-// Year-aware intro for Course Finder: "which subjects you need" is choosing
-// language — a student whose subjects are set compares instead.
-function updateReverseIntro() {
-  const el = $('reverseIntro');
-  if (!el) return;
-  el.textContent = planIsRetro()
-    ? 'Search for a degree and see how its requirements compare with your subjects.'
-    : 'Search for a degree and see exactly which subjects you need, translated into your own qualification system.';
-}
-
-function renderCheckEmptyState() {
-  const el = $('checkEmptyState');
-  if (!el) return;
-  const show = !!state.checkSystem && state.selectedSubjects.length === 0;
-  el.classList.toggle('hidden', !show);
-  if (!show) return;
-
-  const ef = state.exploreField;
-  // Subjects set (<= 1 year out): a student can't "try" combinations — no
-  // suggestion buttons, and the ask is to enter what they're taking.
-  const retro = planIsRetro();
-
-  // AP doesn't have a fixed subject count, so don't present "3-subject
-  // combinations" as a complete answer.
-  if (state.checkSystem === 'US_AP') {
-    const apCat = ef ? ef.category : null;
-    const builtKey = `US_AP|${apCat ?? ''}|${retro ? 'r' : 'p'}`;
-    if (el.dataset.builtFor === builtKey) return;
-    el.dataset.builtFor = builtKey;
-    el.innerHTML = `
-      <div class="check-empty-state__inner">
-        <div class="check-empty-state__icon" aria-hidden="true">🎯</div>
-        <p class="check-empty-state__heading">${retro
-          ? 'Enter the APs you’re taking to see what they open'
-          : 'Select your APs above to see matching courses'}</p>
-      </div>`;
-    return;
-  }
-
-  if (retro) {
-    const builtKey = `${state.checkSystem}|retro`;
-    if (el.dataset.builtFor === builtKey) return;
-    el.dataset.builtFor = builtKey;
-    el.innerHTML = `
-      <div class="check-empty-state__inner">
-        <div class="check-empty-state__icon" aria-hidden="true">🎯</div>
-        <p class="check-empty-state__heading">Enter the subjects you’re taking to see what they open</p>
-      </div>`;
-    return;
-  }
-
-  const fieldSugg = ef ? fieldEmptySuggestions(ef.category, state.checkSystem) : null;
-  // Rebuild when the system OR the active field changes.
-  const builtKey = `${state.checkSystem}|${fieldSugg ? ef.category : ''}|p`;
-  if (el.dataset.builtFor === builtKey) return;
-  el.dataset.builtFor = builtKey;
-
-  const suggestions = fieldSugg ?? (EMPTY_SUGGESTIONS[state.checkSystem] ?? EMPTY_SUGGESTIONS.UK_A_Level);
-  const sysLabel = qualificationMappings[state.checkSystem]?.systemLabel ?? state.checkSystem;
-  const subText = fieldSugg
-    ? `Strong ${esc(sysLabel)} combinations for ${esc(ef.name)}:`
-    : `Not sure where to start? Try one of these ${esc(sysLabel)} combinations:`;
-  el.innerHTML = `
-    <div class="check-empty-state__inner">
-      <div class="check-empty-state__icon" aria-hidden="true">🎯</div>
-      <p class="check-empty-state__heading">Select your subjects above to see matching courses</p>
-      <p class="check-empty-state__sub">${subText}</p>
-      ${adviceLabelHtml()}
-      <div class="check-empty-state__suggestions">
-        ${suggestions.map(s =>
-          `<button type="button" class="suggestion-btn" data-subjects="${esc(JSON.stringify(s.subjects))}">Try: ${esc(s.label)}</button>`
-        ).join('')}
-      </div>
-    </div>
-  `;
-  el.querySelectorAll('.suggestion-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const targets = JSON.parse(btn.dataset.subjects);
-      $$('#subjectPicker input:checked').forEach(cb => { cb.checked = false; });
-      $$('#subjectPicker input').forEach(cb => {
-        if (targets.includes(cb.value)) cb.checked = true;
-      });
-      onSubjectToggle();
-    });
-  });
+// The picker's hint is for choosing: two or more years out, or nothing saved yet.
+function updateCheckFraming() {
+  $('subjectPickerHint')?.classList.toggle('hidden', (studentYears() ?? 3) <= 1 && (AltioraState.getProfile().subjects ?? []).length > 0);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -766,7 +567,7 @@ function syncGradeRows() {
     state.selectedSubjects.forEach(s => { if (!(s in _gradeMap)) _gradeMap[s] = _pendingUniform; });
   }
   if (!state.selectedSubjects.length) {
-    rows.innerHTML = `<p class="grade-rows__empty">Pick your subjects above — each gets its own predicted grade.</p>`;
+    rows.innerHTML = `<p class="grade-rows__empty">Choose your subjects first. Each has its own grade.</p>`;
   } else {
     rows.innerHTML = state.selectedSubjects.map(s => `
       <label class="grade-pair">
@@ -788,9 +589,6 @@ function buildGradeInput(systemKey) {
   _pendingUniform = null;
   if (!systemKey) { section.classList.add('hidden'); section.innerHTML = ''; return; }
 
-  const tooltipText = 'Your predicted grades are compared with each course’s offer. No course is hidden.';
-  const hint        = 'Compared with each course’s offer';
-
   // Rough cross-system conversion guidance (UK A-Level is the baseline, so
   // it has no hint). Always advise verifying with each university.
   const conversionHint = GRADE_CONVERSION_HINTS[systemKey]
@@ -811,9 +609,7 @@ function buildGradeInput(systemKey) {
         </label>` : '';
   const header = `
       <div class="grade-input-header">
-        <span class="control-label">${isLetter ? 'Your subjects &amp; predicted grades' : 'Your predicted grades'}</span>
-        <span class="grade-input-tooltip" aria-label="${esc(tooltipText)}" tabindex="0" title="${esc(tooltipText)}">ⓘ</span>
-        <span class="picker-hint-inline grade-input-hint">${hint}</span>
+        <span class="control-label">Predicted grades</span>
         <span class="grade-input-header__actions">
           ${setAllHtml}
           <button type="button" id="gradeEditSubjects" class="subject-summary__edit" aria-label="Edit your subjects">Edit subjects</button>
@@ -822,7 +618,7 @@ function buildGradeInput(systemKey) {
   // Leaving the input blank is itself "skip" → subject-only matching.
   const footer = `
       ${conversionHint}
-      <p class="grade-input-help">Optional — leave ${isLetter ? 'any ' : ''}blank to match on subjects alone.</p>`;
+      <p class="grade-input-help">Optional. Leave ${isLetter ? 'any ' : 'it '}blank to compare subjects only.</p>`;
 
   // Per-system grade body + a wiring callback. Everything else is shared.
   let bodyHtml = '';
@@ -959,43 +755,6 @@ function showToast(message) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
- * LOADING SPINNER
- * ═══════════════════════════════════════════════════════════════ */
-
-const SPINNER_MIN_MS = 150;
-let _spinnerEl    = null;
-let _spinnerStart = 0;
-let _spinnerTimer = null;
-
-// Inserts a spinner as the element immediately before containerId in the DOM.
-// Placing it outside the container means container.innerHTML = '' won't destroy it.
-function showLoadingSpinner(containerId) {
-  clearTimeout(_spinnerTimer);
-  _spinnerStart = Date.now();
-  if (_spinnerEl) return;           // already visible — just reset the timer above
-  _spinnerEl = document.createElement('div');
-  _spinnerEl.className = 'loading-spinner';
-  _spinnerEl.setAttribute('aria-hidden', 'true');
-  $(containerId)?.before(_spinnerEl);
-}
-
-function hideLoadingSpinner() {
-  if (!_spinnerEl) return;
-  const remaining = SPINNER_MIN_MS - (Date.now() - _spinnerStart);
-  clearTimeout(_spinnerTimer);
-  if (remaining > 0) {
-    _spinnerTimer = setTimeout(() => { _spinnerEl?.remove(); _spinnerEl = null; }, remaining);
-  } else {
-    _spinnerEl.remove();
-    _spinnerEl = null;
-  }
-}
-
-/* ═══════════════════════════════════════════════════════════════
- * MODE TOGGLE
- * ═══════════════════════════════════════════════════════════════ */
-
-/* ═══════════════════════════════════════════════════════════════
  * ROUTER — app-wide back navigation via browser history.
  *
  * Each user-facing screen change records a lightweight route descriptor
@@ -1007,16 +766,33 @@ function hideLoadingSpinner() {
  * Route shapes:
  *   { v: 'reason' | 'year' | 'about' | 'entry' | 'osubjects' } – the other first questions
  *   { v: 'system' }                          – onboarding system select
- *   { v: 'ws', mode, task? }                 – a workspace view (task: the step open)
+ *   { v: 'ws', mode, task?, step? }          – a workspace view (task: the step open; step: the one its tool is for)
  *   { v: 'field', fieldId, from }            – a field profile
  * ═══════════════════════════════════════════════════════════════ */
 
+let _pressed = '';             // the last control pressed: it may be redrawn before the next screen is recorded
 let _restoringRoute = false;   // true while applying a popstate route — suppresses pushes
 let _curIdx = 0;               // depth of the current entry in the app's linear history
 
 function sameRoute(a, b) {
   return !!a && !!b && a.v === b.v && a.mode === b.mode
       && a.task === b.task && a.fieldId === b.fieldId;
+}
+
+// What was pressed to leave each screen, so coming back puts the focus there again.
+const _leftFrom = /** @type {Record<number, string>} */ ({});
+function openerOf(el) {
+  if (!el || el === document.body) return '';
+  const part = k => (el.dataset?.[k] ? `[data-${k}="${CSS.escape(el.dataset[k])}"]` : '');
+  return el.id ? `#${CSS.escape(el.id)}` : ['g', 'id', 'dest', 'go', 'mode'].map(part).join('');
+}
+// The control that opened the screen just left, or the heading when it has gone.
+function focusAfterBack() {
+  const shown = e => e.getClientRects().length > 0 && !e.closest('.hidden'), all = q => [...document.querySelectorAll(q)].filter(shown);
+  const was = _leftFrom[_curIdx], el = (was && all(was).find(e => !e.disabled)) || all('main h1, main h2')[0];
+  if (!el) return;
+  if (/^H[12]$/.test(el.tagName) && !el.hasAttribute('tabindex')) el.tabIndex = -1;
+  el.focus();
 }
 
 // Record the current screen into history. Replaces the entry when this is the
@@ -1030,6 +806,7 @@ function markRoute(route, { replace = false } = {}) {
     _curIdx = (history.state && typeof history.state.idx === 'number') ? history.state.idx : 0;
     history.replaceState({ altiora: route, idx: _curIdx }, '');
   } else {
+    _leftFrom[_curIdx] = _pressed;
     _curIdx += 1;
     history.pushState({ altiora: route, idx: _curIdx }, '');
   }
@@ -1054,6 +831,7 @@ function renderRoute(route) {
     case 'ws':
       showWorkspace();
       if (route.task) AltioraGuide.setTask(route.task);
+      AltioraGuide.setStep(route.step ?? '');
       switchMode(route.mode || 'home');
       break;
     default:   // a screen that no longer exists (the old stage picker)
@@ -1065,7 +843,7 @@ function renderRoute(route) {
 // Show/hide the in-app back control based on whether there's an app entry
 // to go back to (depth > 0). Keeps browser Back and the nav "← Back" in step.
 function updateBackControl() {
-  $('navBack')?.classList.toggle('hidden', _curIdx <= 0);
+  $('navBack')?.classList.toggle('hidden', _curIdx <= 0 || (state.mode === 'home' && !$('workspace').classList.contains('hidden')));   // Home is where Back leads
 }
 
 // One step back through the app's history. Falls back to Home only when
@@ -1077,7 +855,9 @@ function appBack() {
 }
 
 function switchMode(mode) {
-  if (mode === 'month') mode = 'timeline';   // “This month” is part of My plan now; old links still work
+  // Pages that were merged: old links, saved history and shared addresses still work.
+  if (mode === 'month') mode = 'timeline';
+  if (mode === 'reverse') mode = 'check';
   state.mode = mode;
   logEvent('mode_switch', { mode });
 
@@ -1087,39 +867,10 @@ function switchMode(mode) {
   AltioraGuide.syncNav(mode);
   $('storyLink')?.classList.toggle('shortlist-link--active', mode === 'story');
 
-  if (mode === 'check') {
-    // Year-aware framing + empty-state variant (cheap: cached by builtFor).
-    updateCheckFraming();
-    renderCheckEmptyState();
-    // The My Fields lens may have changed while away (pins edited elsewhere) —
-    // re-apply the default and refresh results only if the lens differs.
-    applyMyFieldsToCategoryFilter();
-    if (state.selectedSubjects.length && categoryFilterSig() !== _resultsCatSig) renderCheckResults();
-  }
-  if (mode === 'reverse') {
-    updateReverseIntro();
-    // Re-render an existing search so the have/missing comparison always
-    // reflects the CURRENT saved subjects (they may have changed in Check).
-    if (state.searchQuery) renderReverseResults();
-  }
-  if (mode === 'strengths') {
-    renderStrengthsIntro();
-    if ($('strengthsGrid').children.length === 0) renderStrengthsGrid();
-    // Re-render the field-card results on (re)entry so their KEEP buttons
-    // reflect the CURRENT candidateFields (e.g. a field kept from the profile
-    // while away). No-ops when no strengths are selected.
-    renderStrengthsResults();
-  }
-  if (mode === 'plan') {
-    // Candidate fields pinned in Stage 1 arrive pre-selected: render on entry
-    // (renderPlanResults syncs the grid and no-ops when nothing is selected).
-    renderPlanResults();
-  }
+  if (mode === 'check') updateCheckFraming();
+  AltioraDiscover.render(mode);
   if (mode === 'applying') {
     renderApplyingPanel();
-  }
-  if (mode === 'shortlist') {
-    renderShortlist();
   }
   if (mode === 'profile') {
     renderProfilePanel();
@@ -1143,7 +894,7 @@ function switchMode(mode) {
   // Record the workspace view in history (the field profile records itself,
   // with its fieldId, from openFieldOverview).
   if (mode !== 'field-overview') {
-    markRoute({ v: 'ws', mode, ...(mode === 'task' ? { task: AltioraGuide.taskRoute() } : {}) });
+    markRoute({ v: 'ws', mode, ...(mode === 'task' ? { task: AltioraGuide.taskRoute() } : {}), ...(AltioraGuide.stepRoute() ? { step: AltioraGuide.stepRoute() } : {}) });
   }
 }
 
@@ -1157,7 +908,7 @@ function switchMode(mode) {
 const STAGES = {
   exploring: { name: 'Exploring fields',            primary: 'strengths', secondary: ['plan'] },
   choosing:  { name: 'Choosing my subjects',       primary: 'plan',      secondary: ['check'] },
-  building:  { name: 'Building my university list', primary: 'check',     secondary: ['reverse'] },
+  building:  { name: 'Building my university list', primary: 'check',     secondary: ['shortlist'] },
   applying:  { name: 'Applying',                    primary: 'applying',  secondary: [] },
 };
 
@@ -1216,6 +967,15 @@ const YEAR_OPTIONS = {
     { label: 'Form 6', years: 0 },
   ],
 };
+// For someone who hasn't chosen a qualification: school years as several countries name them.
+const YEAR_OPTIONS_ANY = [
+  { label: 'Year 10 or Grade 9', note: 'Secondary 3, Form 3', years: 3 },
+  { label: 'Year 11 or Grade 10', note: 'Secondary 4, Form 4', years: 2 },
+  { label: 'Year 12 or Grade 11', note: 'JC1, Form 5', years: 1 },
+  { label: 'Year 13 or Grade 12', note: 'JC2, Form 6', years: 0 },
+];
+/** @param {string | null | undefined} sys @returns {{label: string, years: number, note?: string}[]} */
+const yearOptions = sys => YEAR_OPTIONS[sys] ?? YEAR_OPTIONS_ANY;
 
 // The year → stage proposal. Proposed, never imposed.
 const YEAR_IMPLIED_STAGE = { 3: 'exploring', 2: 'choosing', 1: 'building', 0: 'applying' };
@@ -1257,7 +1017,7 @@ function yearNeedsConfirm(profile, now = new Date()) {
 }
 
 const YEAR_SELECT_COPY = {
-  heading: 'What year are you in?',
+  heading: 'Which year are you in?',
   sub: '',
 };
 
@@ -1267,20 +1027,16 @@ const YEAR_SELECT_COPY = {
 function showYearSelect({ confirm = false } = {}) {
   const p = AltioraState.getProfile();
   const sys = p.qualificationSystem;
-  const options = YEAR_OPTIONS[sys] || YEAR_OPTIONS.UK_A_Level;
-  const saved = confirm ? p.yearGroup : null;
+  const options = yearOptions(sys);
+  const saved = p.yearGroup;
   const setOn = confirm && !Number.isNaN(Date.parse(p.yearSetAt ?? ''))
     ? ` on ${new Date(p.yearSetAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
   $('yearSelectHeading').textContent = confirm ? 'Is this still your year group?' : YEAR_SELECT_COPY.heading;
   $('yearSelectSub').textContent = confirm
-    ? `You told us you were in ${saved}${setOn}. A new school year has started since then, so choose the year you're in now.`
+    ? `You were in ${saved}${setOn}. A new school year has started since.`
     : YEAR_SELECT_COPY.sub;
-  $('yearCards').innerHTML = options.map(o => `
-    <button class="stage-card stage-card--year${o.label === saved ? ' stage-card--saved' : ''}" data-year-label="${esc(o.label)}" data-years="${o.years}" role="listitem">
-      <span class="stage-card__title">${esc(o.label)}</span>${o.label === saved ? `
-      <span class="stage-card__desc">Your saved year group</span>` : ''}
-    </button>`).join('');
-  $$('#yearCards .stage-card').forEach(card =>
+  $('yearCards').innerHTML = options.map(o => `<button type="button" class="alt-choice" data-year-label="${esc(o.label)}" data-years="${o.years}" aria-pressed="${o.label === p.yearGroup}">${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</button>`).join('');
+  $$('#yearCards .alt-choice').forEach(card =>
     card.addEventListener('click', () => chooseYear(card.dataset.yearLabel, parseInt(card.dataset.years, 10))));
   showEntryScreen('yearSelect');
   markRoute({ v: 'year' });
@@ -1296,7 +1052,7 @@ function chooseYear(label, years) {
     yearSetAt: new Date().toISOString(),
   });
   logEvent('year_select', { label, years });
-  if (!AltioraState.getProfile().stage) {   // the first visit
+  if (_firstVisit) {
     AltioraState.setStage(yearImpliedStage(years) || DEFAULT_STAGE);
     AltioraGuide.showAbout();
     return;
@@ -1304,14 +1060,17 @@ function chooseYear(label, years) {
   finishOnboarding();   // returning: the year was missing, or a new school year began
 }
 
+// “Not sure yet” is an answer: no qualification, and a year. Only a missing answer is asked for.
+const needsSystem = p => !p.qualificationSystem && p.yearsUntilApplication == null;
 // The steps after each first question. Every one can be changed in Your profile.
 function afterReason() {
   const p = AltioraState.getProfile();
-  if (!p.qualificationSystem) showSystemSelect();
+  if (_firstVisit || needsSystem(p)) showSystemSelect();
   else if (p.yearsUntilApplication == null) showYearSelect();
   else finishOnboarding();
 }
 function finishOnboarding() {
+  _firstVisit = false;
   showWorkspace();
   AltioraGuide.refresh('Your first plan');   // whatever opens first, the plan is ready
   const mode = _strengthsLinkPending ? 'strengths' : _linkedView || 'home';
@@ -1350,7 +1109,9 @@ function openStrengthsIfLinked() {
   switchMode('strengths');
 }
 
-function showSubjectOnboard() {
+let _subjectsFor = '';   // the tool that asked for subjects, opened once they are in
+function showSubjectOnboard({ then = '' } = {}) {
+  _subjectsFor = then;
   // Move the REAL picker in (placement, not a copy). Selection persists live
   // through the existing check write-through; the "3–5 for best results"
   // hint is choosing language and promises instant results, so it hides here.
@@ -1372,17 +1133,17 @@ function finishSubjectOnboard(skipped) {
   // Subjects just entered → land on Check with the compact summary so the
   // computed results are the star, not the picker they've just used.
   if (state.selectedSubjects.length) state.pickerCollapsed = true;
-  finishOnboarding();   // showWorkspace puts the picker back into Check
+  if (_subjectsFor && !skipped) _linkedView = _subjectsFor;
+  _subjectsFor = '';
+  finishOnboarding();   // showWorkspace puts the picker back into the academic profile
 }
 
 // Return the picker to its home inside panel-check (no-op when it never
 // moved) and re-apply the year-aware hint rule the onboarding step overrode.
 function restoreSubjectPickerHome() {
   const pickerSection = $('subjectPickerSection');
-  const anchor = $('checkEmptyState');
-  if (pickerSection && anchor && pickerSection.parentElement?.id === 'subjectOnboardSlot') {
-    anchor.parentElement.insertBefore(pickerSection, anchor);
-  }
+  const home = $('academicEdit');
+  if (pickerSection && home && pickerSection.parentElement?.id === 'subjectOnboardSlot') home.append(pickerSection);
   updateCheckFraming();
   syncPickerCollapse();   // back home: the compact-summary rule applies again
 }
@@ -1585,7 +1346,7 @@ function changeYear(label, years) {
 function remapYearLabelForSystem(sys) {
   const p = AltioraState.getProfile();
   if (p.yearsUntilApplication == null) return;
-  const options = YEAR_OPTIONS[sys] || [];
+  const options = yearOptions(sys);
   if (options.some(o => o.label === p.yearGroup)) return;   // already valid
   const match = options.find(o => o.years === p.yearsUntilApplication);
   if (match) AltioraState.setProfile({ yearGroup: match.label });
@@ -1594,16 +1355,22 @@ function remapYearLabelForSystem(sys) {
 // Show the full-screen qualification-system selection screen (first
 // onboarding step / the one-time prompt for old saves missing a system).
 function showSystemSelect() {
+  const sys = AltioraState.getProfile().qualificationSystem;
+  $$('#systemCards .alt-choice').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.system === sys)));
   showEntryScreen('systemSelect');
   markRoute({ v: 'system' });
 }
 
 // The first questions are full-screen: one at a time, the workspace hidden.
+let _firstVisit = false;   // four counted steps, in order, each showing what was chosen when they come back to it
 const ENTRY_SCREENS = ['reasonSelect', 'systemSelect', 'yearSelect', 'aboutSelect', 'entrySelect', 'subjectOnboard'];
 function showEntryScreen(id) {
   const was = ENTRY_SCREENS.find(s => !$(s).classList.contains('hidden'));
   ENTRY_SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('workspace').classList.toggle('hidden', !!id);
+  ['mainNav', 'profileNavBtn'].forEach(x => $(x).classList.toggle('hidden', !!id));
+  if (id && !AltioraState.getProfile().stage) _firstVisit = true;
+  $$('.alt-step').forEach(x => x.classList.toggle('hidden', !_firstVisit));
   if (id) window.scrollTo(0, 0);
   // The button just pressed is gone: the keyboard and a screen reader carry on from the new screen's heading.
   if (was && was !== id) queueMicrotask(() => {
@@ -1642,27 +1409,26 @@ function showWorkspaceHome() {
 // workspace isn't built yet.
 function goHome() {
   const p = AltioraState.getProfile();
-  if (!p.qualificationSystem) { if (AltioraState.getState().meta.hasOnboarded || p.visitReason) showSystemSelect(); else AltioraGuide.showReason(); }
+  if (needsSystem(p)) { if (AltioraState.getState().meta.hasOnboarded || p.visitReason) showSystemSelect(); else AltioraGuide.showReason(); }
   else if (p.yearsUntilApplication == null) showYearSelect();
   else showWorkspaceHome();
 }
 
-// Persist the chosen stage, then route there. Entering ANY stage requires a
-// qualification system; if none is set yet (new user, or the homepage CTA),
-// divert to the system step first and resume once it's chosen.
-function enterStage(stage) {
-  if (!STAGES[stage]) stage = DEFAULT_STAGE;
-  AltioraState.setStage(stage);
-  logEvent('stage_select', { stage });
-  if (!AltioraState.getProfile().qualificationSystem) { showSystemSelect(); return; }
-  AltioraState.setOnboarded(true);
-  showWorkspace();
-  switchMode(STAGES[stage].primary);
+// Asked for by a tool that needs it. The answer leads back to that tool.
+function askSystem() {
+  _linkedView = state.mode;
+  showSystemSelect();
 }
 
 // Onboarding system pick (or the one-time prompt for old saves). Stores the
 // system, applies it everywhere, marks onboarded, then continues the journey.
 function chooseSystem(sys) {
+  if (!sys) {   // not sure yet
+    AltioraState.setOnboarded(true);
+    logEvent('system_select', { system: 'unsure' });
+    if (_firstVisit || AltioraState.getProfile().yearsUntilApplication == null) { if (_firstVisit) AltioraState.setProfile({ qualificationSystem: null }); showYearSelect(); } else finishOnboarding();
+    return;
+  }
   if (!qualificationMappings[sys]) return;
   AltioraState.setProfile({ qualificationSystem: sys });
   applyProfileSystem(sys);
@@ -1670,7 +1436,7 @@ function chooseSystem(sys) {
   remapYearLabelForSystem(sys);
   logEvent('system_select', { system: sys });
   // Year comes right after the system (its labels depend on it).
-  if (AltioraState.getProfile().yearsUntilApplication == null) showYearSelect();
+  if (_firstVisit || AltioraState.getProfile().yearsUntilApplication == null) showYearSelect();
   else finishOnboarding();   // a returning student whose save had no system
 }
 
@@ -1694,17 +1460,9 @@ function changeSystem(sys) {
 function applyProfileSystem(sys) {
   if (!qualificationMappings[sys]) return;
   state.checkSystem   = sys;
-  state.reverseSystem = sys;
-  state.planSystem    = sys;
   state.selectedSubjects = [];
   state.predictedGrade   = null;
-  ['checkSystemSelect', 'reverseSystemSelect', 'planSystemSelect'].forEach(id => {
-    const el = $(id); if (el) el.value = sys;
-  });
   buildSubjectPicker(sys);                 // builds the subject picker + grade input
-  $('checkResultsSection')?.classList.add('hidden');
-  const emptyEl = $('checkEmptyState');
-  if (emptyEl) delete emptyEl.dataset.builtFor;
   // Saved subjects arrive pre-selected with results computed — a student who
   // has told us their subjects never faces an empty picker. (Unhides the
   // results section again via the normal toggle path when anything matched.)
@@ -1733,23 +1491,15 @@ function preloadCheckFromProfile() {
 
 // Re-render whatever view is currently active (after a system change).
 function rerenderCurrentView() {
+  AltioraDiscover.forget();
   switch (state.mode) {
-    case 'check':   updateCheckFraming(); renderCheckEmptyState(); if (state.selectedSubjects.length) renderCheckResults(); break;
-    case 'plan':    renderPlanResults(); break;   // guards internally on selected fields
-    case 'reverse': updateReverseIntro(); if (state.searchQuery) renderReverseResults(); break;
-    case 'field-overview': if (state.exploreField?.fieldId) renderFieldOverview(state.exploreField.fieldId); break;
     case 'applying': renderApplyingPanel(); break;
     case 'story':    renderStoryPanel(); break;
     case 'summary':  renderCounselorSummary(); break;
     case 'interview': renderInterviewPanel(); break;
-    // shortlist: the glance counsel is year- and system-aware.
-    case 'shortlist': renderShortlist(); break;
     case 'profile':   renderProfilePanel(); break;
     case 'share':     _sharePreview = null; renderSharePanel(); break;
-    // strengths: the grid is system-agnostic, but the intro copy and the
-    // per-field subject-coverage line are year/subject/system-aware.
-    case 'strengths': renderStrengthsIntro(); renderStrengthsResults(); break;
-    default: AltioraGuide.render(state.mode);
+    default: AltioraDiscover.render(state.mode); AltioraGuide.render(state.mode);
   }
 }
 
@@ -1875,15 +1625,6 @@ function coursesNeedingTests(members, savedCourses) {
 function testRelationFor(course, test) {
   const rel = course?.admissionTestRelations?.[test];
   return rel === 'optional-lower-offer' ? 'optional-lower-offer' : 'required';
-}
-
-// ONE renderer for the admission-test tag on both card surfaces (Check and
-// Shortlist), reading the SAME relation the Applying checklist reads — the
-// cards must never contradict the checklist or the course's own notes.
-function testTagHtml(course, test) {
-  return testRelationFor(course, test) === 'optional-lower-offer'
-    ? `<span class="admission-test-tag admission-test-tag--optional">${esc(test)} optional — can lower the offer</span>`
-    : `<span class="admission-test-tag">${esc(test)} required</span>`;
 }
 
 // "Needed for: A, B (2 of your 4 saved courses)" — their data, not a claim.
@@ -2253,7 +1994,7 @@ function renderApplyingPanel() {
     const emptyHtml = fitCount > 0
       ? `
         <div class="applying-empty">
-          <p><strong>You have the subjects for ${fitCount} course${fitCount === 1 ? '' : 's'} on Altiora.</strong> Grades and tests matter too.
+          <p><strong>Your subjects look right for ${fitCount} course${fitCount === 1 ? '' : 's'} on Altiora.</strong> Grades and tests matter too.
           Save the ones you're applying to, and this page becomes your checklist of what's next.</p>
           <button class="home-next__btn home-next__btn--primary" data-go-applying>See how they compare →</button>
         </div>`
@@ -3594,14 +3335,7 @@ function wireStatementDrafting() {
       openAchievementForm(null);
       return;
     }
-    // "Open My fields": the fields pill in the nav — its own toggle owns the
-    // open/close state, so go through the real control rather than a copy.
-    if (e.target.closest?.('[data-stmt-open-fields]')) {
-      const pill = $('fieldsLink');
-      pill?.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
-      pill?.click();
-      return;
-    }
+    if (e.target.closest?.('[data-stmt-open-fields]')) { switchMode('strengths'); window.scrollTo(0, 0); return; }
     // "Set your year": the profile pill popover, where the year lives.
     if (e.target.closest?.('[data-stmt-open-profile]')) {
       switchMode('profile');
@@ -3625,39 +3359,6 @@ function wireStatementDrafting() {
  * view reuses the card visual system and shows live insights.
  * ═══════════════════════════════════════════════════════════════ */
 
-const ICON_BOOKMARK_OUTLINE = `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10a1 1 0 0 1 1 1V17l-6-3.5L4 17V4.5a1 1 0 0 1 1-1z"/></svg>`;
-const ICON_BOOKMARK_FILLED  = `<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 20 20" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3.5h10a1 1 0 0 1 1 1V17l-6-3.5L4 17V4.5a1 1 0 0 1 1-1z"/></svg>`;
-
-// HTML for a save/bookmark toggle reflecting current shortlist state.
-function saveButtonHtml(courseId) {
-  const saved = AltioraState.isInShortlist(courseId);
-  return `<button class="save-btn${saved ? ' save-btn--saved' : ''}" type="button"
-      data-save-course="${esc(courseId)}" aria-pressed="${saved}"
-      aria-label="${saved ? 'Remove from shortlist' : 'Save to shortlist'}">
-      <span class="save-btn__icon" aria-hidden="true">${saved ? ICON_BOOKMARK_FILLED : ICON_BOOKMARK_OUTLINE}</span>
-      <span class="save-btn__label">${saved ? 'Saved' : 'Save'}</span>
-    </button>`;
-}
-
-function setSaveButtonState(btn, saved) {
-  btn.classList.toggle('save-btn--saved', saved);
-  btn.setAttribute('aria-pressed', String(saved));
-  btn.setAttribute('aria-label', saved ? 'Remove from shortlist' : 'Save to shortlist');
-  const icon  = btn.querySelector('.save-btn__icon');
-  const label = btn.querySelector('.save-btn__label');
-  if (icon)  icon.innerHTML  = saved ? ICON_BOOKMARK_FILLED : ICON_BOOKMARK_OUTLINE;
-  if (label) label.textContent = saved ? 'Saved' : 'Save';
-}
-
-// Course ids are simple slugs ([a-z0-9-]), so they are safe to embed in
-// an attribute selector without escaping. Updates every visible button
-// for the course (a course can appear in more than one place).
-function syncSaveButtons(courseId) {
-  const saved = AltioraState.isInShortlist(courseId);
-  document.querySelectorAll(`.save-btn[data-save-course="${courseId}"]`)
-    .forEach(btn => setSaveButtonState(btn, saved));
-}
-
 // Toggle a course in the shortlist and keep all dependent UI in sync.
 function toggleShortlist(courseId) {
   const willSave = !AltioraState.isInShortlist(courseId);
@@ -3669,18 +3370,7 @@ function toggleShortlist(courseId) {
     showToast('Removed from your shortlist');
   }
   logEvent(willSave ? 'shortlist_add' : 'shortlist_remove', { courseId });
-  syncSaveButtons(courseId);
   // The count, Home, the Shortlist and Applying follow via syncShortlistSurfaces (subscribed).
-}
-
-// Attach the click handler to a save button inside a freshly-built card.
-function wireSaveButton(cardEl) {
-  const btn = cardEl.querySelector('.save-btn[data-save-course]');
-  if (!btn) return;
-  btn.addEventListener('click', e => {
-    e.stopPropagation();
-    toggleShortlist(btn.dataset.saveCourse);
-  });
 }
 
 /* ─── Saved courses: the ONE reading of the shortlist ─────────────
@@ -3729,7 +3419,7 @@ function syncShortlistSurfaces() {
   if (sig === _lastShortlistSig) return;
   _lastShortlistSig = sig;
   updateShortlistCount();
-  if (state.mode === 'shortlist') renderShortlist();
+  if (state.mode === 'shortlist') AltioraDiscover.render('shortlist');
   else if (state.mode === 'applying')  renderApplyingPanel();
 }
 
@@ -3739,92 +3429,6 @@ function updateStoryCount() {
   const el = $('storyCount');
   if (el) el.textContent = String(AltioraState.getAchievements().length);
   $('storyLink')?.classList.toggle('shortlist-link--active', state.mode === 'story');
-}
-
-/* ─── "My fields" indicator (kept candidate fields) ─────────────
- * The always-visible home for profile.candidateFields — the SAME set
- * the Gate and graduation read. Reflects the 0–3 cap, lists each kept
- * field (link to its profile + remove), and updates reactively via the
- * state subscription so keeping/removing anywhere is mirrored here. */
-function closeFieldsMenu() {
-  $('fieldsMenu')?.classList.add('hidden');
-  $('fieldsLink')?.setAttribute('aria-expanded', 'false');
-}
-function toggleFieldsMenu() {
-  const menu = $('fieldsMenu');
-  if (!menu) return;
-  const willOpen = menu.classList.contains('hidden');
-  // Close the sibling menus so only one popover is open at a time.
-  menu.classList.toggle('hidden', !willOpen);
-  $('fieldsLink')?.setAttribute('aria-expanded', String(willOpen));
-}
-
-// ROOT of kept-state reactivity: every keep/kept button's VISUAL state is a
-// direct projection of the single source of truth (candidateFields). This runs
-// on EVERY state change via cheap DOM toggles on whatever keep-buttons are in
-// the DOM — so a button can NEVER show a stale kept-state, independent of
-// whether any heavier full re-render fires. Covers all three surfaces:
-//   • Strengths-grid field cards (.field-card__pin)
-//   • Field-profile pins (#foPinField / #foPinFieldEnd)
-//   • Subject-Planner field grid (.plan-cat-card)
-function syncKeepButtons() {
-  if (typeof AltioraState === 'undefined') return;
-  const kept = new Set(AltioraState.getCandidateFields());
-
-  document.querySelectorAll('.field-card__pin[data-pin-category]').forEach(btn => {
-    const on = kept.has(btn.dataset.pinCategory);
-    btn.classList.toggle('field-card__pin--on', on);
-    btn.setAttribute('aria-pressed', String(on));
-    const txt = btn.querySelector('.field-card__pin-text');
-    if (txt) txt.textContent = on ? 'Kept' : 'Keep';
-    const name = btn.closest('.field-card')?.querySelector('.field-card__name')?.textContent?.trim() || '';
-    btn.setAttribute('aria-label', `${on ? 'Kept' : 'Keep'} ${name}`.trim());
-    btn.setAttribute('title', on ? 'Kept — one of your fields' : `Keep ${name}`.trim());
-  });
-
-  const foCat = state.exploreField?.category;
-  if (foCat) {
-    const on = kept.has(foCat);
-    ['foPinField', 'foPinFieldEnd'].forEach(id => {
-      const btn = $(id);
-      if (!btn) return;
-      btn.classList.toggle('pin-btn--on', on);
-      btn.setAttribute('aria-pressed', String(on));
-      btn.textContent = on ? '✓ Kept as one of your fields' : 'Keep this field';
-    });
-  }
-
-  document.querySelectorAll('#planCategoryGrid .plan-cat-card[data-category]').forEach(c => {
-    const on = kept.has(c.dataset.category);
-    c.classList.toggle('active', on);
-    c.setAttribute('aria-pressed', String(on));
-  });
-}
-
-function updateFieldsIndicator() {
-  const countEl = $('fieldsCount');
-  const menu = $('fieldsMenu');
-  if (!countEl || !menu) return;
-  const cap = (typeof AltioraState !== 'undefined') ? AltioraState.MAX_CANDIDATE_FIELDS : 3;
-  const fields = (typeof AltioraState !== 'undefined') ? AltioraState.getCandidateFields() : [];
-  countEl.textContent = String(fields.length);
-  $('fieldsLink')?.classList.toggle('shortlist-link--active', fields.length > 0);
-
-  if (!fields.length) {
-    menu.innerHTML = `<p class="fields-menu__empty">Keep fields you're considering as you explore — up to ${cap}. They guide your subject planning and shortlist.</p>`;
-    return;
-  }
-  const items = fields.map(cat => {
-    const label = CATEGORY_LABEL_MAP[cat] ?? cat;
-    return `
-      <li class="fields-menu__item">
-        <button type="button" class="fields-menu__name" data-open-field="${esc(cat)}">${esc(label)}</button>
-        <button type="button" class="fields-menu__remove" data-remove-field="${esc(cat)}" aria-label="Remove ${esc(label)} from your fields">✕</button>
-      </li>`;
-  }).join('');
-  menu.innerHTML = `
-    <div class="fields-menu__head">Your fields <span class="fields-menu__cap">${fields.length}/${cap}</span></div>
-    <ul class="fields-menu__list">${items}</ul>`;
 }
 
 /* ─── Reactive candidateFields fan-out ────────────────────────────
@@ -3847,14 +3451,7 @@ function syncCandidateFieldSurfaces() {
   if (sig === _lastCandidateSig) return;   // content re-render only when the SET changed
   _lastCandidateSig = sig;
 
-  if (state.mode === 'strengths')      renderStrengthsResults();
-  else if (state.mode === 'plan')      renderPlanResults();
-
-  // Pins drive the Check interest-filter default (a lens, never the truth):
-  // re-apply on every pin change and refresh visible results if the lens moved.
-  applyMyFieldsToCategoryFilter();
-  if (state.mode === 'check' && state.selectedSubjects.length
-      && categoryFilterSig() !== _resultsCatSig) renderCheckResults();
+  if (['strengths', 'check'].includes(state.mode)) AltioraDiscover.render(state.mode);
 }
 
 // Reactive fan-out for profile.subjects (+ grades): every surface that
@@ -3872,9 +3469,8 @@ function syncSubjectSurfaces() {
   const sig = subjectsSig();
   if (sig === _lastSubjectsSig) return;
   _lastSubjectsSig = sig;
-  if (state.mode === 'plan')      renderPlanResults();
-  else if (state.mode === 'reverse')   { if (state.searchQuery) renderReverseResults(); }
-  else if (state.mode === 'shortlist') renderShortlist();
+  if (state.mode !== 'plan') AltioraDiscover.forget();   // Compare subjects redraws itself when it is what changed them
+  if (state.mode === 'shortlist') AltioraDiscover.render('shortlist');
   else if (state.mode === 'applying')  renderApplyingPanel();
 }
 
@@ -3972,66 +3568,6 @@ function tagsFromProfile(p = AltioraState.getProfile()) {
   return tags;
 }
 
-function renderShortlist() {
-  const panel = $('panel-shortlist');
-  if (!panel) return;
-
-  const { courses: saved, retired } = savedCourseState();
-  const notice = retiredNoticeHtml(retired);
-  _targetOpen = [...panel.querySelectorAll('[data-target-more][open]')].map(d => d.closest('[data-target-row]')?.dataset.targetRow);
-
-  if (!saved.length) {
-    panel.innerHTML = notice + `
-      <div class="empty-state shortlist-empty">
-        <div class="empty-state__icon">🔖</div>
-        <p>You haven't saved any courses yet.</p>
-        <p class="mt-8">When you find courses you're interested in, save them here to build your list.</p>
-        <button type="button" class="home-next__btn home-next__btn--primary mt-8" data-find-courses>Find a course that suits my subjects</button>
-      </div>` + targetsSectionHtml(saved) + privacyNoteHtml();
-    panel.querySelector('[data-find-courses]')?.addEventListener('click', () => { switchMode('check'); window.scrollTo(0, 0); });
-    wireRetiredNotice(panel);
-    wireTargets(panel);
-    return;
-  }
-
-  panel.innerHTML = notice
-    + AltioraGuide.nextHereHtml('shortlist')
-    + targetsSectionHtml(saved)
-    + buildShortlistInsightsHtml(saved)
-    + `<div id="shortlistGroups"></div>
-     <div class="shortlist-toolbar">
-       <button id="exportCsvBtn" class="export-csv-btn" type="button"><span aria-hidden="true">⬇</span> Export CSV</button>
-       <button class="export-csv-btn" type="button" data-open-summary><span aria-hidden="true">🖨</span> Print summary</button>
-     </div>`
-    + privacyNoteHtml();
-  panel.querySelector('#exportCsvBtn')?.addEventListener('click', exportShortlistToCSV);
-  wireRetiredNotice(panel);
-  wireTargets(panel);
-
-  // Group saved courses by country, sorted by country label then university.
-  const byCountry = {};
-  saved.forEach(c => (byCountry[c.country] ||= []).push(c));
-  const order = Object.keys(byCountry)
-    .sort((a, b) => (COUNTRY_LABELS[a] ?? a).localeCompare(COUNTRY_LABELS[b] ?? b));
-
-  const wrap = panel.querySelector('#shortlistGroups');
-  order.forEach(country => {
-    const list = byCountry[country].sort((a, b) => a.university.localeCompare(b.university));
-    const group = document.createElement('section');
-    group.className = 'results-group';
-    const header = document.createElement('h2');
-    header.className = 'results-group__header';
-    header.innerHTML = `${COUNTRY_FLAGS[country] ? `<span aria-hidden="true">${COUNTRY_FLAGS[country]}</span>` : ''} ${esc(COUNTRY_LABELS[country] ?? country)} <span class="results-group__count">(${list.length})</span>`;
-    group.appendChild(header);
-    const grid = document.createElement('div');
-    grid.className = 'results-group__grid';
-    grid.setAttribute('role', 'list');
-    list.forEach(c => grid.appendChild(buildShortlistCard(c)));
-    group.appendChild(grid);
-    wrap.appendChild(group);
-  });
-}
-
 /* ═══════════════════════════════════════════════════════════════
  * TARGETS — the student's saved courses as targets: their own order,
  * their own optional label, and, inline, what the requirement record
@@ -4085,18 +3621,6 @@ function checkedSubjectCountsHtml(list, sys, isQuant, top = 3) {
 const strengthFieldCourses = (fieldId, f) => courses.filter(c => c.category === f.category
   && (fieldId !== 'physics' || /-physics-/.test(c.id)));
 const essentialOf = c => c.requirements?.essential ?? [];
-const needsMaths = c => essentialOf(c).some(t => t === MATHS_STD || t === MATHS_ADV);
-// "required by N of M checked courses", or "Insufficient verified data".
-function checkedCountHtml(n, m, tail = '') {
-  return m ? `required by ${n} of ${m} checked course${m === 1 ? '' : 's'}${tail}` : AltioraTrustUI.insufficientDataHtml();
-}
-// "N of M checked courses need both" for a pair, from the
-// checked courses' own essentials; null when no checked course needs both.
-function pairCheckedHtml(pair, checked) {
-  const n = checked.filter(c => pair.every(t => essentialOf(c).includes(t))).length;
-  return n ? `${n} of ${checked.length} checked course${checked.length === 1 ? '' : 's'} need both` : null;
-}
-
 function recordBasis(course, categoryId) {
   const r = courseRequirementRecord(course, categoryId);
   const R = AltioraRequirementRecords;
@@ -4163,7 +3687,6 @@ const TONE_PATHS = {
 };
 const toneIcon = (tone, size = 13) => TONE_PATHS[tone]
   ? `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TONE_PATHS[tone]}</svg>` : '';
-const assessmentLabelHtml = a => `<div class="card-status card-status--${a.tone}" data-assessment="${a.key}">${toneIcon(a.tone)} ${esc(a.label)}</div>`;
 const assessmentTextHtml = a => `<p class="reqs__text mt-8" data-assessment-text>${esc(a.explanation)}</p>`;
 // Where a course lists no required subjects, Altiora's own idea of what to
 // ask about. A labelled suggestion: it never changes the assessment.
@@ -4172,11 +3695,6 @@ function fieldTipHtml(course, a) {
   const field = fieldRelevance(course.category, tagsFromProfile());
   return field && field.satisfied < field.total && FIELD_CORE_REASON[field.category] ? `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="card-field-core">${esc(FIELD_CORE_REASON[field.category])}</p></div>` : '';
 }
-const assessmentRowsHtml = a => `<dl class="reqs__facts" data-assessment-facts>${AltioraAssessment.describe(a).map(f => `<div class="reqs__fact"><dt>${esc(f.label)}</dt><dd>${esc(f.text)}</dd></div>`).join('')}</dl>`;
-// The four parts of the assessment, one tap away on a results card.
-const assessmentDetailsHtml = a => `
-    <details class="card-uni-info"><summary>Subjects, grades and what else it asks for ${CARD_CHEVRON_ICON}</summary>${assessmentRowsHtml(a)}</details>`;
-
 // ── Target comparison (target-comparison.js) ─────────────────────────
 // The student's own profile against one target's VERIFIED requirement
 // records: one check per requirement part, each met / not met / at risk /
@@ -4264,8 +3782,7 @@ function targetBreakdownHtml(course, a = assessmentFor(course), result = targetC
     <details class="card-uni-info" data-target-breakdown="${esc(course.id)}">
       <summary>Your profile against each requirement: ${esc(summary)} ${CARD_CHEVRON_ICON}</summary>
       <div>
-        ${assessmentRowsHtml(a)}
-        <p class="card-uni-note mt-8">Facts from your profile next to this course’s requirements. Not a prediction of an offer.</p>
+        <p class="card-uni-note">Facts from your profile next to this course’s requirements. Not a prediction of an offer.</p>
         ${noSystem}
         ${rows.length ? `<div class="reqs__list" role="list" aria-label="Requirement checks for ${esc(course.name)}, ${esc(course.university)}">${rows.join('')}</div>` : `<p class="card-uni-note">${AltioraTrustUI.insufficientDataHtml()}: no verified requirement for your curriculum to compare.</p>`}
         ${unverified}${words}
@@ -4334,109 +3851,6 @@ function moveVisibleTarget(courseId, delta) {
   const b = all.indexOf(vis[j]);
   [all[a], all[b]] = [all[b], all[a]];
   return AltioraState.reorderTargets(all);
-}
-
-let _targetQuery = '';
-// Courses matching every word of the query (course, university or country),
-// not already targets (or, with onList, the ones that are). Display only: the add button saves the course id.
-function targetSearchResults(query, limit = 8, onList = false) {
-  const words = searchWords(query);
-  if (!words.length || typeof courses === 'undefined') return [];
-  const saved = new Set(AltioraState.getShortlist());
-  return courses.filter(c => {
-    if (saved.has(c.id) !== onList) return false;
-    const hay = searchable(`${courseSearchText(c)} ${COUNTRY_LABELS[c.country] ?? c.country} ${CATEGORY_LABEL_MAP[c.category] ?? ''}`);
-    return words.every(w => hay.includes(w));
-  }).slice(0, limit);
-}
-function targetSearchResultsHtml(query) {
-  if (!query.trim()) return '';
-  const found = targetSearchResults(query);
-  const have = found.length ? [] : targetSearchResults(query, 2, true);
-  if (have.length) return `<p class="achv__note" role="status">${esc(have.map(courseShortLabel).join(' and '))} ${have.length === 1 ? 'is' : 'are'} already on your list.</p>`;
-  if (!found.length) return `<p class="achv__note" role="status">No course on Altiora matches “${esc(query.trim())}”. Try the university or the subject on its own.</p>`;
-  return `<div role="list" aria-label="Matching courses">${found.map(c => `
-    <div class="achv-card" role="listitem">
-      <div>
-        <div class="achv-card__title">${esc(c.name)}</div>
-        <div class="achv-card__meta">${esc(c.university)} · ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</div>
-        ${assessmentLabelHtml(assessmentFor(c))}
-        ${targetCheckLineHtml(c)}
-      </div>
-      <div class="achv-card__actions">
-        <button type="button" class="achv-card__btn" data-target-add="${esc(c.id)}" aria-label="Add ${esc(c.name)}, ${esc(c.university)} to your targets">Add</button>
-      </div>
-    </div>`).join('')}</div>`;
-}
-
-let _targetOpen = [];   // targets whose label and order were open before a re-render
-function targetsSectionHtml(saved) {
-  const tags = AltioraState.getTargetTags();
-  const tagOptions = id => [`<option value="">No label</option>`,
-    ...AltioraState.TARGET_TAGS.map(t => `<option value="${esc(t.id)}"${tags[id] === t.id ? ' selected' : ''}>${esc(t.label)}</option>`)].join('');
-  const rows = saved.map((c, i) => `
-      <div class="achv-card" role="listitem" data-target-row="${esc(c.id)}">
-        <div>
-          <div class="achv-card__title">${i + 1}. ${esc(c.name)}</div>
-          <div class="achv-card__meta">${esc(c.university)} · ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</div>
-          ${assessmentLabelHtml(assessmentFor(c))}
-          ${targetCheckLineHtml(c)}
-          <details class="card-uni-info" data-target-more${_targetOpen.includes(c.id) ? ' open' : ''}><summary>${tags[c.id] ? `Your label: ${esc(AltioraState.TARGET_TAGS.find(t => t.id === tags[c.id])?.label ?? '')}` : 'Label or reorder'} ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
-          <label class="achv__label">Your label
-            <div class="select-wrap"><select class="achv__select" data-target-tag="${esc(c.id)}">${tagOptions(c.id)}</select></div>
-          </label>
-          <p class="achv__note">Dream, reach or likely is your own label. Altiora doesn’t predict offers.</p>
-        <div class="achv-card__actions">
-          <button type="button" class="achv-card__btn" data-target-move="-1" data-target-id="${esc(c.id)}" aria-label="Move ${esc(c.name)}, ${esc(c.university)} up"${i === 0 ? ' disabled' : ''}>Up</button>
-          <button type="button" class="achv-card__btn" data-target-move="1" data-target-id="${esc(c.id)}" aria-label="Move ${esc(c.name)}, ${esc(c.university)} down"${i === saved.length - 1 ? ' disabled' : ''}>Down</button>
-        </div></div></details></div>
-      </div>`).join('');
-  return `
-    <section class="applying-section" aria-labelledby="targetsHead" data-targets>
-      <h2 id="targetsHead" class="plan-keep__head">Your targets, in your order</h2>
-      ${saved.length ? `<div role="list" aria-label="Your targets">${rows}</div>${AltioraTrustUI.whatThisMeansHtml()}` : ''}
-      <label class="achv__label mt-8" for="targetSearch">Add a target course</label>
-      <input id="targetSearch" class="search-input" type="search" autocomplete="off" maxlength="80"
-        placeholder="Course or university, e.g. Durham Law" value="${esc(_targetQuery)}">
-      <div id="targetSearchResults" class="mt-8" aria-live="polite">${targetSearchResultsHtml(_targetQuery)}</div>
-    </section>`;
-}
-
-function wireTargets(panel) {
-  panel.querySelectorAll('[data-target-tag]').forEach(sel => sel.addEventListener('change', () => {
-    AltioraState.setTargetTag(sel.dataset.targetTag, sel.value);
-  }));
-  panel.querySelectorAll('[data-target-move]').forEach(btn => btn.addEventListener('click', () => {
-    const id = btn.dataset.targetId;
-    const delta = Number(btn.dataset.targetMove);
-    if (moveVisibleTarget(id, delta)) {
-      // The Shortlist re-renders on the new order; keep focus on the moved row.
-      const again = $('panel-shortlist')?.querySelector(`[data-target-move="${delta}"][data-target-id="${CSS.escape(id)}"]:not([disabled])`)
-        ?? $('panel-shortlist')?.querySelector(`[data-target-id="${CSS.escape(id)}"]:not([disabled])`);
-      again?.focus();
-    }
-  }));
-  const input = panel.querySelector('#targetSearch');
-  input?.addEventListener('input', () => {
-    _targetQuery = input.value;
-    const out = panel.querySelector('#targetSearchResults');
-    if (out) out.innerHTML = targetSearchResultsHtml(_targetQuery);
-  });
-  panel.querySelector('[data-list-help]')?.addEventListener('click', e => {
-    const btn = e.target.closest?.('[data-target-add]');
-    if (!btn) return;
-    toggleShortlist(btn.dataset.targetAdd);
-    showToast('Saved to your shortlist');
-    $('targetsHead')?.scrollIntoView?.({ block: 'nearest' });
-    $('targetSearch')?.focus({ preventScroll: true });
-  });
-  panel.querySelector('#targetSearchResults')?.addEventListener('click', e => {
-    const btn = e.target.closest?.('[data-target-add]');
-    if (!btn) return;
-    _targetQuery = '';   // found and added: ready for the next one
-    toggleShortlist(btn.dataset.targetAdd);   // not saved → adds; the Shortlist re-renders
-    $('targetSearch')?.focus();
-  });
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -4885,7 +4299,7 @@ function renderProfilePanel() {
   const systems = AltioraState.KNOWN_SYSTEMS
     .filter(id => qualificationMappings[id])
     .map(id => ({ id, label: qualificationMappings[id].systemLabel ?? id }));
-  const years = (YEAR_OPTIONS[sys] || []).map(o => ({ id: o.label, label: o.label }));
+  const years = yearOptions(sys).map(o => ({ id: o.label, label: o.label }));
   panel.innerHTML = `
     <div class="applying profile">
       <header class="applying__header">
@@ -4946,7 +4360,7 @@ function wireProfilePanel(panel) {
     if (e.target.value) changeSystem(e.target.value);   // re-renders this view
   });
   panel.querySelector('#pfYear')?.addEventListener('change', e => {
-    const o = (YEAR_OPTIONS[AltioraState.getProfile().qualificationSystem] || []).find(x => x.label === e.target.value);
+    const o = yearOptions(AltioraState.getProfile().qualificationSystem).find(x => x.label === e.target.value);
     if (o) changeYear(o.label, o.years);
   });
   panel.querySelectorAll('[data-current-grade]').forEach(sel => sel.addEventListener('change', () => {
@@ -5086,17 +4500,6 @@ function shortlistBalance(saved) {
   return { ...review, advice: `${review.advice}${ukHeavy && studentYears() === 0 ? ' UK applications give you 5 UCAS choices.' : ''}`.trim() };
 }
 
-function buildBalanceVerdictHtml(saved) {
-  const r = shortlistBalance(saved);
-  return `
-    <div class="shortlist-balance" data-list-review="${esc(r.kind)}">
-      <span class="shortlist-balance__counts">${esc(r.headline)}</span>
-      ${adviceLabelHtml()}
-      <span class="shortlist-balance__advice">${esc(r.advice)}</span>
-      ${r.lines.map(l => `<span class="shortlist-legend">${esc(l)}</span>`).join('')}
-    </div>`;
-}
-
 // Courses in the same field that ask for different grades. Measured from the
 // first saved course the student's grades or subjects don't reach, else the first.
 function suggestedCourses(saved) {
@@ -5129,48 +4532,6 @@ function bestLift() {
   return one ? { ...one.changes[0], courses: one.more, field: (CATEGORY_LABEL_MAP[target.category] ?? '').toLowerCase(), years: [...new Set(one.earlier.map(o => o.forYear))] } : null;
 }
 
-// One course in a side-by-side comparison: the same four facts for each, and
-// what choosing it over the first one would trade.
-function compareBoxHtml(course, first = null, extraHtml = '') {
-  const a = assessmentFor(course), trade = first && first.id !== course.id ? AltioraAssessment.tradeoffs(assessedCourse(first), assessedCourse(course)) : [];
-  const source = courseSourceLink(course), confidence = { verified: 'verified', partly: 'partial', unchecked: 'unverified' }[a.confidence.level];
-  return `<li class="home-card" data-compare="${esc(course.id)}"><h3 class="home-card__title">${esc(courseShortLabel(course))}</h3>
-      ${assessmentLabelHtml(a)}
-      <p class="card-uni-note">${esc(course.name)}, ${esc(course.university)}, ${esc(COUNTRY_LABELS[course.country] ?? course.country)}</p>
-      <dl class="home-card__dl">${AltioraAssessment.describe(a).map(f => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.text)}</dd></div>`).join('')}</dl>
-      ${trade.length ? `<p class="reqs__item-label mt-8">Compared with ${esc(courseShortLabel(first))}</p><ul class="reqs__items">${trade.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
-      <p class="reqs__meta">${AltioraTrustUI.statusBadgeHtml(confidence, { hasSource: !!source })}${AltioraTrustUI.lastCheckedHtml(a.confidence.lastChecked)}${source ? `<span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>
-      ${extraHtml}</li>`;
-}
-
-// Help with the list itself: what better grades would open, courses with
-// different grades, and the saved ones side by side.
-function shortlistHelpHtml(saved) {
-  const s = suggestedCourses(saved), review = shortlistBalance(saved), first = s.target, better = gradeLadder(first);
-  const field = (CATEGORY_LABEL_MAP[first.category] ?? '').toLowerCase(), now = predictedLabel();
-  // The plan's own academic step, when it has one: where this turns into work.
-  const step = AltioraGuide.position().advice.all.find(c => /^review/.test(c.key)), blocked = better.blocked[0];
-  // The entry year is said once when it is the same for every step.
-  const rungs = better.steps.map(x => ({ id: x.id, ...AltioraAssessment.ladderText(x, field, now) })), when = rungs.every(w => w.when === rungs[0].when) ? rungs[0]?.when : '';
-  const ladder = better.steps.length ? `
-      <section class="applying-section"><h3 class="home-card__title">What better grades would open</h3>
-      <ul class="reqs__items" data-ladder>${rungs.map(w => `<li data-rung="${esc(w.id)}"><strong>${esc(w.lead)}</strong>: ${esc(w.count)} ${esc([w.why, when ? '' : w.when, w.unsure].filter(Boolean).join(' '))}</li>`).join('')}</ul>
-      ${when ? `<p class="card-uni-note" data-ladder-year>${esc(when)}</p>` : ''}
-      ${blocked ? `<p class="card-uni-note" data-ladder-blocked>Better grades won’t change this: ${blocked.courses} ${esc(field)} course${blocked.courses === 1 ? ' requires' : 's require'} ${esc(blocked.name)}, which you don’t take.</p>` : ''}
-      <p class="card-uni-note">Counted from courses whose grades and subjects Altiora has checked in full. Meeting the requirements isn’t the same as getting an offer.</p>
-      ${step ? `<div class="home-next__actions" data-ladder-plan>${AltioraGuide.btn('advice', 'Work on this with a teacher', { id: step.key })}</div>` : ''}</section>` : '';
-  const ideas = s.list.length ? `
-      <section class="applying-section"><h3 class="home-card__title">${review.needsAlternative ? 'Courses with grades nearer yours' : 'Similar courses to compare'}</h3>
-      ${adviceLabelHtml()}
-      <p class="card-uni-note">Same field as ${esc(courseShortLabel(first))}. ${s.within || !s.limit ? '' : `${esc(s.limit)} `}Nothing on your list changes unless you save one.</p>
-      <details class="card-uni-info" data-suggested><summary>Compare ${s.list.length === 1 ? 'one course' : `${s.list.length} courses`}: ${esc(s.list.map(x => x.name).join(', '))} ${CARD_CHEVRON_ICON}</summary>
-        <ul class="home-list-plain week-compare mt-8">${s.list.map(x => { const c = courses.find(y => y.id === x.id); return compareBoxHtml(c, first, `<div class="home-next__actions"><button type="button" class="home-next__btn" data-target-add="${esc(c.id)}" aria-label="Save ${esc(c.name)}, ${esc(c.university)}">Save this course too</button></div>`); }).join('')}</ul></details></section>`
-    : review.needsAlternative && s.limit ? `<p class="card-uni-note mt-8" data-coverage-limit>${esc(s.limit)}</p>` : '';
-  const side = saved.length > 1 ? `
-      <details class="card-uni-info mt-8" data-side-by-side><summary>Compare your saved courses side by side ${CARD_CHEVRON_ICON}</summary>
-        <ul class="home-list-plain week-compare mt-8">${saved.map(c => compareBoxHtml(c, saved[0])).join('')}</ul></details>` : '';
-  return ladder || ideas || side ? `<div data-list-help>${ladder}${ideas}${side}</div>` : '';
-}
 // "BBB", "38 points": the student's own predicted grades, for a sentence.
 function predictedLabel(p = AltioraState.getProfile()) {
   const G = AltioraGradeScales, pts = G.parsePoints(p.qualificationSystem, p.predictedGrades);
@@ -5194,7 +4555,7 @@ function testInfoCheckedHtml(infos) {
 }
 
 // Live, factual insights computed from the saved courses.
-function buildShortlistInsightsHtml(saved) {
+function shortlistFactsHtml(saved) {
   const unis      = new Set(saved.map(c => c.university));
   const countries = new Set(saved.map(c => c.country));
   const plural    = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -5276,12 +4637,7 @@ function buildShortlistInsightsHtml(saved) {
     }
   }
 
-  return `
-    <div class="shortlist-insights">
-      <h2 class="shortlist-insights__title">Your shortlist at a glance</h2>
-      ${buildBalanceVerdictHtml(saved)}
-      <details class="card-uni-info"><summary>Tests, dates and grades across your list ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
-      <ul class="shortlist-insights__list">
+  return `<ul class="shortlist-insights__list">
         <li><strong>${plural(saved.length, 'course', 'courses')}</strong> saved across
             <strong>${plural(unis.size, 'university', 'universities')}</strong> in
             <strong>${plural(countries.size, 'country', 'countries')}</strong></li>
@@ -5290,9 +4646,7 @@ function buildShortlistInsightsHtml(saved) {
         ${regLine}
         ${gradeHtml}
         ${countryNote}
-      </ul></div></details>
-      ${shortlistHelpHtml(saved)}
-    </div>`;
+      </ul>`;
 }
 
 // The entry-requirement summary for the glance, in the STUDENT'S OWN system
@@ -5450,62 +4804,6 @@ function hasValidGrade(system, grade) {
   return false;
 }
 
-// A saved course: the same assessment as everywhere else, then the
-// requirement-by-requirement comparison behind it, and a Remove action.
-function buildShortlistCard(course) {
-  const flag      = COUNTRY_FLAGS[course.country] ?? '';
-  const country   = COUNTRY_LABELS[course.country] ?? course.country;
-  const catLabel  = CATEGORY_LABEL_MAP[course.category] ?? course.category;
-  const tierLabel = course.universityContext?.tier ? (TIER_LABELS[course.universityContext.tier] ?? null) : null;
-  const tests     = Array.isArray(course.admissionTests) ? course.admissionTests : [];
-  const a = assessmentFor(course);
-
-  const card = document.createElement('div');
-  card.className = 'course-card course-card--saved';
-  card.setAttribute('role', 'listitem');
-  card.dataset.category = course.category ?? '';
-  card.innerHTML = `
-    <div class="card-status-row">${assessmentLabelHtml(a)}</div>
-    <div class="card-header">
-      <div class="card-title-group">
-        <span class="card-flag" aria-hidden="true">${flag}</span>
-        <div class="card-titles">
-          <div class="card-name">${esc(course.name)}</div>
-          <div class="card-uni">${esc(course.university)}</div>
-          ${tierLabel ? `<div class="card-tier">${esc(tierLabel)}</div>` : ''}
-        </div>
-      </div>
-      <button class="remove-btn" type="button" data-remove-course="${esc(course.id)}"
-        aria-label="Remove ${esc(course.name)} from shortlist">✕ Remove</button>
-    </div>
-    <div class="card-meta">
-      <span><span aria-hidden="true">${flag}</span>&thinsp;${esc(country)}</span>
-      <span class="card-meta-sep">·</span>
-      <span>${esc(course.degreeLevel)}</span>
-      <span class="card-meta-sep">·</span>
-      <span class="card-cat-badge">${esc(catLabel)}</span>
-    </div>
-    ${assessmentTextHtml(a)}
-    ${fieldTipHtml(course, a)}
-    ${targetCheckLineHtml(course)}
-    ${targetBreakdownHtml(course, a)}
-    ${tests.length ? `
-      <div class="card-admission-tests">
-        ${tests.map(t => testTagHtml(course, t)).join('')}
-      </div>
-      ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
-    ${cardRequirementsHtml(course)}
-    ${cardMoreHtml(course)}
-  `;
-  card.querySelector('.remove-btn').addEventListener('click', e => {
-    e.stopPropagation();
-    toggleShortlist(course.id);   // course is saved → this removes it
-  });
-  wireCardMore(card);
-  wireTargetBreakdown(card);
-  return card;
-}
-
 /* ═══════════════════════════════════════════════════════════════
  * WHAT HOME AND MY PLAN READ
  * guide-ui.js shows Home and My plan. These gather what it needs from the
@@ -5554,25 +4852,10 @@ function homeAdvice(now = new Date()) {
 // Open the Shortlist at one target's requirement row.
 function openShortlistRequirement(targetId, requirementId) {
   switchMode('shortlist');
-  const card = document.querySelector(`#panel-shortlist [data-target-breakdown="${CSS.escape(targetId)}"]`)?.closest('.course-card--saved');
-  if (card) focusRequirementRow(card, requirementId);
-}
-
-/* ═══════════════════════════════════════════════════════════════
- * SYSTEM DROPDOWNS
- * ═══════════════════════════════════════════════════════════════ */
-
-function populateSystemSelects() {
-  // The qualification system is a single global property, set in onboarding and
-  // changed only via the nav "System: X ▾" control. No in-body system dropdowns
-  // exist on any tool screen, so there is nothing to populate here. Kept as a
-  // guarded no-op in case a per-tool select is ever reintroduced.
-  const optHtml = Object.entries(qualificationMappings)
-    .map(([k, sys]) => `<option value="${k}">${esc(sys.systemLabel)}</option>`)
-    .join('');
-  ['checkSystemSelect', 'reverseSystemSelect', 'planSystemSelect'].forEach(id => {
-    const el = $(id); if (el) el.innerHTML = optHtml;
-  });
+  const card = document.querySelector(`#panel-shortlist [data-target-breakdown="${CSS.escape(targetId)}"]`)?.closest('.alt-course');
+  if (!card) return;
+  card.querySelector('[data-course-more]').open = true;
+  focusRequirementRow(card, requirementId);
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -5594,7 +4877,6 @@ function buildSubjectPicker(systemKey) {
   if (!systemKey) {
     section.classList.add('hidden');
     picker.innerHTML = '';
-    $('categoryPickerSection').classList.add('hidden');
     buildGradeInput('');
     return;
   }
@@ -5626,21 +4908,6 @@ function buildSubjectPicker(systemKey) {
     picker.insertAdjacentElement('afterend', help);
   }
 
-  // Reset category state when the system changes.
-  hideMathsWarningBanner();
-  state.selectedCategories.clear();
-  $$('#categoryPicker .category-chip').forEach(b => b.classList.remove('active'));
-  $('categoryPickerSection').classList.add('hidden');
-
-  // Preserve an active field-exploration filter across the system change
-  // (the chip/category reset above would otherwise drop it) and refresh
-  // the context banner so its "pick a system" prompt updates.
-  applyExploreFieldFilter();
-  renderExploreContextBanner();
-  // No explicit field context → the My Fields default applies (no-op when
-  // the student has touched the filter manually this session).
-  applyMyFieldsToCategoryFilter();
-
   buildGradeInput(systemKey);
   // buildGradeInput starts blank — restore the saved grade so the check
   // write-through never clobbers a persisted grade with the input's initial
@@ -5648,7 +4915,6 @@ function buildSubjectPicker(systemKey) {
   restoreGradeFromProfile(systemKey);
   syncSubjectCount();
   syncPickerCollapse();
-  renderCheckEmptyState();
 }
 
 // Reflect profile.predictedGrades back into the (just-rebuilt) grade input.
@@ -5702,67 +4968,6 @@ function restoreGradeFromProfile(systemKey) {
 /* ═══════════════════════════════════════════════════════════════
  * CATEGORY PICKER  (course interest filter)
  * ═══════════════════════════════════════════════════════════════ */
-
-// The interest filter is a LENS; My Fields is the truth. Until the student
-// touches the filter manually this session, their pinned candidate fields
-// pre-select it (with a note saying so), and pin changes re-apply reactively.
-// Manual changes override the default for the session and never un-pin
-// anything. Field-exploration context (exploreField) keeps priority — it is
-// an explicit "show me this field" intent.
-let _categoryTouched = false;
-
-function applyMyFieldsToCategoryFilter() {
-  const setNote = on => {
-    $('categoryDefaultNote')?.classList.toggle('hidden', !on);
-    $('categoryHintDefault')?.classList.toggle('hidden', on);
-  };
-  if (_categoryTouched || state.exploreField) { setNote(false); return; }
-  const pins = (typeof AltioraState !== 'undefined' ? AltioraState.getCandidateFields() : [])
-    .filter(id => CATEGORIES.some(c => c.id === id));
-  state.selectedCategories = new Set(pins);
-  $$('#categoryPicker .category-chip').forEach(btn => {
-    const active = state.selectedCategories.has(btn.dataset.category);
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-  setNote(pins.length > 0);
-}
-
-// Signature of the category lens the results were last BUILT with — lets
-// re-entry into Check refresh only when the lens actually changed.
-let _resultsCatSig = null;
-function categoryFilterSig() { return [...state.selectedCategories].sort().join('|'); }
-
-function buildCategoryPicker() {
-  const picker = $('categoryPicker');
-  const frag = document.createDocumentFragment();
-  CATEGORIES.forEach(cat => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'category-chip';
-    btn.dataset.category = cat.id;
-    btn.innerHTML = `<span class="category-chip__icon" aria-hidden="true">${cat.icon}</span>${esc(cat.label)}`;
-    btn.addEventListener('click', () => {
-      // Manual touch: the student now owns the lens for this session.
-      _categoryTouched = true;
-      $('categoryDefaultNote')?.classList.add('hidden');
-      $('categoryHintDefault')?.classList.remove('hidden');
-      if (state.selectedCategories.has(cat.id)) {
-        state.selectedCategories.delete(cat.id);
-        btn.classList.remove('active');
-        btn.setAttribute('aria-pressed', 'false');
-      } else {
-        state.selectedCategories.add(cat.id);
-        btn.classList.add('active');
-        btn.setAttribute('aria-pressed', 'true');
-      }
-      renderCheckResults();
-    });
-    btn.setAttribute('aria-pressed', 'false');
-    frag.appendChild(btn);
-  });
-  picker.appendChild(frag);
-}
 
 // Purely informational: standard Maths is auto-added (and locked) whenever
 // Further Maths is selected, so the banner just explains what happened.
@@ -5908,10 +5113,7 @@ function onSubjectToggle(e = null) {
   syncSubjectCount();
   syncPickerCollapse();
   syncGradeRows();                    // per-subject grade rows track the selection
-  $('categoryPickerSection').classList.toggle('hidden', state.selectedSubjects.length === 0);
-  renderCheckEmptyState();
   clearTimeout(_subjectDebounce);
-  if (state.selectedSubjects.length > 0) showLoadingSpinner('courseGrid');
   _subjectDebounce = setTimeout(renderCheckResults, 100);
 }
 
@@ -5927,6 +5129,7 @@ function syncSubjectCount() {
 // behaviour: filter, Clear all, FM lock); Done collapses it again. Never
 // collapses with an empty selection, and never inside the onboarding
 // placement (that step exists to enter subjects).
+const openPicker = open => { state.pickerCollapsed = !open; syncPickerCollapse(); };
 function syncPickerCollapse() {
   const section = $('subjectPickerSection');
   const row = $('subjectSummaryRow');
@@ -5969,57 +5172,6 @@ $('subjectFilterInput').addEventListener('input', e => {
 $('clearSubjectsBtn')?.addEventListener('click', clearAllSubjects);
 
 /* ═══════════════════════════════════════════════════════════════
- * COUNTRY FILTER BAR
- * ═══════════════════════════════════════════════════════════════ */
-
-function buildCountryFilterBar() {
-  const bar = $('countryFilterBar');
-  [['All','All'], ...Object.entries(COUNTRY_LABELS)].forEach(([key, label]) => {
-    const btn = document.createElement('button');
-    btn.className = `filter-btn${key === 'All' ? ' active' : ''}`;
-    btn.dataset.country = key;
-    // The flag is decorative: the label names the country.
-    if (COUNTRY_FLAGS[key]) {
-      const flagEl = document.createElement('span');
-      flagEl.setAttribute('aria-hidden', 'true');
-      flagEl.textContent = COUNTRY_FLAGS[key];
-      btn.append(flagEl, ' ');
-    }
-    btn.append(label);
-    btn.addEventListener('click', () => {
-      state.countryFilter = key;
-      $$('#countryFilterBar .filter-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderCheckResults();
-    });
-    bar.appendChild(btn);
-  });
-}
-
-/* ═══════════════════════════════════════════════════════════════
- * SUMMARY BAR — how many courses fall in each group, and a progress bar
- * ═══════════════════════════════════════════════════════════════ */
-
-const GROUP_SHORT = {
-  fits: 'in line with your subjects and grades', close: 'need your current grades to rise', ungraded: 'to compare once you add grades',
-  below: 'above your predicted grades', whole: 'read the whole application', unclear: 'without enough checked information', gap: 'that may need a subject you don’t take', missing: 'missing a required subject',
-};
-function renderSummaryBar({ groups, total }) {
-  const K = AltioraAssessment.KINDS, shown = AltioraAssessment.KEYS.filter(k => groups[k]?.length);
-  const tone = k => groupTone(k, groups[k]);
-  $('summaryBar').innerHTML = `
-    <div class="results-new-summary">
-      <strong>${total}</strong> course${total === 1 ? '' : 's'}:
-      ${shown.map(k => `<a href="#results-group-${k}" class="summary-link summary-link--${tone(k)}">${groups[k].length} ${esc(GROUP_SHORT[k] ?? K[k].group)}</a>`).join(' <span class="summary-dot">·</span> ')}
-    </div>
-    <div class="summary-progress" role="img" aria-label="${esc(shown.map(k => `${groups[k].length} ${GROUP_SHORT[k] ?? K[k].group}`).join(', '))}">
-      ${shown.map(k => `<div class="summary-seg summary-seg--${tone(k)}" style="width:${(groups[k].length / total * 100).toFixed(2)}%"></div>`).join('')}
-    </div>
-    <p class="coverage-line">Altiora checks a selected set of universities. Plenty of good courses exist beyond it.</p>
-  `;
-}
-
-/* ═══════════════════════════════════════════════════════════════
  * CHECK MODE — RESULTS
  * ═══════════════════════════════════════════════════════════════ */
 
@@ -6036,270 +5188,22 @@ const searchWords = query => searchable(query ?? '').split(/\s+/).filter(Boolean
 // What a course is found by: its university (and its initials) and its name, in any order.
 const courseSearchText = c => searchable(`${c.university} ${UNIVERSITY_SHORT[c.university] ?? ''} ${c.name}`);
 
-// Lightweight, instant client-side filter on the already-rendered result
-// cards by university OR course name. Runs on top of the country filter
-// (cards are already country/category-filtered when built) — no re-render,
-// no spinner. Re-applied after every render so it survives country switches.
-function applyResultSearch(rawQuery) {
-  const grid = $('courseGrid');
-  if (!grid) return;
-  const words = searchWords(rawQuery), q = words.length > 0;
-  let shown = 0;
+// Every subject rule Altiora holds for the course is met. Not a promise: it may be partly checked, or for another year.
+const hasTheSubjects = a => AltioraAssessment.standing(a).kind === 'fits';
 
-  grid.querySelectorAll('.results-group').forEach(sec => {
-    let anyMatch = false;
-    sec.querySelectorAll('.course-card').forEach(card => {
-      const match = words.every(w => (card.dataset.search || '').includes(w));
-      card.classList.toggle('hidden', !match);
-      if (match) { anyMatch = true; shown++; }
-    });
-    // Hide a whole group when none of its cards match the search.
-    sec.classList.toggle('hidden', !anyMatch);
-    // The "missing a subject" group is collapsed behind a toggle; while a search
-    // is active, reveal its grid so matches there are visible, then restore.
-    const innerGrid = sec.querySelector('.results-group__grid');
-    const toggle    = sec.querySelector('.results-group__toggle:not(.results-group__all)');
-    sec.classList.toggle('results-group--searching', !!q);
-    if (innerGrid && toggle) {
-      if (q) {
-        innerGrid.hidden = false;
-        toggle.classList.add('hidden');
-      } else {
-        innerGrid.hidden = true;
-        toggle.classList.remove('hidden');
-        toggle.setAttribute('aria-expanded', 'false');
-        const all = /** @type {HTMLElement | null} */ (sec.querySelector('.results-group__all'));
-        if (all) all.hidden = true;
-      }
-    }
-  });
-
-  // No-match empty state (reused element, appended once).
-  let empty = grid.querySelector('.results-search-empty');
-  if (q && shown === 0) {
-    if (!empty) {
-      empty = document.createElement('p');
-      empty.className = 'results-search-empty';
-      grid.appendChild(empty);
-    }
-    empty.textContent = `No matches for "${rawQuery.trim()}" — try a different university or course name.`;
-    empty.classList.remove('hidden');
-  } else if (empty) {
-    empty.classList.add('hidden');
-  }
-}
-
-// The course set Check is currently rendering — the country/category lens
-// applied. ONE definition, so nothing can count a different population.
-function checkPool() {
-  if (typeof courses === 'undefined') return [];
-  return courses
-    .filter(c => state.countryFilter === 'All' || c.country === state.countryFilter)
-    .filter(c => state.selectedCategories.size === 0 || state.selectedCategories.has(c.category));
-}
-
-// One pass over a pool: each course's assessment, grouped by what it says.
-// The intro, the summary bar and the groups all use this object.
-function assessPool(pool) {
-  const groups = {};
-  pool.forEach(course => { const a = assessmentFor(course); (groups[a.key] ??= []).push({ course, a }); });
-  return { groups, total: pool.length, subjectsOk: pool.filter(c => hasTheSubjects(assessmentFor(c))).length };
-}
-// A group is only green when every course in it is: a partly checked fit, or
-// one for another entry year, isn't something to be certain about.
-const groupTone = (key, items) => (items.every(x => x.a.tone === items[0].a.tone) ? items[0].a.tone : 'amber');
-// Nothing required is missing, as far as the course's subjects were checked.
-const hasTheSubjects = a => ['met', 'none-listed'].includes(a.subjects.state) && a.subjects.rule !== 'choice';
-
-// Courses the student has the subjects for, over every course on Altiora:
+// Courses the student appears to have the subjects for, over every course on Altiora:
 // what Applying quotes before anything is saved.
 function subjectsFitCount() {
   if (typeof courses === 'undefined' || !(AltioraState.getProfile().subjects ?? []).length) return 0;
   return courses.filter(c => hasTheSubjects(assessmentFor(c))).length;
 }
 
-const LONG_GROUP = 12;
-const FIRST_SHOWN = 4;   // cards of a group before “Show all”
+// The subjects or grades on the editor changed: keep them, then draw the list again.
 function renderCheckResults() {
   if (dataLoadError) return;
-  const section = $('checkResultsSection');
-
-  // Mirror the live Check selections into the persisted profile so the
-  // workspace home reflects them (runs before the early return so it
-  // also captures grade-only and cleared-subject changes).
   syncProfileFromCheck();
   syncGradeCompletenessPrompt();
-  // Provisional pass so the intro is right even when we return early below;
-  // the real render re-runs it with the counts it computed (one pipeline).
-  updateCheckFraming();
-
-  if (state.selectedSubjects.length === 0) {
-    section.classList.add('hidden');
-    _checkResultsSeen = false;   // reset so results scroll into view again next time
-    return;
-  }
-  const firstAppearance = !_checkResultsSeen;
-  _checkResultsSeen = true;
-  _resultsCatSig = categoryFilterSig();   // the lens these results are built with
-  section.classList.remove('hidden');
-  showLoadingSpinner('courseGrid');
-
-  // Yield one frame so the spinner paints before the synchronous assessment work.
-  requestAnimationFrame(() => {
-  // Guard the whole synchronous render: if anything throws, the spinner must
-  // still be cleared (otherwise it hangs forever) and the error surfaced.
-  try {
-
-  const minNeeded = MIN_SUBJECTS[state.checkSystem] ?? 3;
-  const tooFew    = state.selectedSubjects.length < minNeeded;
-
-  // Remove any existing banners before re-rendering
-  section.querySelectorAll('.subject-count-warning').forEach(el => el.remove());
-
-  if (tooFew) {
-    const warn = document.createElement('p');
-    warn.className = 'subject-count-warning';
-    warn.textContent = state.checkSystem === 'HK_DSE'
-      ? 'DSE students typically need 4 core subjects + 2 electives (6 subjects total). Select more subjects for accurate results.'
-      : state.checkSystem === 'US_AP'
-      ? 'Competitive US applicants take several rigorous APs, aligned to their major. Add more APs to see a fuller picture — results below are indicative only.'
-      : `Universities require a full subject combination — please select at least ${minNeeded} subjects to see accurate results. Results below are indicative only.`;
-    $('summaryBar').before(warn);
-  }
-
-  const result = assessPool(checkPool()), { groups, total } = result;
-  Object.values(groups).forEach(list => list.sort((x, y) => x.course.university.localeCompare(y.course.university)));
-
-  updateCheckFraming(result);
-  syncFilterNames();
-  renderSummaryBar(result);
-  $('resultSummaryBadges').innerHTML = `<span class="badge badge--neutral">${total} shown</span>`;
-
-  const container = $('courseGrid');
-  container.innerHTML = '';
-  let cardIndex = 0;
-
-  // Coverage-honest empty state: a field + country lens that yields ZERO is
-  // a fact about OUR coverage, never about what exists. Rendering only —
-  // counts and filtering above are untouched.
-  if (total === 0 && state.selectedCategories.size > 0 && state.countryFilter !== 'All') {
-    const fieldNames = [...state.selectedCategories]
-      .map(id => CATEGORY_LABEL_MAP[id] ?? id).join(' / ');
-    const countryName = COUNTRY_LABELS[state.countryFilter] ?? state.countryFilter;
-    container.innerHTML = `
-      <p class="coverage-empty">No ${esc(fieldNames)} courses in our ${esc(countryName)} set yet.
-        That's a gap in our coverage, not proof they don't exist — try All countries,
-        or go straight to university websites.</p>`;
-    // No return: every step below no-ops on empty groups, so the normal
-    // spinner/scroll/search handling still runs.
-  }
-
-  AltioraAssessment.KEYS.filter(k => groups[k]?.length).forEach(k => {
-    // The most useful group is open. Longer ones below it open with one tap.
-    container.appendChild(buildGroup(k, groups[k], cardIndex, cardIndex > 0 && (['missing', 'gap'].includes(k) || groups[k].length > LONG_GROUP)));
-    cardIndex += groups[k].length;
-  });
-
-  // Re-apply the in-results search filter (the grid was just rebuilt, e.g.
-  // after a country-filter switch) so the typed query stays in effect.
-  if (state.resultSearch) applyResultSearch(state.resultSearch);
-
-  // On the first appearance of results (a new user's first selection), bring
-  // them into view so it's obvious something happened. Not on later toggles.
-  if (firstAppearance) {
-    requestAnimationFrame(() =>
-      section.scrollIntoView({ behavior: scrollMotion(), block: 'start' }));
-  }
-
-  } catch (err) {
-    // Never leave the spinner spinning: surface the error and show a safe
-    // empty state instead of an indefinite loading state.
-    console.error('renderCheckResults failed:', err);
-    const container = $('courseGrid');
-    if (container) {
-      container.innerHTML = `
-        <div class="empty-state">
-          <div class="empty-state__icon" aria-hidden="true">⚠️</div>
-          <p>Something went wrong rendering your results.</p>
-          <p class="mt-8">Try adjusting your subjects, grades, or country filter.</p>
-        </div>`;
-    }
-  } finally {
-    hideLoadingSpinner();
-  }
-  }); // end requestAnimationFrame
-}
-
-// The two filters are folded; their names say what they are set to.
-function syncFilterNames() {
-  $('categoryNow').textContent = state.selectedCategories.size ? [...state.selectedCategories].map(id => CATEGORY_LABEL_MAP[id] ?? id).join(', ') : 'all';
-  $('countryNow').textContent = state.countryFilter === 'All' ? 'all' : COUNTRY_LABELS[state.countryFilter] ?? state.countryFilter;
-}
-
-function buildGroup(key, items, startIndex, collapsed = false) {
-  const tone = groupTone(key, items);
-  const section = document.createElement('section');
-  section.id        = `results-group-${key}`;
-  section.className = 'results-group';
-
-  const header = document.createElement('h2');
-  header.className   = `results-group__header results-group__header--${tone}`;
-  header.innerHTML   = `${toneIcon(tone, 14)} ${esc(AltioraAssessment.KINDS[key].group)} <span class="results-group__count">(${items.length})</span>`;
-  section.appendChild(header);
-
-  const cardsDiv = document.createElement('div');
-  cardsDiv.className = 'results-group__grid';
-  cardsDiv.setAttribute('role', 'list');
-
-  items.forEach(({ course, a }, i) => {
-    const card = buildCheckCard(course, a);
-    card.style.setProperty('--card-delay', `${Math.min(startIndex + i, 16) * 0.035}s`);
-    cardsDiv.appendChild(card);
-  });
-
-  if (collapsed) {
-    cardsDiv.hidden = true;
-    const toggle = document.createElement('button');
-    toggle.type      = 'button';
-    toggle.className = 'results-group__toggle';
-    const chevSvg = `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg>`;
-    toggle.setAttribute('aria-expanded', 'false');
-    const noun = `course${items.length === 1 ? '' : 's'}`;
-    toggle.innerHTML = `${chevSvg} Show ${items.length} ${noun}`;
-    toggle.addEventListener('click', () => {
-      const nowOpen = cardsDiv.hidden;
-      cardsDiv.hidden = !nowOpen;
-      const all = /** @type {HTMLElement | null} */ (section.querySelector('.results-group__all'));
-      if (all) all.hidden = !nowOpen;
-      toggle.setAttribute('aria-expanded', String(nowOpen));
-      toggle.innerHTML = nowOpen
-        ? `${chevSvg} Hide these ${noun}`
-        : `${chevSvg} Show ${items.length} ${noun}`;
-    });
-    section.appendChild(toggle);
-    section.appendChild(cardsDiv);
-  } else {
-    section.appendChild(cardsDiv);
-  }
-  // A long list is read a few at a time. Searching looks through all of it.
-  if (items.length > FIRST_SHOWN + 1) {
-    cardsDiv.classList.add('results-group__grid--short');
-    const all = document.createElement('button');
-    all.type = 'button';
-    all.className = 'results-group__toggle results-group__all';
-    all.textContent = `Show all ${items.length}`;
-    all.hidden = collapsed;
-    all.addEventListener('click', () => {
-      cardsDiv.classList.remove('results-group__grid--short');
-      all.remove();
-      const next = cardsDiv.children[FIRST_SHOWN];
-      next?.setAttribute('tabindex', '-1');
-      /** @type {HTMLElement} */ (next)?.focus({ preventScroll: true });
-    });
-    section.appendChild(all);
-  }
-
-  return section;
+  if (state.mode === 'check') AltioraDiscover.renderCourses();
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -6607,12 +5511,6 @@ function qualificationTrustLabel(sys) {
   return (requirementsConfig()?.categories ?? []).find(c => c.id === own)?.label ?? 'Grades';
 }
 
-function gradeLineHtml(gradeStr, sys) {
-  const text = sys === 'IB' ? `${gradeStr} IB points` : String(gradeStr);
-  const isShort = String(gradeStr).length <= 10;
-  return `<div class="card-grades${isShort ? '' : ' card-grades--long'}">${esc(text)}</div>`;
-}
-
 // The expandable detail state: "learn more" built ONLY from content we
 // already hold — the authored field guide, the course's own structural
 // notes, the generic US-holistic explainer (moved here from the per-card
@@ -6706,285 +5604,40 @@ function wireCardMore(card) {
     }));
 }
 
-function buildCheckCard(course, a) {
-  const sys     = state.checkSystem;
-  const flag    = COUNTRY_FLAGS[course.country] ?? '';
-  const country = COUNTRY_LABELS[course.country] ?? course.country;
+// Everything behind one course's row: the reasons, the student's profile against
+// each requirement when it is saved, and the sources. The row above it is discover.js.
+function courseDetailsHtml(course, a, { saved = false } = {}) {
+  const sys = AltioraState.getProfile().qualificationSystem;
+  const ibHL = sys === 'IB' ? course.grades?.ibHL ?? [] : [], ibNote = sys === 'IB' ? course.grades?.ibHLNote : null;
+  const ib = ibHL.length || ibNote ? `<div class="card-ib-hl">${ibHL.length ? `<span class="card-ib-chip">HL: ${ibHL.map(t => esc(hlTagLabel(t))).join(', ')}</span>` : ''}${ibNote ? `<span class="card-ib-chip card-ib-chip--note">${esc(ibNote)}</span>` : ''}</div>` : '';
+  const ap = sys === 'US_AP' ? apNoteHtml(course) : '';
+  return `${assessmentTextHtml(a)}${fieldTipHtml(course, a)}${targetCheckLineHtml(course)}
+    ${saved ? targetBreakdownHtml(course, a) : ''}
+    ${ib || ap ? `${ib}${ap}${recordTrustHtml(qualificationRecordFor(course), qualificationTrustLabel(sys), course)}` : ''}
+    ${cardRequirementsHtml(course)}${cardMoreHtml(course)}
+    <button type="button" class="alt-link alt-link--tap" data-g="copy-reqs" data-id="${esc(course.id)}">Copy requirements</button>`;
+}
 
-  // Grade string for the active qualification system
-  const gradeKey = SYSTEM_GRADE_KEY[sys];
-  const gradeStr = gradeKey ? (course.grades?.[gradeKey] ?? null) : null;
-
-  // Readable category label
-  const catLabel = CATEGORY_LABEL_MAP[course.category] ?? course.category;
-
-  // Tier label (null = don't show)
-  const tierLabel = course.universityContext?.tier ? (TIER_LABELS[course.universityContext.tier] ?? null) : null;
-
-  // Admission tests
-  const tests = Array.isArray(course.admissionTests) ? course.admissionTests : [];
-
-  // ── AP requirement ───────────────────────────────────────────
-  // Null → the standing data-absence line. Non-null → the record's own
-  // contents, plainly; excluded APs scoped to the COURSE, never the
-  // subject. A partial record surfaces the existing partial caution.
-  let apNoteHtml = '';
-  if (sys === 'US_AP') {
-    const ar = course.apRequirement;
-    if (ar == null) {
-      apNoteHtml = `<p class="card-ap-note">AP entry requirements not held for this course.</p>`;
-    } else {
-      const lines = [];
-      if (typeof ar.gpaMin === 'number') lines.push(`GPA minimum: ${ar.gpaMin}`);
-      if (typeof ar.count === 'number') lines.push(`AP exams: ${ar.count}`);
-      if (Array.isArray(ar.grades) && ar.grades.length) lines.push(`Grades: ${ar.grades.join(', ')}`);
-      if (Array.isArray(ar.mustInclude) && ar.mustInclude.length) lines.push(`Must include: ${ar.mustInclude.join(', ')}`);
-      (Array.isArray(ar.mustIncludeOneOf) ? ar.mustIncludeOneOf : []).forEach(set => {
-        if (Array.isArray(set) && set.length) lines.push(`One of: ${set.join(' or ')}`);
-      });
-      (Array.isArray(ar.excluded) ? ar.excluded : []).forEach(s => {
-        lines.push(`${s} does not count towards this course's requirement.`);
-      });
-      if (ar.note) lines.push(ar.note);
-      apNoteHtml = lines.map(l => `<p class="card-ap-note">${esc(l)}</p>`).join('');
-      if (ar.sourceStatus === 'partial') {
-        apNoteHtml += `<p class="card-unverified"><span aria-hidden="true">⚠</span> Some requirements not yet verified — confirm with the university before relying on these.</p>`;
-      }
-    }
-  }
-
-  // ── US admissions: SAT/ACT policy lives in the card's "Entry
-  // requirements" panel (cardRequirementsHtml), with its verification
-  // status; the generic holistic explainer lives once in "More about".
-
-  // ── IB HL chips ───────────────────────────────────────────────
-  let ibHlHtml = '';
-  if (sys === 'IB') {
-    const ibHL     = course.grades?.ibHL     ?? [];
-    const ibHLNote = course.grades?.ibHLNote ?? null;
-    if (ibHL.length || ibHLNote) {
-      const hlChip   = ibHL.length
-        ? `<span class="card-ib-chip">HL: ${ibHL.map(t => esc(hlTagLabel(t))).join(' · ')}</span>`
-        : '';
-      const noteChip = ibHLNote
-        ? `<span class="card-ib-chip card-ib-chip--note">${esc(ibHLNote)}</span>`
-        : '';
-      ibHlHtml = `<div class="card-ib-hl">${hlChip}${noteChip}</div>`;
-    }
-  }
-
-  const card = document.createElement('div');
-  card.className = `course-card course-card--${a.tone}`;
-  card.setAttribute('role', 'listitem');
-  card.dataset.category = course.category ?? '';
-  // Lowercased haystack for the in-results search filter (uni + course name).
-  card.dataset.search = courseSearchText(course);
-
-  const graduationIcon = `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l7-4 7 4-7 4-7-4z"/><path d="M7 10v3.5c0 1.5 1.3 2 3 2s3-.5 3-2V10"/><path d="M17 8v4"/></svg>`;
-
-  // University info now lives inside the unified "More about this course"
-  // expander (cardMoreHtml) together with the field guide, structural notes
-  // and the official course page — one detail area instead of two.
-
-  card.innerHTML = `
-    ${assessmentLabelHtml(a)}
-    <div class="card-header">
-      <div class="card-title-group">
-        <span class="card-flag" aria-hidden="true">${flag}</span>
-        <div class="card-titles">
-          <div class="card-name">${esc(course.name)}</div>
-          <div class="card-uni">${graduationIcon} ${esc(course.university)}</div>
-          ${tierLabel ? `<div class="card-tier">${esc(tierLabel)}</div>` : ''}
-        </div>
-      </div>
-      ${saveButtonHtml(course.id)}
-    </div>
-    <div class="card-meta">
-      <span><span aria-hidden="true">${flag}</span>&thinsp;${esc(country)}</span>
-      <span class="card-meta-sep">·</span>
-      <span>${esc(course.degreeLevel)}</span>
-      <span class="card-meta-sep">·</span>
-      <span class="card-cat-badge">${esc(catLabel)}</span>
-    </div>
-    ${assessmentTextHtml(a)}
-    ${fieldTipHtml(course, a)}
-    ${assessmentDetailsHtml(a)}
-    ${gradeStr ? gradeLineHtml(gradeStr, sys) : ''}
-    ${ibHlHtml}
-    ${apNoteHtml}
-    ${(gradeStr || ibHlHtml || apNoteHtml) ? recordTrustHtml(qualificationRecordFor(course), qualificationTrustLabel(sys), course) : ''}
-    ${tests.length ? `
-      <div class="card-admission-tests">
-        ${tests.map(t => testTagHtml(course, t)).join('')}
-      </div>
-      ${recordTrustHtml(courseRequirementRecord(course, 'admissionsTests'), 'Admissions tests', course)}` : ''}
-    ${cardRequirementsHtml(course)}
-    ${cardMoreHtml(course)}
-  `;
-  wireSaveButton(card);
-  wireCardMore(card);
-  return card;
+// AP entry requirements as the course record states them, or that none are held.
+// An AP that doesn't count is said of this course, never of the subject.
+function apNoteHtml(course) {
+  const ar = course.apRequirement;
+  if (ar == null) return '<p class="card-ap-note">AP entry requirements not held for this course.</p>';
+  const lines = [];
+  if (typeof ar.gpaMin === 'number') lines.push(`GPA minimum: ${ar.gpaMin}`);
+  if (typeof ar.count === 'number') lines.push(`AP exams: ${ar.count}`);
+  if (Array.isArray(ar.grades) && ar.grades.length) lines.push(`Grades: ${ar.grades.join(', ')}`);
+  if (Array.isArray(ar.mustInclude) && ar.mustInclude.length) lines.push(`Must include: ${ar.mustInclude.join(', ')}`);
+  (Array.isArray(ar.mustIncludeOneOf) ? ar.mustIncludeOneOf : []).forEach(set => { if (Array.isArray(set) && set.length) lines.push(`One of: ${set.join(' or ')}`); });
+  (Array.isArray(ar.excluded) ? ar.excluded : []).forEach(x => lines.push(`${x} does not count towards this course's requirement.`));
+  if (ar.note) lines.push(ar.note);
+  return lines.map(l => `<p class="card-ap-note">${esc(l)}</p>`).join('')
+    + (ar.sourceStatus === 'partial' ? '<p class="card-unverified">Some requirements not yet verified. Confirm with the university before relying on these.</p>' : '');
 }
 
 /* ═══════════════════════════════════════════════════════════════
  * REVERSE MODE — RESULTS
  * ═══════════════════════════════════════════════════════════════ */
-
-$('courseSearchInput').addEventListener('input', e => {
-  state.searchQuery = e.target.value.trim();
-  renderReverseResults();
-});
-
-function renderReverseResults() {
-  if (dataLoadError) return;
-  const section = $('reverseResultsSection');
-  const q = state.searchQuery.toLowerCase();
-
-  if (!q) {
-    section.innerHTML = '<p class="search-hint">Start typing to find courses…</p>';
-    return;
-  }
-
-  const matched = courses.filter(c =>
-    c.name.toLowerCase().includes(q) ||
-    c.university.toLowerCase().includes(q) ||
-    (COUNTRY_LABELS[c.country] ?? '').toLowerCase().includes(q)
-  );
-
-  logEvent('course_search', { query: state.searchQuery, result_count: matched.length });
-
-  if (!matched.length) {
-    section.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-state__icon">🔍</div>
-        <p>No courses matched <strong>"${esc(state.searchQuery)}"</strong>.</p>
-        <p class="mt-8">Try a broader term like <em>Medicine</em>, <em>Engineering</em>, or a university name.</p>
-      </div>`;
-    return;
-  }
-
-  const frag = document.createDocumentFragment();
-  matched.forEach((course, i) => {
-    const card = buildReverseCard(course);
-    card.style.setProperty('--card-delay', `${Math.min(i, 12) * 0.04}s`);
-    frag.appendChild(card);
-  });
-  section.innerHTML = '';
-  section.appendChild(frag);
-}
-
-function buildReverseCard(course) {
-  const sys     = state.reverseSystem;
-  const flag    = COUNTRY_FLAGS[course.country] ?? '';
-  const country = COUNTRY_LABELS[course.country] ?? course.country;
-  const { essential = [], preferred = [], useful = [] } = course.requirements;
-
-  const isQuant = isQuantitativeCategory(course.category);
-  const tagPills = tags => {
-    if (!tags.length) return '<span class="text-secondary" style="font-size:13px">None specified</span>';
-    return requirementLabels(tags, sys, isQuant).map(l => `<span class="subject-tag">${esc(l)}</span>`).join('');
-  };
-
-  // Required and Preferred mirror the checked subject row (npm run validate
-  // cross-checks them). "Useful" is Altiora's own suggestion, with no source:
-  // it sits apart, under the recommendation label.
-  const rows = [
-    { label:'Required', cls:'req-essential', tags: essential },
-    ...(preferred.length ? [{ label:'Preferred', cls:'req-preferred', tags: preferred }] : []),
-  ];
-  const usefulHtml = useful.length ? `
-    <div class="reverse-reqs" data-advice="useful-subjects">
-      ${AltioraTrustUI.recommendationLabelHtml()}
-      <div class="req-row">
-        <span class="req-label req-useful">Useful</span>
-        <div class="req-tags">${tagPills(useful)}</div>
-      </div>
-    </div>` : '';
-
-  const card = document.createElement('div');
-  card.className = 'reverse-card';
-  card.innerHTML = `
-    <div class="card-header">
-      <div class="card-title-group">
-        <span class="card-flag" aria-hidden="true">${flag}</span>
-        <div class="card-titles">
-          <div class="card-name">${esc(course.name)}</div>
-          <div class="card-uni">${esc(course.university)}</div>
-        </div>
-      </div>
-      <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-        <span class="badge badge--neutral">${esc(course.degreeLevel)}</span>
-        <span class="badge badge--neutral"><span aria-hidden="true">${flag}</span>&thinsp;${esc(country)}</span>
-      </div>
-    </div>
-    <div class="reverse-reqs">
-      ${rows.map(row => `
-        <div class="req-row">
-          <span class="req-label ${row.cls}">${row.label}</span>
-          <div class="req-tags">${tagPills(row.tags)}</div>
-        </div>`).join('')}
-    </div>
-    ${recordTrustHtml(courseRequirementRecord(course, 'subjectPrerequisites'), 'Subject prerequisites', course)}
-    ${usefulHtml}
-    ${(AltioraState.getProfile().subjects ?? []).length ? `${assessmentLabelHtml(assessmentFor(course))}${assessmentTextHtml(assessmentFor(course))}` : ''}
-    ${cardRequirementsHtml(course)}
-    ${cardMoreHtml(course)}
-    <div class="reverse-card-footer">
-      ${saveButtonHtml(course.id)}
-      <button class="copy-btn" type="button" aria-label="Copy requirements for ${esc(course.name)} to clipboard">
-        ⎘&ensp;Copy requirements
-      </button>
-    </div>
-  `;
-
-  wireSaveButton(card);
-  wireCardMore(card);
-
-  // Copy-to-clipboard handler — timerId is scoped per card instance.
-  let copyTimerId = null;
-  card.querySelector('.copy-btn').addEventListener('click', e => {
-    e.stopPropagation();
-    const btn = e.currentTarget;
-    if (btn.classList.contains('copying')) return;
-    btn.classList.add('copying');
-    const text = buildRequirementsText(course);
-
-    const onSuccess = () => {
-      card.querySelector('.copy-fallback')?.classList.add('hidden');
-      btn.textContent = '✓  Copied!';
-      btn.classList.add('copy-btn--done');
-      showToast('Requirements copied to clipboard');
-      clearTimeout(copyTimerId);
-      copyTimerId = setTimeout(() => {
-        btn.innerHTML = '⎘&ensp;Copy requirements';
-        btn.classList.remove('copy-btn--done', 'copying');
-      }, 2200);
-    };
-
-    const onFailure = () => {
-      // Try the legacy execCommand path; if that also fails, surface a
-      // pre-selected textarea so the user can copy manually with Ctrl/⌘+C.
-      if (legacyCopyText(text)) { onSuccess(); return; }
-      btn.classList.remove('copying');
-      showManualCopyBox(card, text);
-      showToast('Couldn’t copy automatically — the text is selected below, press Ctrl+C (⌘C on Mac).');
-    };
-
-    // navigator.clipboard can be undefined (insecure context / old browsers),
-    // in which case the call throws synchronously rather than rejecting.
-    try {
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(text).then(onSuccess).catch(onFailure);
-      } else {
-        onFailure();
-      }
-    } catch (_) {
-      onFailure();
-    }
-  });
-
-  return card;
-}
 
 // Legacy clipboard path for browsers/contexts where the async Clipboard API is
 // unavailable or blocked. Returns true on success.
@@ -7017,7 +5670,7 @@ function showManualCopyBox(card, text) {
     box.setAttribute('readonly', '');
     box.setAttribute('aria-label', 'Course requirements — select all and copy');
     box.rows = 5;
-    card.querySelector('.reverse-card-footer').after(box);
+    card.append(box);
   }
   box.value = text;
   box.classList.remove('hidden');
@@ -7030,7 +5683,7 @@ function showManualCopyBox(card, text) {
  * with tags translated to the active reverse system.
  */
 function buildRequirementsText(course) {
-  const sys     = state.reverseSystem;
+  const sys     = AltioraState.getProfile().qualificationSystem || '';
   const country = COUNTRY_LABELS[course.country] ?? course.country;
   const fmt     = tags => requirementLabels(tags, sys, isQuantitativeCategory(course.category)).join(', ');
   const { essential = [], preferred = [], useful = [] } = course.requirements;
@@ -7068,37 +5721,11 @@ function buildRequirementsText(course) {
 }
 
 /* ═══════════════════════════════════════════════════════════════
- * SUBJECT PLANNER (Mode C)
- * ═══════════════════════════════════════════════════════════════ */
-
-const CATEGORY_ICONS = {
-  medicine:     `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3c-3.9 0-7 3.1-7 7s3.1 7 7 7 7-3.1 7-7-3.1-7-7-7z"/><path d="M10 7v6M7 10h6"/></svg>`,
-  cs:           `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7l-3 3 3 3M14 7l3 3-3 3M11 5l-2 10"/></svg>`,
-  engineering:  `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5a2 2 0 0 0-2.8 0L5 12.2V15h2.8l7.2-7.2A2 2 0 0 0 15 5z"/><path d="M11.5 6.5l2 2"/></svg>`,
-  economics:    `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14l4-4 3 3 5-6"/><path d="M14 7h3v3"/></svg>`,
-  law:          `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3v14M5 6l5-3 5 3"/><path d="M4 10l2 4H2l2-4zM14 10l2 4h-4l2-4z"/></svg>`,
-  business:     `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="16" height="10" rx="1.5"/><path d="M7 7V6a3 3 0 0 1 6 0v1"/><path d="M2 11h16"/></svg>`,
-  sciences:     `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v7L4.5 15.5A1 1 0 0 0 5.4 17h9.2a1 1 0 0 0 .9-1.5L12 10V3"/><path d="M7 3h6"/></svg>`,
-  mathematics:  `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M10 4v12M5 5l10 10M15 5L5 15"/></svg>`,
-  psychology:   `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3a5 5 0 0 1 4.5 7.2L17 17H3l2.5-6.8A5 5 0 0 1 10 3z"/><path d="M8 13h4"/></svg>`,
-  architecture: `<svg aria-hidden="true" focusable="false" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17h14M5 17V9l5-5 5 5v8"/><path d="M9 17v-4h2v4"/></svg>`,
-};
-
-/* ═══════════════════════════════════════════════════════════════
  * CANDIDATE FIELDS — the durable output of the exploring stage.
  * profile.candidateFields (max 3 category ids) is the single source
  * of truth: pinned from Strengths / Field Overview, selected directly
  * in the Subject Planner, and shown on the workspace home.
  * ═══════════════════════════════════════════════════════════════ */
-
-// Short field names for badges and per-field counts on combination rows.
-const PLAN_FIELD_SHORT = {
-  medicine: 'Medicine', cs: 'CS', engineering: 'Engineering',
-  economics: 'Economics', law: 'Law', business: 'Business',
-  sciences: 'Sciences', psychology: 'Psychology',
-  architecture: 'Architecture', mathematics: 'Maths',
-};
-const planFieldShort = id => PLAN_FIELD_SHORT[id] ?? CATEGORY_LABEL_MAP[id] ?? id;
 
 // The planner's selected fields — always read fresh from the profile.
 function plannerFields() {
@@ -7124,38 +5751,6 @@ function togglePinnedField(catId, { silent = false } = {}) {
   if (!silent) showToast(`${label} added to your fields (${AltioraState.getCandidateFields().length}/${AltioraState.MAX_CANDIDATE_FIELDS}).`);
   logEvent('candidate_field_add', { field: catId });
   return true;
-}
-
-// Reflect the pinned set on the planner's field grid.
-function syncPlanGridSelection() {
-  const set = new Set(plannerFields());
-  $$('#planCategoryGrid .plan-cat-card').forEach(c => {
-    const on = set.has(c.dataset.category);
-    c.classList.toggle('active', on);
-    c.setAttribute('aria-pressed', String(on));
-  });
-}
-
-function buildPlanCategoryGrid() {
-  const grid = $('planCategoryGrid');
-  CATEGORIES.forEach(cat => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'plan-cat-card';
-    btn.dataset.category = cat.id;
-    btn.setAttribute('aria-pressed', 'false');
-    btn.innerHTML = `
-      <span class="plan-cat-card__icon" aria-hidden="true">${CATEGORY_ICONS[cat.id] ?? cat.icon}</span>
-      <span class="plan-cat-card__label">${esc(cat.label)}</span>
-    `;
-    btn.addEventListener('click', () => {
-      // Multi-select: the grid toggles membership of profile.candidateFields.
-      // On success the candidateFields subscription re-renders the planner (grid
-      // + combos) and every other surface; a cap hit just shows a toast.
-      togglePinnedField(cat.id, { silent: true });
-    });
-    grid.appendChild(btn);
-  });
 }
 
 function getCombinations(arr, size) {
@@ -7218,65 +5813,6 @@ function rankCategoryCombinations(category, system, limit = 5) {
     .slice(0, limit);
 }
 
-/* ─── Honest combination sizing ──────────────────────────────────
- * A university offer is made on a FULL set of subjects — typically at
- * least three A-Levels / IB HLs / H2s. A ranked combination that shows
- * fewer named subjects is a CORE, not a complete application set, so
- * every such row carries a visible "+ N more of your choice" slot and
- * the count is framed as "how many courses stay open whatever your
- * remaining choices are" (a course counted here is satisfied by the
- * named subjects alone, so it stays open regardless of the rest).
- *
- * US_AP is deliberately absent: it uses the holistic AP-volume model on
- * its own panel and never reaches these combo rows.
- * ─────────────────────────────────────────────────────────────── */
-const SYSTEM_FULL_SET = { UK_A_Level: 3, IB: 3, SG_A_Level: 3, HK_DSE: 3 };
-function systemFullSet(system) { return SYSTEM_FULL_SET[system] ?? 3; }
-
-// How many free-choice slots a combo needs to reach a realistic full set,
-// measured in DISPLAYED subjects (maths may collapse to one label in some
-// systems, so this is comboLabels-based, not raw tag count).
-function comboFreeSlots(combo, system, isQuant) {
-  const shown = comboLabels(combo, system, isQuant).length;
-  return Math.max(0, systemFullSet(system) - shown);
-}
-
-const _FREE_SLOT_WORDS = ['zero', 'one', 'two', 'three'];
-// The label for the remaining free-choice subjects, e.g. "+ one more of
-// your choice". Shared by the planner and Field Overview chips.
-function freeSlotText(n) {
-  const word = _FREE_SLOT_WORDS[n] || String(n);
-  return `+ ${word} more of your choice`;
-}
-// A visible placeholder chip standing in for the subjects still to choose,
-// so an incomplete combination never reads as a complete application set.
-function freeChoiceChipHtml(n) {
-  if (n <= 0) return '';
-  return `<span class="plan-combo-tag plan-combo-tag--free"
-      aria-label="plus ${_FREE_SLOT_WORDS[n] || n} more subject${n === 1 ? '' : 's'} of your choice">${freeSlotText(n)}</span>`;
-}
-
-// Does this combo DISPLAY the Maths + Further Maths pairing as two subjects?
-// (Only where the system treats them separately — UK.)
-function comboShowsMathsPair(combo, system, isQuant) {
-  const labels = comboLabels(combo, system, isQuant);
-  return labels.includes(mathsSubjectName(MATHS_STD, system, isQuant))
-      && labels.includes(mathsSubjectName(MATHS_ADV, system, isQuant));
-}
-
-// The honest framing note under a set of combination rows: explains the
-// free-choice slots when any row is a partial set, and adds the general
-// Maths + Further Maths breadth caveat when that pairing appears. Both are
-// system-general — no invented per-university claims.
-function planComboNoteHtml(combos, system, isQuant) {
-  const anyFree      = combos.some(c => comboFreeSlots(c.combo, system, isQuant) > 0);
-  const anyMathsPair = combos.some(c => comboShowsMathsPair(c.combo, system, isQuant));
-  const bits = [];
-  if (anyFree) bits.push('Universities admit on a full set of subjects — typically at least three. A “+ … more of your choice” slot means any subject can fill it; the count is how many courses stay open whatever those remaining choices are.');
-  if (anyMathsPair) bits.push('Some courses expect breadth beyond Maths + Further Maths — check individual course requirements.');
-  return bits.length ? `<p class="plan-combo-note">${bits.map(esc).join(' ')}</p>` : '';
-}
-
 // Dedupe ranked combos by how they DISPLAY in a given system — e.g. in
 // AP/SG the standard and advanced maths resolve to the same subject, so
 // two tag-combos can render identically; keep the strongest of each.
@@ -7293,653 +5829,6 @@ function combosForDisplay(category, system, isQuant, limit) {
     if (out.length >= limit) break;
   }
   return out;
-}
-
-/* ═══════════════════════════════════════════════════════════════
- * MULTI-FIELD COMBINATION RANKING — "The Gate".
- * Rank subject combinations by how many doors they keep open ACROSS
- * ALL the student's candidate fields, not within one. A combination's
- * value = fields covered first (a set that zeroes one of your fields
- * is worse than one that keeps all alive), then the sum of per-field
- * coverage FRACTIONS (so a small field like Architecture isn't drowned
- * out by a big one), then fewer subjects. Combinations may use up to 4
- * subjects — keeping several fields open sometimes genuinely needs 4,
- * and the UI says so honestly rather than pretending 3 always works.
- * ═══════════════════════════════════════════════════════════════ */
-
-// Per-field counts for a tag set: the same count every combination row uses.
-function perFieldOpened(perField, tagSet, system) {
-  return perField.map(f => {
-    const { opens, suits } = combinationFit(f.courses, f.cat, tagSet, system);
-    return { cat: f.cat, opened: opens, suits, total: f.courses.length };
-  });
-}
-
-function rankMultiFieldCombinations(cats, system, limit = 16) {
-  const perField = cats.map(cat => ({
-    cat,
-    courses: courses.filter(c => c.category === cat),
-    pool: fieldSubjectTags(cat).poolTags.slice(0, 6),
-  }));
-
-  // Pooled candidate tags: subjects serving MORE of the fields first,
-  // then by how highly each field ranks them. Cap the pool so the
-  // combination space stays tractable.
-  const tagStat = new Map();
-  perField.forEach(f => f.pool.forEach((t, i) => {
-    const s = tagStat.get(t) || { fields: 0, rank: 0 };
-    s.fields++; s.rank += i;
-    tagStat.set(t, s);
-  }));
-  const pool = [...tagStat.keys()]
-    .sort((a, b) => tagStat.get(b).fields - tagStat.get(a).fields
-                 || tagStat.get(a).rank - tagStat.get(b).rank)
-    .slice(0, 10);
-  if (!pool.length) return { combos: [], allCovered3: false, allCovered4: false };
-
-  // Candidate combos of 2–4 subjects (normalised: Further Maths implies
-  // Maths), deduped by tag set.
-  const byKey = new Map();
-  for (let size = 2; size <= 4; size++) {
-    for (const raw of getCombinations(pool, size)) {
-      const tags = normaliseComboTags(raw);
-      if (tags.length > 4) continue;
-      const key = [...tags].sort().join('|');
-      if (!byKey.has(key)) byKey.set(key, tags);
-    }
-  }
-
-  const nFields = cats.length;
-  const scored = [...byKey.values()].map(tags => {
-    const per = perFieldOpened(perField, new Set(tags), system);
-    const covered = per.filter(p => p.opened > 0).length;
-    const frac = per.reduce((s, p) => s + (p.total ? p.opened / p.total : 0), 0);
-    const suits = per.reduce((s, p) => s + p.suits, 0);
-    return { tags, per, covered, frac, suits };
-  }).filter(s => s.covered > 0);
-
-  // A field only counts as genuinely KEPT OPEN when the combo achieves at
-  // least half of the best per-field coverage any combination in the pool
-  // reaches — "≥1 course ambers through" is not a kept door. This is what
-  // makes the low-overlap conflict message computed rather than manufactured.
-  const bestSolo = {};
-  cats.forEach(cat => { bestSolo[cat] = 0; });
-  scored.forEach(s => s.per.forEach(p => { if (p.opened > bestSolo[p.cat]) bestSolo[p.cat] = p.opened; }));
-  const wellKeptCount = s => s.per.filter(p => bestSolo[p.cat] === 0 || (p.opened > 0 && p.opened >= bestSolo[p.cat] / 2)).length;
-  scored.forEach(s => { s.wellKept = wellKeptCount(s); });
-
-  const allKept3 = scored.some(s => s.wellKept === nFields && s.tags.length <= 3);
-  const allKept4 = scored.some(s => s.wellKept === nFields && s.tags.length <= 4);
-
-  // Prune supersets that add nothing over a strictly smaller combo.
-  const kept = scored.filter(b =>
-    !scored.some(a =>
-      a !== b && a.tags.length < b.tags.length &&
-      a.tags.every(t => b.tags.includes(t)) &&
-      a.wellKept >= b.wellKept && a.covered >= b.covered && a.frac >= b.frac - 1e-9 && a.suits >= b.suits - 1e-9
-    )
-  );
-
-  const order = t => t === MATHS_STD ? 0 : t === MATHS_ADV ? 1 : 2;
-  const combos = kept
-    .sort((a, b) => b.wellKept - a.wellKept || b.covered - a.covered || b.frac - a.frac || b.suits - a.suits || a.tags.length - b.tags.length)
-    .map(({ tags, per, covered, wellKept }) => ({ combo: [...tags].sort((x, y) => order(x) - order(y)), per, covered, wellKept }))
-    .slice(0, limit);
-
-  return { combos, allCovered3: allKept3, allCovered4: allKept4, perField };
-}
-
-// System-display dedupe for multi-field combos (mirrors combosForDisplay).
-function multiCombosForDisplay(cats, system, isQuant, limit) {
-  const ranked = rankMultiFieldCombinations(cats, system, 24);
-  const seen = new Set();
-  const out = [];
-  for (const c of ranked.combos) {
-    if (!c.combo.every(t => tagExistsInSystem(t, system))) continue;
-    const key = comboLabels(c.combo, system, isQuant).join(' + ');
-    if (!key || seen.has(key)) continue;
-    seen.add(key);
-    out.push(c);
-    if (out.length >= limit) break;
-  }
-  return { combos: out, allCovered3: ranked.allCovered3, allCovered4: ranked.allCovered4, perField: ranked.perField };
-}
-
-// Display parts for a combo where each part knows which TAGS disappear if
-// the student drops that subject (dropping Maths also drops Further Maths;
-// dropping Further Maths keeps Maths). Labels resolve via the same shared
-// helpers as comboLabels so the two never disagree on naming.
-function comboLabelParts(combo, system, isQuant) {
-  const inSys = combo.filter(t => tagExistsInSystem(t, system));
-  const hasStd = inSys.includes(MATHS_STD), hasAdv = inSys.includes(MATHS_ADV);
-  const mathsTags = inSys.filter(t => t === MATHS_STD || t === MATHS_ADV);
-  const parts = [];
-  const seen = new Set();
-  let mathsDone = false;
-  for (const t of inSys) {
-    if (t === MATHS_STD || t === MATHS_ADV) {
-      if (mathsDone) continue;
-      mathsDone = true;
-      if (hasStd && hasAdv && mathsAdvancedIsSeparate(system)) {
-        parts.push({ label: mathsSubjectName(MATHS_STD, system, isQuant), dropTags: [MATHS_STD, MATHS_ADV] });
-        parts.push({ label: mathsSubjectName(MATHS_ADV, system, isQuant), dropTags: [MATHS_ADV] });
-      } else {
-        parts.push({ label: mathsSubjectName(hasAdv ? MATHS_ADV : MATHS_STD, system, isQuant), dropTags: mathsTags });
-      }
-      continue;
-    }
-    const label = subjectTagLabel(t, system, isQuant);
-    if (label && !seen.has(label)) { seen.add(label); parts.push({ label, dropTags: [t] }); }
-  }
-  return parts;
-}
-
-// Pairs of subjects to look for together in a field. Display only: a pair
-// is shown with the number of checked courses that require both (never
-// "most"), and not at all when no checked course does.
-const PLAN_PAIR_RULES = {
-  medicine:     [['Chemistry', 'Biology']],
-  engineering:  [['Mathematics_Advanced', 'Physics']],
-  cs:           [],
-  economics:    [['Mathematics_Standard', 'Economics']],
-  sciences:     [['Chemistry', 'Biology'], ['Chemistry', 'Mathematics_Advanced']],
-  mathematics:  [],
-  law:          [],
-  psychology:   [['Psychology', 'Biology']],
-  architecture: [['Art_Design', 'Mathematics_Standard']],
-  business:     [['Mathematics_Standard', 'Economics']],
-};
-
-// Dispatcher: the planner optimises across the student's candidate fields.
-// One field → the established single-field view (unchanged behaviour).
-// Two or three → cross-field optimisation with door-closing warnings.
-// Year-aware framing: once subjects are effectively chosen (application year
-// or the year before), the planner reads RETROSPECTIVELY — "what your
-// subjects open" — rather than as a live planning decision. Same engine,
-// same data, same capability; only the default framing changes.
-function planIsRetro() {
-  const y = studentYears();
-  return y != null && y <= 1;
-}
-
-function renderPlanResults() {
-  if (dataLoadError) return;
-  // System is a single global property — read it from the profile rather than
-  // any in-body selector (the nav control is the only selector).
-  if (!state.planSystem) state.planSystem = AltioraState.getProfile().qualificationSystem;
-
-  // Year-aware intro: planning counsel vs retrospective read.
-  const intro = $('planIntro');
-  if (intro) {
-    intro.textContent = planIsRetro()
-      ? 'Your subjects are set — so this reads the other way: pick up to 3 fields you\'re considering and see how combinations (including yours) cover them. You can still explore alternatives any time.'
-      : 'Torn between fields? Pick up to 3 you\'re considering — we\'ll find the subject combinations that keep them all open, and show what dropping a subject would cost.';
-  }
-
-  syncPlanGridSelection();
-  if (!state.planSystem) return;
-
-  const fields = plannerFields();
-  if (fields.length === 0) {
-    $('planResults').classList.add('hidden');
-    return;
-  }
-  if (fields.length === 1) renderSingleFieldPlan(fields[0]);
-  else renderMultiFieldPlan(fields);
-}
-
-function renderSingleFieldPlan(category) {
-  const catCourses = courses.filter(c => c.category === category);
-  if (!catCourses.length) {
-    $('planEssentials').innerHTML   = '<p class="search-hint">No courses found for this area.</p>';
-    $('planCombinations').innerHTML = '';
-    $('planResults').classList.remove('hidden');
-    return;
-  }
-
-  const catLabel = CATEGORY_LABEL_MAP[category] ?? category;
-
-  /* ── Section A: essential subject tags, sorted by frequency ── */
-  const tagFreq = {};
-  catCourses.forEach(c =>
-    (c.requirements.essential ?? []).forEach(t => { tagFreq[t] = (tagFreq[t] ?? 0) + 1; })
-  );
-  const sortedTags = Object.entries(tagFreq).sort((a, b) => b[1] - a[1]);
-
-  // Collect ibHL tags commonly required for this category (for IB HL badges)
-  const ibHLTagsForCategory = new Set();
-  if (state.planSystem === 'IB') {
-    catCourses.forEach(c => {
-      if (c.country !== 'US') (c.grades?.ibHL ?? []).forEach(t => ibHLTagsForCategory.add(t));
-    });
-  }
-
-  // Field-level requirements: what a MAJORITY of courses need (maths
-  // collapsed across levels), with system + quant-aware labels.
-  const isQuant = isQuantitativeCategory(category);
-  const ft = fieldSubjectTags(category);
-  // Counts come from checked requirement records only (subjectsChecked).
-  const checkedCourses = catCourses.filter(subjectsChecked);
-  const essCount = {};
-  checkedCourses.forEach(c => new Set(essentialOf(c)).forEach(t => { essCount[t] = (essCount[t] ?? 0) + 1; }));
-  const mathsEssN = checkedCourses.filter(needsMaths).length;
-
-  if (ft.core.length === 0) {
-    $('planEssentials').innerHTML = `
-      <h3 class="plan-section-head">Essential subjects</h3>
-      <p class="plan-section-sub">No specific subject requirements — ${esc(catLabel)} courses are broadly open.</p>`;
-  } else {
-    const entries = [];
-    let mathsDone = false;
-    ft.core.forEach(t => {
-      if (t === MATHS_STD || t === MATHS_ADV) {
-        if (mathsDone) return;
-        mathsDone = true;
-        const label = requirementLabels(ft.core.filter(x => x === MATHS_STD || x === MATHS_ADV), state.planSystem, isQuant)[0];
-        entries.push({ tag: t, label, count: mathsEssN });
-      } else {
-        entries.push({ tag: t, label: subjectTagLabel(t, state.planSystem, isQuant), count: essCount[t] ?? 0 });
-      }
-    });
-    const chipsHtml = entries.map(({ tag, label, count }) => {
-      const hlBadge = ibHLTagsForCategory.has(tag) ? `<span class="plan-subject-chip__hl">HL</span>` : '';
-      return `
-      <div class="plan-subject-chip">
-        <span class="plan-subject-chip__name">${esc(label)}${hlBadge}</span>
-        <span class="plan-subject-chip__count">${checkedCountHtml(count, checkedCourses.length)}</span>
-      </div>`;
-    }).join('');
-    const note = ft.outliers
-      ? `<p class="plan-section-sub plan-section-note">Some specialised courses (e.g. niche or interdisciplinary degrees) have different requirements — check individual courses.</p>`
-      : '';
-    $('planEssentials').innerHTML = `
-      <h3 class="plan-section-head">Essential subjects</h3>
-      <p class="plan-section-sub">Subjects most often required by ${esc(catLabel)} courses on Altiora. Counts include only courses whose subject requirements are checked.</p>
-      ${adviceLabelHtml()}
-      <div class="plan-essentials-grid">${chipsHtml}</div>
-      ${note}
-    `;
-  }
-
-  /* ── Section 1.5: Critical pairs ── */
-  // A pair shows only where checked courses require both subjects, with
-  // the count; PLAN_PAIR_RULES only says which pairs to look for.
-  const tagPresence = new Set(sortedTags.map(([t]) => t));
-  const validPairs = (PLAN_PAIR_RULES[category] ?? [])
-    .filter(pair => pair.every(t => tagPresence.has(t)))
-    .map(pair => ({ pair, countHtml: pairCheckedHtml(pair, checkedCourses) }))
-    .filter(p => p.countHtml);
-
-  if (validPairs.length > 0) {
-    const pairsHtml = validPairs.map(({ pair, countHtml }) =>
-      `<div class="plan-subject-chip">
-         <span class="plan-subject-chip__name">${esc(comboLabels(pair, state.planSystem, isQuant).join(' + '))}</span>
-         <span class="plan-subject-chip__count">${countHtml}</span>
-       </div>`
-    ).join('');
-    $('planCriticalPairs').innerHTML = `
-      <h3 class="plan-section-head" style="margin-top: var(--space-8);">Critical pairs</h3>
-      <p class="plan-section-sub">Checked ${esc(catLabel)} courses that require both subjects, not just one. Plan to take them together.</p>
-      ${adviceLabelHtml()}
-      <div class="plan-essentials-grid">${pairsHtml}</div>
-    `;
-  } else {
-    $('planCriticalPairs').innerHTML = '';
-  }
-
-  /* ── Section B: top subject combinations (or AP guidance) ── */
-  // AP has no fixed-count combination model.
-  if (state.planSystem === 'US_AP') {
-    $('planCombinations').innerHTML = `
-      <h3 class="plan-section-head">Building a strong AP profile for ${esc(catLabel)}</h3>
-      <p class="plan-section-sub">AP admission isn't about a fixed set of subjects — it's about taking enough rigorous, field-aligned APs.</p>
-      ${adviceLabelHtml()}`;
-    $('planResults').classList.remove('hidden');
-    requestAnimationFrame(() =>
-      $('planResults').scrollIntoView({ behavior: scrollMotion(), block: 'nearest' }));
-    return;
-  }
-
-  const top5 = combosForDisplay(category, state.planSystem, isQuant, 5);
-
-  if (top5.length === 0) {
-    $('planCombinations').innerHTML = '';
-  } else {
-    // Subjects-only screen: report a single, plain course count — how many
-    // courses ask for nothing beyond this combination. Grades and what is
-    // confirmed are read on the Check my subjects page.
-    const rowsHtml = top5.map(({ combo, opens }) => {
-      const tags = comboLabels(combo, state.planSystem, isQuant).map(l => `<span class="plan-combo-tag">${esc(l)}</span>`).join('');
-      // Incomplete sets get a visible free-choice slot so no row reads as a
-      // complete application on fewer subjects than universities require.
-      const free = freeChoiceChipHtml(comboFreeSlots(combo, state.planSystem, isQuant));
-      return `
-        <div class="plan-combo-row" tabindex="0" role="button"
-             aria-label="Apply this subject combination in Check Combination mode"
-             data-tags="${esc(JSON.stringify(combo))}">
-          ${tags}${free}
-          <span class="plan-combo-arrow" aria-hidden="true">→</span>
-          <div class="plan-combo-results">
-            <span class="badge badge--neutral">opens ${opens} course${opens !== 1 ? 's' : ''}</span>
-          </div>
-        </div>`;
-    }).join('');
-
-    const comboHead = planIsRetro()
-      ? `What different combinations open in ${esc(catLabel)}`
-      : 'Subject combinations that open the most doors';
-    const comboSub = planIsRetro()
-      ? `Since your subjects are already chosen, use this as a reference — click any row to check how a combination (like your own) performs in Check Combination.`
-      : `Combinations ranked by how many ${esc(catLabel)} courses become accessible. Click any row to try it in Check Combination.`;
-    $('planCombinations').innerHTML = `
-      <h3 class="plan-section-head">${comboHead}</h3>
-      <p class="plan-section-sub">${comboSub}</p>
-      ${adviceLabelHtml(MATCHING_BASIS)}
-      ${planComboNoteHtml(top5, state.planSystem, isQuant)}
-      <div class="plan-combo-list">${rowsHtml}</div>
-    `;
-
-    $$('#planCombinations .plan-combo-row').forEach(row => {
-      const go = () => switchToPlanCombo(JSON.parse(row.dataset.tags), state.planSystem);
-      row.addEventListener('click', go);
-      row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
-    });
-  }
-
-  $('planResults').classList.remove('hidden');
-  requestAnimationFrame(() =>
-    $('planResults').scrollIntoView({ behavior: scrollMotion(), block: 'nearest' })
-  );
-}
-
-/* ═══════════════════════════════════════════════════════════════
- * MULTI-FIELD PLAN — the Gate view.
- * "I'm torn between these fields: what combination keeps them ALL
- * open, and what do I lose if I drop X?"
- * ═══════════════════════════════════════════════════════════════ */
-
-// The consequence of dropping one subject from a combination, per field.
-// Factual and calm: the numbers, then the consequence.
-function dropAnalysisHtml(comboTags, dropTags, label, cats) {
-  const perField = cats.map(cat => ({ cat, courses: courses.filter(c => c.category === cat) }));
-  const before = perFieldOpened(perField, new Set(comboTags), state.planSystem);
-  const after  = perFieldOpened(perField, new Set(comboTags.filter(t => !dropTags.includes(t))), state.planSystem);
-  const bits = before.map((b, i) => {
-    const a = after[i];
-    const zeroed = b.opened > 0 && a.opened === 0;
-    return `<span class="plan-drop-field${zeroed ? ' plan-combo-field--zero' : ''}">${esc(planFieldShort(b.cat))} ${b.opened} → ${a.opened}</span>`;
-  }).join('<span class="plan-combo-fieldsep" aria-hidden="true">·</span>');
-  const closed = before.filter((b, i) => b.opened > 0 && after[i].opened === 0).length;
-  const closure = closed > 0
-    ? (planIsRetro()
-        ? ` <span class="plan-drop-closure plan-drop-closure--info">— for reference: a combination without it closes ${closed} of your ${cats.length} fields.</span>`
-        : ` <strong class="plan-drop-closure">— effectively closes ${closed} of your ${cats.length} fields. Decide carefully.</strong>`)
-    : '.';
-  return `<span class="plan-drop-lead">Without ${esc(label)}:</span> ${bits}${closure}`;
-}
-
-function renderMultiFieldPlan(cats) {
-  const sys = state.planSystem;
-  const isQuant = cats.some(isQuantitativeCategory);
-  const nFields = cats.length;
-  const allPhrase = nFields === 2 ? 'both' : `all ${nFields}`;
-  const fieldNames = cats.map(c => CATEGORY_LABEL_MAP[c] ?? c);
-  const allCourses = cats.flatMap(cat => courses.filter(c => c.category === cat));
-
-  /* ── Essential subjects: per-field cores, intersection-aware ── */
-  // One entry per subject (maths collapsed across levels), knowing which
-  // of the selected fields treat it as core.
-  const entryMap = new Map();
-  cats.forEach(cat => {
-    const ft = fieldSubjectTags(cat);
-    ft.core.forEach(t => {
-      const isMaths = (t === MATHS_STD || t === MATHS_ADV);
-      const key = isMaths ? 'MATHS' : t;
-      let e = entryMap.get(key);
-      if (!e) { e = { key, isMaths, coreMathsTags: new Set(), fields: new Set() }; entryMap.set(key, e); }
-      e.fields.add(cat);
-      if (isMaths) e.coreMathsTags.add(t);
-    });
-  });
-
-  // IB HL badge pool across the selected fields' courses.
-  const hlTags = new Set();
-  if (sys === 'IB') {
-    allCourses.forEach(c => { if (c.country !== 'US') (c.grades?.ibHL ?? []).forEach(t => hlTags.add(t)); });
-  }
-
-  // Counts from checked requirement records only (subjectsChecked).
-  const checkedAll = allCourses.filter(subjectsChecked);
-  const totalChecked = checkedAll.length;
-  const requiredBy = e => checkedAll.filter(c => e.isMaths ? needsMaths(c) : essentialOf(c).includes(e.key)).length;
-
-  const entries = [...entryMap.values()]
-    .map(e => ({ ...e, count: requiredBy(e) }))
-    .sort((a, b) => b.fields.size - a.fields.size || b.count - a.count);
-
-  if (entries.length === 0) {
-    $('planEssentials').innerHTML = `
-      <h3 class="plan-section-head">Essential subjects across your fields</h3>
-      <p class="plan-section-sub">No specific subject requirements — ${esc(fieldNames.join(', '))} courses are broadly open.</p>`;
-  } else {
-    const chipsHtml = entries.map(e => {
-      const label = e.isMaths
-        ? requirementLabels([...e.coreMathsTags], sys, isQuant)[0]
-        : subjectTagLabel(e.key, sys, isQuant);
-      const hlBadge = (e.isMaths ? (hlTags.has(MATHS_ADV) || hlTags.has(MATHS_STD)) : hlTags.has(e.key))
-        ? `<span class="plan-subject-chip__hl">HL</span>` : '';
-      const coversAll = e.fields.size === nFields;
-      const coverText = coversAll
-        ? (nFields === 2 ? 'covers both of your fields' : `covers all ${nFields} of your fields`)
-        : [...e.fields].map(planFieldShort).join(' + ');
-      // Door-closing line: only where the closure is real and computed.
-      // Planning years → urgent counsel (the decision is live). Retro years →
-      // informational (the decision is made; no lectures about closed doors).
-      const closure = totalChecked && (e.count / totalChecked) >= 0.5
-        ? (planIsRetro()
-            ? ` — <span class="plan-chip-closure plan-chip-closure--info">most of them</span>`
-            : ` — <span class="plan-chip-closure">dropping it closes most doors</span>`)
-        : '';
-      return `
-      <div class="plan-subject-chip plan-subject-chip--multi">
-        <span class="plan-subject-chip__name">${esc(label)}${hlBadge}</span>
-        <span class="plan-chip-covers${coversAll ? ' plan-chip-covers--all' : ''}">${esc(coverText)}</span>
-        <span class="plan-subject-chip__count">${checkedCountHtml(e.count, totalChecked, ` across your fields${closure}`)}</span>
-      </div>`;
-    }).join('');
-    $('planEssentials').innerHTML = `
-      <h3 class="plan-section-head">Essential subjects across your fields</h3>
-      <p class="plan-section-sub">Subjects most often required in each field — subjects serving several of your fields are your anchor choices. Counts include only courses whose subject requirements are checked.</p>
-      ${adviceLabelHtml()}
-      <div class="plan-essentials-grid">${chipsHtml}</div>`;
-  }
-
-  /* ── Critical pairs, badged per field ── */
-  const pairsHtml = cats.flatMap(cat => {
-    const present = new Set();
-    courses.filter(c => c.category === cat)
-      .forEach(c => (c.requirements?.essential ?? []).forEach(t => present.add(t)));
-    const checkedCat = courses.filter(c => c.category === cat && subjectsChecked(c));
-    return (PLAN_PAIR_RULES[cat] ?? [])
-      .filter(pair => pair.every(t => present.has(t)))
-      .map(pair => ({ pair, countHtml: pairCheckedHtml(pair, checkedCat) }))
-      .filter(p => p.countHtml)
-      .map(({ pair, countHtml }) => `
-        <div class="plan-subject-chip">
-          <span class="plan-subject-chip__name">${esc(comboLabels(pair, sys, isQuant).join(' + '))}</span>
-          <span class="plan-field-badge">${esc(planFieldShort(cat))}</span>
-          <span class="plan-subject-chip__count">${countHtml}</span>
-        </div>`);
-  }).join('');
-  $('planCriticalPairs').innerHTML = pairsHtml ? `
-    <h3 class="plan-section-head" style="margin-top: var(--space-8);">Critical pairs</h3>
-    <p class="plan-section-sub">Checked courses that require both subjects, not just one of them.</p>
-    ${adviceLabelHtml()}
-    <div class="plan-essentials-grid">${pairsHtml}</div>` : '';
-
-  /* ── AP: multi-field profile guidance (no "pick 3" model) ── */
-  if (sys === 'US_AP') {
-    $('planCombinations').innerHTML = `
-      <h3 class="plan-section-head">Building a strong AP profile for your fields</h3>
-      <p class="plan-section-sub">AP admission isn't about a fixed set of subjects — build enough rigorous APs aligned with the fields you're considering.</p>
-      ${adviceLabelHtml()}
-      ${cats.map(cat => `
-        <div class="plan-ap-field">
-          <span class="plan-field-badge">${esc(CATEGORY_LABEL_MAP[cat] ?? cat)}</span>
-        </div>`).join('')}`;
-    $('planResults').classList.remove('hidden');
-    requestAnimationFrame(() =>
-      $('planResults').scrollIntoView({ behavior: scrollMotion(), block: 'nearest' }));
-    return;
-  }
-
-  /* ── Combinations ranked by cross-field coverage ── */
-  const { combos, allCovered3, allCovered4 } = multiCombosForDisplay(cats, sys, isQuant, 5);
-
-  // Honest conflict messaging — computed, never manufactured.
-  let conflictHtml = '';
-  if (combos.length && !allCovered4) {
-    conflictHtml = `
-      <div class="plan-conflict">
-        <strong>These fields share few subjects.</strong> No combination of up to 4 subjects keeps
-        ${allPhrase} open — keeping them all alive means a hard choice. Here's the best compromise:
-      </div>`;
-  } else if (combos.length && !allCovered3) {
-    conflictHtml = `
-      <div class="plan-conflict">
-        <strong>These fields share few subjects</strong> — keeping ${allPhrase} open needs
-        4 subjects, or a hard choice. Here's the best compromise:
-      </div>`;
-  }
-
-  if (!combos.length) {
-    $('planCombinations').innerHTML = `
-      <h3 class="plan-section-head">Combinations that keep your fields open</h3>
-      <p class="plan-section-sub">No standout combinations — these fields are flexible on subjects.</p>`;
-  } else {
-    const rowsHtml = combos.map(({ combo, per }) => {
-      const parts = comboLabelParts(combo, sys, isQuant);
-      const tagsHtml = parts.map(p => `
-        <button type="button" class="plan-combo-tag plan-combo-tag--drop"
-                data-drop="${esc(JSON.stringify(p.dropTags))}" data-droplabel="${esc(p.label)}"
-                title="What if I drop ${esc(p.label)}?"
-                aria-label="What changes without ${esc(p.label)}?">${esc(p.label)}</button>`).join('');
-      // Free-choice slot for partial sets — a subject you'd still choose, so
-      // the row never implies fewer subjects than a real application needs.
-      const free = freeChoiceChipHtml(comboFreeSlots(combo, sys, isQuant));
-      const fieldsHtml = per.map((p, i) =>
-        `<span class="plan-combo-field${p.opened === 0 ? ' plan-combo-field--zero' : ''}">${esc(planFieldShort(p.cat))}: ${p.opened}${i === 0 ? ' courses' : ''}</span>`
-      ).join('<span class="plan-combo-fieldsep" aria-hidden="true">·</span>');
-      return `
-        <div class="plan-combo-row plan-combo-row--multi" data-tags="${esc(JSON.stringify(combo))}">
-          <div class="plan-combo-main">
-            ${tagsHtml}${free}
-            <span class="plan-combo-arrow" aria-hidden="true">→</span>
-            <div class="plan-combo-results plan-combo-fields">${fieldsHtml}</div>
-          </div>
-          <button type="button" class="applying-task__link" data-combo-apply>Try this combination in Check Combination →</button>
-          <div class="plan-combo-drop hidden" aria-live="polite"></div>
-        </div>`;
-    }).join('');
-
-    $('planCombinations').innerHTML = `
-      <h3 class="plan-section-head">Combinations that keep your fields open</h3>
-      <p class="plan-section-sub">Ranked by how many courses stay open across ${esc(fieldNames.join(', '))}.
-      Click a row to try it in Check Combination — or click a subject to see what dropping it would cost.</p>
-      ${adviceLabelHtml(MATCHING_BASIS)}
-      ${conflictHtml}
-      ${planComboNoteHtml(combos, sys, isQuant)}
-      <div class="plan-combo-list">${rowsHtml}</div>`;
-
-    $$('#planCombinations .plan-combo-row').forEach(row => {
-      // The row is clickable with a mouse; from the keyboard its own button
-      // applies the combination (a row holding subject buttons cannot itself
-      // be a button: nested controls).
-      const go = () => switchToPlanCombo(JSON.parse(row.dataset.tags), sys);
-      row.addEventListener('click', go);
-      const panel = row.querySelector('.plan-combo-drop');
-      row.querySelectorAll('.plan-combo-tag--drop').forEach(btn => {
-        btn.addEventListener('click', e => {
-          e.stopPropagation();   // a drop-inspection must never navigate away
-          const label = btn.dataset.droplabel;
-          if (panel.dataset.for === label && !panel.classList.contains('hidden')) {
-            panel.classList.add('hidden');
-            panel.dataset.for = '';
-            return;
-          }
-          panel.dataset.for = label;
-          panel.innerHTML = dropAnalysisHtml(
-            JSON.parse(row.dataset.tags), JSON.parse(btn.dataset.drop), label, cats);
-          panel.classList.remove('hidden');
-        });
-      });
-    });
-  }
-
-  $('planResults').classList.remove('hidden');
-  requestAnimationFrame(() =>
-    $('planResults').scrollIntoView({ behavior: scrollMotion(), block: 'nearest' })
-  );
-}
-
-// Route a subject combination through to Check Combination with those exact
-// subjects ticked and the results filtered to the relevant field(s). Shared by
-// the Subject Planner (fields = all candidate fields) and the Field Overview's
-// "typical strong combinations" (opts.fields = [the single field]). opts:
-//   fields        – category ids to filter by + drive maths resolution
-//                   (defaults to the planner's candidate fields)
-//   resetCountry  – reset the country filter to All (the Field Overview's
-//                   "opens N" count is all-countries, so this keeps it agreeing)
-function switchToPlanCombo(tags, systemKey, opts = {}) {
-  switchMode('check');
-  state.checkSystem      = systemKey;
-  state.selectedSubjects = [];
-  // Arriving from the Planner: the planned category is the intent, so drop any
-  // stale field-exploration context. Otherwise buildSubjectPicker →
-  // applyExploreFieldFilter would re-apply the old field's category (wrong chip
-  // + "Exploring X" banner) and a later system change would snap the filter
-  // back to it instead of the planned category.
-  state.exploreField = null;
-
-  if (opts.resetCountry) {
-    state.countryFilter = 'All';
-    $$('#countryFilterBar .filter-btn').forEach(b =>
-      b.classList.toggle('active', b.dataset.country === 'All'));
-  }
-  buildSubjectPicker(systemKey);
-
-  // Tick the exact subjects the source DISPLAYED, via the shared comboLabels
-  // logic — never one tag at a time. This keeps the selection consistent with
-  // the combo shown and resolves maths correctly per system: one rigorous maths
-  // for level-based systems (e.g. IB AA HL, not SL+HL or the applied variant;
-  // SG H2, not H1+H2), and Maths + Further Maths only where genuinely separate.
-  const fields = opts.fields || plannerFields();
-  const isQuant = fields.some(isQuantitativeCategory);
-  const targetNames = new Set(comboLabels(tags, systemKey, isQuant));
-  $$('#subjectPicker input[type="checkbox"]').forEach(cb => {
-    if (targetNames.has(cb.value)) cb.checked = true;
-  });
-
-  onSubjectToggle();
-
-  if (fields.length) {
-    // Filter Check Combination to the relevant field(s) — an explicit lens
-    // choice, so it overrides the My Fields default for the session.
-    _categoryTouched = true;
-    state.selectedCategories = new Set(fields);
-    $$('#categoryPicker .category-chip').forEach(btn => {
-      const active = fields.includes(btn.dataset.category);
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-pressed', String(active));
-    });
-    renderCheckResults();
-  }
-
-  requestAnimationFrame(() => {
-    const results = $('checkResultsSection');
-    if (!results.classList.contains('hidden'))
-      results.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
-  });
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -8055,159 +5944,6 @@ const FIELD_COMBO_TAGS = {
   business:     [['Mathematics_Standard','Economics','Business'], ['Mathematics_Standard','Business','Economics']],
 };
 
-// Strengths are multi-select; this holds the current selection.
-const _selectedStrengths = new Set();
-
-// Field Overview context: where the student arrived from, and which
-// strengths they carried in (for the alignment highlight).
-let _overviewFrom = 'strengths';
-let _overviewStrengths = [];
-
-// The Strengths panel intro adapts to the year. For students two or more
-// years out it's open-ended discovery; for late-year students (subjects
-// already set) it's decision-oriented — the open question is the field, and
-// we lead with connecting fields to the subjects they already have.
-function renderStrengthsIntro() {
-  const intro = document.querySelector('#panel-strengths .panel-intro');
-  if (!intro) return;
-  $('strengthsNext').innerHTML = AltioraGuide.nextHereHtml('strengths');
-  const yrs = studentYears();
-  intro.textContent = (yrs != null && yrs <= 1)
-    ? "Still deciding what to apply for? Your subjects are set — tell us what you're good at, and we'll show you the fields that fit and how many courses your subjects already open in each."
-    : "Tell us what you're good at — we'll show you fields of study that match your natural abilities.";
-}
-
-function renderStrengthsGrid() {
-  const grid = $('strengthsGrid');
-  if (!grid) return;
-  grid.innerHTML = STRENGTHS_OPTIONS.map(opt => `
-    <button class="plan-cat-card${_selectedStrengths.has(opt.id) ? ' active' : ''}" data-strength="${opt.id}" aria-pressed="${_selectedStrengths.has(opt.id)}">
-      <span class="plan-cat-card__icon" style="font-size: 28px;" aria-hidden="true">${opt.icon}</span>
-      <span class="plan-cat-card__label">${esc(opt.label)}</span>
-      <span class="picker-hint-inline" style="margin-top: 6px;">${esc(opt.description)}</span>
-    </button>
-  `).join('');
-  grid.querySelectorAll('.plan-cat-card').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const id = btn.dataset.strength;
-      const nowOn = !_selectedStrengths.has(id);
-      if (nowOn) _selectedStrengths.add(id); else _selectedStrengths.delete(id);
-      btn.classList.toggle('active', nowOn);
-      btn.setAttribute('aria-pressed', String(nowOn));
-      renderStrengthsResults();
-    });
-  });
-}
-
-// Output FIELDS that match the selected strengths — never specific
-// courses. Fields matching MORE of the selected strengths come first.
-function renderStrengthsResults() {
-  if (dataLoadError) return;
-  const resultsDiv = $('strengthsSuggestions');
-  const section    = $('strengthsResults');
-  if (!resultsDiv || !section) return;
-
-  if (_selectedStrengths.size === 0) {
-    section.classList.add('hidden');
-    resultsDiv.innerHTML = '';
-    return;
-  }
-
-  // Tally how many selected strengths point at each field.
-  const counts = new Map();
-  _selectedStrengths.forEach(sid => {
-    const opt = STRENGTHS_OPTIONS.find(o => o.id === sid);
-    (opt?.fields || []).forEach(fid => counts.set(fid, (counts.get(fid) || 0) + 1));
-  });
-
-  const fieldIds = [...counts.keys()].sort((a, b) => {
-    const byCount = counts.get(b) - counts.get(a);
-    return byCount !== 0 ? byCount : FIELD_ORDER.indexOf(a) - FIELD_ORDER.indexOf(b);
-  });
-
-  logEvent('strengths_fields', { strengths: [..._selectedStrengths], field_count: fieldIds.length });
-
-  // Late-year framing: a student one year out or in their application year has
-  // their subjects set — the open question is the FIELD, not the subjects. On
-  // each card, connect the field to their EXISTING subjects.
-  const _yrs = studentYears();
-  const lateYear = _yrs != null && _yrs <= 1;
-  const showCoverage = lateYear && tagsFromProfile().size > 0;
-
-  resultsDiv.innerHTML = `${adviceLabelHtml()}<div class="field-cards">${
-    fieldIds.map(id => buildFieldCardHtml(id, { showCoverage })).join('')
-  }</div>`;
-  section.classList.remove('hidden');
-
-  // "Learn more" → the deep field profile (understand the field).
-  resultsDiv.querySelectorAll('[data-learn-field]').forEach(btn => {
-    btn.addEventListener('click', () =>
-      openFieldOverview(btn.dataset.learnField, { from: 'strengths', strengths: [..._selectedStrengths] })
-    );
-  });
-  // "Explore courses" → straight to the field's course list (skip the read).
-  resultsDiv.querySelectorAll('[data-courses-field]').forEach(btn => {
-    btn.addEventListener('click', () =>
-      goToFieldCourses(btn.dataset.coursesField, { from: 'strengths', strengths: [..._selectedStrengths] })
-    );
-  });
-  resultsDiv.querySelectorAll('[data-pin-category]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      // Keeping is instant — one click toggles the field. The candidateFields
-      // subscription re-renders these cards and every other surface (nav count,
-      // etc.), so no manual re-render and no interstitial.
-      togglePinnedField(btn.dataset.pinCategory);
-    });
-  });
-}
-
-// What the student's own subjects do in a field, from the same assessment every
-// page shows. Courses that list no required subjects are counted apart: nothing
-// is missing there, but nothing says the subjects suit it either.
-function fieldCoverageLineHtml(category) {
-  const read = courses.filter(c => c.category === category).map(c => assessmentFor(c).subjects);
-  if (!read.length) return '';
-  const have = read.filter(s => s.state === 'met' && s.rule !== 'choice').length, none = read.filter(s => s.state === 'none-listed' && s.rule !== 'choice').length;
-  const count = new Map();
-  read.filter(s => s.state === 'missing').flatMap(s => s.missing).forEach(m => count.set(m, (count.get(m) ?? 0) + 1));
-  const [top] = [...count].sort((a, b) => b[1] - a[1]), n = x => `${x} course${x === 1 ? '' : 's'}`;
-  const thin = have + none <= 2 || (have + none) / read.length < 0.2;
-  const text = `${have ? `You take the required subjects for ${n(have)} here.` : 'You don’t take the required subjects for any course here that lists them.'}${none ? ` ${have ? `${none} more` : n(none)} list${none === 1 ? 's' : ''} no required subjects.` : ''}${top ? ` ${n(top[1])} ask${top[1] === 1 ? 's' : ''} for ${top[0]}, which you don’t take.` : ''}`;
-  return `<p class="field-card__coverage${thin ? ' field-card__coverage--thin' : ''}" data-field-coverage><span class="field-card__label">From your subjects</span>${esc(text)}</p>`;
-}
-
-function buildFieldCardHtml(fieldId, opts = {}) {
-  const f = STRENGTH_FIELDS[fieldId];
-  if (!f) return '';
-  const pinned = (typeof AltioraState !== 'undefined')
-    && AltioraState.getCandidateFields().includes(f.category);
-  const coverageHtml = opts.showCoverage
-    ? fieldCoverageLineHtml(f.category)
-    : '';
-  return `
-    <article class="field-card" data-category="${esc(f.category)}"
-      style="--field-accent: var(--color-cat-${f.category}); --field-accent-bg: var(--color-cat-${f.category}-bg);">
-      <button class="field-card__pin${pinned ? ' field-card__pin--on' : ''}" type="button"
-              data-pin-category="${esc(f.category)}" aria-pressed="${pinned}"
-              aria-label="${pinned ? 'Kept' : 'Keep'} ${esc(f.name)}"
-              title="${pinned ? 'Kept — one of your fields' : `Keep ${esc(f.name)}`}">
-        <svg class="field-card__pin-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 2.75h12a1.25 1.25 0 0 1 1.25 1.25v17.4L12 17.55 4.75 21.4V4A1.25 1.25 0 0 1 6 2.75z"/>
-        </svg>
-        <span class="field-card__pin-text">${pinned ? 'Kept' : 'Keep'}</span>
-      </button>
-      <h3 class="field-card__name">${esc(f.name)}</h3>
-      <p class="field-card__what">${esc(f.what)}</p>
-      <p class="field-card__line"><span class="field-card__label">Where it leads</span>${esc(f.leads)}</p>
-      <p class="field-card__line" data-checked-subjects><span class="field-card__label">Checked requirements</span>${checkedSubjectCountsHtml(strengthFieldCourses(fieldId, f), AltioraState.getProfile().qualificationSystem || '', isQuantitativeCategory(f.category))}</p>
-      ${coverageHtml}
-      <div class="field-card__actions">
-        <button class="field-card__btn" type="button" data-learn-field="${esc(fieldId)}">Learn more →</button>
-        <button class="field-card__btn" type="button" data-courses-field="${esc(fieldId)}">Explore courses →</button>
-      </div>
-    </article>`;
-}
-
 /* ═══════════════════════════════════════════════════════════════
  * FIELD OVERVIEW  ("What [Field] needs")
  * A reusable orientation screen rendered from one function, reachable
@@ -8225,502 +5961,78 @@ function resolveFieldId(key) {
 // Session memory: which field overviews the student has opened. Powers the
 // graduation line ("you've explored N fields").
 
-// The long-form profile body — the discovery read that now LEADS the
-// Field Overview, with admissions material following under its own break.
-function fieldProfileHtml(fp) {
-  return `${adviceLabelHtml()}${fieldProfileBodyHtml(fp)}`;
-}
-function fieldProfileBodyHtml(fp) {
-  // Prose renderer with a light authoring convention for skimmability:
-  // **a bold lead-in phrase** at the head of a micro-paragraph. Escaping
-  // happens FIRST, so the markup can never inject anything.
-  const paras = txt => String(txt).split('\n\n').map(p =>
-    `<p class="fo-prose">${esc(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`).join('');
-  const branches = fp.branches.map(b =>
-    `<div class="fo-branch"><strong>${esc(b.name)}.</strong> ${esc(b.blurb)}</div>`).join('');
-  const myths = fp.misconceptions.map(m => `
-    <div class="fo-myth">
-      <p class="fo-myth__myth"><span class="fo-myth__label">People think</span>${esc(m.myth)}</p>
-      <p class="fo-myth__reality"><span class="fo-myth__label">Actually</span>${esc(m.reality)}</p>
-    </div>`).join('');
-  // Career destinations are descriptive context, not actions — a clean,
-  // scannable list (each on its own line with a small static marker), never
-  // tappable-looking pills and never an unreadable middot run-on.
-  const paths = `<ul class="fo-leads">${fp.careers.paths
-    .map(p => `<li class="fo-lead">${esc(p)}</li>`).join('')}</ul>`;
-  const compares = (fp.oftenComparedWith ?? []).map(c => {
-    const other = CATEGORY_LABEL_MAP[c.fieldId] ?? c.fieldId;
-    return `
-      <button type="button" class="fo-compare" data-compare-field="${esc(c.fieldId)}">
-        <span class="fo-compare__title">${esc(fp.name)} vs ${esc(other)}</span>
-        <span class="fo-compare__body">${esc(c.howToThinkAboutIt)}</span>
-        <span class="fo-compare__go">Read about ${esc(other)} →</span>
-      </button>`;
-  }).join('');
-  // Section list in reading order. The heading accent colour rotates through
-  // the four system palette tokens (yellow → coral → sage → lavender) by
-  // source index, so adjacent sections always differ — the Teak "candy
-  // accents rotating down the page" rhythm, not one flat yellow.
+// The longer read about a field (fieldProfiles), one question to a section.
+function fieldGuideHtml(cat, f) {
+  const fp = typeof fieldProfiles !== 'undefined' ? fieldProfiles[cat] : null;
+  const leads = `<section class="alt-gap" aria-labelledby="leadsTo"><h2 class="alt-subheading" id="leadsTo">Where it can lead</h2><p class="alt-text">${esc(f.leads)}</p></section>`;
+  if (!fp) return leads;
+  // **A bold lead-in** at the head of a paragraph is the only markup. Escaped
+  // first, so the text can never inject anything.
+  const paras = txt => String(txt).split('\n\n').map(p => `<p>${esc(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>`).join('');
+  const others = fp.oftenComparedWith ?? [];
   const sections = [
-    { id: 'overview',   nav: 'Overview',           head: 'What it actually is',              body: paras(fp.whatItIs) },
-    {                                              head: 'Where it branches',                body: branches },
-    { id: 'day',        nav: 'Day in the life',    head: 'A day in the life',                body: paras(fp.dayInTheLife) },
-    { id: 'degree',     nav: 'Degree vs school',   head: 'The degree vs the school subject', body: paras(fp.degreeVsSchool) },
-    {                                              head: "Who thrives — and who doesn't",    body: paras(fp.whoThrives) },
-    { id: 'myths',      nav: 'Misconceptions',     head: 'Misconceptions',                   body: myths },
-    { id: 'leads',      nav: 'Where it leads',     head: 'Where it leads',                   body: `${paths}${paras(fp.careers.honestNote)}` },
+    ['What it actually is', paras(fp.whatItIs)],
+    ['Where it branches', fp.branches.map(b => `<p><strong>${esc(b.name)}.</strong> ${esc(b.blurb)}</p>`).join('')],
+    ['A day in the life', paras(fp.dayInTheLife)],
+    ['The degree and the school subject', paras(fp.degreeVsSchool)],
+    ['Who enjoys it, and who doesn’t', paras(fp.whoThrives)],
+    ['What people get wrong', fp.misconceptions.map(m => `<p><strong>People think:</strong> ${esc(m.myth)}</p><p><strong>Actually:</strong> ${esc(m.reality)}</p>`).join('')],
+    ['Jobs it leads to', `<ul>${fp.careers.paths.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${paras(fp.careers.honestNote)}`],
+    ...(others.length ? [['Fields it’s compared with', others.map(c => { const name = CATEGORY_LABEL_MAP[c.fieldId] ?? c.fieldId; return `<p><strong>${esc(name)}.</strong> ${esc(c.howToThinkAboutIt)}</p><button type="button" class="alt-link alt-link--tap" data-g="field" data-id="${esc(c.fieldId)}">Open ${esc(name)}</button>`; }).join('')]] : []),
+    ...(fp.roadmap ? [['Books, competitions and projects', fieldRoadmapHtml(fp.roadmap)]] : []),
   ];
-  if (compares) sections.push({ head: 'Often compared with', body: `<div class="fo-compares">${compares}</div>` });
-  // Supercurricular roadmap — placed after "Often compared with", named to
-  // match the Story Bank so the tie-in reads as one idea.
-  if (fp.roadmap) {
-    sections.push({
-      id: 'roadmap', nav: 'Building your story',
-      head: `Building your ${fp.name} story`,
-      body: fieldRoadmapHtml(fp.roadmap),
-      // Explicit accent: this is the LAST profile section, and the admissions
-      // block that follows opens on a hardcoded yellow. Sage keeps every
-      // adjacent pair distinct across the seam (…lavender → sage → yellow…).
-      accent: 'fo-accent-sage',
-    });
-  }
-
-  const navItems = sections.filter(s => s.nav)
-    .map(s => `<a class="fo-anchornav__link" href="#fo-sec-${s.id}" data-fo-anchor="fo-sec-${s.id}">${esc(s.nav)}</a>`)
-    .concat(`<a class="fo-anchornav__link" href="#foGateBreak" data-fo-anchor="foGateBreak">Getting in</a>`)
-    .join('');
-  const nav = `<nav class="fo-anchornav" aria-label="Jump to a section">${navItems}</nav>`;
-
-  return nav + sections.map((s, i) =>
-    `<section class="fo-section"${s.id ? ` id="fo-sec-${s.id}"` : ''}><h2 class="fo-section__head ${s.accent ?? FO_HEAD_ACCENTS[i % FO_HEAD_ACCENTS.length]}">${esc(s.head)}</h2>${s.body}</section>`
-  ).join('');
+  return `${leads}<section class="alt-gap" aria-labelledby="readMore"><h2 class="alt-subheading" id="readMore">Go deeper</h2>${adviceLabelHtml()}<div class="alt-folds">${sections.map(([h, b]) => `<details class="alt-more"><summary>${esc(h)}</summary><div class="alt-more__body alt-read">${b}</div></details>`).join('')}</div></section>`;
 }
 
-// "Building your [Field] story" — reading, verified competitions, and
-// self-starter project prompts, closing with the Story Bank tie-in.
-// Deliberately makes NO claim about what universities require or prefer.
+// Reading, verified competitions and projects to start. Makes no claim about
+// what universities require or prefer.
 function fieldRoadmapHtml(rm) {
-  const reading = (rm.reading ?? []).map(r => `
-    <li class="fo-road__item">
-      <span class="fo-road__title">${esc(r.title)}</span>
-      <span class="fo-road__by">${esc(r.by)}</span>
-      <span class="fo-road__note">${esc(r.note)}</span>
-    </li>`).join('');
-  const comps = (rm.competitions ?? []).map(c => `
-    <li class="fo-road__item">
-      <span class="fo-road__title">${esc(c.name)}</span>
-      <span class="fo-road__note">${esc(c.line)}</span>
-      <a class="fo-road__link" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Official site →</a>
-    </li>`).join('');
-  const projects = (rm.projects ?? []).map(p => `<li class="fo-road__item fo-road__item--plain">${esc(p)}</li>`).join('');
-
-  return `
-    <p class="fo-prose fo-road__lead">Depth beats a long list. These are real starting points — pick one you would
-      genuinely enjoy, and let it become something you can talk about.</p>
-    <div class="fo-road">
-      <div class="fo-road__group">
-        <h3 class="fo-road__head">Reading &amp; listening</h3>
-        <ul class="fo-road__list">${reading}</ul>
-      </div>
-      <div class="fo-road__group">
-        <h3 class="fo-road__head">Competitions &amp; challenges</h3>
-        <ul class="fo-road__list">${comps}</ul>
-        <p class="fo-road__caveat">Dates and eligibility change each year — check the official page before planning around one.</p>
-      </div>
-      <div class="fo-road__group">
-        <h3 class="fo-road__head">Projects you can start now</h3>
-        <ul class="fo-road__list">${projects}</ul>
-      </div>
-    </div>
-    <p class="fo-road__tiein">Done something like this?
-      <button type="button" class="fo-road__tiein-btn" data-open-story>Add it to your story →</button></p>`;
+  const list = (head, items) => (items.length ? `<h3>${head}</h3><ul>${items.join('')}</ul>` : '');
+  return `<p>Pick one you’d enjoy. Depth beats a long list.</p>
+    ${list('Read or listen', (rm.reading ?? []).map(r => `<li><strong>${esc(r.title)}</strong>, ${esc(r.by)}. ${esc(r.note)}</li>`))}
+    ${list('Enter', (rm.competitions ?? []).map(c => `<li><strong>${esc(c.name)}</strong>. ${esc(c.line)} <a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">Official site</a></li>`))}
+    <p>Dates and eligibility change each year. Check the official page first.</p>
+    ${list('Make', (rm.projects ?? []).map(p => `<li>${esc(p)}</li>`))}
+    <button type="button" class="alt-link alt-link--tap" data-open-story>Add something you’ve done to your story</button>`;
 }
 
-// Rotating heading-accent classes (see .fo-accent-* in styles.css). Cycled by
-// source order so consecutive section headings never share a colour.
-const FO_HEAD_ACCENTS = ['fo-accent-yellow', 'fo-accent-coral', 'fo-accent-sage', 'fo-accent-lavender'];
-
-// Jump straight from a field card to that field's course list, skipping the
-// profile read. Sets the same exploreField context openFieldOverview would,
-// then hands off to the shared Check Combination entry point.
-function goToFieldCourses(key, opts = {}) {
-  const fieldId = resolveFieldId(key);
-  const f = fieldId && STRENGTH_FIELDS[fieldId];
+// Open one field's page, from its id or its category.
+function openFieldOverview(key, { from = 'strengths' } = {}) {
+  const fieldId = resolveFieldId(key), f = fieldId && STRENGTH_FIELDS[fieldId];
   if (!f) return;
-
-  showWorkspace();
-
+  showWorkspace();   // a ?field= link can arrive before the workspace is shown
   state.exploreField = { category: f.category, name: f.name, fieldId };
-  _overviewFrom = opts.from || 'strengths';
-  _overviewStrengths = opts.strengths || [...(_selectedStrengths || [])];
-
-  logEvent('field_card_to_courses', { field: fieldId });
-  proceedToCheckFromField();
-}
-
-// Open the overview for a field/category. opts: { from, strengths }.
-function openFieldOverview(key, opts = {}) {
-  const fieldId = resolveFieldId(key);
-  const f = fieldId && STRENGTH_FIELDS[fieldId];
-  if (!f) return;
-
-  // Make sure the workspace chrome is visible (covers direct ?field= entry).
-  showWorkspace();
-
-  state.exploreField = { category: f.category, name: f.name, fieldId };
-  _overviewFrom = opts.from || 'strengths';
-  _overviewStrengths = opts.strengths || [...(_selectedStrengths || [])];
-
-  logEvent('field_overview_open', { field: fieldId, from: _overviewFrom });
+  logEvent('field_overview_open', { field: fieldId, from });
   switchMode('field-overview');
-  renderFieldOverview(fieldId);
-  markRoute({ v: 'field', fieldId, from: _overviewFrom });
-  requestAnimationFrame(() =>
-    $('panel-field-overview')?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
-  );
+  AltioraDiscover.renderField(fieldId);
+  markRoute({ v: 'field', fieldId, from });
+  window.scrollTo(0, 0);
 }
 
-function renderFieldOverview(fieldId) {
-  const panel = $('panel-field-overview');
-  const f = STRENGTH_FIELDS[fieldId];
-  if (!panel || !f) return;
-
-  const cat        = f.category;
-  const sys        = state.checkSystem;            // may be '' → generic terms
-  const isQuant    = isQuantitativeCategory(cat);
-  const catCourses = courses.filter(c => c.category === cat);
-
-  // ── Subjects this field needs — what a MAJORITY of courses require,
-  //    not the union of outliers; maths collapsed; system/quant labels.
-  const ft = fieldSubjectTags(cat);
-  const helpfulTags = ft.helpful.filter(t => !ft.core.includes(t));
-  const coreLabels    = requirementLabels(ft.core, sys, isQuant);
-  const helpfulLabels = requirementLabels(helpfulTags, sys, isQuant).filter(l => !coreLabels.includes(l));
-  const chipsFrom = labels => labels.length
-    ? `<div class="fo-chips">${labels.map(l => `<span class="fo-chip">${esc(l)}</span>`).join('')}</div>`
-    : `<p class="fo-muted">No specific subjects — courses here are broadly open.</p>`;
-  const outlierNote = ft.outliers
-    ? `<p class="fo-muted fo-muted--hint">Some specialised courses (e.g. interdisciplinary or niche degrees) have different requirements — check individual courses.</p>`
-    : '';
-
-  // ── Strong combinations (reused planner ranking) ────────────────
-  const combos = combosForDisplay(cat, sys, isQuant, 3);
-  const combosHtml = combos.length
-    ? combos.map(({ combo, opens }) => {
-        // Same honest sizing as the planner: a partial set shows a visible
-        // free-choice slot so it never reads as a complete application.
-        const free = freeChoiceChipHtml(comboFreeSlots(combo, sys, isQuant));
-        return `
-        <button type="button" class="fo-combo fo-combo--action" data-combo-tags="${esc(JSON.stringify(combo))}">
-          <span class="fo-combo__subjects">${comboLabels(combo, sys, isQuant).map(l => `<span class="fo-chip fo-chip--accent">${esc(l)}</span>`).join('')}${free ? `<span class="fo-chip fo-chip--free">${esc(freeSlotText(comboFreeSlots(combo, sys, isQuant)))}</span>` : ''}</span>
-          <span class="fo-combo__count">opens ${opens} course${opens === 1 ? '' : 's'}<span class="fo-combo__go" aria-hidden="true">→</span></span>
-        </button>`;
-      }).join('') + planComboNoteHtml(combos, sys, isQuant)
-    : `<p class="fo-muted">No standout combinations — most courses here are flexible on subjects.</p>`;
-
-  // Alignment highlight from carried strengths.
-  const aligned = (_overviewStrengths || [])
-    .map(sid => STRENGTHS_OPTIONS.find(o => o.id === sid))
-    .filter(o => o && o.fields.includes(fieldId))
-    .map(o => o.label);
-  const alignHtml = aligned.length
-    ? `<p class="fo-align">✓ Your strengths (${esc(aligned.join(', '))}) align well with this field.</p>`
-    : '';
-
-  // ── What to expect: admission tests + grade range ───────────────
-  // Facts from checked requirement records only (a record with a source
-  // and a last-checked date). Ranges are full, never trimmed, and say how
-  // many checked courses they come from; none → "Insufficient verified data".
-  const testChecked = catCourses.filter(c => recordChecked(c, 'admissionsTests'));
-  const testFreq = {};
-  testChecked.forEach(c => (c.admissionTests ?? []).forEach(t => { testFreq[t] = (testFreq[t] ?? 0) + 1; }));
-  const tests = Object.entries(testFreq).sort((a, b) => b[1] - a[1]);
-  const testOf = `of ${testChecked.length} checked course${testChecked.length === 1 ? '' : 's'}`;
-  const testsLine = !testChecked.length
-    ? `Admission tests: ${AltioraTrustUI.insufficientDataHtml()}`
-    : tests.length
-      ? `Admission tests named by checked courses: ${tests.map(([t, n], i) => `<strong>${esc(t)}</strong> (${n}${i === 0 ? ` ${testOf}` : ''})`).join(', ')}.`
-      : `None of the ${testChecked.length} checked course${testChecked.length === 1 ? '' : 's'} names an admission test.`;
-
-  // ── Grade expectations, respecting the selected system (or none) ──
-  // Never assume A-Level. Only A-Level and IB have per-course grade data.
-  const sysLabel = sys ? (qualificationMappings[sys]?.systemLabel ?? sys) : null;
-
-  // A-Level letter range across checked A-Level records, strongest first.
-  // Only offers that start with grade letters go in the range (the leading
-  // token, e.g. "AAA" of "AAA including …"); an offer stated in words is
-  // counted beside it, never ranked.
-  const GRADE_TOKEN = /^(?:A\*|[A-E]){3,4}/;
-  const alChecked = catCourses.filter(c => c.grades?.aLevels && recordChecked(c, 'aLevel'));
-  const alGraded = alChecked.map(c => GRADE_TOKEN.exec(String(c.grades.aLevels).trim())?.[0]).filter(Boolean);
-  const alWords = alChecked.length - alGraded.length;
-  let alRange = null;
-  if (alGraded.length) {
-    const ranked = alGraded.sort((a, b) => aLevelOfferStrength(a) - aLevelOfferStrength(b));
-    const weak = ranked[0], strong = ranked[ranked.length - 1];
-    const words = alWords ? `; ${alWords} more state${alWords === 1 ? 's' : ''} the offer in words` : '';
-    alRange = `${weak === strong ? strong : `${strong}–${weak}`} at A-Level (${alGraded.length} checked course${alGraded.length === 1 ? '' : 's'}${words})`;
-  }
-  // IB points range (low → high) across checked IB records.
-  const ibChecked = catCourses.filter(c => typeof c.grades?.ib === 'number' && !isNaN(c.grades.ib) && recordChecked(c, 'ib'));
-  let ibRange = null;
-  if (ibChecked.length) {
-    const sorted = ibChecked.map(c => c.grades.ib).sort((a, b) => a - b);
-    const lo = sorted[0], hi = sorted[sorted.length - 1];
-    ibRange = `${lo === hi ? `${hi} points` : `${lo}–${hi} points`} in the IB (${ibChecked.length} checked course${ibChecked.length === 1 ? '' : 's'})`;
-  }
-
-  const noData = `Grades: ${AltioraTrustUI.insufficientDataHtml()}`;
-  let gradeLine;
-  if (sys === 'UK_A_Level') {
-    gradeLine = alRange ? `Checked courses ask for ${esc(alRange)}.` : noData;
-  } else if (sys === 'IB') {
-    gradeLine = ibRange ? `Checked courses ask for ${esc(ibRange)}.` : noData;
-  } else if (sys) {
-    // AP / Singapore A-Level / HK DSE — no per-system grade range here.
-    gradeLine = `${noData}. Check individual courses for ${esc(sysLabel)} requirements.`;
-  } else {
-    // No system selected — give a multi-system picture, never A-Level alone.
-    const parts = [];
-    if (alRange) parts.push(esc(alRange));
-    if (ibRange) parts.push(esc(ibRange));
-    gradeLine = parts.length ? `Checked courses ask for ${parts.join('; ')}.` : noData;
-  }
-  const usShare = catCourses.length ? catCourses.filter(c => c.holisticAdmission).length / catCourses.length : 0;
-  const holisticLine = usShare >= 0.3
-    ? `Many courses here (especially US) use holistic admissions — grades are one factor alongside essays, activities, and recommendations.`
-    : '';
-
-  const accent = `--fo-accent: var(--color-cat-${cat}); --fo-accent-bg: var(--color-cat-${cat}-bg);`;
-  const backLabel = _overviewFrom === 'check' ? '← Back to Check Combination'
-                  : _overviewFrom === 'plan'  ? '← Back to Subject Planner'
-                  : '← Back to fields';
-
-  const foPinned = (typeof AltioraState !== 'undefined')
-    && AltioraState.getCandidateFields().includes(cat);
-  const pinBtn = id => `<button type="button" id="${id}" class="pin-btn${foPinned ? ' pin-btn--on' : ''}"
-                aria-pressed="${foPinned}">${foPinned ? '✓ Kept as one of your fields' : 'Keep this field'}</button>`;
-
-  // Deep profile (authored discovery content). When present it LEADS the
-  // page; the admissions material follows under "What it takes to get in".
-  const fp = (typeof fieldProfiles !== 'undefined') ? fieldProfiles[cat] : null;
-
-  panel.innerHTML = `
-    <div class="fo" style="${accent}">
-      <header class="fo__header">
-        <span class="fo__eyebrow">${fp ? 'Field guide' : 'What this field needs'}</span>
-        <h1 class="fo__title">${esc(f.name)}</h1>
-        ${fp ? '' : `<p class="fo__desc">${esc(f.what)}</p>`}
-        ${alignHtml}
-        ${pinBtn('foPinField')}
-      </header>
-
-      ${fp ? fieldProfileHtml(fp) : ''}
-      ${fp ? `<div class="fo-profile-end">${pinBtn('foPinFieldEnd')}</div>
-      <h2 class="fo-gate-break" id="foGateBreak">What it takes to get in</h2>` : ''}
-
-      <section class="fo-section">
-        <h2 class="fo-section__head fo-accent-yellow">Subjects this field needs</h2>
-        <div class="fo-subjects">
-          <div>
-            <span class="fo-label">Usually required</span>
-            ${chipsFrom(coreLabels)}
-          </div>
-          <div>
-            <span class="fo-label">Helpful, not always required</span>
-            ${chipsFrom(helpfulLabels)}
-          </div>
-        </div>
-        ${outlierNote}
-        <p class="fo-expect" data-checked-subjects>Checked requirements: ${checkedSubjectCountsHtml(catCourses, sys, isQuant)}</p>
-        ${adviceLabelHtml()}
-        ${sys ? '' : `<p class="fo-muted fo-muted--hint">Pick a qualification system in Check Combination to see these in your own subjects.</p>`}
-      </section>
-
-      <section class="fo-section">
-        ${sys === 'US_AP'
-          ? `<h2 class="fo-section__head fo-accent-coral">Building a strong AP profile</h2>`
-          : `<h2 class="fo-section__head fo-accent-coral">Typical strong combinations</h2>
-        ${adviceLabelHtml(MATCHING_BASIS)}
-        <div class="fo-combos">${combosHtml}</div>
-        ${sys ? '' : `<p class="fo-muted fo-muted--hint">Example combinations shown in general terms — pick your qualification system in Check Combination to see them in your own subjects.</p>`}`}
-      </section>
-
-      <section class="fo-section">
-        <h2 class="fo-section__head fo-accent-sage">What to expect</h2>
-        <p class="fo-expect">${testsLine}</p>
-        ${gradeLine ? `<p class="fo-expect">${gradeLine}</p>` : ''}
-        ${holisticLine ? `<p class="fo-expect fo-expect--muted">${holisticLine}</p>` : ''}
-      </section>
-
-      ${fp ? '' : `
-      <section class="fo-section">
-        <h2 class="fo-section__head fo-accent-lavender">Where it leads</h2>
-        <p class="fo-expect">${esc(f.leads)}</p>
-      </section>`}
-
-      <div class="fo-fork">
-        <p class="fo-fork__lead">What would you like to do next?</p>
-        <div class="fo-fork__choices">
-          <div class="fo-choice">
-            <button type="button" class="fo-btn fo-btn--primary" id="foSeeCourses">See courses I qualify for →</button>
-            <span class="fo-choice__hint">If you've already chosen your subjects</span>
-          </div>
-          <div class="fo-choice">
-            <button type="button" class="fo-btn" id="foPlanSubjects">Help me plan my subjects →</button>
-            <span class="fo-choice__hint">If you're still deciding what to take</span>
-          </div>
-        </div>
-        <button type="button" class="fo-back" id="foBack">${esc(backLabel)}</button>
-      </div>
-    </div>`;
-
-  $('foSeeCourses')?.addEventListener('click', proceedToCheckFromField);
-  $('foPlanSubjects')?.addEventListener('click', planForField);
-
-  // Typical strong combinations → Check Combination with those exact subjects.
-  panel.querySelectorAll('[data-combo-tags]').forEach(row =>
-    row.addEventListener('click', () =>
-      checkFieldCombo(cat, JSON.parse(row.dataset.comboTags), sys || AltioraState.getProfile().qualificationSystem)));
-  // Keeping from the profile is instant — the candidateFields subscription
-  // re-syncs the pin buttons here AND the nav count, so no re-render needed.
-  const pinHere = () => togglePinnedField(cat);
-  $('foPinField')?.addEventListener('click', pinHere);
-  $('foPinFieldEnd')?.addEventListener('click', pinHere);
-
-  // Comparison links navigate between profiles.
-  panel.querySelectorAll('[data-compare-field]').forEach(btn =>
-    btn.addEventListener('click', () =>
-      openFieldOverview(btn.dataset.compareField, { from: _overviewFrom, strengths: _overviewStrengths })));
-
-  // Anchor nav: smooth in-page jumps. Handled rather than left to the native
-  // hash so the sticky bar never covers the heading, and so the URL keeps the
-  // app's own route rather than gaining a stray fragment.
-  panel.querySelectorAll('[data-fo-anchor]').forEach(a =>
-    a.addEventListener('click', e => {
-      e.preventDefault();
-      document.getElementById(a.dataset.foAnchor)
-        ?.scrollIntoView({ behavior: scrollMotion(), block: 'start' });
-    }));
-  // Unified back: one step through app history (same as the nav "← Back" and
-  // the browser Back button). The label stays contextual; the mechanism is one.
-  $('foBack')?.addEventListener('click', appBack);
+// “Getting in” on a field page: facts from checked requirement records only,
+// each with the number of courses behind it. Grade ranges are full, never trimmed.
+function fieldFacts(list, sys, isQuant) {
+  const of = n => ` of ${n} checked course${n === 1 ? '' : 's'}`, none = AltioraTrustUI.insufficientDataHtml();
+  const tested = list.filter(c => recordChecked(c, 'admissionsTests')), counts = {};
+  tested.forEach(c => (c.admissionTests ?? []).forEach(t => { counts[t] = (counts[t] ?? 0) + 1; }));
+  const tests = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  // Only offers that start with grade letters go in the range (“AAA” of
+  // “AAA including …”). An offer stated in words is counted beside it, never ranked.
+  const al = list.filter(c => c.grades?.aLevels && recordChecked(c, 'aLevel')), letters = al.map(c => /^(?:A\*|[A-E]){3,4}/.exec(String(c.grades.aLevels).trim())?.[0]).filter(Boolean).sort((a, b) => aLevelOfferStrength(b) - aLevelOfferStrength(a));
+  const ib = list.filter(c => typeof c.grades?.ib === 'number' && recordChecked(c, 'ib')).map(c => c.grades.ib).sort((a, b) => a - b);
+  const span = l => (l[0] === l[l.length - 1] ? `${l[0]}` : `${l[0]}–${l[l.length - 1]}`);
+  const grades = [
+    ...(letters.length && (!sys || sys === 'UK_A_Level') ? [`${span(letters)} at A-Level (${letters.length}${of(al.length)}${al.length > letters.length ? '; the rest say it in words' : ''})`] : []),
+    ...(ib.length && (!sys || sys === 'IB') ? [`${span(ib)} IB points (${ib.length} checked course${ib.length === 1 ? '' : 's'})`] : []),
+  ];
+  const holistic = list.filter(c => c.holisticAdmission).length;
+  return [
+    ['Subjects', checkedSubjectCountsHtml(list, sys, isQuant)],
+    ['Grades', grades.length ? esc(`${grades.join('; ')}.`) : none],
+    ['Tests', !tested.length ? none : tests.length ? esc(`${tests.map(([t, n], i) => `${t}: ${n}${i ? '' : of(tested.length)}`).join('; ')}.`) : esc(`None named by the ${tested.length} checked courses.`)],
+    ...(holistic >= list.length * 0.3 && holistic ? [['Whole application', esc(`${holistic} of ${list.length} courses, mostly in the US, read essays and activities beside grades.`)]] : []),
+  ];
 }
-
-// Action fork → Check Combination, with the field filter active and no
-// country assumption. The exploring → building step of the funnel.
-// Set the active qualification system for Check Combination and rebuild the
-// dependent UI. Shared by the system dropdown and by flows that auto-select a
-// system (e.g. arriving from Field Overview). buildSubjectPicker re-applies any
-// active field filter, so the exploration context is preserved.
-// Field Overview: a "typical strong combination" row → Check Combination with
-// those exact subjects, filtered to this field. Reuses the planner's routing
-// (switchToPlanCombo), scoped to the single field so the "opens N" count and
-// the Check results describe the same set.
-function checkFieldCombo(cat, tags, systemKey) {
-  logEvent('fo_combo_to_check', { field: cat, subjects: tags });
-  enterStage('building');   // the same graduation the "See courses" button uses
-  switchToPlanCombo(tags, systemKey, { fields: [cat], resetCountry: true });
-}
-
-function proceedToCheckFromField() {
-  if (!state.exploreField) return;
-  logEvent('field_overview_to_check', { field: state.exploreField.fieldId });
-  // System is always set (onboarding), so Check opens pre-configured.
-  enterStage('building');
-  state.countryFilter = 'All';
-  $$('#countryFilterBar .filter-btn').forEach(b =>
-    b.classList.toggle('active', b.dataset.country === 'All'));
-
-  applyExploreFieldFilter();
-  renderExploreContextBanner();
-  renderCheckEmptyState();
-  if (state.selectedSubjects.length > 0) renderCheckResults();
-  requestAnimationFrame(() =>
-    $('panel-check')?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
-  );
-}
-
-// Action fork → Subject Planner, with this field pinned as a candidate.
-function planForField() {
-  const cat = state.exploreField?.category;
-  if (!cat) return;
-  logEvent('field_overview_to_plan', { field: state.exploreField.fieldId });
-  // Pin the field (no-op if already pinned). If the student already keeps 3
-  // other fields, say so gently and let them manage the set in the planner.
-  if (!AltioraState.getCandidateFields().includes(cat)
-      && !AltioraState.addCandidateField(cat)) {
-    showToast(`You can keep up to ${AltioraState.MAX_CANDIDATE_FIELDS} fields — remove one to add ${CATEGORY_LABEL_MAP[cat] ?? cat}.`);
-  }
-  enterStage('choosing');   // choosing stage's primary tool is the planner
-  renderPlanResults();      // syncs the grid selection internally
-  requestAnimationFrame(() =>
-    $('panel-plan')?.scrollIntoView({ behavior: scrollMotion(), block: 'start' })
-  );
-}
-
-// Apply the active field's category to the live filter + category chips.
-// Safe to call repeatedly (e.g. after buildSubjectPicker clears the chips).
-function applyExploreFieldFilter() {
-  if (!state.exploreField) return;
-  const cat = state.exploreField.category;
-  state.selectedCategories = new Set([cat]);
-  $$('#categoryPicker .category-chip').forEach(btn => {
-    const active = btn.dataset.category === cat;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-}
-
-// Context banner at the top of Check Combination, shown while a field is
-// being explored. Persists even before a qualification system is picked.
-function renderExploreContextBanner() {
-  const banner = $('exploreContextBanner');
-  if (!banner) return;
-  const ef = state.exploreField;
-  if (!ef) {
-    banner.classList.add('hidden');
-    banner.innerHTML = '';
-    return;
-  }
-  const count = (typeof courses !== 'undefined')
-    ? courses.filter(c => c.category === ef.category).length : 0;
-  const prompt = state.checkSystem
-    ? ''
-    : ' Select your qualification system to see what you qualify for.';
-  banner.innerHTML = `
-    <div class="explore-context__body">
-      <p class="explore-context__text">
-        <strong>Exploring ${esc(ef.name)} courses</strong> — ${count} course${count === 1 ? '' : 's'} across all countries.${prompt}
-      </p>
-      <div class="explore-context__actions">
-        ${ef.fieldId ? `<button type="button" class="explore-context__about" id="exploreContextAbout">About ${esc(ef.name)} →</button>` : ''}
-        <button type="button" class="explore-context__clear" id="exploreContextClear">Clear field filter</button>
-      </div>
-    </div>`;
-  banner.classList.remove('hidden');
-  $('exploreContextClear')?.addEventListener('click', clearExploreField);
-  $('exploreContextAbout')?.addEventListener('click', () =>
-    openFieldOverview(ef.fieldId, { from: 'check' }));
-}
-
-// Remove the field context and its category filter; show all courses again.
-function clearExploreField() {
-  state.exploreField = null;
-  // "Clear field filter" = show everything: respect that for the session
-  // rather than snapping to the My Fields default.
-  _categoryTouched = true;
-  state.selectedCategories.clear();
-  $$('#categoryPicker .category-chip').forEach(b => {
-    b.classList.remove('active');
-    b.setAttribute('aria-pressed', 'false');
-  });
-  renderExploreContextBanner();
-  renderCheckEmptyState();
-  logEvent('explore_field_clear', {});
-  if (state.selectedSubjects.length > 0) renderCheckResults();
-}
-
 
 /* ═══════════════════════════════════════════════════════════════
  * UTILITY
@@ -8767,22 +6079,8 @@ function init() {
   // A plan saved here that couldn't be read: say so, and offer the choices.
   renderLoadProblemBanner();
 
-  populateSystemSelects();
-  buildCountryFilterBar();
-  buildCategoryPicker();
-  buildPlanCategoryGrid();
-
-  // In-results search filter (university / course name) — instant, no re-render.
-  const resultSearchInput = $('resultSearchInput');
-  if (resultSearchInput) {
-    resultSearchInput.addEventListener('input', e => {
-      state.resultSearch = e.target.value;
-      applyResultSearch(state.resultSearch);
-    });
-  }
-
   // System selection cards (second onboarding step)
-  $$('#systemSelect .stage-card').forEach(card =>
+  $$('#systemCards .alt-choice').forEach(card =>
     card.addEventListener('click', () => chooseSystem(card.dataset.system))
   );
 
@@ -8817,49 +6115,9 @@ function init() {
   AltioraState.subscribe(syncShortlistSurfaces);
   syncShortlistSurfaces();
 
-  // "My fields" indicator — persistent access to the kept candidate fields.
-  $('fieldsLink')?.addEventListener('click', e => { e.stopPropagation(); toggleFieldsMenu(); });
-  $('fieldsMenu')?.addEventListener('click', e => {
-    e.stopPropagation();   // clicks inside the popover shouldn't close it via the document listener
-    const openBtn = e.target.closest('[data-open-field]');
-    if (openBtn) { closeFieldsMenu(); openFieldOverview(openBtn.dataset.openField, { from: 'strengths' }); return; }
-    const rmBtn = e.target.closest('[data-remove-field]');
-    if (rmBtn) { togglePinnedField(rmBtn.dataset.removeField); /* subscription re-renders, popover stays open */ }
-  });
-  document.addEventListener('click', closeFieldsMenu);
-
-  // About pill: tap/click toggles, close control, click-away and Escape
-  // dismiss — same popover pattern as the fields menu. Hover-reveal is CSS,
-  // on hover-capable devices only.
-  const aboutSet = open => {
-    $('aboutPanel')?.classList.toggle('open', open);
-    $('aboutPill')?.setAttribute('aria-expanded', String(open));
-  };
-  $('aboutPill')?.addEventListener('click', e => {
-    e.stopPropagation();
-    aboutSet(!$('aboutPanel')?.classList.contains('open'));
-  });
-  // Closing from inside the panel hands focus back to the pill, so a
-  // keyboard user is never dropped onto <body>; tabbing out closes it.
-  const aboutCloseToPill = () => {
-    const inside = $('aboutPanel')?.contains(document.activeElement);
-    aboutSet(false);
-    if (inside) $('aboutPill')?.focus();
-  };
-  $('aboutClose')?.addEventListener('click', e => { e.stopPropagation(); aboutCloseToPill(); });
-  $('aboutPanel')?.addEventListener('click', e => e.stopPropagation());
-  $('aboutPanel')?.closest('.about-wrap')?.addEventListener('focusout', e => {
-    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) aboutSet(false);
-  });
-  document.addEventListener('click', () => aboutSet(false));
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') aboutCloseToPill(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFieldsMenu(); });
-  // One reactive fan-out keeps EVERY candidateFields surface in sync (nav
-  // count/dropdown, field-profile pins, Strengths KEEP buttons, planner grid,
-  // home summary) — no per-surface desync possible.
+  // Interests: the pages that show them redraw when they change (seeded so init doesn't draw twice).
   _lastCandidateSig = (AltioraState.getCandidateFields() || []).join('|');   // seed so init doesn't double-render
   AltioraState.subscribe(syncCandidateFieldSurfaces);
-  updateFieldsIndicator();
 
   // Achievements log: the list is a direct projection of state, re-rendered
   // on every change (same anti-desync pattern as the fan-outs above).
@@ -8874,6 +6132,7 @@ function init() {
   wireApplyingChecklist();
   wireBackupControls();
   AltioraGuide.init();
+  AltioraDiscover.init();
   wireSharePanel();
   wireInterviewPractice();
   wireStatementDrafting();
@@ -8893,8 +6152,9 @@ function init() {
     _restoringRoute = true;
     try { renderRoute(route); } finally { _restoringRoute = false; }
     updateBackControl();
+    focusAfterBack();
   });
-  $('planSwitchToCheck').addEventListener('click', () => switchMode('check'));
+  document.addEventListener('click', e => { _pressed = openerOf(e.target.closest?.('button, a, summary')); }, true);
 
   // ── Entry router ─────────────────────────────────────────────
   // New students answer the first questions, then land on Home. Returning
@@ -8917,9 +6177,9 @@ function init() {
   const _params = new URLSearchParams(window.location.search);
   // Only plain views: a step or a field needs more than its name.
   const _view = _params.get('view') === 'month' ? 'timeline' : _params.get('view') ?? '';
-  if (/^[a-z]+$/.test(_view) && !['task', 'home'].includes(_view) && $(`panel-${_view}`)) _linkedView = _view;
+  if (/^[a-z]+$/.test(_view) && !['task', 'home'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
   if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) AltioraGuide.showReason();
-  else if (!_savedSystem) showSystemSelect();
+  else if (needsSystem(_profile)) showSystemSelect();
   else if (_profile.yearsUntilApplication == null) showYearSelect();
   // A new school year has started since the year group was set: ask, never advance it silently.
   // Someone whose entry year has arrived has left school: Home asks about results and starting instead.

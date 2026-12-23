@@ -1,0 +1,167 @@
+# The redesign, phase by phase
+
+The approved direction: ivory paper, forest serif headings, one filled action per screen, the river panorama. It
+moves over one phase at a time, and each phase is reviewed on its own. Advice, requirements, saved plans and routes
+don't change.
+
+| Phase | Screens | State |
+|---|---|---|
+| 1 | Shared foundation, public homepage | Approved |
+| 2 | First questions, navigation, Home | Approved |
+| 3 | Explore and Universities | In review |
+| 4 | Plan, progress and applying | Not started |
+| 5 | Everything else, including the generated pages | Not started |
+
+## How it fits together
+
+- **`tokens.css`**, the `--alt-*` set: every value a migrated screen uses. The older `--ce-*` and `--color-*` sets
+  serve the other screens until they move, and go when nothing uses them.
+- **`design.css`**: the shared parts. Every rule needs an `alt-` class, so it can't restyle a screen that hasn't moved.
+- **`images/campus-*`**: made from the master artwork by `scripts/build-artwork.py`. The master isn't in this
+  repository. If the art changes, give the files new names: they carry no `?v=`.
+- **Type:** Georgia for headings and Helvetica Neue or Arial for reading, from the student's own device. Android has
+  no Georgia and uses its own serif.
+- **Temporary:** the "A step's own page, first pass" block in `design.css` gives a step the new colours and type on its
+  present markup. Phase 4 rebuilds it and deletes the block.
+- **Short copy:** each piece of advice in `counsel.js` has a `why` (said in full on its own page) and a `short` (one
+  sentence, on Home). Button words come from `LABELS` there: a few words, never minutes or dates.
+
+## Before phase 1 (commit `739b7bb`)
+
+- Pages were drawn in Bricolage Grotesque, Hanken Grotesk and Space Mono from `/fonts`. `tokens.css` also names Lora,
+  Plus Jakarta Sans and JetBrains Mono, which the site doesn't ship. `styles.css` names them early and overrides most
+  of them later.
+- No page loads `tokens/*.css`. Its colours and fonts match nothing on screen.
+- `index.html` and `app.html` are written by hand, with marked blocks filled in by the generators. `courses/`,
+  `universities/`, `fields/`, the information pages and `404.html` are generated, and take their logo from `app.html`.
+
+| Homepage, lab measurements in Chromium | Before | After |
+|---|---|---|
+| Download at 390 × 844 | 145 KB | 130 KB |
+| Download at 1440 × 900 | 145 KB | 279 KB |
+| Largest paint at 390 × 844, slow 4G and a slow phone | 0.8 s | 1.0 s |
+| Layout shift, worst size | 0.016 | 0 |
+| Smallest text | 12 px | 14 px |
+| Main button height | 42 px | 58 px |
+
+## Phase 2: the first questions, navigation and Home
+
+- **Navigation:** five places (Home, Plan, Explore, Universities, Progress) in the top bar, or in a bar at the bottom up
+  to 810px. Profile stays in the header. Applications is a page inside Plan and inside Universities. The About panel
+  inside Altiora is gone: its text is in the footer and on the homepage.
+- **First questions:** one at a time, "Step n of 4". Back keeps every answer. A student with no direction isn't asked
+  for a subject, only for an entry year.
+- **Home, in order:** year and entry year, a date that is close, the one thing to do, what changed, a question if there
+  is one, what follows, dates, where they stand, then two folds.
+- **Said once the step is open, not on Home:** how to start, what they'll have at the end, the full reason, how sure
+  Altiora is, and its sources.
+- **Going back** puts the focus on what was pressed to leave, or on the heading if that has gone.
+
+Home at 375 × 667, in Chromium, for 17 made-up students (`#panel-home` and the bars, folds closed):
+
+| | Before (`2a613df`) | After |
+|---|---|---|
+| Words on show, all 17 | 3,857 | 2,038 (47% fewer) |
+| Words on show, each student | 160 to 343 | 77 to 188 (38% to 60% fewer) |
+| Main button ends at, 360 to 390 wide | 441 to 1,102px | 361 to 485px |
+| Controls under 44px tall, each student | 7 to 15 | 0 |
+
+The two under 40% are a student with a date three days away (38%) and one back after ten months (39%). What is left there
+is the date, what passed, and a question whose answer changes the plan.
+
+## Phase 3: Explore and Universities
+
+`discover.js` draws every screen here: Explore, a field's page, Compare subjects, Try grades, All courses, Saved and
+Compare courses. The comparisons themselves are the existing ones (`course-assessment.js`, `target-comparison.js`,
+`requirements-view.js`). `main.js` keeps the grade editor and a course's requirements and sources.
+
+**A button opens the tool it names.** Every recommendation is one of three kinds:
+
+| Kind | What the button does | Steps |
+|---|---|---|
+| A. Done in Altiora | Opens the tool, with the step in a bar above it (Notes and tips). Mark done is in the bar, or below the result where there is one to read first (`AFTER`) | Compare subjects, find courses, compare courses, settle the list, compare offers, interview practice, story bank, notes, the statement and its review, reference notes, marks, term review, projects, test results |
+| B. Done elsewhere | Opens the step's page: how to start, what to have at the end, links | Checking an official page, asking school, exam timetables, activities, opportunities, decisions |
+| C. Something is missing | Asks for that one thing where it is needed, then opens the tool | Subjects, predicted grades, qualification |
+
+`DIRECT` in `guide-tasks.js` is the list for A and C. Opening a tool marks a step started, never done.
+
+- **Qualification** can be "Not sure yet". It is asked for on the first page that can't work without it, and the student
+  carries on there. A student with no year is still asked both.
+- **Compare subjects** starts from two combinations made from what the field's published requirements name, or from the
+  student's own subjects. The result comes first, then Mark done, then the subjects to change. See "Saying what is known"
+  below. Nothing is saved until "Change my subjects".
+- **A course row** keeps four things apart: grades against the offer (the only coloured line), subjects, what else is
+  needed, and which entry year was checked. The last is always grey: it says how sure Altiora is, not how well the
+  course fits.
+- **All courses** opens on the student's own field and lists what is nearest their grades first. Filters, search
+  and place are kept on the way back. Saved courses are marked, not listed twice.
+- **Compare courses** says what is different first, and what is the same once. A list on a phone, a table from 811px.
+- **Dates:** a suggested day is said as "this week", "next week" or "in 3 weeks", and "in your holiday" only for a
+  holiday the student entered. A date they chose, a deadline, a test date or anything overdue is always the date itself.
+- **Old links:** the old Find a course page (`reverse`) opens All courses. The rest are unchanged.
+- **Pictures:** `images/fields/*.webp` are drawn by `scripts/build-field-art.mjs` in the colours of the campus
+  artwork. No university photographs: none is licensed for this site yet.
+
+| `app.html` at 375 × 667, in Chromium | Before (`a8d48b3`) | After |
+|---|---|---|
+| Download, compressed | 843 KB | 821 KB |
+| First screen, fast network and a slow phone | 1.6 s | 1.5 s |
+| First screen, slow 4G and a slow phone | 12.1 s | 12.2 s, then 5.6 to 5.9 s after the review |
+| Layout shift while opening | 0.49 | 0 |
+
+### Saying what is known
+
+The review found "Further Mathematics keeps 12 more computer science courses open than Computer Science". Of those 12, one asks
+for a subject the student wouldn't have, nine may need more advanced maths, and two have a rule Altiora can't settle. So the
+sentence was wrong for 11 of them.
+
+`standing` in `course-assessment.js` is now the one answer to "what do these subjects mean for this course?":
+
+| Kind | When | Words |
+|---|---|---|
+| `fits` | Every subject the course names is there | "Your subjects look right" |
+| `missing` | A checked page names a subject that isn't there | "Asks for Physics (2027 entry)" |
+| `check` | Anything else: the level isn't clear, a rule has a choice in it, the page is partly checked, or nothing is listed | "May need…", "Has a subject rule to check" |
+
+- It also carries the entry year, and whether that is the student's own. A year that isn't theirs is said once, by the result.
+- `compareStandings` compares course by course, never total by total. When the totals match and the courses don't, it says so.
+- A course is never called open, closed, lost or out of reach. Try grades, Explore, All courses, Saved, Home's advice and
+  Applying use the same function and the same words.
+- Before a qualification is chosen, nothing is ever `missing`: subject names alone can't show it.
+- Try grades names the courses that no longer look right as well as the ones that newly do.
+
+### Old styles
+
+Every element on the phase 1 to 3 screens was checked at rest, hovered, focused and pressed for the old yellow and the old
+typefaces. One was left: the "Partly verified" badge in a course's requirements had a yellow tint. It is now an outline. Amber
+stays where it is a caution, such as the "to check" pattern.
+
+Still in the old style, for the phases that redesign them:
+
+| Phase | Where | What |
+|---|---|---|
+| 4 | My plan, My progress, Applying, Your story and the statement, Interview practice | Yellow main buttons and the selected view; Space Mono labels, buttons and fields; Bricolage headings; Hanken text |
+| 5 | Your profile, the weekly check-in, saved-plan dialogs | The same |
+| 5 | `courses/`, `universities/`, `fields/`, the information pages and `404.html` | The same, plus the yellow highlight under headings |
+
+### Why the first opening was slow
+
+Not mainly its size. The security policy is a `<meta>` tag, because GitHub Pages can't send it as a header, and Chrome stops
+looking ahead for files when it finds one. So 46 scripts were fetched one at a time, each waiting for the one before. The
+scripts now have `defer`: they download together and still run in the same order. The policy is unchanged, and a test keeps
+`defer` on every script.
+
+| `app.html`, slow 4G and a slow phone, in Chromium | Before | After |
+|---|---|---|
+| First visit, to the first question | 11.5 to 11.6 s | 5.1 s |
+| Returning student, nothing cached | 12.2 to 12.4 s | 5.6 to 5.9 s |
+| Returning after the 10-minute cache has run out | 8.4 s | 2.3 s |
+
+The rest is the download: 820 KB at 195 KB a second is 4.2 s. What to do about it is in `docs/backlog.md`.
+
+### Counts that looked wrong and aren't
+
+- **25 or 34 engineering courses that need maths.** 25 name Mathematics. Another 9, all in Canada, name advanced
+  Mathematics. "Maths at any level" is 34, and "Mathematics as a named subject" is 25.
+- **327 or 328 courses.** Trinity College Dublin's Business and Economics course is in the data under both fields. That
+  is 328 records and 327 courses. All courses lists it once.

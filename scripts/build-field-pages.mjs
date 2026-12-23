@@ -70,7 +70,7 @@ const pick = (re, what) => {
   if (!m) throw new Error(`Could not find ${what} in app.html.`);
   return m[1] ?? m[0];
 };
-const lockup = pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<span class="nav__tagline">/, 'the header lockup');
+const lockup = pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<\/a>/, 'the header lockup');
 const analytics = pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet');
 const stylesV = fileHash('styles.css');
 const tokensV = fileHash('tokens.css');
@@ -229,8 +229,8 @@ const indexPath = path.join(ROOT, 'index.html');
 const index = fs.readFileSync(indexPath, 'utf8');
 const START = '<!-- field-links:start -->', END = '<!-- field-links:end -->';
 if (!index.includes(START) || !index.includes(END)) throw new Error('index.html is missing the field-links markers.');
-const links = keys.map(k => `<a class="step__link" href="fields/${k}.html">${esc(fieldProfiles[k].name)}</a>`).join(' · ');
-const block = `${START}<p class="step__desc">Read the guides: ${links}.</p>${END}`;
+const links = keys.map(k => `<a class="alt-link" href="fields/${k}.html">${esc(fieldProfiles[k].name)}</a>`).join(' · ');
+const block = `${START}<p class="alt-text">Read the guides: ${links}.</p>${END}`;
 fs.writeFileSync(indexPath, index.replace(new RegExp(`${START}[\\s\\S]*?${END}`), () => block));
 
 console.log(`Built ${pages.size} field pages, fields/index.html, sitemap.xml (${urlCount} URLs), index.html field links.`);

@@ -39,6 +39,12 @@ const DEADLINES = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApp
   deadlines: [{ id: 'd1', title: 'School reference request', date: '2030-01-10', courseId: 'uk-law-ucl', done: false }],
 });
 
+// Predicted BBB with two courses saved; still choosing subjects; and not sure of the qualification yet.
+const LOWER = with_({ predictedGrades: Object.fromEntries(subs.map(s => [s, 'B'])), candidateFields: ['engineering'], yearGroup: 'Year 12', yearsUntilApplication: 1 }, { shortlist: ['uk-electrical-imperial'] });
+const TWO_SAVED = { ...LOWER, shortlist: ['uk-electrical-imperial', 'uk-engineering-cambridge'] };
+const CHOOSING = with_({ subjects: [], predictedGrades: null, candidateFields: ['cs'], visitReason: 'subjects', yearGroup: 'Year 10 or below', yearsUntilApplication: 3 }, { shortlist: [] });
+const UNSURE = with_({ qualificationSystem: null, subjects: [], predictedGrades: null, candidateFields: ['engineering'], yearGroup: 'Year 10 or below', yearsUntilApplication: 3 }, { shortlist: [] });
+
 // Marks, test attempts and a project, so My progress and a check-in have something to show.
 const HISTORY = with_({
   gradeLog: [{ id: 'g1', subject: 'Physics', grade: 'C', date: '2026-10-10', kind: 'assessment', topic: 'Circuits', difficulty: 'timing', feedback: '' }, { id: 'g2', subject: 'Physics', grade: 'C', date: '2026-12-15', kind: 'assessment', topic: 'Waves', difficulty: 'technique', feedback: '' }],
@@ -57,9 +63,9 @@ const page = () => 'document.querySelector("h1, main") !== null';
 // ── Setups: real clicks only. ──
 /** @param {any} p */
 const onboardTo = (/** @type {number} */ step, year = 'Year 13') => async (p) => {
-  if (step >= 1) await p.locator('#reasonSelect .stage-card', { hasText: 'I need to find suitable universities' }).click();
-  if (step >= 2) await p.locator('#systemSelect .stage-card', { hasText: 'UK A-Levels' }).click();
-  if (step >= 3) await p.locator('#yearSelect .stage-card', { hasText: year }).click();
+  if (step >= 1) await p.locator('#reasonSelect .alt-choice', { hasText: 'Find universities' }).click();
+  if (step >= 2) await p.locator('#systemSelect .alt-choice', { hasText: 'UK A-Levels' }).click();
+  if (step >= 3) await p.locator('#yearSelect .alt-choice', { hasText: year }).click();
 };
 const press = (/** @type {string[]} */ ...sels) => async (/** @type {any} */ p) => { for (const x of sels) await p.locator(x).first().click(); };
 /** Opens folds, by selector, the way a student would. */
@@ -124,7 +130,8 @@ const VIEWS = [
   ['Applying (where each application stands)', '/app.html', st, null, async (/** @type {any} */ p) => { await OFFER(p); await p.evaluate(() => switchMode('applying')); }, visible('#panel-applying [data-applications] select')],
   ['Change note (a course was saved)', '/app.html', st, 'shortlist', async (/** @type {any} */ p) => { await p.evaluate(() => AltioraState.addToShortlist('uk-maths-durham')); await p.locator('#changeNote:not(.hidden)').waitFor(); }, visible('#changeNote')],
   ['More tools open', '/app.html', PROFILE_FILLED, 'applying', async (/** @type {any} */ p) => { if (await p.locator('#moreTools').isVisible()) await p.click('#moreTools'); }, visible('#sectionNav [data-mode="interview"]')],
-  ['Menu open', '/app.html', st, 'home', async (/** @type {any} */ p) => { if (await p.locator('#navMenuBtn').isVisible()) await p.click('#navMenuBtn'); }, visible('#mainNav [data-dest="plan"]')],
+  ['Home (what can wait, area by area)', '/app.html', HISTORY, 'home', unfold('#panel-home [data-areas]'), visible('#panel-home [data-summary]')],
+  ['Home (nothing chosen yet)', '/app.html', { ...st, shortlist: [], profile: { ...st.profile, subjects: [], predictedGrades: null, candidateFields: [] } }, 'home', null, `${appView('home')} && ${visible('#panel-home [data-main]')}`],
   ['My plan (this week)', '/app.html', st, 'timeline', null, `${appView('timeline')} && ${visible('#panel-timeline [data-task-row]')}`],
   ['My plan (to enrolment, official and own dates)', '/app.html', DEADLINES, 'timeline', wholePlan, `${appView('timeline')} && ${visible('#panel-timeline [data-source-type="student"]')}`],
   ['My plan (dates to confirm)', '/app.html', st, 'timeline', wholePlan, visible('#panel-timeline [data-checks]')],
@@ -134,18 +141,24 @@ const VIEWS = [
   ['A step (made smaller)', '/app.html', PROFILE_FILLED, null, async (/** @type {any} */ p) => { await openTask(p); await p.click('#panel-task [data-g="t-help"]'); }, visible('#panel-task [data-smaller]')],
   ['My progress', '/app.html', HISTORY, 'progress', null, `${appView('progress')} && ${visible('#panel-progress [data-test-log]')} && ${visible('#panel-progress [data-project]')}`],
   ['A step (a project’s next part)', '/app.html', HISTORY, null, async (/** @type {any} */ p) => { await p.evaluate(() => switchMode('progress')); await p.locator('[data-project] .home-next__btn', { hasText: 'Open this step' }).first().click(); }, visible('#panel-task #t-note')],
-  ['A step (a topic to work on)', '/app.html', { ...HISTORY, shortlist: [] }, null, async (/** @type {any} */ p) => p.locator('#panel-home [data-g="advice"]', { hasText: 'Physics:' }).first().click(), visible('#panel-task .week-steps')],
+  ['A step (a topic to work on)', '/app.html', { ...HISTORY, shortlist: [] }, null, async (/** @type {any} */ p) => p.locator('#panel-home').locator('.alt-focus, .alt-row', { hasText: 'Physics:' }).locator('[data-g="advice"]').first().click(), visible('#panel-task .week-steps')],
   ['Check-in', '/app.html', HISTORY, 'checkin', unfold('[data-ci-more]'), `${appView('checkin')} && ${visible('#ciMinutes')}`],
   ['Check-in (proposed changes)', '/app.html', HISTORY, 'checkin', async (/** @type {any} */ p) => { await unfold('[data-ci-more]')(p); await p.selectOption('#ciMinutes', '30'); await p.click('[data-g-form="checkin"] [type="submit"]'); }, visible('#panel-checkin [data-ci-summary]')],
-  ['What if?', '/app.html', PROFILE_FILLED, 'whatif', async (/** @type {any} */ p) => p.locator('[data-wi-drop]').first().check(), visible('#panel-whatif [data-whatif-result]')],
-  ['Check', '/app.html', st, 'check', null, appView('check')],
+  ['Try grades', '/app.html', LOWER, 'whatif', press('#panel-whatif [data-rung]'), visible('#panel-whatif [data-whatif-result]')],
+  ['Try grades (qualification not known yet)', '/app.html', UNSURE, 'whatif', null, visible('#panel-whatif [data-g="system"]')],
+  ['All courses', '/app.html', LOWER, 'check', null, `${appView('check')} && ${visible('#panel-check [data-course]')}`],
+  ['All courses (search, filter, details, one to compare)', '/app.html', LOWER, 'check', async (/** @type {any} */ p) => { await p.fill('#resultSearchInput', 'engineering'); await p.selectOption('#countryFilter', 'UK'); await p.locator('#panel-check [data-g="pick"]').first().click(); await p.locator('#panel-check [data-course-more] > summary').first().click(); }, `${visible('#compareTray')} && ${visible('#panel-check [data-assessment-text]')}`],
+  ['All courses (editing the profile)', '/app.html', LOWER, 'check', press('#panel-check [data-g="uni-edit"]'), visible('#academicEdit')],
+  ['All courses (qualification not known yet)', '/app.html', UNSURE, 'check', null, appView('check')],
+  ['Compare courses', '/app.html', TWO_SAVED, 'compare', null, `${appView('compare')} && ${visible('#panel-compare [data-differences]')}`],
+  ['Compare courses (nothing chosen)', '/app.html', Y13_EMPTY, 'compare', null, appView('compare')],
   ['Shortlist', '/app.html', st, 'shortlist', null, appView('shortlist')],
   ['Shortlist (retired courses notice)', '/app.html', RETIRED_SAVED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-retired-notice]')}`],
   ['Shortlist (targets: labels, order, unchecked flag)', '/app.html', PROFILE_FILLED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-target-unchecked]')}`],
   ['Shortlist (per-target breakdown open)', '/app.html', PROFILE_FILLED, 'shortlist',
     async (/** @type {any} */ p) => p.evaluate(() => document.querySelectorAll('#panel-shortlist [data-target-breakdown]').forEach((/** @type {any} */ d) => { d.open = true; })),
     `${visible('#panel-shortlist [data-target-check-row]')} && ${visible('#panel-shortlist [data-target-unverified]')}`],
-  ['Shortlist (target search results)', '/app.html', PROFILE_FILLED, 'shortlist', async (/** @type {any} */ p) => p.fill('#targetSearch', 'durham'), visible('#targetSearchResults [data-target-add]')],
+  ['Shortlist (nothing saved)', '/app.html', Y13_EMPTY, 'shortlist', null, visible('#panel-shortlist .shortlist-empty')],
   ['Your profile', '/app.html', PROFILE_FILLED, 'profile', unfold('#panel-profile [data-pf="pfTestsHead"]'), `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
   ['Share a copy (everything ticked, preview open)', '/app.html', PROFILE_FILLED, 'share', shareAll, `${appView('share')} && ${visible('#panel-share [data-share-text]')}`],
   ['Review suggestions (each kind of change)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => openSuggestions(p), `${visible('#panel-share [data-proposal-state="ready"]')} && ${visible('#panel-share [data-proposal-state="blocked"]')}`],
@@ -156,12 +169,13 @@ const VIEWS = [
   ['Interview practice', '/app.html', st, 'interview', null, appView('interview')],
   ['Applying (Year 12 preview)', '/app.html', st, 'applying', null, appView('applying')],
   // App modes
-  ['Plan', '/app.html', st, 'plan', null, appView('plan')],
-  ['Reverse', '/app.html', st, 'reverse', null, appView('reverse')],
-  ['Strengths', '/app.html', st, 'strengths', null, appView('strengths')],
-  ['Strengths (field matches)', '/app.html', st, 'strengths', async (/** @type {any} */ p) => p.locator('#strengthsGrid [data-strength]').first().click(), `${appView('strengths')} && ${visible('#strengthsSuggestions [data-recommendation]')}`],
+  ['Compare subjects', '/app.html', LOWER, 'plan', null, `${appView('plan')} && ${visible('#panel-plan [data-trade]')}`],
+  ['Compare subjects (asks before it changes them)', '/app.html', LOWER, 'plan', press('#panel-plan [data-g="cs-use"]'), visible('#panel-plan .alt-confirm')],
+  ['Compare subjects (opened from Home, with the step’s bar)', '/app.html', CHOOSING, 'home', press('#panel-home [data-main]'), `${appView('plan')} && ${visible('#stepBar')}`],
+  ['Explore', '/app.html', CHOOSING, 'strengths', null, appView('strengths')],
+  ['Explore (interests picked)', '/app.html', CHOOSING, 'strengths', async (/** @type {any} */ p) => p.locator('#panel-strengths [data-strength]').first().click(), `${appView('strengths')} && ${visible('#panel-strengths [data-featured]')}`],
   ['Field overview (in Altiora)', '/app.html', st, 'strengths', async (/** @type {any} */ p) => p.evaluate(() => openFieldOverview('engineering', { from: 'strengths' })), `${visible('#panel-field-overview')} && ${visible('#panel-field-overview [data-checked-subjects]')}`],
-  ['Plan (two fields)', '/app.html', with_({ candidateFields: ['engineering', 'cs'] }), 'plan', null, `${appView('plan')} && ${visible('#planCriticalPairs [data-recommendation]')}`],
+  ['Compare subjects (two fields)', '/app.html', with_({ candidateFields: ['engineering', 'cs'] }), 'plan', null, appView('plan')],
   ['Counsellor summary', '/app.html', st, 'summary', null, appView('summary')],
   // Applying, other states
   ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying input.applying-task__box')}`],
@@ -180,8 +194,6 @@ const VIEWS = [
   ['Restore-plan dialog', '/app.html', st, 'story', restoreDialog, 'document.getElementById("planDialog").open'],
   ['Erase-plan dialog', '/app.html', st, 'profile', async (/** @type {any} */ p) => { await p.click('#panel-profile [data-plan-erase]'); await p.locator('#planDialog[open]').waitFor(); },
     'document.getElementById("planDialog").open && document.getElementById("planDialogTitle").textContent.startsWith("Erase your plan")'],
-  ['Fields popover', '/app.html', st, 'strengths', async (/** @type {any} */ p) => { if (!(await p.locator('#fieldsLink').isVisible())) { if (await p.locator('#navMenuBtn').isVisible()) await p.click('#navMenuBtn'); await p.click('#mainNav [data-dest="explore"]'); } if (!(await p.locator('#fieldsLink').isVisible())) await p.click('#moreTools'); await p.click('#fieldsLink'); }, visible('#fieldsMenu')],
-  ['About popover', '/app.html', st, 'home', async (/** @type {any} */ p) => p.click('#aboutPill'), `document.getElementById('aboutPanel').classList.contains('open') && ${visible('#aboutPanel')}`],
   // Generated pages
   ['courses/index', '/courses/index.html', null, null, null, page()],
   ['course page (uk-maths-durham)', '/courses/uk-maths-durham.html', null, null, null, page()],

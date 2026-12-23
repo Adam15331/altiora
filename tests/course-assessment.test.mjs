@@ -283,3 +283,99 @@ test('comparing two courses gives facts', () => {
   const t = A.tradeoffs(item(IMPERIAL, student()), item(byId('hk-engineering-polyu'), student()));
   assert.match(t.join(' '), /Asks for lower grades: BBB, not A\*A\*A\. No admissions test listed\./);
 });
+
+/* ─── Comparing subjects: what is known, and what isn't ─── */
+
+const CS_A = ['Mathematics', 'Further Mathematics', 'Physics'], CS_B = ['Mathematics', 'Computer Science', 'Physics'];
+/** Where a course stands with these subjects, for a student starting in 2030. @param {string[]} subjects */
+const standsWith = (subjects, system = 'UK_A_Level', entryYear = 2030) => {
+  const codes = subjects.map(s => CODE_OF[system][s]), hl = system === 'IB' ? codes.filter((_, i) => / HL$/.test(subjects[i])) : [], memo = new Map();
+  return (/** @type {any} */ c) => { if (!memo.has(c.id)) memo.set(c.id, A.standing(assess(c, student({ qualificationSystem: system, subjects, predictedGrades: null }), { codes, hl, entryYear }))); return memo.get(c.id); };
+};
+const inField = (/** @type {string} */ f) => courses.filter(c => c.category === f);
+const compare = (/** @type {string} */ f, /** @type {string[]} */ x, /** @type {string[]} */ y, system = 'UK_A_Level') => {
+  const readA = standsWith(x, system), readB = standsWith(y, system), d = A.compareStandings(inField(f), readA, readB);
+  return { d, readA, readB, say: A.differenceText(d, { what: f === 'cs' ? 'computer science' : f, a: x.filter(s => !y.includes(s)), b: y.filter(s => !x.includes(s)), readA, readB }) };
+};
+const CERTAIN = /\b(keeps?|stays?|closed?|closes|lost|loses?|inaccessible|out of reach|unavailable|rules? (you )?out|can’t (apply|study))\b/i;
+
+test('comparing subjects, the reviewed case: 12 more look right, 1 is missing a subject without it, 11 only need checking', () => {
+  const { d, readB, say } = compare('cs', CS_A, CS_B);
+  assert.deepEqual([d.a.fits.length, d.a.check.length, d.a.missing.length], [38, 28, 0]);
+  assert.deepEqual([d.b.fits.length, d.b.check.length, d.b.missing.length], [26, 39, 1]);
+  assert.equal(d.onlyA.length, 12); assert.equal(d.onlyB.length, 0);
+  const why = Object.fromEntries(['missing', 'level', 'choice'].map(k => [k, d.onlyA.filter((/** @type {any} */ c) => (readB(c).kind === 'missing' ? 'missing' : readB(c).why) === k).map((/** @type {any} */ c) => c.id)]));
+  assert.deepEqual(why.missing, ['ca-cs-western']); assert.equal(why.level.length, 9); assert.deepEqual(why.choice.sort(), ['uk-cs-cambridge', 'uk-cs-oxford']);
+  assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 12 more computer science courses. With Computer Science instead, 1 asks for a subject you wouldn’t have and 11 need checking.']);
+  // Even the one that is missing a subject is from another entry year, and says so.
+  assert.deepEqual([readB(byId('ca-cs-western')).forYear, readB(byId('ca-cs-western')).sameYear], [2027, false]);
+  assert.equal(A.yearText(inField('cs').map(readB), 2030), 'These requirements are for 2027 entry. You’d start in 2030, so check again before you apply.');
+  assert.equal(A.yearText(inField('cs').map(standsWith(CS_B, 'UK_A_Level', 2027)), 2027), '');
+});
+
+test('comparing subjects: equal totals never hide different courses', () => {
+  const { d, say } = compare('sciences', CS_A, CS_B);
+  assert.equal(d.a.fits.length, d.b.fits.length);
+  assert.equal(d.onlyA.length, 1); assert.equal(d.onlyB.length, 1);
+  assert.equal(say[0], 'The totals match, but the courses are different.');
+  assert.match(say[1], /^With Further Mathematics, you appear to have the subjects for 1 more .* course\. With Computer Science instead, it needs checking\.$/);
+  assert.match(say[2], /^With Computer Science, you appear to have the subjects for 1 more .* course\. With Further Mathematics instead, it needs checking\.$/);
+});
+
+test('comparing subjects: the words follow each course, for every mix of differences', () => {
+  const at = (/** @type {string} */ kind) => ({ kind, why: '', need: [], sure: true, forYear: 2027, sameYear: true });
+  /** One letter a course, for each choice: f fits, c check, m missing. */
+  const say = (/** @type {string} */ x, /** @type {string} */ y, a = ['Physics'], b = ['History']) => {
+    const K = /** @type {Record<string, string>} */ ({ f: 'fits', c: 'check', m: 'missing' }), read = (/** @type {string} */ s) => (/** @type {number} */ i) => at(K[s[i]]), list = [...x].map((_, i) => i), p = { readA: read(x), readB: read(y) };
+    return A.differenceText(A.compareStandings(list, p.readA, p.readB), { what: 'law', a, b, ...p }).join(' ');
+  };
+  assert.equal(say('ff', 'ff'), 'Either way, you appear to have the subjects for the same 2 law courses.');
+  assert.equal(say('cc', 'cc'), 'Altiora can’t confirm the subjects for any law course either way.');
+  assert.equal(say('fff', 'fcc'), 'With Physics, you appear to have the subjects for 2 more law courses. With History instead, both need checking.');
+  assert.equal(say('fff', 'mmm'), 'With Physics, you appear to have the subjects for 3 more law courses. With History instead, all 3 ask for a subject you wouldn’t have.');
+  assert.equal(say('ff', 'cm', ['Physics'], []), 'With Physics, you appear to have the subjects for 2 more law courses. Without it, 1 asks for a subject you wouldn’t have and 1 needs checking.');
+  assert.equal(say('c', 'f', [], ['Physics']), 'With Physics, you appear to have the subjects for 1 more law course. Without it, it needs checking.');
+  // Neither gains a course, but one of them turns a course to check into one that is missing a subject.
+  assert.equal(say('fc', 'fm'), 'Either way, you appear to have the subjects for the same 1 law course. With History, 1 other course asks for a subject you wouldn’t have. Otherwise it needs checking.');
+});
+
+test('comparing subjects, across fields and qualifications: every number is a count of courses, and nothing uncertain is called closed', () => {
+  const SETS = { UK_A_Level: [CS_A, CS_B, ['Mathematics', 'Physics', 'Economics'], ['Biology', 'Chemistry', 'Mathematics'], ['History', 'English Literature', 'Politics'], ['Mathematics', 'Physics'], ['Mathematics']],
+    IB: [['Mathematics: Analysis and Approaches HL', 'Physics HL', 'Chemistry HL'], ['Mathematics: Analysis and Approaches SL', 'Physics HL', 'Biology HL'], ['Mathematics: Applications and Interpretation HL', 'Economics HL', 'History HL']] };
+  let equal = 0;
+  for (const [system, sets] of Object.entries(SETS)) for (const s of sets.flat()) assert.ok(CODE_OF[system][s], `${system}: ${s}`);
+  for (const [system, sets] of Object.entries(SETS)) for (const f of new Set(courses.map(c => c.category))) for (const x of sets) for (const y of sets) {
+    if (x === y) continue;
+    const { d, readA, readB, say } = compare(f, x, y, system), on = `${system} ${f}: ${x} / ${y}`;
+    for (const [side, read] of /** @type {Array<[any, any]>} */ ([[d.a, readA], [d.b, readB]])) {
+      assert.equal(side.fits.length + side.check.length + side.missing.length, inField(f).length, on);
+      for (const c of side.missing) assert.ok(read(c).sure && read(c).need.length, `${on}: ${c.id} is said to be missing a subject only from a checked page`);
+      for (const c of side.fits) assert.equal(read(c).why, '', on);
+    }
+    assert.equal(d.a.fits.length - d.b.fits.length, d.onlyA.length - d.onlyB.length, on);
+    assert.equal(d.onlyA.length + d.same.length, d.a.fits.length, on);
+    if (d.onlyA.length && d.a.fits.length === d.b.fits.length) { equal += 1; assert.equal(say[0], 'The totals match, but the courses are different.', on); }
+    assert.doesNotMatch(say.join(' '), CERTAIN, on);
+    assert.doesNotMatch(say.join(' '), /undefined|NaN|With ,|With \./, on);
+  }
+  assert.ok(equal >= 2, `equal totals with different courses happen in the real data (${equal})`);
+});
+
+test('comparing subjects before a qualification is chosen: nothing is ever definitely missing', () => {
+  const read = (/** @type {string[]} */ codes) => (/** @type {any} */ c) => A.standingByName(c, recordsOf(c), codes, 2030);
+  for (const codes of [['Mathematics_Standard'], ['Mathematics_Advanced', 'Physics'], ['History'], []]) for (const c of courses) {
+    const r = read(codes)(c);
+    assert.notEqual(r.kind, 'missing', c.id);
+    if (r.kind === 'fits') assert.ok((c.requirements.essential ?? []).length && !r.need.length, c.id);
+  }
+  // A rule kept in words is something to check, not a fit.
+  assert.equal(read(['Mathematics_Standard', 'Physics'])(byId('uk-cs-oxford')).kind, 'check');
+  assert.equal(read(['Mathematics_Advanced', 'Physics'])(byId('uk-cs-oxford')).kind, 'fits');
+});
+
+test('a saved list says which year a missing subject is for, and how sure its grades are', () => {
+  const p = student({ subjects: ['History', 'Mathematics', 'Economics'], predictedGrades: all('A', ['History', 'Mathematics', 'Economics']) }), codes = ['History', 'Mathematics_Standard', 'Economics'];
+  const listed = (/** @type {number} */ entryYear) => { const { course, records } = example(); return A.reviewList([{ id: 'x', name: 'Example Physics', assessment: assess(course, p, { records, codes, entryYear }) }]).lines.join(' '); };
+  assert.equal(listed(2027), 'Example Physics requires Physics, which you don’t take.');
+  assert.equal(listed(2028), 'For 2027 entry, Example Physics requires Physics, which you don’t take.');
+});

@@ -35,7 +35,8 @@ test('a project of their own: added, planned, worked on, finished and kept', asy
   await card.getByRole('button', { name: 'Open the next step of Study site' }).click();
   assert.match(await text(p.locator('#panel-task h1')), /add search/i, 'and opens from the project itself');
   await go(p, 'home');
-  await p.locator('#panel-home [data-g="advice"]', { hasText: /Study site: add search/i }).click();
+  await p.locator('#panel-home [data-advice]', { hasText: 'Study site' }).locator('[data-g="advice"]').click();
+  assert.match(await text(p.locator('#panel-task h1')), /Study site: add search/i);
   await p.fill('#t-note', 'Search by topic works.');
   await p.locator('#panel-task [data-g="t-answer"][data-id="finished"]').click();
   let x = (await saved(p)).profile.projects[0];
@@ -90,13 +91,14 @@ test('a test: their own target, like compared with like, and their own topics', 
   assert.match(await text(p.locator('[data-test-goal]').first()), /160 below the target you set \(1400\)/);
   await fits(p);
   await go(p, 'home');
-  assert.match(await text(p.locator('#panel-home')), /went up by 250/);
+  await p.locator('#panel-home [data-advice]', { hasText: 'SAT' }).first().locator('[data-g="advice"]').click();
+  assert.match(await text(p.locator('#panel-task')), /went up by 250/);
   await close();
 });
 
 test('what went wrong is chosen, not guessed, and decides the next step', async () => {
   const { p, close } = await visit({ ...Y12, predictedGrades: all('A'), candidateFields: ['engineering'], gradeLog: [{ id: 'g1', subject: 'Physics', kind: 'assessment', grade: 'C', score: null, outOf: null, date: '2026-12-15', topic: 'Mechanics', feedback: '', difficulty: 'application' }] });
-  const step = p.locator('#panel-home [data-g="advice"]', { hasText: /Mechanics/ }).first();
+  const step = p.locator('#panel-home [data-advice]', { hasText: /Mechanics/ }).first().locator('[data-g="advice"]');
   await step.click();
   assert.ok(await p.locator('#panel-task ol li').count() >= 3);
   await p.evaluate(() => AltioraState.addRecord('gradeLog', { subject: 'Physics', kind: 'assessment', grade: 'B', date: '2026-12-21', topic: 'Waves', difficulty: 'timing' }));

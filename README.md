@@ -11,6 +11,7 @@ npm install      # dev tooling only (ESLint, TypeScript) — not needed to run t
 npm run check    # lint + typecheck + validate requirements data + tests (CI runs this)
 ```
 
+- The redesign and what has moved to it: `docs/redesign.md`. Shared parts are in `design.css`, values in `tokens.css`.
 - Admissions requirements (per course, per admissions cycle): `data/requirements/` —
   schema, checks and the annual update process in [`docs/requirements-data.md`](docs/requirements-data.md).
 - Unverified / partly verified requirements awaiting review: [`docs/requirements-review.md`](docs/requirements-review.md)
@@ -94,7 +95,7 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   the student accepts it. `progress.js` compares marks and test attempts like for like; `activities.js` holds
   the activities and projects suggested in each subject. All are pure, take today's date as input and use no AI. A requirement that isn't
   fully checked, or is for another entry year, leads to a check, never to a verdict. The screens are in
-  `guide-ui.js`, `guide-tasks.js` and `guide-progress.js`. Tests: `tests/weekly.test.mjs` and
+  `guide-ui.js`, `guide-tasks.js` and `guide-progress.js`; Explore and Universities are in `discover.js`. Tests: `tests/weekly.test.mjs` and
   `tests/e2e/weekly.e2e.mjs`. `tests/e2e/clarity.e2e.mjs` keeps it simple: guidance within 60 seconds of the
   homepage, and never more than one filled button on a page. How it was built and what is left: `docs/implementation-log.md`.
 - Development (grades, tests, projects): there is no second planner. `counsel.js` ranks this work with everything else.

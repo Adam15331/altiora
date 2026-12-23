@@ -36,10 +36,10 @@ test('the landing page states the labelling claim, verbatim, in its link preview
   assert.equal(index.split(claim).length - 1, 3, 'meta description, og:description and JSON-LD');
 });
 
-test('the hero states the current course count and the per-requirement check', () => {
+test('the homepage states the current course count and the per-requirement check', () => {
   const f = coverageFacts();
-  const hero = /<p class="hero__sub">From &ldquo;no idea what to study&rdquo;[^<]*<\/p>/.exec(read('index.html'))?.[0] ?? '';
-  assert.equal(hero, `<p class="hero__sub">From &ldquo;no idea what to study&rdquo; to a finished application plan, across ${f.total} courses. `
+  const hero = /<p class="[^"]*" data-coverage>From &ldquo;no idea what to study&rdquo;[^<]*<\/p>/.exec(read('index.html'))?.[0] ?? '';
+  assert.equal(hero.replace(/^<p [^>]*>/, ''), `From &ldquo;no idea what to study&rdquo; to a finished application plan, across ${f.total} courses. `
     + 'Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>');
 });
 
@@ -57,7 +57,7 @@ test('the Engineering hook is recomputed from essential subjects, with its cavea
     ukWithoutMaths: ukWithout.length,
   });
   const index = read('index.html');
-  assert.ok(index.includes(`<span class="step__example">Without Maths: UK Engineering ${uk.length} \u2192 ${ukWithout.length}</span>`));
+  assert.ok(index.includes(`<span class="guides__example">Without Maths: UK Engineering ${uk.length} \u2192 ${ukWithout.length}</span>`));
   if (without.length > 0 && without.every(c => c.country === 'US')) {
     assert.ok(index.includes(
       `Across all ${eng.length} engineering courses, the only ones left without Maths are ${without.length} holistic US courses, which name no essential subjects.`));
@@ -70,7 +70,7 @@ test('trust and privacy copy states the labelling, the legend and cookieless cou
   for (const label of ['>Verified</span>', '>Partly verified</span>', '>Not yet checked</span>']) {
     assert.ok(index.includes(label), label);
   }
-  assert.ok(index.includes('<h2>No account. No cookies.</h2>'));
+  assert.match(index, /<h2[^>]*>No account\. No cookies\.<\/h2>/);
   assert.ok(index.includes('We count visits with cookieless analytics that never sees what you enter.'));
   for (const file of ['index.html', 'app.html']) {
     assert.ok(read(file).includes('keeps your data on your device. Every requirement is labelled verified, partly verified or not yet checked.'), file);

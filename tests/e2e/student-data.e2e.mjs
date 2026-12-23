@@ -8,7 +8,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { go, unfold } from './nav.mjs';
+import { details, findCourse, go, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -148,34 +148,36 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
 
   // Inline verification status and last-checked date on every target.
   const ubc = targets.locator('[data-target-row="ca-engineering-ubc"]');
+  await details(ubc);
   assert.match((await ubc.locator('[data-target-check]').innerText()).replace(/\s+/g, ' '), /^Partly verified Last checked \d{1,2} [A-Z][a-z]{2} \d{4} Source$/);
   // UBC's A-Level row is not verified: flagged. It asks for "advanced mathematics", which A-Level Maths may already be, so the card says to ask, never "missing".
   assert.match(await ubc.locator('[data-target-unchecked]').innerText(), /Not yet checked against the university’s page: A-Level requirements\./);
-  const ubcCard = panel.locator('.course-card--saved', { hasText: 'University of British Columbia' });
-  assert.match(await ubcCard.locator('.card-status').textContent(), /One subject level to check/);
+  const ubcCard = ubc;
+  assert.match(await ubcCard.locator('[data-assessment]').first().textContent(), /One subject level to check/);
   // No grade verdict: its A-Level row is not verified, so nothing compares against it.
   assert.doesNotMatch(await ubcCard.innerText(), /Predicted grades:/);
   assert.equal(await ubcCard.locator('[data-target-check-row][data-requirement-id$=":aLevel"]').count(), 0);
   // Durham's deciding rows are checked, so its card compares them.
-  const durhamCard = panel.locator('.course-card--saved', { hasText: 'Durham University' });
+  const durhamCard = targets.locator('[data-target-row="uk-maths-durham"]');
+  await details(durhamCard);
   assert.equal(await durhamCard.locator('[data-target-unchecked]').count(), 0);
   assert.doesNotMatch(await panel.innerText(), /\b(Reach|Match|Safety) =|safet(y|ies)\b|chance/i);
 
   // Search and add.
-  await targets.locator('#targetSearch').fill('oxford mathematics');
-  const add = targets.getByRole('button', { name: 'Add Mathematics BA, University of Oxford to your targets' });
-  await add.click();
+  await panel.locator('[data-g="all-courses"]').first().click();
+  await (await findCourse(p, 'uk-maths-oxford', 'oxford mathematics')).locator('[data-g="save"]').click();
+  await p.click('#shortlistLink');
   assert.deepEqual((await savedState(p)).shortlist, ['uk-maths-durham', 'ca-engineering-ubc', 'uk-maths-oxford']);
   assert.equal(await p.locator('#shortlistCount').innerText(), '3');
 
   // Label and reorder.
   await (await unfold(panel.locator('[data-target-tag="uk-maths-oxford"]'))).selectOption('dream');
-  await panel.getByRole('button', { name: 'Move Mathematics BA, University of Oxford up' }).click();
-  await panel.getByRole('button', { name: 'Move Mathematics BA, University of Oxford up' }).click();
+  await panel.getByRole('button', { name: 'Move up: Oxford Mathematics' }).click();
+  await panel.getByRole('button', { name: 'Move up: Oxford Mathematics' }).click();
   const st = await savedState(p);
   assert.deepEqual(st.shortlist, ['uk-maths-oxford', 'uk-maths-durham', 'ca-engineering-ubc']);
   assert.deepEqual(st.targetTags, { 'uk-maths-oxford': 'dream' });
-  assert.equal(await panel.getByRole('button', { name: 'Move Mathematics BA, University of Oxford up' }).isDisabled(), true);
+  assert.equal(await panel.getByRole('button', { name: 'Move up: Oxford Mathematics' }).isDisabled(), true);
   // Targets are references: the saved plan holds the ids, nothing copied from the course.
   assert.doesNotMatch(await saved(p), /University of Oxford|lastVerified|aLevels/);
 
@@ -184,8 +186,8 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
   await workspace(p);
   await go(p, 'universities', 'shortlist');
   await panel.waitFor();
-  assert.deepEqual((await panel.locator('[data-target-row] .achv-card__title').allInnerTexts()).map(s => s.replace(/^(\d+)\..*$/s, '$1')), ['1', '2', '3']);
-  assert.match(await panel.locator('[data-target-row]').first().innerText(), /^1\. Mathematics BA/);
+  assert.deepEqual(await panel.locator('[data-target-row] .alt-course__place').allInnerTexts(), ['1', '2', '3']);
+  assert.match(await panel.locator('[data-target-row]').first().innerText(), /^1 University of Oxford\s+Mathematics BA/);
   assert.equal(await panel.locator('[data-target-tag="uk-maths-oxford"]').inputValue(), 'dream');
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth), 375);
   assert.deepEqual(errors, []);

@@ -38,7 +38,7 @@ if (coursePageCount !== model.paged.length) throw new Error(`course pages: built
 writePages('courses', pages.courses);
 writePages('universities', pages.universities);
 replaceMarkedBlock('index.html', 'course-links',
-  `<p class="step__desc"><a class="step__link" href="courses/">Browse entry requirements on ${coursePageCount} course pages at ${model.pagedUniversities.length} universities</a>.</p>`);
+  `<p class="alt-text"><a class="alt-link" href="courses/">Browse entry requirements on ${coursePageCount} course pages at ${model.pagedUniversities.length} universities</a></p>`);
 const urls = writeSitemap();
 
 console.log(`Built ${pages.courses.size - 1} course pages, courses/index.html, ${pages.universities.size - 1} university pages, universities/index.html, sitemap.xml (${urls} URLs), index.html course links.`);

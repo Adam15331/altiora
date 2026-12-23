@@ -55,10 +55,11 @@
   //   amber  everything in between: a grade short, a possible gap, or something not confirmed
   /** @type {Record<Key, {tone: string, icon: string, group: string}>} tone: a card-status modifier in styles.css */
   const KINDS = {
-    fits:     { tone: 'green', icon: '✓', group: 'In line with your subjects and grades' },
-    close:    { tone: 'amber', icon: '◑', group: 'Your predicted grades fit, your current ones don’t yet' },
-    ungraded: { tone: 'amber', icon: '◑', group: 'Subjects fit, or none are listed. Add your grades to compare' },
-    below:    { tone: 'amber', icon: '◯', group: 'Your predicted grades are below the offer' },
+    // A group holds fully and partly checked courses, so its name says “look”. Each course says how sure it is.
+    fits:     { tone: 'green', icon: '✓', group: 'Your subjects and grades look right' },
+    close:    { tone: 'amber', icon: '◑', group: 'Your predicted grades look right, your current ones don’t yet' },
+    ungraded: { tone: 'amber', icon: '◑', group: 'Subjects look right, or none are listed. Add your grades to compare' },
+    below:    { tone: 'amber', icon: '◯', group: 'Your predicted grades look below the offer' },
     whole:    { tone: 'unconfirmed', icon: '◔', group: 'No set grades: the whole application is read' },
     unclear:  { tone: 'amber', icon: '◔', group: 'Not enough checked information' },
     start:    { tone: 'none', icon: '', group: 'Add your subjects to compare' },
@@ -315,6 +316,98 @@
     return code === 'Mathematics_Standard' ? 'Mathematics' : code === 'Mathematics_Advanced' ? 'Further Mathematics' : code.replace(/_/g, ' ');
   }
 
+  /* ─── Subjects alone, and what two choices of them change ─── */
+
+  /**
+   * Where a course stands on subjects alone. Every count of courses “for these subjects” uses this.
+   *   fits     every subject rule Altiora holds is met. sure: checked in full, or only partly
+   *   missing  the checked page asks for a subject that isn't there
+   *   check    Altiora can't say. why: maybe (a partly checked page seems to ask for more), level, choice, unread, unknown
+   * The year is part of the answer: a rule for another entry year is not a rule for the student's own.
+   * @typedef {{kind: 'fits' | 'missing' | 'check', why: '' | 'maybe' | 'level' | 'choice' | 'unread' | 'unknown', need: string[], sure: boolean, forYear: number | null, sameYear: boolean | null}} Standing
+   * @param {Pick<Assessment, 'subjects' | 'confidence'>} a @returns {Standing}
+   */
+  function standing(a) {
+    const s = a.subjects, { forYear, sameYear } = a.confidence;
+    /** @param {Standing['kind']} kind @param {Standing['why']} [why] @param {string[]} [need] */
+    const is = (kind, why = '', need = []) => ({ kind, why, need, sure: s.sure, forYear, sameYear });
+    if (s.state === 'missing') return s.sure ? is('missing', '', s.missing) : is('check', 'maybe', s.missing);
+    if (s.state === 'level') return is('check', 'level', s.level);
+    if (s.rule || s.state === 'rule' || s.check.length) return is('check', s.rule === 'unread' ? 'unread' : 'choice');
+    return s.state === 'unknown' ? is('check', 'unknown') : is('fits');
+  }
+
+  /**
+   * The same before a qualification is chosen. Subjects go by name and levels can't be checked, so a subject
+   * that isn't there is only ever something to check.
+   * @param {any} course @param {any[]} records @param {string[]} codes @param {number | null} [entryYear] @returns {Standing}
+   */
+  function standingByName(course, records, codes, entryYear = null) {
+    const row = records.find(r => r.category === 'subjectPrerequisites'), have = new Set(codes), all = /** @type {string[]} */ (course.requirements?.essential ?? []);
+    if (have.has('Mathematics_Advanced')) have.add('Mathematics_Standard');
+    const lacks = all.filter(c => !have.has(c)), forYear = row?.entryYear ?? null, read = !!row && ['verified', 'needs-review'].includes(Records.displayStatus(row));
+    const settled = have.has('Mathematics_Advanced') && (row?.entry?.items ?? []).some((/** @type {string} */ i) => /^Further Mathematics .*if your school offers/i.test(i)), rule = settled ? '' : ruleInWords(row, all.length > 0) || (records.some(r => (r.entry?.rules ?? []).some((/** @type {any} */ x) => x.of.filter((/** @type {string} */ c) => have.has(c)).length < x.take)) ? 'choice' : '');
+    /** @param {Standing['kind']} kind @param {Standing['why']} [why] @param {string[]} [need] */
+    const is = (kind, why = '', need = []) => ({ kind, why, need, sure: !!row && Records.displayStatus(row) === 'verified', forYear, sameYear: forYear == null || entryYear == null ? null : forYear === entryYear });
+    return lacks.length ? is('check', 'maybe', lacks) : !read || !all.length ? is('check', 'unknown') : rule ? is('check', rule) : is('fits');
+  }
+
+  /**
+   * Two choices of subjects, course by course. Totals can match while the courses don't, so nothing here is worked
+   * out from totals.
+   * @template T
+   * @typedef {{a: Record<Standing['kind'], T[]>, b: Record<Standing['kind'], T[]>, onlyA: T[], onlyB: T[], worseA: T[], worseB: T[], same: T[]}} Difference
+   *   onlyA: fits with A and not with B. worseA: missing a subject with A and only to check with B
+   */
+  /** @template T @param {T[]} list @param {(x: T) => Standing} a @param {(x: T) => Standing} b @returns {Difference<T>} */
+  function compareStandings(list, a, b) {
+    /** @param {(x: T) => Standing} of @returns {Record<Standing['kind'], T[]>} */
+    const by = of => ({ fits: list.filter(x => of(x).kind === 'fits'), check: list.filter(x => of(x).kind === 'check'), missing: list.filter(x => of(x).kind === 'missing') });
+    /** @param {Standing['kind']} x @param {Standing['kind'][]} y */
+    const both = (x, y) => list.filter(c => a(c).kind === x && y.includes(b(c).kind));
+    return { a: by(a), b: by(b), onlyA: both('fits', ['check', 'missing']), onlyB: list.filter(c => b(c).kind === 'fits' && a(c).kind !== 'fits'),
+      worseA: both('missing', ['check']), worseB: both('check', ['missing']), same: both('fits', ['fits']) };
+  }
+
+  /**
+   * That difference in words. A course that needs checking is never said to be closed, lost or out of reach.
+   * @template T
+   * @param {Difference<T>} d
+   * @param {{what: string, a: string[], b: string[], readA: (x: T) => Standing, readB: (x: T) => Standing}} p
+   *   what: “computer science”. a, b: the subjects only that choice has
+   * @returns {string[]}
+   */
+  function differenceText(d, { what, a, b, readA, readB }) {
+    const n = (/** @type {number} */ k, more = 'more ') => `${k} ${more}${what} ${k === 1 ? 'course' : 'courses'}`;
+    const without = (/** @type {string[]} */ mine, /** @type {string[]} */ theirs) => (mine.length ? `With ${joinAnd(mine)}` : `Without ${joinAnd(theirs)}`);
+    /** What the same courses are with the other choice. @param {T[]} l @param {(x: T) => Standing} of */
+    const otherwise = (l, of) => {
+      const miss = l.filter(x => of(x).kind === 'missing').length, check = l.length - miss;
+      if (l.length === 1) return miss ? 'it asks for a subject you wouldn’t have' : 'it needs checking';
+      const all = l.length === 2 ? 'both' : `all ${l.length}`;
+      return !miss ? `${all} need checking` : !check ? `${all} ask for a subject you wouldn’t have` : `${miss} ${miss === 1 ? 'asks' : 'ask'} for a subject you wouldn’t have and ${check} ${check === 1 ? 'needs' : 'need'} checking`;
+    };
+    /** @param {T[]} l @param {string[]} mine @param {string[]} theirs @param {(x: T) => Standing} of */
+    const gains = (l, mine, theirs, of) => (l.length ? [`${without(mine, theirs)}, you appear to have the subjects for ${n(l.length)}. ${theirs.length ? `With ${joinAnd(theirs)}${mine.length ? ' instead' : ''}` : `Without ${mine.length === 1 ? 'it' : 'them'}`}, ${otherwise(l, of)}.`] : []);
+    const say = [];
+    if (!d.onlyA.length && !d.onlyB.length) say.push(d.same.length ? `Either way, you appear to have the subjects for the same ${n(d.same.length, '')}.` : `Altiora can’t confirm the subjects for any ${what} course either way.`);
+    else if (d.onlyA.length === d.onlyB.length) say.push('The totals match, but the courses are different.');
+    say.push(...gains(d.onlyA, a, b, readB), ...gains(d.onlyB, b, a, readA));
+    [[d.worseA, a, b], [d.worseB, b, a]].forEach(([l, mine, theirs]) => { if (l.length) say.push(`${without(/** @type {string[]} */ (mine), /** @type {string[]} */ (theirs))}, ${l.length === 1 ? '1 other course asks' : `${l.length} other courses ask`} for a subject you wouldn’t have. Otherwise ${l.length === 1 ? 'it needs' : 'they need'} checking.`); });
+    return say;
+  }
+
+  /**
+   * Which entry year a set of requirements is for, when it isn't the student's own. Empty when it is, or isn't known.
+   * @param {Array<{forYear: number | null, sameYear: boolean | null}>} list @param {number | null} yourYear
+   */
+  function yearText(list, yourYear) {
+    const old = list.filter(x => x.sameYear === false);
+    if (!old.length || !yourYear) return '';
+    const years = uniq(old.map(x => String(x.forYear))).sort().join(' and ');
+    return `${old.length === list.length ? 'These requirements are' : `${old.length} of these ${old.length === 1 ? 'is' : 'are'}`} for ${years} entry. You’d start in ${yourYear}, so check again before you apply.`;
+  }
+
   /* ─── A whole list ─── */
 
   /** Several grades away: three steps on a grade scale, or four IB points. @param {Assessment} a */
@@ -340,7 +433,7 @@
       'very-ambitious': `${all ? (items.length === 1 ? 'Your course asks' : 'Every course on your list asks') : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? 'asks' : 'ask'}`} for grades well above your predicted ones.`,
       ambitious: `${all ? (items.length === 1 ? 'Your course asks' : 'Every course on your list asks') : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? 'asks' : 'ask'}`} for a little more than your predicted grades.`,
       'top-heavy': 'Most of your list asks for grades well above your predicted ones.',
-      comfortable: 'Your predicted grades meet every offer Altiora can compare here.',
+      comfortable: `Your predicted grades ${within.every(x => x.assessment.grades.sure && x.assessment.confidence.sameYear !== false) ? 'meet' : 'look right for'} every offer Altiora can compare here.`,
       mixed: 'Your list has courses above your predicted grades and courses within them.',
     })[kind];
     const advice = /** @type {Record<string, string>} */ ({
@@ -353,7 +446,7 @@
       unclear: 'Check each official page, or save a course whose grades Altiora has checked.',
     })[kind] ?? '';
     const lines = [
-      ...missing.map(x => `${x.name} ${x.assessment.subjects.sure ? 'requires' : 'seems to require'} ${joinAnd(x.assessment.subjects.missing)}, which you don’t take.`),
+      ...missing.map(x => { const { sure, missing: lacks } = x.assessment.subjects, c = x.assessment.confidence; return `${sure && c.sameYear === false ? `For ${c.forYear} entry, ` : ''}${x.name} ${sure ? 'requires' : 'seems to require'} ${joinAnd(lacks)}, which you don’t take.`; }),
       ...(whole.length && kind !== 'whole' ? [`${joinAnd(whole.map(x => x.name))} ${whole.length === 1 ? 'reads' : 'read'} the whole application, so ${whole.length === 1 ? 'it isn’t' : 'they aren’t'} counted as within or above your grades.`] : []),
       ...(open.length && compared ? [`${n(open.length)} can’t be compared yet.`] : []),
     ];
@@ -486,7 +579,7 @@
     return out;
   }
 
-  const api = { KINDS, KEYS, facts, describe, assess, opensWith, reviewList, alternatives, isReliable, ladder, ladderText, tradeoffs, isFar, subjectName, joinAnd };
+  const api = { KINDS, KEYS, facts, describe, assess, opensWith, standing, standingByName, compareStandings, differenceText, yearText, reviewList, alternatives, isReliable, ladder, ladderText, tradeoffs, isFar, subjectName, joinAnd };
   if (node) module.exports = api;
   else root.AltioraAssessment = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

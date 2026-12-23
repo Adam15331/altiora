@@ -86,9 +86,12 @@ test('the landing page’s example week is what the rules really give that stude
   const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const { now } = Counsel.advise(base({ targets: [target(F.courses[0])], fields: ['engineering'] }));
   assert.deepEqual(now.map((/** @type {any} */ c) => c.tasks[0].type), ['agenda', 'compare', 'source-check']);
-  const shown = [...index.matchAll(/<span class="demo__verdict demo__verdict--\w+">(\d+) min</g)].map(m => Number(m[1]));
+  const example = index.slice(index.indexOf('id="example"'), index.indexOf('id="trust"'));
+  const shown = [...example.matchAll(/data-sample-minutes="(\d+)">\1 min</g)].map(m => Number(m[1]));
   assert.deepEqual(shown, now.map((/** @type {any} */ c) => c.tasks[0].minutes));
-  assert.ok(index.includes(now[0].tasks[0].text));
+  // Its three titles are the advice's own, in the same order.
+  let at = -1;
+  for (const c of now) { const i = example.indexOf(`>${c.title}<`, at + 1); assert.ok(i > at, c.title); at = i; }
 });
 
 test('no targets, no grades, no subjects: still something to do, and nothing invented', () => {
@@ -534,4 +537,14 @@ test('a closing date missed and not applied: what is still possible comes first,
   assert.match(a.now[0].key, /^missed:/);
   assert.ok(!a.life.milestones.some((/** @type {any} */ m) => m.id === 'answers'));
   assert.ok(of({}).life.milestones.some((/** @type {any} */ m) => m.id === 'answers'), 'not said: still possible');
+});
+test('every kind of step has a short button, with no minutes or dates in it', () => {
+  for (const type of [...Counsel.TYPES, ...Object.keys(Counsel.LABELS)]) {
+    const label = Counsel.labelFor({ type });
+    assert.ok(label !== 'Open step' && label.split(' ').length <= 4 && !/\d/.test(label), `${type}: ${label}`);
+  }
+});
+test('a long reason is cut at a sentence, never inside one', () => {
+  assert.equal(Counsel.brief('One short line. Another short line. Then ' + 'word '.repeat(20).trim() + '.'), 'One short line. Another short line.');
+  assert.equal(Counsel.brief('Only one.'), 'Only one.');
 });

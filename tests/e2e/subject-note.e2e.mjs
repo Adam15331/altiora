@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { details, findCourse } from './nav.mjs';
 
 const ROOT = resolve(process.env.ALTIORA_ROOT || fileURLToPath(new URL('../..', import.meta.url)));
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
@@ -53,15 +54,14 @@ async function glasgowLaw(s) {
   await p.waitForFunction(() => typeof assessmentFor === 'function' && typeof courses !== 'undefined');
   // @ts-ignore -- browser globals
   await p.evaluate(() => switchMode('check'));
-  await p.locator('#panel-check .course-card').first().waitFor();
-  await p.fill('#resultSearchInput', 'University of Glasgow');
-  const card = p.locator('#panel-check .course-card:not(.hidden)', { hasText: 'Law LLB' }).filter({ hasText: 'University of Glasgow' }).first();
-  await card.waitFor();
+  await p.locator('#panel-check .alt-course').first().waitFor();
+  const card = await findCourse(p, 'uk-law-glasgow', 'University of Glasgow');
+  await details(card);
   // @ts-ignore -- browser globals
   const status = await p.evaluate(() => assessmentFor(courses.find((/** @type {any} */ c) => c.id === 'uk-law-glasgow')).tone);
   const lines = (await card.locator('.card-field-core').allInnerTexts()).map(t => t.trim());
   const text = await card.locator('[data-assessment-text]').innerText();
-  const label = (await card.locator('.card-status').innerText()).trim();
+  const label = (await card.locator('[data-assessment]').first().innerText()).trim();
   await ctx.close();
   return { status, lines, text, label };
 }
