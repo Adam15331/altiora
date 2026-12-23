@@ -61,20 +61,21 @@ Counted on 22 December 2026 for a strong student in each system, starting in 202
 
 ## Speed plan for the first opening
 
-Slow 4G, a slow phone, nothing cached: 5.1 s to the first question, 5.6 to 5.9 s to Home. The target is 2.5 s. The savings are
+Slow 4G, a slow phone, nothing cached (lab figures): a new student sees the first question at 0.7 s and can answer three while
+the rest arrives, at about 5.2 s. A returning student with nothing cached waits 5.8 to 5.9 s for Home. The savings below are
 estimates from compressed sizes at 195 KB a second, except where it says measured.
 
 | Step | Saves | Size of the change |
 |---|---|---|
 | Done: download the scripts together (`defer`) | 6.5 s (measured) | One word on each tag |
-| 1. Fetch the files quietly while someone reads the homepage | Up to 4 s for a visit that starts there | Small. It uses 820 KB of data even if they leave, so it should skip Data Saver, and Safari ignores it. Needs a decision. |
-| 2. Load `data/interviews.js` (37 KB) and `data/fieldProfiles.js` (28 KB) when first needed | 0.3 s | Small to medium. Home's advice reads the first, so its callers need to wait for it. |
-| 3. Show the first questions before the requirements arrive | About 2 s for a new student | Medium. `courseRequirements.js` and `2027.js` are 268 KB of the 750, and the first four questions need neither. |
-| 4. Send requirements by field, or without the quotes until a course is opened | 0.2 s for the quotes; up to about 1 s by field | Large. Every screen that counts courses reads all of them today. |
-| 5. Strip comments when publishing | 0.6 s | Adds a build step the project doesn't have. |
+| Done: ask the first three questions before the requirements arrive (`first-questions.js`) | 4.5 s to the first question (measured) | One small file, asked for first |
+| Decided against: fetch the files while someone reads the homepage | | It would use 820 KB of data even if they leave. A test keeps the homepage free of it. |
+| 1. Load `data/interviews.js` (37 KB) and `data/fieldProfiles.js` (28 KB) when first needed | 0.3 s | Small to medium. Home's advice reads the first, so its callers need to wait for it. |
+| 2. Send requirements by field, or without the quotes until a course is opened | 0.2 s for the quotes; up to about 1 s by field | Large. Every screen that counts courses reads all of them today. |
+| 3. Strip comments when publishing | 0.6 s | Adds a build step the project doesn't have. |
 
-Steps 1 and 3 together are the way to 2.5 s. Reading and running the scripts is about 1 s on a slow phone, and drawing is under
-0.1 s, so neither is where to start.
+What is left mostly helps a returning student whose browser has cleared its files, and someone who answers three questions in
+under five seconds.
 
 ## Found in the release audit (December 2026), not fixed
 
@@ -85,7 +86,8 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 - 111 official pages refuse automated requests, so a person needs to open them. They are listed by importance in
   [source-checks.md](source-checks.md), with six facts still open. The six pages that had gone were replaced and checked again on
   23 December 2026.
-- Altiora takes 5 to 6 seconds to open the first time on slow 4G (lab figure, December 2026; it was 12). See the speed plan below.
+- With nothing cached, a returning student waits about 6 seconds for Home on slow 4G (lab figure, December 2026; it was 12). A new
+  student's first question shows in under a second. See the speed plan above.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
 - A school date that passed leads the Year 13 plan, ahead of a missed UCAS date, until the student says whether they applied.
@@ -94,6 +96,7 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 
 **P3**
 
+- A fast double tap on one of the first questions also answers the next one, where the finger still is. Back undoes it.
 - When a later test date is chosen, an untouched timed paper can be moved earlier than it needs to be.
 - "Find out how and when I get my results" is still offered after results have usually come out.
 - The story bank calls a field with one entry "thin".

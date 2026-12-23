@@ -29,9 +29,11 @@
   <meta property="og:image:alt" content="The Altiora logo above a river, a stone bridge and a sunlit university campus" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd" />
+  <link rel="preload" as="script" href="boot.js?v=3d501c40" />
+  <link rel="preload" as="script" href="first-questions.js?v=d541c71e" />
   <link rel="stylesheet" href="tokens.css?v=ae09804b" />
-  <link rel="stylesheet" href="styles.css?v=24ba7b17" />
-  <link rel="stylesheet" href="design.css?v=78ae33f9" />
+  <link rel="stylesheet" href="styles.css?v=f068e2c3" />
+  <link rel="stylesheet" href="design.css?v=f0c5e490" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -42,7 +44,7 @@
        They show once the first questions are answered (main.js, showEntryScreen). ── -->
   <header class="alt-bar alt-page">
     <div class="alt-bar__start">
-      <button type="button" id="navBack" class="alt-back hidden"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 6.5 10l5.5 5.5"/></svg><span class="alt-back__label">Back</span></button>
+      <button type="button" id="navBack" class="alt-back hidden" aria-label="Back"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 6.5 10l5.5 5.5"/></svg><span class="alt-back__label">Back</span></button>
       <!-- Relative "./" so it resolves under a subpath. Home, inside Altiora, is the first of the five places. -->
       <a id="navHome" class="alt-logo" href="./" aria-label="Altiora, about this site"><span class="nav__logo"><svg viewBox="0 0 372 92" height="26" style="display:block" aria-hidden="true" focusable="false"><path fill="#103E33" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/><text x="102" y="88" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="85" letter-spacing="-4.6" fill="#103E33">Altiora</text></svg></span></a>
     </div>
@@ -331,7 +333,9 @@
   <div id="toast" class="toast alt-toast" role="status" aria-live="assertive"></div>
 
   <!-- First: says the page is opening, and says so if it can't -->
-  <script src="boot.js?v=8a60398c"></script>
+  <script src="boot.js?v=3d501c40"></script>
+  <!-- The first three questions, while everything below downloads -->
+  <script src="first-questions.js?v=d541c71e"></script>
   <!-- Data layer must be loaded before main.js -->
   <script defer src="data/qualificationMappings.js?v=e482c56a"></script>
   <script defer src="data/courseRequirements.js?v=736afc21"></script>
@@ -379,8 +383,8 @@
   <script defer src="strengths-param.js?v=3b4c1333"></script>
   <script defer src="guide-ui.js?v=7ac69f7b"></script>
   <script defer src="guide-tasks.js?v=d98520c6"></script>
-  <script defer src="guide-progress.js?v=7b289d72"></script>
+  <script defer src="guide-progress.js?v=77971c48"></script>
   <script defer src="discover.js?v=eff539d0"></script>
-  <script defer src="main.js?v=64082c35"></script>
+  <script defer src="main.js?v=60627330"></script>
 </body>
 </html>

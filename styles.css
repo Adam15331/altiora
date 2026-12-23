@@ -3462,6 +3462,11 @@ footer p {
   text-underline-offset: 2px;
 }
 .reqs__link:hover { color: var(--accent-dark); opacity: 1; }   /* the global a:hover fade drops it below 4.5:1 */
+/* A source on its own is a full-size touch target. A link inside a sentence stays part of the text. */
+@media not print {
+  :is(.reqs__sources, .reqs__meta-inline) > .reqs__link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+  .reqs__meta:has(.reqs__sources) { padding-block: 0; }
+}
 /* Target breakdown: "Requirement <id>" opens that requirement on the card; long ids wrap, left-aligned. */
 .reqs__meta [data-goto-requirement] { margin-top: 0; text-align: left; overflow-wrap: anywhere; }
 .reqs__badge {

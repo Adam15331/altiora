@@ -16,6 +16,7 @@
   function fail() {
     if (failed || !box) return;
     failed = true;
+    /** @type {any} */ (window).AltioraFirst?.cancel();
     box.className = 'data-error-banner';
     box.setAttribute('role', 'alert');
     box.innerHTML = '<h1 class="data-error-banner__title">Altiora didn’t finish opening</h1>'

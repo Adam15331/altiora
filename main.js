@@ -935,47 +935,8 @@ const SYSTEM_SHORT_LABELS = {
  * outside this labelling layer may branch on it.
  * ═══════════════════════════════════════════════════════════════ */
 
-const YEAR_OPTIONS = {
-  UK_A_Level: [
-    { label: 'Year 10', years: 3 },
-    { label: 'Year 11', years: 2 },
-    { label: 'Year 12', years: 1 },
-    { label: 'Year 13', years: 0 },
-  ],
-  IB: [
-    { label: 'Pre-IB — Year 10 / Grade 9',  years: 3 },
-    { label: 'Pre-IB — Year 11 / Grade 10', years: 2 },
-    { label: 'IB DP Year 1', years: 1 },
-    { label: 'IB DP Year 2', years: 0 },
-  ],
-  US_AP: [
-    { label: 'Grade 9',  years: 3 },
-    { label: 'Grade 10', years: 2 },
-    { label: 'Grade 11', years: 1 },
-    { label: 'Grade 12', years: 0 },
-  ],
-  SG_A_Level: [
-    { label: 'Secondary 3', years: 3 },
-    { label: 'Secondary 4', years: 2 },
-    { label: 'JC1', years: 1 },
-    { label: 'JC2', years: 0 },
-  ],
-  HK_DSE: [
-    { label: 'Form 3', years: 3 },
-    { label: 'Form 4', years: 2 },
-    { label: 'Form 5', years: 1 },
-    { label: 'Form 6', years: 0 },
-  ],
-};
-// For someone who hasn't chosen a qualification: school years as several countries name them.
-const YEAR_OPTIONS_ANY = [
-  { label: 'Year 10 or Grade 9', note: 'Secondary 3, Form 3', years: 3 },
-  { label: 'Year 11 or Grade 10', note: 'Secondary 4, Form 4', years: 2 },
-  { label: 'Year 12 or Grade 11', note: 'JC1, Form 5', years: 1 },
-  { label: 'Year 13 or Grade 12', note: 'JC2, Form 6', years: 0 },
-];
-/** @param {string | null | undefined} sys @returns {{label: string, years: number, note?: string}[]} */
-const yearOptions = sys => YEAR_OPTIONS[sys] ?? YEAR_OPTIONS_ANY;
+// The choices are in first-questions.js, which can ask before this file has loaded.
+const yearOptions = AltioraFirst.yearOptions;
 
 // The year → stage proposal. Proposed, never imposed.
 const YEAR_IMPLIED_STAGE = { 3: 'exploring', 2: 'choosing', 1: 'building', 0: 'applying' };
@@ -1027,7 +988,6 @@ const YEAR_SELECT_COPY = {
 function showYearSelect({ confirm = false } = {}) {
   const p = AltioraState.getProfile();
   const sys = p.qualificationSystem;
-  const options = yearOptions(sys);
   const saved = p.yearGroup;
   const setOn = confirm && !Number.isNaN(Date.parse(p.yearSetAt ?? ''))
     ? ` on ${new Date(p.yearSetAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}` : '';
@@ -1035,9 +995,7 @@ function showYearSelect({ confirm = false } = {}) {
   $('yearSelectSub').textContent = confirm
     ? `You were in ${saved}${setOn}. A new school year has started since.`
     : YEAR_SELECT_COPY.sub;
-  $('yearCards').innerHTML = options.map(o => `<button type="button" class="alt-choice" data-year-label="${esc(o.label)}" data-years="${o.years}" aria-pressed="${o.label === p.yearGroup}">${esc(o.label)}${o.note ? `<small>${esc(o.note)}</small>` : ''}</button>`).join('');
-  $$('#yearCards .alt-choice').forEach(card =>
-    card.addEventListener('click', () => chooseYear(card.dataset.yearLabel, parseInt(card.dataset.years, 10))));
+  AltioraFirst.put($('yearCards'), AltioraFirst.yearCards(sys, p.yearGroup));
   showEntryScreen('yearSelect');
   markRoute({ v: 'year' });
 }
@@ -1068,6 +1026,18 @@ function afterReason() {
   if (_firstVisit || needsSystem(p)) showSystemSelect();
   else if (p.yearsUntilApplication == null) showYearSelect();
   else finishOnboarding();
+}
+// The first visit. Someone may have started answering while this file was still loading (first-questions.js):
+// run their answers through the usual functions, and leave the question they're on, and their place in it, alone.
+function startQuestions() {
+  const had = AltioraFirst.handOver(), y = window.scrollY, at = document.activeElement;
+  AltioraGuide.showReason();
+  if (!had) return;
+  if (had.reason) AltioraGuide.acts.reason(had.reason);
+  if (had.system !== undefined) chooseSystem(had.system);
+  if (had.year) chooseYear(had.year.label, had.year.years);
+  if (!$(had.at)?.classList.contains('hidden')) window.scrollTo(0, y);
+  if (at && at !== document.activeElement && at.getClientRects().length) at.focus({ preventScroll: true });
 }
 function finishOnboarding() {
   _firstVisit = false;
@@ -6084,6 +6054,12 @@ function init() {
     card.addEventListener('click', () => chooseSystem(card.dataset.system))
   );
 
+  // Year cards (third step): redrawn for each qualification, so the listener is on their box.
+  $('yearCards').addEventListener('click', e => {
+    const card = e.target.closest?.('[data-year-label]');
+    if (card) chooseYear(card.dataset.yearLabel, parseInt(card.dataset.years, 10));
+  });
+
   // Onboarding subject capture (late years): continue commits the picker
   // selection; "I'll do this later" never gates onboarding.
   $('subjectOnboardContinue')?.addEventListener('click', () => finishSubjectOnboard(false));
@@ -6178,7 +6154,7 @@ function init() {
   // Only plain views: a step or a field needs more than its name.
   const _view = _params.get('view') === 'month' ? 'timeline' : _params.get('view') ?? '';
   if (/^[a-z]+$/.test(_view) && !['task', 'home'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
-  if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) AltioraGuide.showReason();
+  if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) startQuestions();
   else if (needsSystem(_profile)) showSystemSelect();
   else if (_profile.yearsUntilApplication == null) showYearSelect();
   // A new school year has started since the year group was set: ask, never advance it silently.

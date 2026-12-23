@@ -156,9 +156,15 @@ body:has(> .alt-bar) { --bar-h: 77px; }
 @media print { .alt-note { display: none !important; } }
 
 /* ─── The first questions: one short question, large answers ─── */
-body:has(.alt-ask:not(.hidden)), body:has(#panel-home:not(.hidden) > .alt-home), body:has(#panel-task:not(.hidden)), body:has(.panel:not(.hidden) .alt-wide) { background: var(--alt-paper); }
+body:has(#pageOpening:not(.hidden)), body:has(.alt-ask:not(.hidden)), body:has(#panel-home:not(.hidden) > .alt-home), body:has(#panel-task:not(.hidden)), body:has(.panel:not(.hidden) .alt-wide) { background: var(--alt-paper); }
 /* One question at a time: the footer keeps its links and drops the rest. */
 body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none; }
+.page-opening__text { font: 1rem/1.6 var(--alt-reading); color: var(--alt-body); }
+/* While the fourth question is on its way. The words wait a moment, so a quick start shows only the step. With animation off they show at once. */
+.page-next__text { animation: page-next 200ms 600ms var(--alt-ease) backwards; }
+.page-next__text:focus { outline: none !important; }
+.page-next__late { margin-top: 8px; animation-delay: 8s; }
+@keyframes page-next { from { opacity: 0; } }
 .alt-ask { max-width: 650px; margin: 0 auto; padding: 24px 0 48px; }
 .alt-ask:not(.hidden) { animation: alt-in 200ms var(--alt-ease); }
 .alt-ask--wide { max-width: 760px; }
@@ -396,7 +402,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 /* Evidence reads as lines of a list: no boxes, no indents, one size of text. */
 .alt-inner .reqs__badge--partial, .alt-inner .reqs__cycle { background: none; box-shadow: inset 0 0 0 1px currentColor; }   /* a caution, without the old yellow */
 .alt-inner :is(.reqs__meta, .reqs__label, .reqs__body, .reqs__note) { padding-inline: 0; }
-.alt-inner .reqs__meta { padding-block: 4px 0; border: 0; font-size: var(--alt-small); }
+.alt-inner .reqs__meta { padding-block: 0; border: 0; font-size: var(--alt-small); }
 .alt-inner .reqs__label { padding-block: 12px 2px; font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; }
 .alt-inner .reqs__list { gap: 0 36px; margin: 0; }
 .alt-inner .reqs__row { padding-bottom: 14px; border: 0; border-top: 1px solid var(--alt-line); border-radius: 0; overflow: visible; }
