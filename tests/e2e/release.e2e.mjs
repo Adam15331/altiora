@@ -1,5 +1,5 @@
 // @ts-check
-/* global document, localStorage, AltioraState, switchMode */
+/* global window, document, localStorage, AltioraState, switchMode */
 /* ═══════════════════════════════════════════════════════════════
  * The release audit (docs/release-readiness.md): faults found by walking
  * through Altiora as a student, each kept here so it can't come back.
@@ -165,5 +165,20 @@ test('another qualification asks for its own subjects, and switching back brings
   await pick('UK_A_Level');
   assert.deepEqual(await p.evaluate(() => [AltioraState.getProfile().subjects, Object.values(AltioraState.getProfile().predictedGrades)]), [MATHS, ['B', 'B', 'B']]);
   assert.deepEqual(errors, []);
+  await close();
+});
+
+test('every link to a source is a full-size touch target', async () => {
+  const { p, close } = await open(student({}, { shortlist: ['uk-electrical-imperial', 'uk-engineering-cambridge'] }));
+  await p.goto(base + '/app.html');
+  let n = 0;
+  for (const mode of ['compare', 'shortlist', 'check', 'timeline', 'interview']) {
+    await p.evaluate((/** @type {string} */ m) => { switchMode(m); Array.from(document.querySelectorAll('.panel:not(.hidden) details')).slice(0, 30).forEach(d => { /** @type {any} */ (d).open = true; }); }, mode);
+    const sizes = await p.evaluate(() => Array.from(document.querySelectorAll('.panel:not(.hidden) :is(.reqs__sources, .reqs__meta-inline) > a')).filter(a => a.getClientRects().length).map(a => { const r = a.getBoundingClientRect(); return [a.textContent, r.width, r.height]; }));
+    n += sizes.length;
+    assert.deepEqual(sizes.filter((/** @type {any} */ [, w, h]) => w < 44 || h < 44), [], mode);
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), mode);
+  }
+  assert.ok(n > 20, `${n} links checked`);
   await close();
 });
