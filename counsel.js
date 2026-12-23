@@ -662,7 +662,8 @@
 
     /* ─── University choices ─── */
     // A page for that entry year can't exist much earlier than this, so checking waits.
-    const open = targets.filter(t => t.open.length || earlier), checkable = upTo(Life.RULES.checkRequirements) && applying;
+    // A course whose closing date has gone isn't one to check either: whether they applied, and whether it's still possible, come first.
+    const open = targets.filter(t => (t.open.length || earlier) && !(life.closing[t.id]?.last && !life.closing[t.id].next)), checkable = upTo(Life.RULES.checkRequirements) && applying;
     if (open.length && checkable) {
       const first = open.slice(0, 3);
       add({ key: 'source', area: 'universities', title: `Check the official page${first.length === 1 ? '' : 's'} for ${forYear}`,
@@ -1091,7 +1092,7 @@
       const wants = testIds.filter(id => (tests.has(id) || plans.some((/** @type {any} */ p) => p.test === id && isChosen(p))) && needOf(id) !== 'not-required');
       const at = (/** @type {string} */ id) => { const p = plans.find((/** @type {any} */ x) => x.test === id); return p?.status === 'taken' ? 3 : p?.status === 'registered' ? 2 : attempts.some((/** @type {any} */ a) => a.test === id) || items.some(i => i.params?.test === id && ['test-try', 'test-timed', 'test-review'].includes(i.type) && i.done) ? 1 : p || needOf(id) === 'required' ? 0 : -1; };
       const least = wants.length ? Math.min(...wants.map(at)) : null, unsaid = wants.filter(id => at(id) === least);
-      const word = least == null ? '' : `${joinAnd(unsaid.map(id => testNames[id] ?? id))}: ${{ '-1': 'check whether you need it', 0: 'preparation not started', 1: 'preparing', 2: 'booked', 3: 'taken' }[String(least)]}`;
+      const word = least == null ? '' : `${joinAnd(unsaid.map(id => testNames[id] ?? id))}: ${{ '-1': `check whether you need ${unsaid.length > 1 ? 'them' : 'it'}`, 0: 'preparation not started', 1: 'preparing', 2: 'booked', 3: 'taken' }[String(least)]}`;
       const finished = projects.filter((/** @type {any} */ p) => p.stage === 'done').length, tries = items.filter(i => i.type === 'activity' && i.done).length;
       return /** @type {Record<string, string>} */ ({
         academics: result ? '' : examsOn ? 'Final exams are on' : examsDone ? 'Waiting for results' : needSubjects.length && subjects.length && needFound !== 'not-needed' ? 'Check a required subject' : above ? 'Needs attention' : improving ? 'Improving'

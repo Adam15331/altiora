@@ -100,3 +100,13 @@ test('no answer is a judgement about them, and none promises anything', () => {
     assert.doesNotMatch(text, /\bapp\b|chance|likel|guarantee|too late|overdue|fail/i);
   }
 });
+test('every saved course has closed: nothing is planned towards an application that can’t be sent, or a page that no longer matters', () => {
+  const PREP = ['notes', 'reference', 'draft', 'review', 'final', 'apply:UK'];
+  const steps = (/** @type {any} */ a) => a.roadmap.steps.map((/** @type {any} */ s) => s.id);
+  const after = year13('2027-01-20'), before = year13('2027-01-05');
+  assert.ok(steps(before).some((/** @type {string} */ id) => PREP.includes(id)), 'before the date, the application is prepared');
+  assert.deepEqual(steps(after).filter((/** @type {string} */ id) => PREP.includes(id)), []);
+  assert.ok(!after.all.some((/** @type {any} */ c) => c.key === 'source'));
+  // One course still open: its application goes on being prepared.
+  assert.ok(steps(year13('2026-12-20', { targets: [CAM, IMP] })).some((/** @type {string} */ id) => PREP.includes(id)));
+});

@@ -607,6 +607,9 @@ A missed date used to become a step straight away. Now three things are settled 
 3. **What else is open?** Courses whose date is still ahead keep their own steps, and an application is never suggested for a course
    that has closed. When nothing is open, another route comes first.
 
+When every saved course has closed, Altiora also stops planning the reference, draft and final checks for them, and stops asking the
+student to check their pages.
+
 A month after the date, other work leads. After 60 days it isn't raised. A date the student set for themselves can be moved.
 Rules: `missedDays` and `missedLeads` in `lifecycle.js`. Tests: `tests/missed-dates.test.mjs`, and one Year 13 plan followed across
 its dates in `tests/e2e/release.e2e.mjs`.

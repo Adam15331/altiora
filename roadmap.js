@@ -299,7 +299,9 @@
     const records = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.done && !d.round && (d.endDate ?? d.date) >= today);
     const schoolDate = records.filter((/** @type {any} */ d) => d.kind === 'own' && d.owner === 'school').map((/** @type {any} */ d) => d.date).sort()[0] ?? '';
     const sends = (/** @type {string} */ c) => life.milestones.filter((/** @type {any} */ m) => m.stream === 'submission' && (m.country === c || m.id === 'apply' || (m.id.startsWith('date:') && records.some((/** @type {any} */ d) => `date:${d.id}` === m.id && (!d.targets.length || d.targets.some((/** @type {any} */ t) => targets.some(z => z.id === t.id && z.country === c)))))));
-    if (!applied && !done && !(facts.examsOn)) {
+    // When every course they saved has closed, there is nothing left to prepare. lifecycle.js asks what happened first.
+    const over = unsent.length > 0 && unsent.every(t => life.closing?.[t.id]?.last && !life.closing[t.id].next);
+    if (!applied && !done && !over && !(facts.examsOn)) {
       const routes = life.calendars.filter((/** @type {any} */ c) => c.close >= today).map((/** @type {any} */ c) => {
         const mine = unsent.filter(t => t.country === c.country), ids = mine.map(t => t.id);
         const date = records.filter((/** @type {any} */ d) => (d.kind === 'application' || (d.kind === 'own' && d.owner === 'university')) && (!d.targets.length || d.targets.some((/** @type {any} */ t) => ids.includes(t.id)))).map((/** @type {any} */ d) => d.date).sort()[0] ?? '';
