@@ -180,13 +180,15 @@
     return out;
   }
 
+  // A school's date that has passed: the school is who to ask, not the university.
+  const MISSED_SCHOOL = { steps: ['Go to whoever handles applications, today if you can.', 'Say which courses you want to apply to, and ask what they can still do.', 'If they can’t help, ask what you can send yourself.'], evidence: 'What they told you.', smaller: 'Find out who to ask.' };
   /** How to do one step. @param {any} it  a saved step, or one about to be @param {any} [project]  @returns {{steps: string[], evidence: string, smaller: string} | null} */
   function guideFor(it, project = null) {
     const x = it.params ?? {}, d = Progress.DIFFICULTIES.find((/** @type {any} */ y) => y.task === it.type)?.id ?? x.difficulty;
     if (d && FIXING.has(it.type)) return Progress.fix(d, Number(x.round) || 0, x.topic || '');
     const move = x.move || (it.type.startsWith('project-') ? it.type.slice(8) : '');
     if (Projects.MOVES[move]) { const m = Projects.move(move, project ?? {}, Number(x.round) || 0); if (m) return { steps: m.steps, evidence: `${m.ask}.`, smaller: m.steps[0] }; }
-    return GUIDES[it.type] ?? null;
+    return it.type === 'missed-date' && x.owner === 'school' ? MISSED_SCHOOL : GUIDES[it.type] ?? null;
   }
   /** Every kind of step that has a guide. */
   const TYPES = [...new Set([...Object.keys(GUIDES), ...Progress.DIFFICULTIES.map((/** @type {any} */ d) => d.task), ...Object.keys(Projects.MOVES).map(k => `project-${k}`)])];
@@ -745,16 +747,18 @@
         claim: { kind: 'unknown', text: 'Only your school knows it.' }, either: 'It takes one question.',
         change: 'Adding your school’s date.', consequence: 1, time: 1, tasks: [{ key: 'ask-school', type: 'ask-school', text: 'Ask who handles university applications', minutes: 5, week: 7 }] });
     }
-    const missed = dates.filter((/** @type {any} */ d) => (d.endDate ?? d.date) < today && Time.daysBetween(d.endDate ?? d.date, today) <= 60 && years === 0 && (d.targets.length || d.owner));
-    // A date the student hasn't told us about is a question first (lifecycle.js). It becomes a step once they say they missed it.
-    const said = (/** @type {any} */ d) => !d.targets.length || d.owner === 'school' || d.owner === 'me' || (unsent.some(t => d.targets.some((/** @type {any} */ x) => x.id === t.id)) && uniq(targets.map(t => t.country)).some(c => answers[`applied:${c}:${E}`]?.value === 'no'));
-    // They said they haven’t applied: every day counts now. Until they say, it may already be done.
-    const unasked = (/** @type {any} */ d) => !uniq(targets.map(t => t.country)).some(c => answers[`applied:${c}:${E}`]?.value === 'no') && d.owner !== 'me';
-    for (const d of missed.filter((/** @type {any} */ x) => said(x) && !(targets.length && !unsent.length)).slice(-1)) {
-      add({ key: `missed:${d.id}`, area: 'applications', title: `Check what’s still possible: ${d.title}`, why: `This date was ${niceDate(d.date)}. If you’ve applied, mark it done. If not, ask quickly. Altiora can’t assume an extension.`,
-        short: `This date was ${niceDate(d.date)}. If you’ve applied, mark it done.`,
-        claim: { kind: d.sourceType === 'official' ? 'official' : 'student', text: d.sourceType === 'official' ? 'The original official date.' : 'You entered this date.' }, either: 'Options shrink with time.', targetIds: d.targets.map((/** @type {any} */ t) => t.id), change: 'Marking the date done.',
-        consequence: 3, time: unasked(d) ? 3 : 5, tasks: [{ key: `missed:${d.id}`, type: 'missed-date', text: 'Ask what’s still possible', minutes: 15, params: { deadline: d.id } }] });
+    // A date that has passed is a question first (lifecycle.js). It becomes a step only once they say that they missed it,
+    // and the step is what can still be done: asking, then what else is open. The date itself is never the task.
+    const missed = life.missed, openTo = (/** @type {string} */ id) => life.closing[id]?.next ?? '', stillOpen = unsent.filter(t => openTo(t.id)).sort((a, b) => openTo(a.id).localeCompare(openTo(b.id)));
+    for (const d of missed.slice(-1)) {
+      const hit = unsent.filter(t => d.covers.includes(t.id)), bySchool = d.owner === 'school', next = hit.map(t => openTo(t.id)).filter(Boolean).sort()[0], others = stillOpen.filter(t => !hit.includes(t)), country = hit[0]?.country ?? '', usual = country && calendars.length ? Life.calendarFor(country, profile.qualificationSystem, E ?? 0) : null;
+      const was = `${bySchool ? 'Your school’s date' : 'The date'} was ${niceDate(d.date)}.`;
+      const also = next ? `The university’s is ${niceDate(next)}, so there may still be time.` : others.length ? `${joinAnd(others.slice(0, 2).map(t => t.name))} ${others.length === 1 ? 'is' : 'are'} still open${others.length > 2 ? ', with others' : ''}: ${others.length === 1 ? 'the date is' : 'the first date is'} ${niceDate(openTo(others[0].id))}.` : usual && today < usual.close ? `Other courses may still be open. ${usualLine(country)}` : usual?.late ?? '';
+      add({ key: `missed:${d.id}`, area: 'applications', title: bySchool ? 'Ask your school if it can still help' : `Ask if ${hit.length === 1 ? hit[0].name : hit.length ? 'your courses' : 'they'} still take${hit.length === 1 ? 's' : ''} applications`, why: `${was} ${also}${also ? ' ' : ''}Only ${bySchool ? 'your school' : 'the university'} can say what’s possible now.`,
+        short: next ? `The university’s date is ${niceDate(next)}, so ask today.` : others.length ? `${was} ${others[0].name} is still open.` : `${was} Only ${bySchool ? 'your school' : 'the university'} can say what’s possible.`,
+        claim: { kind: d.sourceType === 'official' ? 'official' : 'student', text: d.sourceType === 'official' ? 'The original official date.' : 'You entered this date.' }, either: others.length ? 'The others don’t wait for this answer.' : 'Options shrink with time.', targetIds: hit.map(t => t.id), change: 'Saying that you’ve applied.',
+        // Where other courses are still open, those come first: this one has gone, and they haven't.
+        consequence: 3, time: others.length && !next ? 2 : Time.daysBetween(d.endDate ?? d.date, today) > Life.RULES.missedLeads ? 3 : 5, tasks: [{ key: `missed:${d.id}`, type: 'missed-date', text: bySchool ? 'Ask my school what it can still do' : 'Ask what’s still possible', minutes: 15, date: today, params: { deadline: d.id, ...(bySchool ? { owner: 'school' } : {}) } }] });
     }
     appRule();
     if (E != null && !life.facts.started) finalYear();
@@ -830,8 +834,11 @@
         const claim = { kind: 'student', text: 'From what you recorded.' };
         const known = (/** @type {any} */ t) => records.filter((/** @type {any} */ d) => !d.round && (d.kind === 'application' || d.owner === 'university') && (d.targets.some((/** @type {any} */ x) => x.id === t.id) || (d.owner === 'university' && !d.targets.length))).map((/** @type {any} */ d) => ({ id: d.id, date: d.endDate ?? d.date, official: d.sourceType === 'official' })).sort((/** @type {any} */ a, /** @type {any} */ b) => a.date.localeCompare(b.date)).find((/** @type {any} */ d) => d.date >= today) ?? null;
         for (const country of uniq(unsent.map(t => t.country))) {
-          const mine = unsent.filter(t => t.country === country), one = country === 'UK' ? null : mine[0], group = one ? [one] : mine, d = known(group[0]), cal = Life.calendarFor(country, profile.qualificationSystem, E);
-          const stillOpen = missed.some((/** @type {any} */ x) => byKey.get(`missed:${x.id}`)?.outcome === 'possible' && x.targets.some((/** @type {any} */ t) => group.some(g => g.id === t.id))) || items.some(i => ['next-route', 'late-options'].includes(i.type) && i.outcome === 'late' && i.params?.year === y);
+          // A course whose date has gone can't be sent to, unless they found out that it can.
+          const late = (/** @type {any} */ t) => missed.some((/** @type {any} */ x) => byKey.get(`missed:${x.id}`)?.outcome === 'possible' && x.covers.includes(t.id)), any = items.some(i => ['next-route', 'late-options'].includes(i.type) && i.outcome === 'late' && i.params?.year === y);
+          const mine = unsent.filter(t => t.country === country && (known(t) || !life.closing[t.id]?.last || late(t) || any)).sort((a, b) => (known(a)?.date ?? '9').localeCompare(known(b)?.date ?? '9')), one = country === 'UK' ? null : mine[0], group = one ? [one] : mine;
+          if (!mine.length) continue;
+          const d = known(group[0]), cal = Life.calendarFor(country, profile.qualificationSystem, E), stillOpen = any || group.some(late);
           const readyToSend = d ? Time.daysBetween(today, d.date) <= 28 : stillOpen || (during([cal.open, Time.addDays(cal.close, -75)].sort()[1], cal.close) && answers[`applied:${country}:${E}`]?.value !== 'no');
           if (!readyToSend) continue;
           const days = d ? Time.daysBetween(today, d.date) : null, k = `submit:${y}:${one ? one.id : country}`;
@@ -855,9 +862,11 @@
           tasks: [{ key: `offers:${offers.map(t => t.id).sort().join(',')}`, type: 'compare-offers', text: 'Compare my offers', minutes: 30, targetIds: offers.map(t => t.id) }] });
         const refused = sent.length > 0 && !offers.length && !life.facts.waitingFor.length;
         const told = Object.keys(answers).some(k => k.startsWith('applied:') && k.endsWith(`:${E}`)), late = uniq((sent.length ? sent : targets).map(t => Life.calendarFor(t.country, profile.qualificationSystem, E).late)).filter(Boolean).slice(0, 2).join(' ');
+        // They asked and it's closed, and nothing else on the list is open.
+        const shut = missed.length > 0 && !stillOpen.length && !sent.length && missed.every((/** @type {any} */ d) => byKey.get(`missed:${d.id}`)?.outcome === 'closed');
         const waitForExams = examsOn && result !== 'missed';   // a decision about next year keeps until the last exam
-        if (!waitForExams && !life.facts.elsewhere && (refused || (result === 'missed' && !(accepted.length === 0 && offers.length)) || (life.facts.needsRoute && (told || result)))) add({ key: `route:${y}`, area: 'applications', stream: 'offers', title: 'Work out your next route', why: `${result === 'missed' && accepted.length ? 'Your results are below your offer. Call the university first: only it can say what happens now.' : result ? 'You have your results and no place recorded. That leaves more than one route, and none is a failure.' : refused ? 'None of your applications led to a place. There are usually other routes, and your school can help you see them.' : 'You haven’t recorded an application this year. Something may still be open, or next year may suit you better.'}${late ? ` ${late}` : ''}`, short: result === 'missed' && accepted.length ? 'Call the university first. Only it can say what happens now.' : result ? (late ? brief(late) : 'There’s more than one route from here.') : refused ? 'There are usually other routes.' : 'Something may still be open, or next year may suit you better.',
-        claim: { kind: 'unknown', text: 'Altiora doesn’t know what is still open. Official pages do.' }, either: 'Every route is easier to take early.', targetIds: [], change: 'What you decide.', consequence: 3, time: result ? 4 : 3, unlocks: 1,
+        if (!waitForExams && !life.facts.elsewhere && (refused || (result === 'missed' && !(accepted.length === 0 && offers.length)) || (life.facts.needsRoute && (told || result)) || shut)) add({ key: `route:${y}`, area: 'applications', stream: 'offers', title: 'Work out your next route', why: `${result === 'missed' && accepted.length ? 'Your results are below your offer. Call the university first: only it can say what happens now.' : result ? 'You have your results and no place recorded. That leaves more than one route, and none is a failure.' : refused ? 'None of your applications led to a place. There are usually other routes, and your school can help you see them.' : 'You haven’t recorded an application this year. Something may still be open, or next year may suit you better.'}${late ? ` ${late}` : ''}`, short: result === 'missed' && accepted.length ? 'Call the university first. Only it can say what happens now.' : result ? (late ? brief(late) : 'There’s more than one route from here.') : refused ? 'There are usually other routes.' : 'Something may still be open, or next year may suit you better.',
+        claim: { kind: 'unknown', text: 'Altiora doesn’t know what is still open. Official pages do.' }, either: 'Every route is easier to take early.', targetIds: [], change: 'What you decide.', consequence: 3, time: result ? 4 : missed.length && !stillOpen.length ? 5 : 3, unlocks: 1,
           tasks: [{ key: `route:${y}`, type: 'next-route', text: 'Find out what’s still open to me', minutes: 30, params: { year: y } }] });
         // They haven't said whether they applied. What can still be done is worth knowing either way.
         else if (!examsOn && !life.facts.elsewhere && life.facts.needsRoute && !told && today > Time.addDays(apply.close, 7)) add({ key: `options:${y}`, area: 'applications', stream: 'offers', title: 'Know what’s still open if you haven’t applied', why: `Altiora doesn’t know whether you applied, and you don’t have to say. If you didn’t, there are still routes this year and next.${late ? ` ${late}` : ''}`, short: 'There are still routes this year and next.',

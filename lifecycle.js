@@ -61,6 +61,8 @@
     awayDays: 28,            // this long away counts as coming back
     resultDays: 45,          // before asking whether a university has answered
     questions: 2,
+    missedDays: 60,          // how long after a date has passed it is still worth asking what can be done
+    missedLeads: 28,         // and for how long that comes before everything else
   };
 
   // The last month of the usual registration and test windows, as stated in
@@ -288,6 +290,8 @@
     const system = profile.qualificationSystem, sys = systemOf(system), m = monthsTo(today, E), ay = termOf(today, startMonth, system).year;
     const app = (/** @type {string} */ id) => apps[id] ?? {};
     const answered = (/** @type {string} */ id) => { const a = answers[id]; return !!a && (!a.again || a.again > today); };
+    // An answer counts for a date only if it was given after that date had passed.
+    const saidSince = (/** @type {string} */ id, /** @type {string} */ date) => ((answers[id]?.on ?? '') > date ? answers[id].value : '');
     const live = targets.filter(t => app(t.id).status !== 'not-applying');
     const sent = live.filter(t => app(t.id).status === 'submitted'), unsent = live.filter(t => app(t.id).status !== 'submitted');
     const offers = sent.filter(t => ['offer', 'conditional'].includes(app(t.id).decision)), accepted = sent.filter(t => app(t.id).reply === 'accepted');
@@ -402,10 +406,24 @@
               : m <= 3 || accepted.length ? 'start' : 'wait';
     const phase = { id: phaseId, label: PHASES[phaseId] };
 
+    /* ─── Dates that have passed ─── */
+    // What is known about each course's closing date: the last one to pass, and the next one ahead.
+    const applicationDates = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.round && (d.kind === 'application' || (d.kind === 'own' && d.owner === 'university')) && d.targets.length);
+    const dateOf = (/** @type {string} */ id) => { const l = applicationDates.filter((/** @type {any} */ d) => d.targets.some((/** @type {any} */ t) => t.id === id)).map((/** @type {any} */ d) => d.endDate ?? d.date).sort(); return { last: l.filter((/** @type {string} */ d) => d < today).pop() ?? '', next: l.find((/** @type {string} */ d) => d >= today) ?? '' }; };
+    const passed = s.years !== 0 ? [] : (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.done && !d.round && ['application', 'own'].includes(d.kind) && (d.endDate ?? d.date) < today && daysBetween(d.endDate ?? d.date, today) <= RULES.missedDays && (d.targets.length || d.owner))
+      .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.endDate ?? a.date).localeCompare(b.endDate ?? b.date));
+    const covers = (/** @type {any} */ d) => unsent.filter(t => (d.targets.length ? d.targets.some((/** @type {any} */ x) => x.id === t.id) : true));
+    // "Did you apply?" settles a university's date, and a school's date once the university's has gone as well.
+    const askApplied = (/** @type {any} */ d) => covers(d).length > 0 && d.owner !== 'me' && covers(d).every(t => dateOf(t.id).last && !dateOf(t.id).next);
+    const asksItself = (/** @type {any} */ d) => (d.owner === 'me' || !live.length || covers(d).length > 0) && !askApplied(d) && !(d.targets.length && d.owner !== 'school' && d.owner !== 'me');
+    // Nothing becomes a step until the student has said that they missed it.
+    const missed = passed.filter((/** @type {any} */ d) => d.owner !== 'me' && (askApplied(d) || asksItself(d)) && saidSince(askApplied(d) ? `applied:${covers(d)[0].country}:${E}` : `met:${d.id}`, d.endDate ?? d.date) === 'no')
+      .map((/** @type {any} */ d) => ({ ...d, covers: covers(d).map(t => t.id) }));
+
     /* ─── Questions time has raised ─── */
     /** @type {any[]} */ const qs = [];
     // During final exams only a reply, which has a date of its own, is worth asking about. The rest waits.
-    const ask = (/** @type {any} */ q) => { if (!answered(q.id) && (!examsOn || q.id.startsWith('reply:'))) qs.push(q); };
+    const ask = (/** @type {any} */ q) => { if ((q.again || !answered(q.id)) && (!examsOn || q.id.startsWith('reply:'))) qs.push(q); };
     const later = (/** @type {string} */ id, /** @type {string} */ value, /** @type {number} */ days) => ({ do: 'answer', id, value, again: addDays(today, days) });
     const say = (/** @type {string} */ id, /** @type {string} */ value) => ({ do: 'answer', id, value });
     if (E != null && !started) {
@@ -427,16 +445,30 @@
             { value: 'drop', label: 'I don’t need it', effects: [say(r, 'drop'), { do: 'finish', type: 'test-book', test: id, outcome: 'dropped' }] }] });
         }
       }
-      // Applications whose date has gone by, one question for each country.
+      // Applications whose date has gone by, one question for each country. Courses whose own date is still ahead aren't in doubt.
       for (const c of [...new Set(unsent.map(t => t.country))]) {
-        const mine = unsent.filter(t => t.country === c), ids = mine.map(t => t.id), q = `applied:${c}:${E}`;
-        const known = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.round && (d.kind === 'application' || (d.kind === 'own' && d.owner === 'university')) && d.targets.some((/** @type {any} */ t) => ids.includes(t.id))).map((/** @type {any} */ d) => d.endDate ?? d.date).sort();
-        const cal = calendar(c), over = known.length ? known[known.length - 1] : cal.close;
-        if (over >= today) continue;
-        ask({ id: q, text: mine.length === 1 ? `Did you apply to ${mine[0].name}?` : `Did you apply to your ${mine.length} ${cal.label ? `${cal.label} ` : ''}courses?`, why: known.length ? `The date Altiora has was ${nice(over)}.` : cal.rounds ? 'It takes applications in rounds, and most have usually closed by now.' : `${cal.label ? `${cal.label} applications` : 'Applications'} usually close by ${month(over)}.`, options: [
-          { value: 'yes', label: 'Yes', effects: [{ do: 'application', ids, patch: { status: 'submitted', on: over } }, say(q, 'yes'), { do: 'close', prefix: `apply:${E}:` }] },
-          { value: 'no', label: 'Not yet', effects: [later(q, 'no', 45)] },
-          { value: 'drop', label: 'I’m not applying', effects: [{ do: 'application', ids, patch: { status: 'not-applying', on: today } }, say(q, 'drop')] }] });
+        const mine = unsent.filter(t => t.country === c), q = `applied:${c}:${E}`, cal = calendar(c);
+        const gone = mine.filter(t => dateOf(t.id).last && !dateOf(t.id).next), dated = mine.some(t => dateOf(t.id).last || dateOf(t.id).next);
+        if (!gone.length && (dated || cal.close >= today)) continue;
+        const about = gone.length ? gone : mine, ids = about.map(t => t.id), over = gone.length ? /** @type {string} */ (gone.map(t => dateOf(t.id).last).sort().pop()) : cal.close, rest = mine.filter(t => !about.includes(t)), still = [...new Set(rest.map(t => dateOf(t.id).next))].length === 1 ? dateOf(rest[0].id).next : '';
+        const before = saidSince(q, over);
+        if (before && answered(q)) continue;
+        const sent = (/** @type {any[]} */ l) => ({ do: 'application', ids: l.map(t => t.id), patch: { status: 'submitted', on: over } }), prepared = { do: 'close', prefix: `apply:${E}:` };
+        ask({ id: q, again: true, leads: !!gone.length && !before && daysBetween(over, today) <= RULES.missedLeads, text: about.length === 1 ? `Did you apply to ${about[0].name}?` : `Did you apply to ${rest.length ? 'these' : 'your'} ${about.length} ${cal.label ? `${cal.label} ` : ''}courses?`,
+          why: gone.length ? `The date was ${nice(over)}.${rest.length && about.length > 1 ? ` It was for ${joinAnd(about.map(t => t.name))}.` : ''}${still ? ` ${rest.length === 1 ? `${rest[0].name}’s` : 'For your others it'} is ${nice(still)}.` : ''}` : cal.rounds ? 'It takes applications in rounds, and most have usually closed by now.' : `${cal.label ? `${cal.label} applications` : 'Applications'} usually close by ${month(over)}.`, options: [
+          { value: 'yes', label: rest.length ? (mine.length === 2 ? 'Yes, to both' : 'Yes, to all of them') : 'Yes', effects: [sent(mine), say(q, 'yes'), prepared] },
+          ...(rest.length ? [{ value: 'only', label: about.length === 1 ? 'Only this one' : 'Only these', effects: [sent(about), say(q, 'only')] }] : []),
+          { value: 'no', label: gone.length ? 'No' : 'Not yet', effects: [later(q, 'no', 45)] },
+          { value: 'drop', label: rest.length ? 'I’m not applying there' : 'I’m not applying', effects: [{ do: 'application', ids, patch: { status: 'not-applying', on: today } }, say(q, 'drop')] }] });
+      }
+      // A date the student added, from their school or for themselves. Whether it was met decides everything after it.
+      const own = passed.filter((/** @type {any} */ d) => asksItself(d)).pop();
+      if (own && !saidSince(`met:${own.id}`, own.endDate ?? own.date)) {
+        const q = `met:${own.id}`, mine = own.owner === 'me', aheadOf = unsent.map(t => dateOf(t.id).next).filter(Boolean).sort()[0];
+        ask({ id: q, again: true, leads: !mine && !aheadOf && daysBetween(own.endDate ?? own.date, today) <= RULES.missedLeads && (unsent.length > 0 || !live.length), text: own.owner === 'school' ? 'Did you meet your school’s date?' : 'Did you do this in time?', why: `${own.title}, ${nice(own.date)}.`, options: [
+          { value: 'yes', label: 'Yes', effects: [{ do: 'deadlineDone', id: own.id }, say(q, 'yes'), ...(own.owner === 'school' ? [{ do: 'close', prefix: `apply:${E}:` }] : [])] },
+          mine ? { value: 'move', label: 'Not yet, change the date', effects: [{ do: 'go', to: 'profile' }] } : { value: 'no', label: 'No, I missed it', effects: [say(q, 'no')] },
+          { value: 'drop', label: 'It doesn’t matter now', effects: [say(q, 'drop')] }] });
       }
       // Answers from universities, one course at a time.
       for (const t of waitingFor) {
@@ -493,9 +525,9 @@
     const awayAfter = Math.max(RULES.awayDays, Math.round(every * 1.5));
     const checkIn = [addDays(today, every), soon, nextTerm > addDays(today, 3) ? nextTerm : '', open && open > today ? open : ''].filter(Boolean).sort()[0];
 
-    // The same questions as ever; results come first of those asked, because Home opens only the first.
-    const showing = qs.slice(0, RULES.questions).sort((a, b) => Number(b.id.startsWith('results')) - Number(a.id.startsWith('results')));
-    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: showing, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn,
+    // One that decides everything after it comes first, then results, because Home opens only the first.
+    const showing = [...qs].sort((a, b) => Number(!!b.leads) - Number(!!a.leads)).slice(0, RULES.questions).sort((a, b) => Number(!!b.leads) - Number(!!a.leads) || Number(b.id.startsWith('results')) - Number(a.id.startsWith('results')));
+    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, questions: showing, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn, missed, closing: Object.fromEntries(live.map(t => [t.id, dateOf(t.id)])),
       calendars, apply, finals, chosenBy: sys.chosenBy, predicts: !!sys.predicts,
       facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
         // Every usual window has closed, nothing is waiting, and no place is held.

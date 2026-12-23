@@ -36,8 +36,8 @@
 .alt-link:hover { text-decoration-thickness: 2px; }
 .alt-link--tap { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 /* Several equal answers on the forest panel: outlined, so none looks like the right one. */
-.alt-focus .alt-action--light { background: transparent; border-color: #ffffff8c; color: #fff; }
-.alt-focus .alt-action--light:hover { background: #ffffff1f; }
+.alt-focus .alt-action.alt-action--light { background: transparent; border-color: #ffffff8c; color: #fff; }
+.alt-focus .alt-action.alt-action--light:hover { background: #ffffff1f; }
 
 /* ─── The forest panel: the one thing to do ─── */
 .alt-focus { position: relative; overflow: hidden; isolation: isolate; color: #fff; background: var(--alt-forest); border-radius: var(--alt-radius); padding: clamp(1.5rem, 4vw, 3rem); }
@@ -215,6 +215,7 @@ body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none;
 .alt-notes { display: grid; gap: 8px; margin-bottom: 32px; }
 .alt-notes [data-away] { display: grid; gap: 8px; }
 .alt-answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.alt-focus .alt-answers { margin-top: 0; }
 .alt-home [data-questions] .alt-text { margin-top: 8px; }
 .alt-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
 .alt-home [data-journey] .alt-stats { margin-top: 14px; }

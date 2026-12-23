@@ -290,10 +290,10 @@ test('each main page has one filled button, and it is on the first screen', asyn
   }
 });
 
-// Runs in the page: what the first screen of Home holds.
+// Runs in the page: what the first screen of Home holds. When a date has passed, the first thing to press is an answer.
 function homeScreen() {
   scrollTo(0, 0);
-  const main = document.querySelector('#panel-home [data-main]')?.getBoundingClientRect(), bar = document.querySelector('#mainNav')?.getBoundingClientRect();
+  const main = document.querySelector('#panel-home [data-main], #panel-home [data-next][data-question] .alt-action')?.getBoundingClientRect(), bar = document.querySelector('#mainNav')?.getBoundingClientRect();
   // Links inside a sentence are read with it; everything else is a target of its own.
   const small = Array.from(document.querySelectorAll('.alt-bar :is(a, button), #panel-home :is(button, a, summary)')).filter(e => e.checkVisibility() && e.getClientRects().length && !(e.closest('.reqs__meta') || (e.closest('p') && !e.closest('[data-entry-line]'))))
     .map(e => [e.textContent?.trim().slice(0, 30), Math.round(Math.max(e.getBoundingClientRect().height, parseFloat(getComputedStyle(e, '::after').height) || 0))]).filter(x => Number(x[1]) < 44);

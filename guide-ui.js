@@ -110,6 +110,8 @@ const AltioraGuide = (() => {
     const J = AltioraState.getJourney().applications, prof = p.profile, log = prof.gradeLog ?? [], today = p.today;
     const set = (i, patch) => AltioraState.updatePlanItem(i.id, patch), done = (i, outcome = '', data) => set(i, { done: true, status: 'open', doneOn: today, ...(outcome ? { outcome } : {}), ...(data ? { data: { ...i.data, ...data } } : {}) });
     const plan = t => (prof.testPlans ?? []).find(x => x.test === t)?.status;
+    // A step planned back from a date that has gone still counts while a later one is ahead: it moves there (timeline.js).
+    const ahead = new Set(p.advice.known.filter(t => t.anchorDate && t.anchorDate >= today).map(t => t.key));
     let n = 0;
     for (const i of p.items) {
       if (i.done || ['dismissed', 'paused'].includes(i.status)) continue;
@@ -129,7 +131,7 @@ const AltioraGuide = (() => {
       else if (open && i.type === 'predicted' && prof.predictedOn && prof.predictedOn > i.addedOn) done(i);
       else if (open && i.type === 'compare' && /^compare:/.test(i.key) && p.targets.length > i.key.slice(8).split(',').length) done(i, 'saved');
       else if (open && i.type === 'date-check' && /^date-check:/.test(i.key) && !p.advice.valid.has(i.key) && (p.deadlines?.records ?? []).some(d => d.sourceType === 'student' && d.owner === 'university' && !d.done)) done(i);
-      else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today && !(i.anchorId ?? '').startsWith('sit:')))) set(i, { status: 'missed' });
+      else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today && !ahead.has(i.key) && !(i.anchorId ?? '').startsWith('sit:')))) set(i, { status: 'missed' });
       else if (open && Time.isFree(i) && !i.outcome && i.dueDate < Time.addDays(today, -7) && !p.advice.valid.has(i.key)) set(i, { status: 'missed' });
       else did = false;
       if (did) n += 1;
@@ -447,6 +449,8 @@ const AltioraGuide = (() => {
     return `<section data-questions><div data-question="${esc(first.id)}"><h2 class="alt-subheading" id="hq-0" tabindex="-1">${esc(first.text)}</h2><p class="alt-text">${esc(first.why)}</p>${answersHtml(first, 'hq-0')}</div>
       ${rest.length ? more('Another question', rest.map((q, n) => `<div data-question="${esc(q.id)}"><h3 class="alt-row__title" id="hq-${n + 1}">${esc(q.text)}</h3><p class="alt-text">${esc(q.why)}</p>${answersHtml(q, `hq-${n + 1}`)}</div>`).join(''), 'data-more-questions') : ''}</section>`;
   }
+  // A question in place of the one thing to do: a date has passed, or an answer decides what comes next.
+  const askPanel = (q, over, kind) => `<section class="alt-focus alt-focus--art" data-next data-quiet="${kind}" data-question="${esc(q.id)}" aria-labelledby="ask-${kind}"><p class="alt-eyebrow">${over}</p><h2 class="alt-subheading" id="ask-${kind}" tabindex="-1">${esc(q.text)}</h2><p class="alt-text">${esc(q.why)}</p>${answersHtml(q, `ask-${kind}`, 'light')}</section>`;
   // What is different from last time, in one line under the summary.
   function sinceHtml(p, late) {
     const seen = AltioraState.getState().meta.prevVisit, last = seen ? localIso(seen) : AltioraState.getReview().lastOn;
@@ -515,8 +519,7 @@ const AltioraGuide = (() => {
     };
     // With nothing to do, the panel says why and when to come back. When an answer decides what comes next, it asks.
     const quiet = q => {
-      const ask = q.kind === 'information' ? l.questions[0] : null;
-      if (ask) return `<section class="alt-focus alt-focus--art" data-next aria-labelledby="homeNow" data-quiet="information" data-question="${esc(ask.id)}"><p class="alt-eyebrow">${QUIET.information}</p><h2 class="alt-subheading" id="homeNow">${esc(ask.text)}</h2><p class="alt-text">${esc(ask.why)}</p>${answersHtml(ask, 'homeNow', 'light')}</section>`;
+      if (q.kind === 'information' && l.questions.length) return askPanel(l.questions[0], QUIET.information, 'information');
       return `<section class="alt-focus alt-focus--art" data-next aria-labelledby="homeNow" data-quiet="${q.kind}"><p class="alt-eyebrow">This week</p><h2 class="alt-subheading" id="homeNow">${QUIET[q.kind]}</h2>
         <p class="alt-text">${esc(q.why)}${q.optional ? ` ${esc(q.optional)}` : ''}</p>${l.facts.examsOn ? '' : act('go-progress', 'Log result', { kind: '', attrs: 'data-main' })}
         <p class="alt-meta">Check back ${esc(day(q.checkIn))}</p></section>`;
@@ -530,14 +533,14 @@ const AltioraGuide = (() => {
     const needDate = p.profile.visitReason === 'deadline' && !p.deadlines?.records.some(d => !d.done && d.date >= p.today);
     const dates = [...urgent, ...p.entries.filter(e => e.kind === 'fixed' && e.status === 'open' && (e.endDate ?? e.date) >= p.today && !urgent.includes(e)).slice(0, 2)];
     const away = awayHtml(p), notes = [now.length ? cameHtml(a.came) : '', away || sinceHtml(p, lateCount)].join('');
-    const checkIn = due.due || lateCount >= AltioraCheckIn.RULES.restartLate, asks = now.length || a.quiet.kind !== 'information' ? l.questions : l.questions.slice(1);
-    const rows = [...now.slice(1).map(row), checkIn ? `<li class="alt-row" data-checkin><div><h3 class="alt-row__title">Check in on your week</h3><p class="alt-meta">2 min</p></div>${act('go-checkin', 'Check in')}</li>` : ''].join('');
+    const checkIn = due.due || lateCount >= AltioraCheckIn.RULES.restartLate, lead = l.questions.find(q => q.leads), asks = lead ? l.questions.filter(q => q !== lead) : now.length || a.quiet.kind !== 'information' ? l.questions : l.questions.slice(1);
+    const rows = [...(lead ? now : now.slice(1)).map(row), checkIn ? `<li class="alt-row" data-checkin><div><h3 class="alt-row__title">Check in on your week</h3><p class="alt-meta">2 min</p></div>${act('go-checkin', 'Check in')}</li>` : ''].join('');
 
     panel.innerHTML = `
     <div class="home week alt-page alt-home">
       <header class="alt-home__top">${entryLine(p)}<h1 class="alt-heading" tabindex="-1">${away ? 'Welcome back' : 'Your journey'}</h1></header>
       ${urgent.length ? `<div class="alt-alert" data-urgent>${urgent.slice(0, 2).map(e => `<p><strong>${esc(day(e.endDate ?? e.date))}${e.deadline.time ? `, ${esc(e.deadline.time)}` : ''}:</strong> ${esc(e.deadline.title)}</p>`).join('')}${urgent.length > 2 ? `<p>${urgent.length - 2} more under Dates</p>` : ''}</div>` : ''}
-      ${now.length ? first(now[0]) : quiet(a.quiet)}
+      ${lead ? askPanel(lead, 'A date has passed', 'passed') : now.length ? first(now[0]) : quiet(a.quiet)}
       ${notes ? `<div class="alt-notes">${notes}</div>` : ''}
       ${needDate ? ownDateForm('home', p, 'Add your deadline', 'Your plan will work back from it.') : ''}
       ${questionsHtml(asks)}
@@ -937,7 +940,7 @@ const AltioraGuide = (() => {
       if (to) { switchMode(to); window.scrollTo(0, 0); return; }
       changeNote('Your answer is saved.', r, null);
       renderHome();
-      const at = document.querySelector('#panel-home [data-questions] h2') ?? document.querySelector('#panel-home h1');
+      const at = document.querySelector('#panel-home [data-questions] h2, #panel-home [data-next][data-question] h2') ?? document.querySelector('#panel-home h1');
       at?.scrollIntoView({ block: 'nearest' });
       at?.focus({ preventScroll: true });
     },

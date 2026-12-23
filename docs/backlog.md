@@ -90,7 +90,6 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
   student's first question shows in under a second. See the speed plan above.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
-- A school date that passed leads the Year 13 plan, ahead of a missed UCAS date, until the student says whether they applied.
 - "Compare Imperial … with another course" stays in the plan after another course is saved, until the pause is accepted.
 - "Working towards" shows a line about finding out what you enjoy on a project that has already launched.
 
