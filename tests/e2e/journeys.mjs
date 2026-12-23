@@ -46,7 +46,7 @@ export const days = (/** @type {string} */ a, /** @type {string} */ b) => Math.r
  * @property {[string, string][]} [gaps]  away between these dates
  * @property {any} profile @property {string[]} [shortlist]
  * @property {number} does       steps finished at each visit
- * @property {Record<string, string>} [outcomes]  step type → answer
+ * @property {Record<string, string | ((day: string) => string)>} [outcomes]  step type → answer, or what it is on a day; '' opens the step and leaves it
  * @property {(id: string, ctx: any) => string} [answers]  question id → answer value ('' leaves it)
  * @property {Array<[string, string, any?]>} [events]  [date, action, argument]
  */
@@ -136,7 +136,7 @@ async function live(s) {
   await p.clock.setFixedTime(new Date(`${s.from}T09:00:00Z`));
   await p.addInitScript((/** @type {[string, string]} */ [k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [KEY, JSON.stringify(seed({ yearSetAt: `${s.from}T08:00:00Z`, ...s.profile, shortlist: s.shortlist }))]);
   await p.goto(`${base}/app.html`);
-  const outcomes = { ...OUTCOME, ...(s.outcomes ?? {}) }, events = [...(s.events ?? [])];
+  const answers = { ...OUTCOME, ...(s.outcomes ?? {}) }, events = [...(s.events ?? [])];
   /** @type {any[]} */ const visits = [];
   for (let day = s.from, n = 0; day <= s.to; day = plus(day, s.every)) {
     if (s.gaps?.some(([a, b]) => day > a && day < b)) continue;
@@ -162,6 +162,7 @@ async function live(s) {
       v.said.push([q, value]);
     }
     if (s.does) {
+      const outcomes = Object.fromEntries(Object.entries(answers).map(([k, a]) => [k, typeof a === 'function' ? a(day) : a]));
       const left = v.said.length ? await p.evaluate(look) : v;
       if (left !== v) v.after = left;
       for (const c of left.now.slice(0, s.does)) { const t = await p.evaluate(act, [c.key, outcomes]); if (t) v.did.push(t); }

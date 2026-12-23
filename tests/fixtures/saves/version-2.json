@@ -1,0 +1,59 @@
+{
+ "profile": {
+  "stage": "building",
+  "qualificationSystem": "UK_A_Level",
+  "subjects": [
+   "Mathematics",
+   "Physics",
+   "Economics"
+  ],
+  "predictedGrades": {
+   "Mathematics": "B",
+   "Physics": "B",
+   "Economics": "A"
+  },
+  "interests": [],
+  "candidateFields": [
+   "engineering"
+  ],
+  "achievements": [
+   {
+    "type": "project",
+    "title": "Built a robot",
+    "organisation": "",
+    "level": "",
+    "date": "2026-10-01",
+    "description": "A line follower",
+    "situation": "",
+    "whatIDid": "",
+    "whatItTaught": "",
+    "whyItMattered": "",
+    "fields": [
+     "engineering"
+    ],
+    "id": "ach_mxvm7xc0j3qf84"
+   }
+  ],
+  "applicationTasks": {
+   "personal-statement": true
+  },
+  "statementDrafts": {
+   "q1": "I first took apart a radio.",
+   "q2": "",
+   "q3": ""
+  },
+  "yearGroup": "Year 12",
+  "yearsUntilApplication": 1,
+  "yearSetAt": "2026-12-01T09:00:00Z"
+ },
+ "shortlist": [
+  "uk-electrical-imperial",
+  "uk-engineering-cambridge"
+ ],
+ "progress": {},
+ "meta": {
+  "firstVisit": "2026-12-20T09:00:00.000Z",
+  "lastVisit": "2026-12-20T09:00:00.000Z",
+  "hasOnboarded": true
+ }
+}

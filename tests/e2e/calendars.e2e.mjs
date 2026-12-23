@@ -70,7 +70,7 @@ const STUDENTS = [
       assert.ok(sends('sg-economics-nus').every(d => d <= '2028-03-31') && sends('sg-economics-nus').length, 'Singapore by March');
       for (const q of ['applied:CA:2028', 'applied:SG:2028', 'applied:ES:2028']) assert.ok(!asked(q) || asked(q) > ({ CA: '2028-02-29', SG: '2028-03-31', ES: '2028-05-31' })[/** @type {'CA'} */ (q.slice(8, 10))], `${q} waits for that country’s own window`);
     } },
-  { name: 'a student who starts a year later', from: '2026-12-22', to: '2028-10-10', every: 21, does: 2, profile: { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, predictedGrades: all('A'), candidateFields: ['maths'] }, shortlist: ['uk-maths-durham'], outcomes: { 'late-options': 'next-year' }, answers: id => (id === 'applied:UK:2027' ? '' : ANSWER(id)),
+  { name: 'a student who starts a year later', from: '2026-12-22', to: '2028-10-10', every: 21, does: 2, profile: { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, predictedGrades: all('A'), candidateFields: ['maths'] }, shortlist: ['uk-maths-durham'], outcomes: { 'late-options': 'next-year', submit: day => (day < '2027-02-01' ? '' : 'submitted') }, answers: id => (id === 'applied:UK:2027' ? '' : ANSWER(id)),
     expect: v => {
       const after = v.filter(x => x.entryYear === 2028);
       assert.ok(after.length && after[0].today < '2027-05-01', 'starting moves a year when they say so');

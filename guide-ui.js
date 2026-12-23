@@ -197,20 +197,20 @@ const AltioraGuide = (() => {
         AltioraState.revisePlan({ planItems: c.items, label: 'Welcome back: your plan has new dates', today: p.today });
         p = position();
       }
-      const r = Time.reconcile({ items: p.items, wanted: p.advice.wanted, availability: p.profile.availability, today: p.today, valid: p.advice.valid, known: p.advice.known });
+      const r = Time.reconcile({ items: p.items, wanted: p.advice.wanted, availability: p.profile.availability, today: p.today, valid: p.advice.valid, known: p.advice.known, first: p.advice.first });
       _pending = r.removed.length || r.moved.length ? { removed: r.removed, moved: r.moved } : null;
       // Wording follows what the student has told us, on steps they haven't touched.
       const want = new Map(p.advice.wanted.map(t => [t.key, t]));
       // So does the date a step leads to, when the step itself doesn't need to move.
       const tied = new Map(r.items.filter(x => !r.moved.some(m => m.id === x.id)).map(x => [x.id, x]));
       const same = p.items.map(i => {
-        const text = Time.isFree(i) && want.has(i.key) ? want.get(i.key).text : i.text, t = tied.get(i.id) ?? i;
-        return text !== i.text || (t.anchorDate ?? '') !== (i.anchorDate ?? '') ? { ...i, text, anchorId: t.anchorId, anchorDate: t.anchorDate } : i;
+        const t = tied.get(i.id) ?? i, text = Time.isFree(i) && want.has(t.key) ? want.get(t.key).text : i.text;
+        return text !== i.text || t.key !== i.key || (!t.anchorId && t.dueDate !== i.dueDate) || (t.anchorDate ?? '') !== (i.anchorDate ?? '') ? { ...i, ...(({ key, priorityKey, priorityTitle, params, targetIds, requirementIds, dueDate, anchorId, anchorDate }) => ({ key, priorityKey, priorityTitle, params, targetIds, requirementIds, dueDate, anchorId, anchorDate }))(t), text } : i;
       });
       const first = !p.items.length;
       if (r.added.length && p.items.length + r.added.length <= AltioraState.MAX_PLAN_ITEMS) {
         AltioraState.revisePlan({ planItems: [...same, ...r.added.map(t => ({ ...t, addedOn: p.today }))], label, today: p.today });
-      } else if (same.some((x, i) => x !== p.items[i])) same.forEach((x, i) => { if (x !== p.items[i]) AltioraState.updatePlanItem(x.id, { text: x.text, anchorId: x.anchorId, anchorDate: x.anchorDate }); });
+      } else if (same.some((x, i) => x !== p.items[i])) same.forEach((x, i) => { if (x !== p.items[i]) AltioraState.updatePlanItem(x.id, x); });
       return { added: r.added, removed: r.removed, moved: r.moved, first, top: p.advice.now[0] ?? null };
     } finally { _busy = false; _last = inputs(); _areas = areaMap(position()); }
   }

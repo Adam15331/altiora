@@ -19,6 +19,7 @@
   "include": [
     "types/page-globals.d.ts",
     "data/requirements/config.js",
+    "boot.js",
     "requirement-records.js",
     "trust-ui.js",
     "requirements-view.js",

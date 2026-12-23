@@ -1,6 +1,6 @@
 # Altiora
 
-Free, client-side university course finder: <https://usealtiora.com>.
+A free university counsellor that runs in the student's browser: <https://usealtiora.com>.
 Static HTML/CSS/JS served by GitHub Pages — **there is no build step**; the
 site is the files in this repo.
 

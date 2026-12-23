@@ -479,3 +479,59 @@ test('each area says where it stands in words, or nothing when it doesn’t appl
   assert.equal(s.applications, 'Not yet due');
   assert.doesNotMatch(JSON.stringify(s), /%|\bscore|likel|chance|ready/i);
 });
+
+/* ─── Release audit (December 2026) ─── */
+const planned = (/** @type {any} */ o) => ({ id: o.key, type: 'practice', text: o.key, minutes: 30, origin: 'altiora', status: 'open', done: false, pinned: false, edited: false, started: false, outcome: '', data: {}, params: {}, addedOn: '2026-12-20', dueDate: '2026-12-28', ...o });
+test('the same step asked for again under a new key keeps its place: never two of it', () => {
+  const wanted = [{ key: 'test-review:two', type: 'test-review', text: 'Review your SAT mistakes by topic', minutes: 40, params: { attempt: 'two' }, priorityKey: 'p2' }];
+  const old = planned({ key: 'test-review:one', type: 'test-review', text: 'Review your SAT mistakes by topic', params: { attempt: 'one' } });
+  const r = Time.reconcile({ items: [old], wanted, today: F.today });
+  assert.deepEqual(r.items.map((/** @type {any} */ x) => [x.id, x.key, x.dueDate, x.params.attempt]), [['test-review:one', 'test-review:two', '2026-12-28', 'two']]);
+  assert.equal(r.changed, false);
+  // Finished, begun or answered: that one belongs to the first score, and the new score gets its own.
+  for (const o of [{ done: true }, { started: true }, { outcome: 'waiting' }, { data: { note: 'x' } }]) assert.equal(Time.reconcile({ items: [{ ...old, ...o }], wanted, today: F.today, valid: new Set(['test-review:one']) }).items.length, 2, JSON.stringify(o));
+});
+test('the step to do first is never dated after the ones beside it, unless a date or the student put it there', () => {
+  const items = [planned({ key: 'a', dueDate: '2026-12-29' }), planned({ key: 'b', dueDate: '2026-12-25' }), planned({ key: 'c', dueDate: '2026-12-27' })], first = ['a', 'b', 'c'];
+  const on = (/** @type {any} */ o) => Time.reconcile({ items: [{ ...items[0], ...o }, items[1], items[2]], wanted: items, today: '2026-12-23', first }).items[0].dueDate;
+  assert.equal(on({}), '2026-12-25');
+  for (const o of [{ pinned: true }, { edited: true }, { started: true }, { anchorId: 'x' }]) assert.equal(on(o), '2026-12-29', JSON.stringify(o));
+});
+test('a date that changes without moving a step isn’t called a move', () => {
+  const it = planned({ key: 'a', type: 'reference', anchorId: 'u', anchorDate: '2027-01-13', dueDate: '2026-12-23' });
+  const r = Time.reconcile({ items: [it], wanted: [{ ...it, date: '2026-12-23', anchorId: 's', anchorDate: '2027-01-08' }], today: '2026-12-23' });
+  assert.deepEqual(r.moved, []);
+  assert.equal(r.items[0].anchorDate, '2027-01-08');
+});
+test('a list that is empty again gets a new step to find a course, not “nothing to do”', () => {
+  const found = planned({ key: 'find:first', type: 'find-course', done: true, doneOn: '2026-12-22' }), log = planned({ key: 'marks:log', type: 'log-grade', done: true, doneOn: '2026-12-22' });
+  const a = Counsel.advise(base({ fields: ['engineering'], items: [found, log] }));
+  assert.ok(a.all.some((/** @type {any} */ c) => c.key === 'find' && c.tasks[0].key === 'find:2'));
+  // Turned down is an answer: it isn't asked again.
+  assert.ok(!Counsel.advise(base({ fields: ['engineering'], items: [found, planned({ key: 'find:2', type: 'find-course', status: 'dismissed' })] })).all.some((/** @type {any} */ c) => c.key === 'find'));
+});
+test('with no grades entered, nothing suggests the grades are low', () => {
+  const p = { ...F.profile, predictedGrades: null, stories: 0 }, t = F.courses.map((/** @type {any} */ c) => target(c, p));
+  for (const years of [0, 1]) for (const subjects of [p.subjects, []]) {
+    const a = Counsel.advise(base({ years, entryYear: years ? 2028 : 2027, profile: { ...p, subjects }, targets: t, fields: ['engineering'], alternatives: { list: [], limit: 'Altiora has no course within your grades yet.' } }));
+    assert.doesNotMatch(textOf(a) + JSON.stringify(a.all), /within your grades yet|compare enough|ambitious/);
+  }
+});
+test('sending waits for what has to be ready, until the last days', () => {
+  const t = target(F.courses[0]);
+  const deadlines = (/** @type {string} */ today) => Deadlines.buildDeadlines({ official: null, targets: [{ id: t.id, name: t.name, country: 'UK', university: 'x', tests: [], testsVerified: false }], applicationYear: 2026, today,
+    student: [{ id: 'u', title: 'UCAS', date: '2027-01-13', courseId: null, done: false, owner: 'university' }, { id: 's', title: 'School date', date: '2027-01-08', courseId: null, done: false, owner: 'school' }] });
+  const order = (/** @type {string} */ today) => Counsel.advise(base({ today, years: 0, entryYear: 2027, targets: [t], deadlines: deadlines(today) })).all.map((/** @type {any} */ c) => c.key.split(':')[0]).filter((/** @type {string} */ k) => ['apply', 'submit'].includes(k));
+  assert.deepEqual(order('2026-12-23'), ['apply', 'submit']);
+  assert.equal(order('2027-01-11')[0], 'submit');
+});
+test('a closing date missed and not applied: what is still possible comes first, and nobody is waiting for an answer', () => {
+  const t = target(F.courses[0]), today = '2027-01-20';
+  const deadlines = Deadlines.buildDeadlines({ official: null, targets: [{ id: t.id, name: t.name, country: 'UK', university: 'x', tests: [], testsVerified: false }], applicationYear: 2026, today,
+    student: [{ id: 'u', title: 'UCAS', date: '2027-01-13', courseId: t.id, done: false, owner: 'university' }] });
+  const of = (/** @type {any} */ answers) => Counsel.advise(base({ today, years: 0, entryYear: 2027, targets: [t], deadlines, journey: { applications: {}, answers } }));
+  const a = of({ 'applied:UK:2027': { value: 'no', on: today } });
+  assert.match(a.now[0].key, /^missed:/);
+  assert.ok(!a.life.milestones.some((/** @type {any} */ m) => m.id === 'answers'));
+  assert.ok(of({}).life.milestones.some((/** @type {any} */ m) => m.id === 'answers'), 'not said: still possible');
+});

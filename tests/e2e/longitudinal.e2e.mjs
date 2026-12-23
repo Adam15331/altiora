@@ -66,7 +66,7 @@ const STUDENTS = [
     expect: v => { assert.ok(!v.filter(x => x.today < '2028-09-01').some(x => OPEN(x).some((/** @type {string} */ t) => ['test-book', 'draft', 'submit', 'reference'].includes(t))), 'no application work years early'); assert.ok(new Set(v.map(x => x.phase)).size >= 4, 'the phase moves on'); assert.ok(saw(v, 'activity', '', '2027-06-30') && saw(v, 'submit', '2029-09-01')); } },
   { name: 'never adds a grade, 16 months', from: '2027-04-12', to: '2028-08-20', every: 28, does: 2, profile: { yearGroup: 'Year 11', yearsUntilApplication: 2, entryYear: 2029, candidateFields: ['engineering'] }, shortlist: ['uk-electrical-imperial'], outcomes: { 'log-grade': '' },
     expect: v => { assert.doesNotMatch(v.map(x => x.summary).join(), /ambitious|meet what/, 'no verdict without grades'); assert.match(v[v.length - 1].summary, /predicted/, 'and it says what is missing'); } },
-  { name: 'never answers a question', from: '2026-12-22', to: '2027-09-25', every: 21, does: 2, profile: { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, predictedGrades: all('A'), candidateFields: ['maths'] }, shortlist: ['uk-maths-durham', 'uk-electrical-imperial'], answers: () => '',
+  { name: 'never answers a question', from: '2026-12-22', to: '2027-09-25', every: 21, does: 2, profile: { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, predictedGrades: all('A'), candidateFields: ['maths'] }, shortlist: ['uk-maths-durham', 'uk-electrical-imperial'], outcomes: { submit: '' }, answers: () => '',
     expect: v => {
       const later = v.filter(x => x.today > '2027-02-20');
       const inExams = (/** @type {any} */ x) => x.today >= '2027-05-01' && x.today <= '2027-06-30';

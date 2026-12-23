@@ -180,7 +180,7 @@ const VIEWS = [
   ['Restore-plan dialog', '/app.html', st, 'story', restoreDialog, 'document.getElementById("planDialog").open'],
   ['Erase-plan dialog', '/app.html', st, 'profile', async (/** @type {any} */ p) => { await p.click('#panel-profile [data-plan-erase]'); await p.locator('#planDialog[open]').waitFor(); },
     'document.getElementById("planDialog").open && document.getElementById("planDialogTitle").textContent.startsWith("Erase your plan")'],
-  ['Fields popover', '/app.html', st, 'strengths', async (/** @type {any} */ p) => { if (!(await p.locator('#fieldsLink').isVisible())) { await p.click('#navMenuBtn'); await p.click('#mainNav [data-dest="explore"]'); } if (!(await p.locator('#fieldsLink').isVisible())) await p.click('#moreTools'); await p.click('#fieldsLink'); }, visible('#fieldsMenu')],
+  ['Fields popover', '/app.html', st, 'strengths', async (/** @type {any} */ p) => { if (!(await p.locator('#fieldsLink').isVisible())) { if (await p.locator('#navMenuBtn').isVisible()) await p.click('#navMenuBtn'); await p.click('#mainNav [data-dest="explore"]'); } if (!(await p.locator('#fieldsLink').isVisible())) await p.click('#moreTools'); await p.click('#fieldsLink'); }, visible('#fieldsMenu')],
   ['About popover', '/app.html', st, 'home', async (/** @type {any} */ p) => p.click('#aboutPill'), `document.getElementById('aboutPanel').classList.contains('open') && ${visible('#aboutPanel')}`],
   // Generated pages
   ['courses/index', '/courses/index.html', null, null, null, page()],

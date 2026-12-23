@@ -577,3 +577,21 @@ Nothing was added to the advice, the saved data or the rules that judge a course
 - Pages now leave room for the bar and the note when they scroll or take focus. The note is at most 45% of the screen, steps
   aside while it would cover a field being filled in, and comes back afterwards.
 - Tabbing through ten screens and three public pages at two sizes: 483 of 2,311 stops were hidden before, none of 2,311 now.
+
+## The release audit
+
+The full report is `release-readiness.md`. What changed in the code:
+
+- `boot.js` is new and loads first. If a file is slow the page says it is opening; if one fails, or something breaks before the
+  page is ready, it says so, says the saved plan is still on the device, and offers to try again. Before, the page stayed blank.
+- `renew` in `timeline.js`: the same step asked for again under a new key takes the new key, so a second test score or mark
+  no longer makes a second copy. `lead`: the step Home puts first is never dated after the ones beside it.
+- `counsel.js`: nothing says grades are low when there are none; an emptied list gets a step to find a course; the reference,
+  draft and review come before sending until three days before the deadline; a missed closing date leads once the student says
+  they haven't applied. `lifecycle.js`: nobody waits to hear back from an application they said they didn't send.
+- `switchSystem` in `state.js`: subjects and grades from another qualification are put aside in `profile.otherSystems` and come
+  back if the student does. Before, A-Level subjects stayed in an IB plan and the advice made no sense.
+- Both course searches match every word in any order, and initials such as LSE and NUS.
+- During the first visit each screen starts at its heading for keyboard and screen reader users.
+- Two simulated students are now said not to send their application. They were always meant not to, but it had depended on the
+  order of the advice. What the tests expect of them didn't change.

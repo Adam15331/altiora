@@ -184,14 +184,44 @@
 
   /* ─── Keeping the plan up to date ─── */
   /**
+   * A new mark or score asks for the same work under a new key. The step already in the plan answers it, so it takes
+   * the new key and keeps its date: never two of the same. One the student has begun belongs to what they began it for.
+   * @param {Task[]} items @param {Task[]} wanted
+   */
+  function renew(items, wanted) {
+    const have = new Set(items.map(t => t.key)), asked = new Set(wanted.map(t => t.key)), taken = new Set();
+    return items.map(it => {
+      if (!isOpen(it) || it.origin !== 'altiora' || it.started || it.outcome || asked.has(it.key) || Object.keys(it.data ?? {}).length) return it;
+      const w = wanted.find(t => !have.has(t.key) && !taken.has(t.key) && t.type === it.type && t.text === it.text);
+      if (!w) return it;
+      taken.add(w.key);
+      return { ...it, key: w.key, priorityKey: w.priorityKey, priorityTitle: w.priorityTitle, params: w.params ?? {}, targetIds: w.targetIds ?? it.targetIds, requirementIds: w.requirementIds ?? it.requirementIds };
+    });
+  }
+  /**
+   * The step Home puts first moves up to the earliest day of the others beside it. A date tied to something else, or
+   * one the student chose, stays.
+   * @param {Task[][]} lists @param {string[]} first @param {Block[]} blocks @param {string} today @param {Task[]} moved
+   */
+  function lead(lists, first, blocks, today, moved) {
+    const at = (/** @type {string} */ k) => lists.flat().find(t => t.key === k), one = at(first[0]);
+    if (!one || !isFree({ ...one, origin: one.origin ?? 'altiora' }) || one.anchorId || moved.some(m => m.id && m.id === one.id)) return;
+    const day = first.slice(1).map(at).filter(t => t && isOpen(t) && t.dueDate >= today).map(t => /** @type {Task} */ (t).dueDate).sort()[0];
+    if (!day || day >= one.dueDate || blocked(day, blocks)) return;
+    for (const l of lists) { const i = l.indexOf(one); if (i >= 0) l[i] = { ...one, dueDate: day }; }
+  }
+
+  /**
    * Bring saved tasks in line with what is wanted now. Adds new tasks with a
    * date, and removes suggestions that no longer apply. Everything the student
    * touched stays. Returns the change in words the page can show, and undo.
    * `valid`: keys that still make sense though they aren't wanted right now.
    * `known`: every step Altiora can date, wanted now or not, so a saved one still follows its date.
-   * @param {{items: Task[], wanted: Task[], availability?: Availability, today: string, valid?: Set<string>, known?: Task[]}} p
+   * `first`: the steps Home shows now, in order. The one to do first is never dated after the others.
+   * @param {{items: Task[], wanted: Task[], availability?: Availability, today: string, valid?: Set<string>, known?: Task[], first?: string[]}} p
    */
-  function reconcile({ items, wanted, availability = {}, today, valid = new Set(), known = [] }) {
+  function reconcile({ items: saved, wanted, availability = {}, today, valid = new Set(), known = [], first = [] }) {
+    const items = renew(saved, wanted);
     const want = new Map(wanted.map(t => [t.key, t])), dates = new Map(known.map(t => [t.key, t])), blocks = availability.blocks ?? [];
     /** @type {Task[]} */ const kept = [], removed = [], moved = [];
     for (const it of items) {
@@ -203,7 +233,7 @@
         // Already on a day that suits the new date: it stays there.
         const suits = at.until && it.dueDate >= at.date && it.dueDate <= at.until && !blocked(it.dueDate, blocks);
         const to = { dueDate: suits ? it.dueDate : freeDay(at.date, blocks, today, at.anchorDate), anchorId: at.anchorId ?? null, anchorDate: at.anchorDate, params: at.params ?? it.params };
-        if (to.dueDate !== it.dueDate || !suits) moved.push({ ...it, from: it.dueDate, ...to, reason: 'date' });
+        if (to.dueDate !== it.dueDate) moved.push({ ...it, from: it.dueDate, ...to, reason: 'date' });
         kept.push({ ...it, ...to });
         continue;
       }
@@ -240,6 +270,7 @@
     }
     const have = new Set(items.map(t => t.key));
     const { placed, waiting } = schedule({ tasks: wanted.filter(t => !have.has(t.key)), items: kept, availability, today });
+    lead([kept, placed], first, blocks, today, moved);
     return { items: [...kept, ...placed.map(({ date: _d, after: _a, week: _w, until: _u, ...t }) => ({ ...t, addedOn: today }))], added: placed, removed, moved, waiting,
       changed: placed.length + removed.length + moved.length > 0 };
   }

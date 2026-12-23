@@ -210,6 +210,7 @@ const AltioraState = (() => {
         attempts:             [],     // [{ id, test, official, date, version, total, sections: {id: n}, weak, note }]
         projects:             [],     // [{ id, title, field, stage (PROJECT_STAGES), kind, goal, outcome, milestones, log, feedback, change, reflection, … }] (_cleanProject)
         timeZone:             '',     // the device's own zone, for showing published times
+        otherSystems:         {},     // { qualification system → { subjects, predictedGrades, currentGrades, predictedOn } }: what they entered before switching, put back if they return
       },
       schemaVersion: SCHEMA_VERSION,
       shortlist: [],                  // the student's TARGETS: course id strings, in the student's order
@@ -369,6 +370,9 @@ const AltioraState = (() => {
     // were (a US_AP single letter is discarded by main.js).
     profile.predictedGrades = _cleanPredicted(profile.qualificationSystem, profile.predictedGrades);
     profile.currentGrades = _cleanGradeMap(profile.qualificationSystem, profile.currentGrades);
+    profile.otherSystems = Object.fromEntries(Object.entries(isObj(profile.otherSystems) ? profile.otherSystems : {})
+      .filter(([k, v]) => KNOWN_SYSTEMS.includes(k) && k !== profile.qualificationSystem && isObj(v))
+      .map(([k, v]) => [k, { subjects: Array.isArray(v.subjects) ? v.subjects.filter(x => typeof x === 'string') : [], predictedGrades: _cleanPredicted(k, v.predictedGrades), currentGrades: _cleanGradeMap(k, v.currentGrades), predictedOn: _iso(v.predictedOn) || null }]));
     profile.testPlans = (Array.isArray(profile.testPlans) ? profile.testPlans : [])
       .map(_cleanTestPlan).filter(Boolean).slice(0, MAX_TEST_PLANS);
     profile.notes = typeof profile.notes === 'string' ? profile.notes.slice(0, NOTES_MAX) : '';
@@ -973,6 +977,26 @@ const AltioraState = (() => {
     _commit();
   }
 
+  /**
+   * Another qualification. Its subjects and grades mean nothing on the new one's lists, so they are put aside, not
+   * dropped, and come back if the student does. A subject both have stays. `names`: the subjects the new one has.
+   */
+  function switchSystem(sys, names) {
+    const p = _state.profile, was = p.qualificationSystem;
+    if (!KNOWN_SYSTEMS.includes(sys) || sys === was) return false;
+    const kept = { ...p.otherSystems }, back = kept[sys];
+    if (was && (p.subjects.length || p.predictedGrades)) kept[was] = { subjects: p.subjects, predictedGrades: p.predictedGrades, currentGrades: p.currentGrades, predictedOn: p.predictedOn };
+    delete kept[sys];
+    p.qualificationSystem = sys;
+    p.subjects = back ? back.subjects : p.subjects.filter(s => names.includes(s));
+    p.predictedGrades = back?.predictedGrades ?? null;
+    p.currentGrades = back?.currentGrades ?? {};
+    p.predictedOn = back?.predictedOn ?? null;
+    p.otherSystems = kept;
+    _commit();
+    return true;
+  }
+
   /* ─── One record for grades and tests ─────────────────────────
    * The history on My progress and the values on the profile are the same
    * facts, so each write keeps the other in step:
@@ -1184,8 +1208,9 @@ const AltioraState = (() => {
   function updatePlanItem(id, partial) {
     const entry = _state.planItems.find(x => x.id === id);
     if (!entry || !partial || typeof partial !== 'object') return false;
+    if ('key' in partial && _state.planItems.some(x => x !== entry && x.key === partial.key)) return false;   // one step to a key
     const next = { ...entry };
-    ['text', 'dueDate', 'done', 'status', 'started', 'edited', 'pinned', 'doneOn', 'followUp', 'blocker', 'data', 'minutes', 'outcome', 'anchorId', 'anchorDate'].forEach(k => { if (k in partial) next[k] = partial[k]; });
+    ['key', 'priorityKey', 'priorityTitle', 'params', 'targetIds', 'requirementIds', 'text', 'dueDate', 'done', 'status', 'started', 'edited', 'pinned', 'doneOn', 'followUp', 'blocker', 'data', 'minutes', 'outcome', 'anchorId', 'anchorDate'].forEach(k => { if (k in partial) next[k] = partial[k]; });
     const clean = _cleanPlanItem(next);
     if (!clean) return false;
     Object.assign(entry, clean);
@@ -1729,6 +1754,7 @@ const AltioraState = (() => {
     getPlanItems,
     addPlanItems,
     updatePlanItem,
+    switchSystem,
     removePlanItem,
     PLAN_TYPES: PLAN_TYPES.slice(),
     PLAN_TEXT_MAX,
