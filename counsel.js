@@ -77,7 +77,7 @@
   // Why a step comes before the one they came for. The first match of the key.
   const FIRST = /** @type {[RegExp, string][]} */ ([
     [/^ask-school/, 'your school may need things earlier than universities do'], [/^(apply|date-check|missed)/, 'an application date can’t be moved'], [/^exams/, 'your final exams have fixed dates'],
-    [/^test-/, 'tests have booking dates of their own'], [/^subjects:own/, 'your subjects decide which courses can be compared'], [/^subjects/, 'what you take decides which courses stay open'],
+    [/^test-/, 'tests have booking dates of their own'], [/^subjects:own/, 'your subjects decide which courses can be compared'], [/^subjects/, 'many courses ask for particular subjects'],
     [/^(review|pattern|fix|marks)/, 'your grades affect every course you might choose'], [/^find/, 'one real course shows what to aim for'],
   ]);
   const RULES = { max: 3, dominates: 3, planned: 6, examSoonDays: 21, followUpDays: 14, waitedDays: 56, spacingDays: 28, lightMinutes: 60, restDays: 14 };
@@ -97,7 +97,7 @@
     'practice': { steps: ['Choose four questions on the topic.', 'Do them without notes, then mark them.', 'Redo any you missed the next day.'], evidence: 'Which questions you got wrong, and why.', smaller: 'Do one question with your notes open.' },
     'log-grade': { steps: ['Add the mark and the date.', 'Add what your teacher said.', 'Say what made it hard, if anything did.'], evidence: 'The mark, saved in My progress.', smaller: 'Add only the mark.' },
     'error-pattern': { steps: ['Put your last two marked pieces of work side by side.', 'Say why each mark went: didn’t understand, couldn’t use it, answered badly, ran out of time, made a slip, or hadn’t practised.', 'Choose the reason that comes up most below.'], evidence: 'The reason that comes up most, and the topic.', smaller: 'Do it for one page.' },
-    'subjects': { steps: ['Open Compare subjects.', 'Compare two combinations you could really take.', 'Note which course areas each one closes.'], evidence: 'The combination you prefer, and what it closes.', smaller: 'Write down the one subject you’re least sure about.' },
+    'subjects': { steps: ['Open Compare subjects.', 'Compare two combinations you could really take.', 'Note which courses each one fits, and which need checking.'], evidence: 'The combination you prefer, and what it leaves to check.', smaller: 'Write down the one subject you’re least sure about.' },
     'subject-check': { steps: ['Open the official page and read the subject requirement.', 'Ask your school whether a change is still possible.', 'If it isn’t, look for courses that accept what you take.'], evidence: 'What the page says, and what your school said.', smaller: 'Read only the subject line on the official page.' },
     'source-check': { steps: ['Open the official page.', 'Choose your entry year, if the page has one.', 'Look for each detail listed below, and note what you find.'], evidence: 'What the page says for your entry year, or that it isn’t published yet.', smaller: 'Check only the first detail.' },
     'compare': { steps: ['Put your course beside one with different grades.', 'Compare what you’d study, not only the grades.', 'Keep your first choice if you still want it, and save a reason for each.'], evidence: 'One reason for each course.', smaller: 'Open one alternative and read what you’d study.' },
@@ -451,9 +451,9 @@
       tasks: [{ key: 'test:which', type: 'test-choose', text: 'Find which test you need', minutes: 10 }] });
     const choosingWindow = within(CB + 6, CB - 2) && answers.subjects?.value !== 'settled' && subjects.length > 0 && items.some(i => i.addedOn < term.from);
     if ((!subjects.length && years !== 0 && !(years === 1 && !['subjects', 'undecided'].includes(reason?.id ?? ''))) || (reason?.id === 'subjects' && (years ?? 2) >= 1 && answers.subjects?.value !== 'settled') || choosingWindow) {
-      add({ key: 'subjects', stream: 'subjects', area: 'academics', title: 'Compare two subject combinations', why: 'What you take decides which courses stay open. Two real combinations side by side show the trade-off.',
-        short: 'Your subjects decide which courses stay open.',
-        claim: { kind: 'altiora', text: 'Your school decides what you can take.' }, either: 'You’ll know what each choice closes before you make it.', change: 'Settling your subjects.',
+      add({ key: 'subjects', stream: 'subjects', area: 'academics', title: 'Compare two subject combinations', why: 'Many courses ask for particular subjects. Two real combinations side by side show the difference.',
+        short: 'Many courses ask for particular subjects.',
+        claim: { kind: 'altiora', text: 'Your school decides what you can take.' }, either: 'You’ll know what each choice leaves to check before you make it.', change: 'Settling your subjects.',
         // Undecided students try something first: a combination needs a direction.
         consequence: reason?.id === 'undecided' ? 2 : 3, time: reason?.id === 'subjects' ? 3 : reason?.id === 'undecided' ? 1 : 2, unlocks: 1,
         tasks: [{ key: 'subjects:compare', type: 'subjects', text: 'Compare two subject combinations', minutes: 20 }] });

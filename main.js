@@ -1994,7 +1994,7 @@ function renderApplyingPanel() {
     const emptyHtml = fitCount > 0
       ? `
         <div class="applying-empty">
-          <p><strong>You have the subjects for ${fitCount} course${fitCount === 1 ? '' : 's'} on Altiora.</strong> Grades and tests matter too.
+          <p><strong>Your subjects look right for ${fitCount} course${fitCount === 1 ? '' : 's'} on Altiora.</strong> Grades and tests matter too.
           Save the ones you're applying to, and this page becomes your checklist of what's next.</p>
           <button class="home-next__btn home-next__btn--primary" data-go-applying>See how they compare →</button>
         </div>`
@@ -5188,10 +5188,10 @@ const searchWords = query => searchable(query ?? '').split(/\s+/).filter(Boolean
 // What a course is found by: its university (and its initials) and its name, in any order.
 const courseSearchText = c => searchable(`${c.university} ${UNIVERSITY_SHORT[c.university] ?? ''} ${c.name}`);
 
-// Nothing required is missing, as far as the course's subjects were checked.
-const hasTheSubjects = a => ['met', 'none-listed'].includes(a.subjects.state) && a.subjects.rule !== 'choice';
+// Every subject rule Altiora holds for the course is met. Not a promise: it may be partly checked, or for another year.
+const hasTheSubjects = a => AltioraAssessment.standing(a).kind === 'fits';
 
-// Courses the student has the subjects for, over every course on Altiora:
+// Courses the student appears to have the subjects for, over every course on Altiora:
 // what Applying quotes before anything is saved.
 function subjectsFitCount() {
   if (typeof courses === 'undefined' || !(AltioraState.getProfile().subjects ?? []).length) return 0;

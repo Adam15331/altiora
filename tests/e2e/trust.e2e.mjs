@@ -181,7 +181,9 @@ test('comparing subjects and a field’s page say what their counts come from, n
     const { ctx, p } = await open(mode);
     const text = await p.locator(panelOf(mode)).innerText();
     assert.doesNotMatch(text, /required together for most courses|typically ask for around|Typically needs/i, mode);
-    assert.match(text, mode === 'plan' ? /Counts come from the requirements Altiora holds, some only partly checked/ : /checked course/, mode);
+    assert.match(text, mode === 'plan' ? /Counts come from the requirements Altiora holds/ : /checked course/, mode);
+    // Said beside the numbers, not only at the foot of the page.
+    if (mode === 'plan') assert.match(await p.locator('#panel-plan [data-trade]').innerText(), /Some are only partly checked/);
     await ctx.close();
   }
 });

@@ -92,8 +92,8 @@ function act([key, outcomes]) {
   const out = outcomes[it.type];
   if (it.type === 'log-grade' && out) AltioraState.addRecord('gradeLog', { subject: AltioraState.getProfile().subjects[0], kind: 'assessment', grade: out, date: p.today });
   if (AltioraOutcomes.needsAnswer(it.type) && it.type !== 'log-grade') {
-    /** @type {any} */ (document.querySelector('#stepBar [data-g="step-done"]'))?.click();
-    /** @type {any} */ (document.querySelector(`#panel-task [data-g="t-answer"][data-id="${out}"], #stepBar [data-g="step-answer"][data-id="${out}"]`))?.click(); return `${it.text} [${out}]`; }
+    /** @type {any} */ (document.querySelector('[data-g="step-done"]'))?.click();
+    /** @type {any} */ (document.querySelector(`#panel-task [data-g="t-answer"][data-id="${out}"], [data-g="step-answer"][data-id="${out}"]`))?.click(); return `${it.text} [${out}]`; }
   AltioraGuide.finish(it.id, '');
   return it.text;
 }

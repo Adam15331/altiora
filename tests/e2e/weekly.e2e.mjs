@@ -130,8 +130,8 @@ for (const size of SIZES) {
     for (const s of await other.locator('[data-g="cs-drop"]').all()) { if (await s.count()) await other.locator('[data-g="cs-drop"]').first().click(); }
     for (const s of ['Mathematics', 'Further Mathematics', 'Economics']) await other.locator('[data-combo-add]').selectOption(s);
     const out = await text(p.locator('[data-saved-effect="uk-electrical-imperial"]'));
-    assert.match(out, /^Imperial Electrical & Electronic Engineering Stays open May need Physics$/);
-    assert.match(await text(p.locator('#panel-plan [data-only="0"]')), /Only your subjects keeps these open \(\d+\) Needs Physics/);
+    assert.match(out, /^Imperial Electrical & Electronic Engineering Looks right \(2027 entry\) May need Physics$/);
+    assert.match(await text(p.locator('#panel-plan [data-only="0"]')), /Look right with your subjects only \(\d+\) With idea B: .*(Asks for|May need) Physics/);
     assert.deepEqual((await saved(p)).profile.subjects.slice().sort(), MATHS.slice().sort(), 'nothing saved');
     await close();
   });

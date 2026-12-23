@@ -170,15 +170,26 @@
   }
   G.stepRoute = () => _step;
   G.setStep = id => { _step = id; _asking = false; };
+  // On a comparison the answer comes first: the bar is one line, and the step is finished below the result.
+  const AFTER = { subjects: 'plan', compare: 'compare' };
+  const askHtml = ask => `<p id="stepAsk" tabindex="-1">${esc(ask.ask)}</p><div class="alt-answers">${ask.options.map(o => `<button type="button" class="alt-action alt-action--quiet alt-action--small" data-g="step-answer" data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('')}</div>`;
+  const DONE = '<button type="button" class="alt-action alt-action--quiet alt-action--small" data-g="step-done">Mark done</button>';
+  /** Fills the place a comparison keeps for “Mark done”, below its result. The page calls it each time it is drawn. */
+  G.stepEnd = () => {
+    const it = _step && G.item(_step), on = it && !it.done && AFTER[it.type] === state.mode, ask = on && _asking && Out.OUTCOMES[it.type];
+    document.querySelectorAll('[data-step-end]').forEach(box => { box.className = on ? 'alt-stepend' : ''; box.innerHTML = !on ? '' : ask ? askHtml(ask) : DONE; });
+  };
   /** The bar shows while the page belongs to the same place as the step's tool. */
   G.syncStep = mode => {
     const bar = $('stepBar'), it = _step && G.item(_step), on = it && !it.done && TOOL[it.type] && G.destOf(TOOL[it.type][0]) === G.destOf(mode);
     if (!on) _step = '';
     if (!bar) return;
     bar.classList.toggle('hidden', !on);
-    const ask = on && _asking && Out.OUTCOMES[it.type];
-    bar.innerHTML = !on ? '' : ask ? `<p id="stepAsk" tabindex="-1">${esc(ask.ask)}</p><div class="alt-answers">${ask.options.map(o => `<button type="button" class="alt-action alt-action--quiet alt-action--small" data-g="step-answer" data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('')}</div>`
-      : `<p><span class="alt-meta">Your step</span> <strong>${esc(it.text)}</strong></p><div class="alt-answers"><button type="button" class="alt-action alt-action--quiet alt-action--small" data-g="step-done">Mark done</button><button type="button" class="alt-link alt-link--tap" data-g="step-page">Notes and tips</button></div>`;
+    const after = on && AFTER[it.type] === mode, ask = on && !after && _asking && Out.OUTCOMES[it.type], tips = '<button type="button" class="alt-link alt-link--tap" data-g="step-page">Notes and tips</button>';
+    bar.classList.toggle('alt-stepbar--slim', !!after);
+    bar.innerHTML = !on ? '' : ask ? askHtml(ask) : after ? `<p>Your step<span class="alt-sr">: ${esc(it.text)}</span></p>${tips}`
+      : `<p><span class="alt-meta">Your step</span> <strong>${esc(it.text)}</strong></p><div class="alt-answers">${DONE}${tips}</div>`;
+    G.stepEnd();
   };
   Object.assign(G.acts, {
     'step-done': () => {

@@ -3,7 +3,7 @@
  *
  *   Explore       fields to look at, and one field's own page
  *   Compare subjects   two combinations side by side
- *   Try grades    what different predicted grades would open
+ *   Try grades    which published offers different predicted grades would meet
  *   All courses   search, filters and one row for each course
  *   Saved         the student's list, in their order
  *   Compare courses    the facts that differ, then the ones that don't
@@ -22,8 +22,8 @@
 /* global $, esc, state, courses, switchMode, showToast, savedCourseState, savedCourses, courseShortLabel, courseSearchText, searchWords, courseSourceLink, fieldFacts, fieldGuideHtml, buildRequirementsText, legacyCopyText, showManualCopyBox,
    assessmentFor, assessorFor, assessedCourse, wireTargetBreakdown, courseDetailsHtml, wireCardMore, toneIcon, suggestedCourses, gradeLadder, predictedLabel, shortlistBalance, shortlistFactsHtml,
    retiredNoticeHtml, wireRetiredNotice, exportShortlistToCSV, privacyNoteHtml, adviceLabelHtml, moveVisibleTarget, toggleShortlist, togglePinnedField, plannerFields, planningContext, studentYears,
-   CATEGORIES, CATEGORY_LABEL_MAP, COUNTRY_LABELS, STRENGTH_FIELDS, STRENGTHS_OPTIONS, FIELD_ORDER, FIELD_COMBO_TAGS, MATHS_STD, MATHS_ADV, qualificationMappings,
-   comboLabels, combosForDisplay, isQuantitativeCategory, requirementLabels, tagExistsInSystem, openFieldOverview, applyProfileSystem, askSystem, openPicker, showSubjectOnboard, hasTheSubjects, strengthFieldCourses, courseRequirementRecord,
+   CATEGORIES, CATEGORY_LABEL_MAP, COUNTRY_LABELS, STRENGTH_FIELDS, STRENGTHS_OPTIONS, FIELD_ORDER, FIELD_COMBO_TAGS, MATHS_STD, qualificationMappings,
+   comboLabels, combosForDisplay, isQuantitativeCategory, requirementLabels, tagExistsInSystem, courseRequirementRecords, openFieldOverview, applyProfileSystem, askSystem, openPicker, showSubjectOnboard, hasTheSubjects, strengthFieldCourses, courseRequirementRecord,
    AltioraState, AltioraGuide, AltioraAssessment, AltioraGradeScales, AltioraTrustUI */
 /* exported AltioraDiscover */
 const AltioraDiscover = (() => {
@@ -48,10 +48,11 @@ const AltioraDiscover = (() => {
   /* ═══ One course: fit and evidence, kept apart ═══════════════ */
 
   // How the course compares with the student. Green only when it is confirmed for their own year.
-  // A fit against another year's requirements is still a fit: the line under it says which year.
+  // A fit against another year's requirements is still a fit: the line under it says which year. A missing
+  // subject keeps its year in the label, because the rule may be different for theirs.
   function fit(a) {
     const good = ['fits', 'close'].includes(a.key), tone = a.tone === 'green' ? 'ok' : a.tone === 'red' ? 'stop' : good ? 'plain' : ['below', 'gap', 'missing'].includes(a.key) ? 'caution' : 'quiet';
-    return { tone, text: a.label.replace(/ \(\d{4} entry\)$/, ''), icon: { ok: 'green', plain: 'green', stop: 'red', caution: 'amber', quiet: 'unconfirmed' }[tone] };
+    return { tone, text: a.key === 'gap' ? a.label : a.label.replace(/ \(\d{4} entry\)$/, ''), icon: { ok: 'green', plain: 'green', stop: 'red', caution: 'amber', quiet: 'unconfirmed' }[tone] };
   }
   const fitHtml = a => { const f = fit(a); return `<p class="alt-fit alt-fit--${f.tone}" data-assessment="${a.key}">${toneIcon(f.icon, 20)}<span>${esc(f.text)}</span></p>`; };
   // How far the requirements were checked, and for which year. Never coloured like a fit.
@@ -139,7 +140,7 @@ const AltioraDiscover = (() => {
     const why = STRENGTHS_OPTIONS.filter(o => likes.has(o.id) && o.fields.includes(id)).map(o => enjoyLabel(o).toLowerCase());
     if (why.length) return `Because you enjoy ${joinAnd(why)}.`;
     if (isField(id)) return 'One of your interests.';
-    if (!choosing()) { const list = strengthFieldCourses(id, STRENGTH_FIELDS[id]), ok = list.filter(c => hasTheSubjects(assessmentFor(c))).length; if (ok) return `You have the subjects for ${ok} of ${list.length} courses.`; }
+    if (!choosing()) { const list = strengthFieldCourses(id, STRENGTH_FIELDS[id]), ok = list.filter(c => hasTheSubjects(assessmentFor(c))).length; if (ok) return `Your subjects look right for ${ok} of ${list.length} courses.`; }
     return '';
   }
   function ranked() {
@@ -224,93 +225,92 @@ const AltioraDiscover = (() => {
     return { fields: cats, combos: [first, second], ask: null, open: false };
   }
   const _reads = new Map();
+  // Where each course stands with these subjects: course-assessment.js standing(), remembered while the page is open.
   function reader(names) {
-    const p = profile(), key = JSON.stringify([p.qualificationSystem, p.entryYear, p.yearsUntilApplication, names]);
+    const p = profile(), year = planningContext().entryYear, key = JSON.stringify([p.qualificationSystem, year, names]);
     if (_reads.size > 40) _reads.clear();
     if (_reads.has(key)) return _reads.get(key);
-    let read;
-    if (!p.qualificationSystem) {
-      const map = subjectNames(''), have = names.map(s => map[s]);
-      read = c => {
-        const all = c.requirements?.essential ?? [], got = new Set([...have, ...(have.includes(MATHS_ADV) ? [MATHS_STD] : [])]), missing = all.filter(t => !got.has(t));
-        return missing.length ? { kind: 'check', why: 'maybe', need: missing.map(t => labelsFor([t], '', false)[0] ?? t.replace(/_/g, ' ')) } : { kind: A.opensWith(c, have) && all.length ? 'open' : 'check', why: 'unknown', need: [] };
-      };
-    } else {
-      const of = assessorFor({ ...p, subjects: names, predictedGrades: null });
-      read = c => {
-        const s = of(c).subjects;
-        if (s.state === 'missing') return { kind: s.sure ? 'closed' : 'check', why: 'maybe', need: s.missing };
-        if (s.state === 'level') return { kind: 'check', why: 'level', need: s.level };
-        if (s.rule || s.state === 'rule' || s.check.length) return { kind: 'check', why: s.rule === 'unread' ? 'unread' : 'choice', need: [] };
-        return { kind: s.state === 'unknown' ? 'check' : 'open', why: s.state === 'unknown' ? 'unknown' : '', need: [] };
-      };
-    }
-    const memo = new Map(), out = c => { if (!memo.has(c.id)) memo.set(c.id, read(c)); return memo.get(c.id); };
+    const codes = names.map(s => subjectNames('')[s]), of = p.qualificationSystem ? assessorFor({ ...p, subjects: names, predictedGrades: null }) : null;
+    const byName = c => { const r = A.standingByName(c, courseRequirementRecords(c), codes, year); return { ...r, need: r.need.map(t => labelsFor([t], '', false)[0] ?? t.replace(/_/g, ' ')) }; };
+    const memo = new Map(), out = c => { if (!memo.has(c.id)) memo.set(c.id, of ? A.standing(of(c)) : byName(c)); return memo.get(c.id); };
     _reads.set(key, out);
     return out;
   }
-  const tally = (list, read) => { const t = { open: [], check: [], closed: [] }; list.forEach(c => t[read(c).kind].push(c)); return t; };
   const names = l => l.map(courseShortLabel).sort((a, b) => a.localeCompare(b));
   const listHtml = l => `<ul class="alt-names">${names(l).map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   const letter = i => (i ? 'B' : 'A');
   const subjectWord = l => joinAnd(l.map(s => s.replace(/: Analysis and Approaches/, ' AA').replace(/: Applications and Interpretation/, ' AI')));
 
-  function comboHtml(i, list) {
-    const mineNow = profile().subjects ?? [], c = cs.combos[i], own = mineNow.length > 0 && same(c, mineNow), all = Object.keys(subjectNames(profile().qualificationSystem));
-    const t = c.length ? tally(list, reader(c)) : null, of = list.length, pct = k => `${(100 * t[k].length / of).toFixed(1)}%`;
+  const nameOf = i => (cs.combos[i].length ? comboName(i) : `idea ${letter(i)}`);
+  const counts = t => `${t.fits.length} look${t.fits.length === 1 ? 's' : ''} right, ${t.check.length} to check, ${t.missing.length} missing a subject`;
+  function comboHtml(i, tally) {
+    const c = cs.combos[i], own = nameOf(i) === 'your subjects', all = Object.keys(subjectNames(profile().qualificationSystem));
     return `<section class="alt-combo" data-combo="${i}" aria-labelledby="combo-${i}">
-      <h2 class="alt-combo__head" id="combo-${i}">${own ? 'Your subjects' : `Idea ${letter(i)}`}</h2>
+      <h3 class="alt-combo__head" id="combo-${i}">${cap(nameOf(i))}</h3>
       <ul class="alt-combo__subjects">${c.map(s => `<li><span>${esc(s)}</span><button type="button" class="alt-x" data-g="cs-drop" data-id="${i}|${esc(s)}" aria-label="Remove ${esc(s)} from ${own ? 'this idea' : `idea ${letter(i)}`}">×</button></li>`).join('')}</ul>
       ${select(`cs-add-${i}`, `Add a subject to ${own ? 'your subjects' : `idea ${letter(i)}`}`, `<option value="">Add</option>${all.filter(s => !c.includes(s)).map(s => `<option>${esc(s)}</option>`).join('')}`, `data-g-change="cs-add" data-combo-add="${i}"`)}
-      ${t ? `<div class="alt-combo__result" data-combo-result><p class="alt-big"><strong>${t.open.length}</strong> <span>of ${of} courses open</span></p>
-        <div class="alt-bars" aria-hidden="true"><span class="alt-bars__open" style="--w:${pct('open')}"></span><span class="alt-bars__check" style="--w:${pct('check')}"></span><span class="alt-bars__closed" style="--w:${pct('closed')}"></span></div>
-        <ul class="alt-key"><li class="alt-key__open">${t.open.length} open</li><li class="alt-key__check">${t.check.length} to check</li><li class="alt-key__closed">${t.closed.length} closed</li></ul></div>` : '<p class="alt-text">Add two or three subjects.</p>'}
+      ${c.length ? (tally ? `<p class="alt-meta alt-now">${counts(tally)}.</p>` : '') : '<p class="alt-text">Add two or three subjects.</p>'}
     </section>`;
   }
-  /** What separates the two, in a sentence or two. Counts of published requirements. */
-  function tradeOff(list, others) {
-    const [a, b] = cs.combos, ra = reader(a), rb = reader(b), onlyA = a.filter(s => !b.includes(s)), onlyB = b.filter(s => !a.includes(s)), A1 = tally(list, ra).open.length, B1 = tally(list, rb).open.length;
-    const what = joinAnd(cs.fields.map(low)), adds = (l, k, w) => `${subjectWord(l)} ${l.length === 1 ? 'keeps' : 'keep'} ${n(k, `more ${w} course`)} open`;
-    const say = [];
-    if (A1 === B1) say.push(`Both keep the same number of ${what} courses open.`);
-    else { const [win, lose, gap] = A1 > B1 ? [onlyA, onlyB, A1 - B1] : [onlyB, onlyA, B1 - A1]; say.push(win.length ? `${adds(win, gap, what)}${lose.length ? ` than ${subjectWord(lose)}` : ''}.` : `Without ${subjectWord(lose)}, ${n(gap, `more ${what} course`)} stay open.`); }
-    const best = (get, lose) => others.map(o => ({ cat: o.cat, gap: get(o) - lose(o) })).filter(o => o.gap > 0).sort((x, y) => y.gap - x.gap)[0];
-    const forA = best(o => o.a, o => o.b), forB = best(o => o.b, o => o.a);
-    [[onlyA, forA], [onlyB, forB]].forEach(([l, g]) => { if (l.length && g) say.push(`${adds(l, g.gap, low(g.cat))}.`); });
-    return say;
+  // One choice's result: its subjects, and the three things a course can be. The colours are named beside the bar.
+  function resultHtml(i, t, of) {
+    const pct = k => `${(100 * t[k].length / of).toFixed(1)}%`;
+    return `<div data-combo-result="${i}"><h2 class="alt-combo__head">${cap(nameOf(i))}</h2><p class="alt-meta">${esc(cs.combos[i].map(s => subjectWord([s])).join(', '))}</p>
+      <p class="alt-big"><strong>${t.fits.length}</strong> <span>of ${of} look right</span></p>
+      <div class="alt-bars" aria-hidden="true"><span class="alt-bars__fits" style="--w:${pct('fits')}"></span><span class="alt-bars__check" style="--w:${pct('check')}"></span><span class="alt-bars__missing" style="--w:${pct('missing')}"></span></div>
+      <ul class="alt-key"><li class="alt-key__check">${t.check.length} to check</li><li class="alt-key__missing">${t.missing.length} missing a subject</li></ul></div>`;
   }
-  const CHECKS = { maybe: 'may need another subject', level: 'ask for a level to confirm', unread: 'give subject advice Altiora hasn’t compared', choice: 'ask for a subject from a list', unknown: 'haven’t been checked' };
-  const CHECK_ONE = { maybe: 'may need another subject', level: 'asks for a level to confirm', unread: 'gives subject advice Altiora hasn’t compared', choice: 'asks for a subject from a list', unknown: 'hasn’t been checked' };
+  // Why a course isn't a clear fit with one choice.
+  const aged = r => (r.sameYear === false ? ` (${r.forYear} entry)` : '');
+  function whyText(r) {
+    return r.kind === 'missing' ? `Asks for ${needWords(r)}${aged(r)}` : r.need.length ? `May need ${needWords(r)}` : { unread: 'Gives subject advice to read', choice: 'Has a subject rule to check', unknown: 'Not checked by Altiora yet' }[r.why] ?? 'To check';
+  }
+  const grouped = (l, key) => { const m = new Map(); l.forEach(c => { const k = key(c); m.set(k, [...(m.get(k) ?? []), c]); }); return [...m].sort((x, y) => y[1].length - x[1].length); };
+  const groupsHtml = (l, key, none) => grouped(l, key).map(([k, x]) => `<p class="alt-meta">${esc(k)}: ${x.length}</p>${listHtml(x)}`).join('') || `<p class="alt-meta">${none}</p>`;
   function renderSubjects() {
     const panel = $('panel-plan');
     if (!panel) return;
     if (!cs) cs = startSubjects(plannerFields());
-    const list = courses.filter(c => cs.fields.includes(c.category)), sys = profile().qualificationSystem, chips = CATEGORIES.map(c => `<label class="alt-chip${cs.fields.includes(c.id) ? ' alt-chip--on' : ''}"><input type="checkbox" data-g-change="cs-field" data-category="${c.id}"${cs.fields.includes(c.id) ? ' checked' : ''}>${esc(c.label)}</label>`).join('');
-    const head = `<header class="alt-top"><h1 class="alt-heading" tabindex="-1">Compare subjects</h1>${cs.fields.length ? `<p class="alt-text">Try anything. Your saved subjects stay the same.</p>` : ''}</header>`;
+    const list = once(courses.filter(c => cs.fields.includes(c.category))), sys = profile().qualificationSystem, chips = CATEGORIES.map(c => `<label class="alt-chip${cs.fields.includes(c.id) ? ' alt-chip--on' : ''}"><input type="checkbox" data-g-change="cs-field" data-category="${c.id}"${cs.fields.includes(c.id) ? ' checked' : ''}>${esc(c.label)}</label>`).join('');
+    const head = '<h1 class="alt-heading alt-heading--tool" tabindex="-1">Compare subjects</h1>';
     if (!cs.fields.length) { panel.innerHTML = `<div class="alt-wide">${head}<fieldset class="alt-enjoy"><legend class="alt-subheading">Which field are you thinking about?</legend><div class="alt-chips">${chips}</div></fieldset></div>`; return; }
-    const [a, b] = cs.combos, both = a.length && b.length, ra = reader(a), rb = reader(b);
-    const others = both ? CATEGORIES.filter(c => !cs.fields.includes(c.id)).map(c => { const l = courses.filter(x => x.category === c.id); return { cat: c.id, of: l.length, a: tally(l, ra).open.length, b: tally(l, rb).open.length }; }) : [];
-    const moved = others.filter(o => o.a !== o.b).sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b));
-    // Open with one and not with the other, grouped by what the other is short of.
-    const only = (yes, no) => { const m = new Map(); list.filter(c => yes(c).kind === 'open' && no(c).kind !== 'open').forEach(c => { const r = no(c), k = r.need.length ? `${r.kind === 'closed' ? 'Needs' : 'May need'} ${needWords(r)}` : 'Has a rule to check'; m.set(k, [...(m.get(k) ?? []), c]); }); return [...m].sort((x, y) => y[1].length - x[1].length); };
-    const onlyHtml = (i, groups) => { const total = groups.reduce((k, g) => k + g[1].length, 0); return `<section data-only="${i}"><h3 class="alt-row__title">${total ? `Only ${comboName(i)} keeps these open (${total})` : `${cap(comboName(i))} opens nothing extra here`}</h3>${groups.map(([why, l]) => `<p class="alt-meta">${esc(why)}</p>${listHtml(l)}`).join('')}</section>`; };
-    const checkHtml = (i, read) => { const m = new Map(); tally(list, read).check.forEach(c => { const w = read(c).why; m.set(w, [...(m.get(w) ?? []), c]); }); return `<h3 class="alt-row__title">${cap(comboName(i))}</h3>${[...m].map(([w, l]) => `<p class="alt-meta">${l.length} ${(l.length === 1 ? CHECK_ONE : CHECKS)[w]}</p>${listHtml(l)}`).join('') || '<p class="alt-meta">Nothing to check.</p>'}`; };
-    const closedHtml = (i, read) => { const l = tally(list, read).closed, m = new Map(); l.forEach(c => { const k = needWords(read(c)); m.set(k, [...(m.get(k) ?? []), c]); }); return `<h3 class="alt-row__title">${cap(comboName(i))}</h3>${[...m].map(([w, x]) => `<p class="alt-meta">Needs ${esc(w)}</p>${listHtml(x)}`).join('') || '<p class="alt-meta">Nothing is closed.</p>'}`; };
-    const saved = savedCourses(), word = r => (r.kind === 'open' ? 'Stays open' : r.kind === 'closed' ? `Needs ${needWords(r)}` : r.need.length ? `May need ${needWords(r)}` : 'Check its rules');
+    const [a, b] = cs.combos, both = a.length > 0 && b.length > 0, readA = reader(a), readB = reader(b), onlyIn = (x, y) => x.filter(s => !y.includes(s)).map(s => subjectWord([s])), own = profile().subjects ?? [];
+    const d = both ? A.compareStandings(list, readA, readB) : null, mineOnly = { a: onlyIn(a, b), b: onlyIn(b, a) };
     const swaps = cs.fields.flatMap(starters).filter((l, i, all) => all.findIndex(o => same(o, l)) === i && !same(l, a) && !same(l, b));
-    const own = profile().subjects ?? [];
-    panel.innerHTML = `<div class="alt-wide">${head}
-      <details class="alt-more alt-fieldpick"${cs.open ? ' open' : ''}><summary><span>${esc(joinAnd(cs.fields.map(field)))}</span></summary><div class="alt-more__body"><fieldset><legend class="alt-meta">Choose up to three fields</legend><div class="alt-chips">${chips}</div></fieldset></div></details>
-      <div class="alt-combos">${comboHtml(0, list)}${comboHtml(1, list)}</div>
-      ${swaps.length ? `<div class="alt-swaps"><p class="alt-meta">Try instead</p><div class="alt-chips">${swaps.map(l => `<button type="button" class="alt-chip" data-g="cs-swap" data-id="${esc(JSON.stringify(l))}">${esc(subjectWord(l))}</button>`).join('')}</div></div>` : ''}
-      ${both ? `<section class="alt-gap" aria-live="polite" data-trade><h2 class="alt-subheading">The trade-off</h2>${tradeOff(list, others).map(x => `<p class="alt-text alt-lead">${esc(x)}</p>`).join('')}
-        <div class="alt-two">${onlyHtml(0, only(ra, rb))}${onlyHtml(1, only(rb, ra))}</div>
-        ${moved.length ? `<h3 class="alt-row__title alt-gap--small">In other fields</h3><table class="alt-table"><thead><tr><th scope="col">Courses open</th><th scope="col">${cap(comboName(0))}</th><th scope="col">${cap(comboName(1))}</th></tr></thead><tbody>${moved.slice(0, 4).map(o => `<tr><th scope="row">${esc(field(o.cat))}</th><td${o.a > o.b ? ' class="alt-more-of"' : ''}>${o.a} of ${o.of}</td><td${o.b > o.a ? ' class="alt-more-of"' : ''}>${o.b} of ${o.of}</td></tr>`).join('')}</tbody></table>` : ''}
-        ${saved.length ? `<h3 class="alt-row__title alt-gap--small">Your saved courses</h3><table class="alt-table"><thead><tr><th scope="col">Course</th><th scope="col">${col(0)}</th><th scope="col">${col(1)}</th></tr></thead><tbody>${saved.map(c => `<tr data-saved-effect="${esc(c.id)}"><th scope="row">${esc(courseShortLabel(c))}</th><td>${esc(word(ra(c)))}</td><td>${esc(word(rb(c)))}</td></tr>`).join('')}</tbody></table>` : ''}</section>
-      <div class="alt-folds alt-gap">${fold('Courses that close', `<div class="alt-two"><div>${closedHtml(0, ra)}</div><div>${closedHtml(1, rb)}</div></div>`, 'data-closed')}${fold('Courses to check first', `<div class="alt-two"><div>${checkHtml(0, ra)}</div><div>${checkHtml(1, rb)}</div></div>`, 'data-uncertain')}</div>` : ''}
+    const result = !d ? '' : `<section class="alt-result" aria-live="polite" aria-label="How they compare" data-trade>
+        <div class="alt-result__say">${A.differenceText(d, { what: joinAnd(cs.fields.map(low)), ...mineOnly, readA, readB }).map(x => `<p class="alt-text">${esc(x)}</p>`).join('')}</div>
+        <div class="alt-result__two">${resultHtml(0, d.a, list.length)}${resultHtml(1, d.b, list.length)}</div>
+        <p class="alt-meta">${esc([A.yearText(list.map(readA), planningContext().entryYear), 'Some are only partly checked.'].filter(Boolean).join(' '))}</p>
+        ${swaps.length ? `<div class="alt-swaps"><p class="alt-meta">Try instead of ${esc(nameOf(1))}</p><div class="alt-chips">${swaps.map(l => `<button type="button" class="alt-chip" data-g="cs-swap" data-id="${esc(JSON.stringify(l))}">${esc(subjectWord(l))}</button>`).join('')}</div></div>` : ''}
+      </section>`;
+    const detail = !d ? '' : detailHtml(d, readA, readB);
+    panel.innerHTML = `<div class="alt-wide">${head}${result}
+      ${both ? '<div data-step-end></div>' : ''}
+      <section class="${both ? 'alt-gap' : ''}" aria-labelledby="editHead"><h2 class="alt-subheading" id="editHead">${both ? 'Change the subjects' : 'Choose the subjects'}</h2><p class="alt-text">Try anything. Your saved subjects stay the same.</p>
+        <details class="alt-more alt-fieldpick"${cs.open ? ' open' : ''}><summary><span>${esc(joinAnd(cs.fields.map(field)))}</span></summary><div class="alt-more__body"><fieldset><legend class="alt-meta">Choose up to three fields</legend><div class="alt-chips">${chips}</div></fieldset></div></details>
+        <div class="alt-combos">${comboHtml(0, d?.a)}${comboHtml(1, d?.b)}</div></section>
+      ${both ? '' : '<div data-step-end></div>'}${detail}
       ${sys ? `<section class="alt-use" aria-labelledby="useHead"><h2 class="alt-subheading" id="useHead">Decided?</h2><div class="alt-answers">${cs.combos.map((c, i) => (c.length && !same(c, own) ? button('cs-use', `Use ${comboName(i)}`, { id: String(i) }) : '')).join('')}</div>${cs.ask != null ? confirmHtml(own) : ''}</section>`
         : `<p class="alt-text alt-gap">This goes by subject name. ${link('system', 'Choose your qualification')} to check levels too.</p>`}
-      <div class="alt-basis">${adviceLabelHtml()}<p class="alt-meta">Counts come from the requirements Altiora holds, some only partly checked. Ask your school before you choose.</p></div></div>`;
+      <div class="alt-basis">${adviceLabelHtml()}<p class="alt-meta">Counts come from the requirements Altiora holds. “Looks right” isn’t a promise. Ask your school before you choose.</p></div></div>`;
+    G.stepEnd();
+  }
+  /** Course by course: what only one of them fits, other fields, saved courses, and the full lists. */
+  function detailHtml(d, readA, readB) {
+    const read = [readA, readB], two = f => `<div class="alt-two"><div>${f(0)}</div><div>${f(1)}</div></div>`, title = i => `<h3 class="alt-row__title">${cap(nameOf(i))}</h3>`, sets = [d.a, d.b];
+    const only = (i, l) => `<section data-only="${i}"><h3 class="alt-row__title">${l.length ? `Look right with ${nameOf(i)} only (${l.length})` : `Nothing extra with ${nameOf(i)}`}</h3>${l.length ? `<p class="alt-meta">With ${nameOf(1 - i)}:</p>${groupsHtml(l, c => whyText(read[1 - i](c)), '')}` : ''}</section>`;
+    // Fields where any course differs, whether or not the totals do.
+    const others = CATEGORIES.filter(c => !cs.fields.includes(c.id)).map(c => { const l = courses.filter(x => x.category === c.id), x = A.compareStandings(l, readA, readB); return { cat: c.id, of: l.length, a: x.a.fits.length, b: x.b.fits.length, onlyA: x.onlyA.length, onlyB: x.onlyB.length }; })
+      .filter(o => o.onlyA || o.onlyB).sort((x, y) => y.onlyA + y.onlyB - x.onlyA - x.onlyB);
+    const cell = (k, mine, of) => `<td${mine ? ' class="alt-more-of"' : ''}>${k} of ${of}${mine ? `<span class="alt-meta">${mine} only here</span>` : ''}</td>`, heads = `<th scope="col">${col(0)}</th><th scope="col">${col(1)}</th>`;
+    const saved = savedCourses(), word = r => (r.kind === 'fits' ? `Looks right${aged(r)}` : whyText(r));
+    return `<section class="alt-gap" aria-labelledby="eachHead"><h2 class="alt-subheading" id="eachHead">Course by course</h2>
+      <div class="alt-two">${only(0, d.onlyA)}${only(1, d.onlyB)}</div>
+      ${others.length ? `<h3 class="alt-row__title alt-gap--small">In other fields</h3><table class="alt-table" data-other-fields><thead><tr><th scope="col">Courses that look right</th>${heads}</tr></thead><tbody>${others.slice(0, 4).map(o => `<tr><th scope="row">${esc(field(o.cat))}</th>${cell(o.a, o.onlyA, o.of)}${cell(o.b, o.onlyB, o.of)}</tr>`).join('')}</tbody></table>` : ''}
+      ${saved.length ? `<h3 class="alt-row__title alt-gap--small">Your saved courses</h3><table class="alt-table"><thead><tr><th scope="col">Course</th>${heads}</tr></thead><tbody>${saved.map(c => `<tr data-saved-effect="${esc(c.id)}"><th scope="row">${esc(courseShortLabel(c))}</th><td>${esc(word(readA(c)))}</td><td>${esc(word(readB(c)))}</td></tr>`).join('')}</tbody></table>` : ''}</section>
+    <div class="alt-folds alt-gap">${fold('Courses that look right', two(i => title(i) + groupsHtml(sets[i].fits, c => `${read[i](c).sure ? 'Checked in full' : 'Partly checked'}${aged(read[i](c))}`, 'None yet.')), 'data-fits')}
+      ${fold('Courses to check', two(i => title(i) + groupsHtml(sets[i].check, c => whyText(read[i](c)), 'Nothing to check.')), 'data-uncertain')}
+      ${fold('Courses missing a subject', two(i => title(i) + groupsHtml(sets[i].missing, c => whyText(read[i](c)), 'None.')), 'data-missing')}</div>`;
   }
   // Outside the IB there is no Higher Level to take: the course wants the harder maths, say.
   const needWords = r => joinAnd(r.need.map(x => (profile().qualificationSystem !== 'IB' && / at Higher Level$/.test(x) ? `more advanced ${x.replace(/ at Higher Level$/, '')}` : x)));
@@ -346,7 +346,7 @@ const AltioraDiscover = (() => {
     if (!panel) return;
     const saved = savedCourses(), cat = tg?.cat || plannerFields()[0] || saved[0]?.category || '';
     tg = tg ?? { cat, grades: {}, total: '' };
-    const head = '<header class="alt-top"><h1 class="alt-heading" tabindex="-1">Try different grades</h1><p class="alt-text">See what opens. Nothing here is saved.</p></header>';
+    const head = '<h1 class="alt-heading alt-heading--tool" tabindex="-1">Try different grades</h1>';
     const page = body => { panel.innerHTML = `<div class="alt-wide">${head}${body}</div>`; };
     if (!have.length) { page(`<div class="alt-ask-in"><p class="alt-text alt-lead">${p.qualificationSystem ? 'Which subjects do you take?' : 'Which qualification are you taking?'}</p><div class="alt-answers">${p.qualificationSystem ? button('ask-subjects', 'Add my subjects', { id: 'whatif', kind: 'main' }) : button('system', 'Choose', { kind: 'main' })}</div></div>`); return; }
     if (!rule?.offer) { page(`<p class="alt-text alt-lead">Altiora can’t compare ${esc(rule?.label ?? 'your')} grades with offers yet.</p><div class="alt-answers">${button('compare-subjects', 'Compare subjects', { kind: 'main' })}</div>`); return; }
@@ -354,28 +354,37 @@ const AltioraDiscover = (() => {
     const trial = total ? (tg.total || (now ? String(now) : '')) : Object.fromEntries(have.map(s => [s, tg.grades[s] ?? map[s]]).filter(([, g]) => g)), word = g => (total ? (g ? `${g} points` : '') : Scales.gradesFor(p.qualificationSystem, g, have).join(''));
     const changed = total ? tg.total && tg.total !== String(now) : have.some(s => (tg.grades[s] ?? map[s] ?? '') !== (map[s] ?? '')), list = courses.filter(c => c.category === tg.cat);
     const before = assessorFor(p), after = assessorFor({ ...p, predictedGrades: trial }), reach = a => ['fits', 'close'].includes(a.key), counts = of => list.filter(c => { const a = of(c); return reach(a) && A.isReliable(a); });
-    const was = pred ? counts(before) : [], will = counts(after), opens = will.filter(c => !was.includes(c)), unsure = list.filter(c => { const a = after(c); return reach(a) && !A.isReliable(a) && !reach(before(c)); });
+    // Course by course: raising one grade and lowering another can leave the total the same.
+    const was = pred ? counts(before) : [], will = counts(after), gains = will.filter(c => !was.includes(c)), drops = was.filter(c => !will.includes(c)), unsure = list.filter(c => { const a = after(c); return reach(a) && !A.isReliable(a) && !reach(before(c)); });
     const pre = list[0] && pred ? A.ladder({ system: p.qualificationSystem, subjects: have, predicted: pred, assessAll: g => { const of = assessorFor({ ...p, predictedGrades: g }); return list.map(c => ({ id: c.id, name: courseShortLabel(c), assessment: of(c) })); } }) : { steps: [], blocked: [] };
     const step = G.position().advice.all.find(c => /^review/.test(c.key)), blocked = pre.blocked[0];
     const trying = x => (total ? parseInt(x.text, 10) === Number(trial) : have.every(s => (x.changes.find(c => c.subject === s)?.to ?? map[s]) === trial[s]));
     const cats = CATEGORIES.map(c => `<option value="${c.id}"${c.id === tg.cat ? ' selected' : ''}>${esc(c.label)}</option>`).join('');
-    page(`<div class="alt-try-grid"><div>
-        ${select('tg-field', 'Field', `${tg.cat ? '' : '<option value="">Choose a field</option>'}${cats}`, 'data-g-change="tg-field"')}
-        <fieldset class="alt-grades"><legend class="alt-row__title">Predicted grades</legend>${total ? `<label class="alt-pick" for="tg-total"><span>Total points</span><input id="tg-total" class="alt-field" type="number" inputmode="numeric" min="24" max="45" value="${esc(tg.total || String(now))}" data-g-change="tg-total"></label>`
-          : have.map((s, i) => select(`tg-${i}`, s, `<option value="">Not set</option>${rule.scale.map(g => `<option${(tg.grades[s] ?? map[s]) === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}`, `data-g-change="tg-grade" data-subject="${esc(s)}"`)).join('')}</fieldset>
-        ${changed ? link('tg-reset', 'Start again') : ''}</div>
-      <section aria-live="polite" data-whatif-result>${!tg.cat ? '<p class="alt-text alt-lead">Choose a field to see its courses.</p>' : `
+    const fieldPick = select('tg-field', 'Field', `${tg.cat ? '' : '<option value="">Choose a field</option>'}${cats}`, 'data-g-change="tg-field"'), moved = changed || !pred;
+    if (!tg.cat) { page(fieldPick); return; }
+    const today = word(pred && !total ? map : String(now)), then = word(trial) || 'the grades you choose', year = A.yearText([...new Set([...was, ...will])].map(c => after(c).confidence), planningContext().entryYear);
+    const rows = (l, more) => `<ul class="alt-rows"${more}>${l.slice(0, 8).map(c => { const a = after(c); return `<li class="alt-row"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span><p class="alt-meta">Asks for ${esc(a.grades.offer)}. ${reach(a) ? '' : `${esc(fit(a).text)}. `}${esc(proof(a))}.</p></div>${saveBtn(c)}</li>`; }).join('')}</ul>${l.length > 8 ? `<p class="alt-meta">And ${l.length - 8} more.</p>` : ''}`;
+    page(`<div class="alt-try-grid">
+      <section aria-live="polite" aria-label="What changes" data-whatif-result>
+        <div class="alt-then">${pred ? `<p class="alt-big"><strong>${was.length}</strong> <span>${esc(low(tg.cat))} ${was.length === 1 ? 'course looks right' : 'courses look right'} at ${esc(today)}</span></p>` : ''}${moved ? `<p class="alt-big alt-big--new"><strong>${will.length}</strong> <span>at ${esc(then)}</span></p>` : ''}</div>
         ${pre.steps.length ? `<div class="alt-swaps"><p class="alt-meta">Quick tries</p><div class="alt-chips" data-ladder>${pre.steps.map(x => `<button type="button" class="alt-chip" data-g="tg-try" aria-pressed="${trying(x)}" data-rung="${esc(x.id)}" data-id="${esc(JSON.stringify(x.changes.length ? Object.fromEntries(x.changes.map(c => [c.subject, c.to])) : { total: parseInt(x.text, 10) }))}">${esc(x.text)}: ${x.more} more</button>`).join('')}</div></div>` : ''}
-        <div class="alt-then">${pred ? `<p class="alt-big"><strong>${was.length}</strong> <span>${esc(low(tg.cat))} ${was.length === 1 ? 'course' : 'courses'} in line at ${esc(word(pred && !total ? map : String(now)))}</span></p>` : ''}${changed || !pred ? `<p class="alt-big alt-big--new"><strong>${will.length}</strong> <span>at ${esc(word(trial) || 'the grades you choose')}</span></p>` : ''}</div>
-        ${changed || !pred ? `${opens.length ? `<h2 class="alt-row__title alt-gap--small">Newly in line</h2><ul class="alt-rows" data-opens>${opens.slice(0, 8).map(c => { const a = after(c); return `<li class="alt-row"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span><p class="alt-meta">Asks for ${esc(a.grades.offer)}. ${esc(proof(a))}.</p></div>${saveBtn(c)}</li>`; }).join('')}</ul>${opens.length > 8 ? `<p class="alt-meta">And ${opens.length - 8} more.</p>` : ''}` : trialText(word(trial))}
-          ${unsure.length ? `<p class="alt-text">${unsure.length === 1 ? 'One more may open' : `${unsure.length} more may open`}, but ${unsure.length === 1 ? 'its details aren’t' : 'their details aren’t'} confirmed.</p>` : ''}` : `<p class="alt-text">${pre.steps.length ? 'Pick a quick try, or change a grade.' : 'Change a grade to see what it opens.'}</p>`}
-        ${blocked ? `<p class="alt-text" data-ladder-blocked>Grades won’t change this: ${blocked.courses} ${esc(low(tg.cat))} ${blocked.courses === 1 ? 'course requires' : 'courses require'} ${esc(blocked.name)}, which you don’t take.</p>` : ''}`}
-        ${saved.length && (changed || !pred) ? `<h2 class="alt-row__title alt-gap--small">Your saved courses</h2><ul class="alt-rows">${saved.map(c => `<li class="alt-row" data-whatif="${esc(c.id)}"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span>${before(c).key === after(c).key ? '<p class="alt-meta">No change</p>' : `<p class="alt-meta">Was: ${esc(fit(before(c)).text)}</p>`}${fitHtml(after(c))}${proofHtml(after(c))}</div></li>`).join('')}</ul>` : ''}
+        ${year ? `<p class="alt-meta" data-year>${esc(year)}</p>` : ''}
+        ${moved ? `${gains.length ? `<h2 class="alt-row__title alt-gap--small">These look right too</h2>${rows(gains, ' data-gains')}` : drops.length ? '' : trialText(word(trial))}
+          ${drops.length ? `<h2 class="alt-row__title alt-gap--small">These no longer look right</h2>${rows(drops, ' data-drops')}` : ''}
+          ${unsure.length ? `<p class="alt-text">${unsure.length === 1 ? 'One more may look right' : `${unsure.length} more may look right`}, but ${unsure.length === 1 ? 'its details aren’t' : 'their details aren’t'} confirmed.</p>` : ''}` : `<p class="alt-text">${pre.steps.length ? 'Pick a quick try, or change a grade.' : 'Change a grade to see what it does.'}</p>`}
+        ${blocked ? `<p class="alt-text" data-ladder-blocked>Grades won’t change this: ${blocked.courses} ${esc(low(tg.cat))} ${blocked.courses === 1 ? 'course asks' : 'courses ask'} for ${esc(blocked.name)}, which you don’t take.</p>` : ''}
+        ${saved.length && moved ? `<h2 class="alt-row__title alt-gap--small">Your saved courses</h2><ul class="alt-rows">${saved.map(c => `<li class="alt-row" data-whatif="${esc(c.id)}"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span>${before(c).key === after(c).key ? '<p class="alt-meta">No change</p>' : `<p class="alt-meta">Was: ${esc(fit(before(c)).text)}</p>`}${fitHtml(after(c))}${proofHtml(after(c))}</div></li>`).join('')}</ul>` : ''}
         ${changed && step ? `<div class="alt-answers alt-gap--small" data-ladder-plan>${button('advice', 'Plan how to improve', { id: step.key })}</div>` : ''}
-      </section></div>
+      </section>
+      <div class="alt-try-grid__edit">
+        <fieldset class="alt-grades"><legend class="alt-subheading">Change the grades</legend><p class="alt-text">Your saved grades stay the same.</p>${total ? `<label class="alt-pick" for="tg-total"><span>Total points</span><input id="tg-total" class="alt-field" type="number" inputmode="numeric" min="24" max="45" value="${esc(tg.total || String(now))}" data-g-change="tg-total"></label>`
+          : have.map((s, i) => select(`tg-${i}`, s, `<option value="">Not set</option>${rule.scale.map(g => `<option${(tg.grades[s] ?? map[s]) === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}`, `data-g-change="tg-grade" data-subject="${esc(s)}"`)).join('')}</fieldset>
+        ${moved && word(trial) ? `<p class="alt-meta alt-now">${will.length} ${will.length === 1 ? 'looks right' : 'look right'} at ${esc(then)}.</p>` : ''}
+        ${changed ? link('tg-reset', 'Start again') : ''}
+        ${fieldPick}</div></div>
       <p class="alt-meta alt-gap">Counts only courses checked in full. Meeting the requirements isn’t the same as an offer.</p>`);
   }
-  const trialText = w => (w ? '<p class="alt-text">No more courses come into line with these grades.</p>' : '<p class="alt-text">Choose a grade for each subject.</p>');
+  const trialText = w => (w ? '<p class="alt-text">These grades don’t change which courses look right.</p>' : '<p class="alt-text">Choose a grade for each subject.</p>');
   Object.assign(G.changes, {
     'tg-field': el => { tg.cat = el.value; redraw(renderGrades, '#tg-field'); },
     'tg-grade': el => { tg.grades[el.dataset.subject] = el.value; redraw(renderGrades, `#${el.id}`); },
@@ -427,7 +436,7 @@ const AltioraDiscover = (() => {
     Object.values(groups).forEach(l => l.sort((a, b) => rank(a) - rank(b) || gap(a) - gap(b) || a.university.localeCompare(b.university) || a.name.localeCompare(b.name)));
     const within = (groups.fits?.length ?? 0) + (groups.close?.length ?? 0), ok = pool.filter(c => hasTheSubjects(assessmentFor(c))).length;
     const compared = within + (groups.below?.length ?? 0);
-    sum.textContent = `${n(pool.length, wide || !f.length ? 'course' : `${joinAnd(f)} course`)}${wide ? '' : where}${words.length ? ` for “${state.resultSearch.trim()}”` : ''}.${have && pool.length ? ` You have the subjects for ${ok}.${compared ? ` Your grades meet ${within} of ${n(compared, 'offer')} Altiora can compare.` : ''}` : ''}`;
+    sum.textContent = `${n(pool.length, wide || !f.length ? 'course' : `${joinAnd(f)} course`)}${wide ? '' : where}${words.length ? ` for “${state.resultSearch.trim()}”` : ''}.${have && pool.length ? ` Your subjects look right for ${ok}.${compared ? ` Your grades look right for ${within} of the ${compared} Altiora can compare.` : ''}` : ''}`;
     const out = [];
     if (beyond) out.push(`<p class="alt-text alt-beyond">${n(beyond, 'more match', 'more matches')} outside your filters. ${link('uni-reset', beyond === 1 ? 'Show it' : 'Show them')}</p>`);
     if (!pool.length && !beyond) out.push(words.length ? `<p class="alt-text alt-lead" data-none>No course here matches “${esc(state.resultSearch.trim())}”. Altiora covers some universities, not all. Try the university or subject on its own.</p>`
@@ -472,7 +481,7 @@ const AltioraDiscover = (() => {
       ${review.lines.length || review.advice ? `<section class="alt-gap" aria-labelledby="listHead"><h2 class="alt-subheading" id="listHead">Your list as a whole</h2><p class="alt-text">${esc(review.advice)}</p>${review.lines.map(l => `<p class="alt-text">${esc(l)}</p>`).join('')}<div class="alt-basis">${adviceLabelHtml()}</div></section>` : ''}
       ${ideas.length ? `<section class="alt-gap" aria-labelledby="ideasHead" data-suggested><h2 class="alt-subheading" id="ideasHead">${review.needsAlternative ? 'Grades nearer yours' : 'Similar courses'}</h2>${s.within || !s.limit ? '' : `<p class="alt-text" data-coverage-limit>${esc(s.limit)}</p>`}<ul class="alt-courses">${ideas.map(c => rowHtml(c)).join('')}</ul></section>`
         : review.needsAlternative && s.limit ? `<p class="alt-text alt-gap" data-coverage-limit>${esc(s.limit)}</p>` : ''}
-      ${gradeLadder(s.target).steps.length ? `<section class="alt-try"><div><h2 class="alt-subheading">What would better grades open?</h2></div>${button('grades', 'Try grades')}</section>` : ''}
+      ${gradeLadder(s.target).steps.length ? `<section class="alt-try"><div><h2 class="alt-subheading">What could better grades change?</h2></div>${button('grades', 'Try grades')}</section>` : ''}
       <div class="alt-folds alt-gap">${fold('Tests, dates and grades across your list', `<div class="alt-inner">${shortlistFactsHtml(saved)}</div>`)}${fold('Download or print', `<div class="alt-answers"><button id="exportCsvBtn" class="alt-action alt-action--quiet" type="button">Download my list (CSV)</button><button class="alt-action alt-action--quiet" type="button" data-open-summary>Print a summary</button></div>`)}</div>
       <div class="alt-inner">${privacyNoteHtml()}</div></div>`;
     panel.querySelector('#exportCsvBtn')?.addEventListener('click', exportShortlistToCSV);
@@ -517,8 +526,8 @@ const AltioraDiscover = (() => {
     const panel = $('panel-compare');
     if (!panel) return;
     if (!_own || !chosen.size) { chosen.clear(); pickPair().filter(Boolean).forEach(c => chosen.add(c.id)); }
-    const list = [...chosen].map(byId).filter(Boolean), head = '<header class="alt-top"><h1 class="alt-heading" tabindex="-1">Compare courses</h1></header>';
-    if (!list.length) { panel.innerHTML = `<div class="alt-wide">${head}<p class="alt-text alt-lead">Choose Compare on any two courses.</p>${button('all-courses', 'Find courses', { kind: 'main' })}</div>`; return; }
+    const list = [...chosen].map(byId).filter(Boolean), head = '<h1 class="alt-heading alt-heading--tool" tabindex="-1">Compare courses</h1>';
+    if (!list.length) { panel.innerHTML = `<div class="alt-wide">${head}<p class="alt-text alt-lead">Choose Compare on any two courses.</p>${button('all-courses', 'Find courses', { kind: 'main' })}<div data-step-end></div></div>`; G.stepEnd(); return; }
     const cols = list.map(factsFor), keys = Object.keys(cols[0].facts), differs = keys.filter(k => new Set(cols.map(x => x.facts[k])).size > 1), alike = keys.filter(k => !differs.includes(k) || cols.length < 2);
     const nearer = suggestedCourses(savedCourses()).list.map(x => byId(x.id)), near = shortlistBalance(savedCourses()).needsAlternative ? nearer.find(c => c && !chosen.has(c.id)) : null;   // grades nearer theirs
     const spare = [...savedCourses(), ...nearer].filter((c, i, l) => c && !chosen.has(c.id) && l.indexOf(c) === i);
@@ -538,8 +547,10 @@ const AltioraDiscover = (() => {
       ${trade.length ? `<section class="alt-diff" aria-labelledby="diffHead" data-differences><h2 class="alt-row__title" id="diffHead">${esc(courseShortLabel(list[1]))}, compared with ${esc(courseShortLabel(list[0]))}</h2><ul>${trade.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
       <div aria-live="polite">${body}</div>
       ${cols.length > 1 && alike.length ? `<section class="alt-gap--small" data-alike><h2 class="alt-row__title">The same for ${cols.length === 2 ? 'both' : `all ${cols.length}`}</h2><dl class="alt-facts alt-facts--big">${alike.map(k => `<div><dt>${esc(k)}</dt><dd>${esc(cols[0].facts[k])}</dd></div>`).join('')}</dl></section>` : ''}
+      <div data-step-end></div>
       <section class="alt-try"><div><h2 class="alt-subheading">${cols.length < 2 ? 'Add a second course' : 'Compare another'}</h2>${near && chosen.size < MOST ? `<p class="alt-text" data-nearer>Grades nearer yours: ${esc(courseShortLabel(near))} asks for ${esc(asksFor(assessmentFor(near)))}. ${link('pick-near', 'Add it', near.id)}</p>` : ''}</div>${chosen.size < MOST && spare.length ? select('cmp-add', 'Add a saved or similar course', `<option value="">Choose a course</option>${spare.map(c => `<option value="${esc(c.id)}">${esc(courseShortLabel(c))}</option>`).join('')}`, 'data-g-change="cmp-add"') : ''}${button('all-courses', 'Find courses')}</section>
       <p class="alt-meta alt-gap">Popular courses turn away many people who meet their grades. Compare what you’d study and where you’d live too.</p></div>`;
+    G.stepEnd();
   }
   wide.addEventListener?.('change', () => { if (state.mode === 'compare') renderCompare(); });
   G.changes['cmp-add'] = el => { if (!el.value) return; chosen.add(el.value); _own = true; redraw(renderCompare, '#cmp-add, [data-g="all-courses"]'); };
@@ -565,7 +576,7 @@ const AltioraDiscover = (() => {
     'pick-near': id => { chosen.add(id); _own = true; redraw(renderCompare, '#cmp-add, #panel-compare [data-g="all-courses"]'); },
     'compare-subjects': cat => { if (cat && !(cs?.fields ?? []).includes(cat)) cs = startSubjects([cat]); switchMode('plan'); top(); },
     'cs-drop': id => { const [i, ...s] = id.split('|'), name = s.join('|'), k = Number(i); cs.combos[k] = cs.combos[k].filter(x => x !== name && !(name === 'Mathematics' && x === 'Further Mathematics')); cs.ask = null; redraw(renderSubjects, `#cs-add-${k}`); },
-    'cs-swap': id => { cs.combos[1] = JSON.parse(id); cs.ask = null; redraw(renderSubjects, '#combo-1, #cs-add-1'); document.querySelector('[data-combo="1"]')?.scrollIntoView({ block: 'nearest' }); },
+    'cs-swap': id => { cs.combos[1] = JSON.parse(id); cs.ask = null; redraw(renderSubjects, '#panel-plan [data-g="cs-swap"], #cs-add-1'); document.querySelector('#panel-plan [data-trade]')?.scrollIntoView({ block: 'nearest' }); },
     'cs-use': id => { cs.ask = Number(id); redraw(renderSubjects, '#askHead'); document.querySelector('#panel-plan .alt-confirm')?.scrollIntoView({ block: 'nearest' }); },
     'cs-no': () => { const i = cs.ask; cs.ask = null; redraw(renderSubjects, `[data-g="cs-use"][data-id="${i}"]`); },
     'cs-yes': () => {
@@ -578,8 +589,7 @@ const AltioraDiscover = (() => {
       top();
     },
     grades: () => { switchMode('whatif'); top(); },
-    'tg-try': id => { const v = JSON.parse(id); if (v.total) tg.total = String(v.total); else tg.grades = v; redraw(renderGrades, `[data-g="tg-try"][data-id="${CSS.escape(id)}"]`);
-      if (matchMedia('(max-width: 810px)').matches) document.querySelector('#panel-whatif [data-whatif-result]')?.scrollIntoView({ block: 'start' }); },   // one column: the answer is below the grades
+    'tg-try': id => { const v = JSON.parse(id); if (v.total) tg.total = String(v.total); else tg.grades = v; redraw(renderGrades, `[data-g="tg-try"][data-id="${CSS.escape(id)}"]`); },
     'tg-reset': () => { tg = { cat: tg.cat, grades: {}, total: '' }; redraw(renderGrades, '#tg-field'); },
     'ask-subjects': to => showSubjectOnboard({ then: to }),
     save: (id, b) => {

@@ -123,7 +123,7 @@ test('(d, f) the entry year and what isn’t confirmed are said on the card, in 
 
 test('(e) a better predicted grade changes the row, the list, the count, Home and Try grades', async () => {
   const t = await open({}, [IMPERIAL, POLYU]), { p, show } = t;
-  const read = async () => { await show('shortlist'); const label = clean(await p.locator(`[data-target-row="${IMPERIAL}"] [data-assessment]`).textContent()); const glance = await p.locator('#panel-shortlist').textContent(); await show('check'); const count = await p.locator('#panel-check').innerText(); await show('home'); return { label, glance, count: count.match(/Your grades meet (\d+)/)?.[1], home: `${await p.locator('#panel-home [data-area-states]').innerText()} ${await p.locator('#panel-home [data-summary]').textContent()}` }; };
+  const read = async () => { await show('shortlist'); const label = clean(await p.locator(`[data-target-row="${IMPERIAL}"] [data-assessment]`).textContent()); const glance = await p.locator('#panel-shortlist').textContent(); await show('check'); const count = await p.locator('#panel-check').innerText(); await show('home'); return { label, glance, count: count.match(/Your grades look right for (\d+)/)?.[1], home: `${await p.locator('#panel-home [data-area-states]').innerText()} ${await p.locator('#panel-home [data-summary]').textContent()}` }; };
   const was = await read();
   // Try grades shows the change before it is made, and saves nothing.
   await show('whatif');
@@ -147,7 +147,7 @@ test('the list helps: what better grades open, courses with nearer grades, nothi
   await p.locator('#panel-shortlist [data-g="grades"]').click();
   assert.match(await p.locator('#panel-whatif [data-ladder]').innerText(), /ABB: \d+ more/);
   await p.locator('#panel-whatif [data-rung]').first().click();
-  assert.match(await p.locator('#panel-whatif [data-opens]').innerText(), /Asks for [A-Z*]+\. Verified for 2027 entry/, 'each says its grades, year and how far it was checked');
+  assert.match(await p.locator('#panel-whatif [data-gains]').innerText(), /Asks for [A-Z*]+\. Verified for 2027 entry/, 'each says its grades, year and how far it was checked');
   await p.locator('[data-ladder-plan] button').click();
   // It opens the plan's own teacher step, with the subject that opens the most first on the agenda.
   assert.match(await p.locator('#panel-task').innerText(), /Prepare my teacher meeting[\s\S]*Your agenda: Mathematics, /);
