@@ -51,7 +51,9 @@ Counted on 22 December 2026 for a strong student in each system, starting in 202
 - Every requirement is for 2027 entry. The 2028 cycle is the largest single improvement for today's Year 12s:
   start with the most-saved courses as their pages are published.
 
-## Scrolling under the top bar
+## For the visual redesign
 
-- Pages that scroll to a form leave no room for the fixed top bar (`html` has no `scroll-padding-top`), so a field can stop
-  beneath it. Seen once in `tests/e2e/statement-review.e2e.mjs` on a busy machine. The same applies to keyboard focus.
+- Home on a phone fits by tightening sizes. Worth designing properly: the areas after the first step, or as one compact
+  strip; a shorter button label (some take three lines); the navigation row and the top bar as one.
+- The change note is a panel over the page. A message inside the page, where the change was made, would cover nothing.
+- Each screen has its own sticky bar under the top bar (results headings, field contents, statement total). One pattern would do.

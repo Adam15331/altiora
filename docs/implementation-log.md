@@ -519,7 +519,7 @@ Nothing was added to the advice, the saved data or the rules that judge a course
 - The 60 seconds is an estimate. No student has been timed.
 - Check my subjects is still 17 screens for a student in one field, and the Shortlist is over five. Both are for the redesign.
 
-# A counsellor, not a weekly planner (Prompt 6)
+# A counsellor, not a weekly planner (Prompt 5)
 
 ## Homepage
 
@@ -549,4 +549,31 @@ Nothing was added to the advice, the saved data or the rules that judge a course
 ## Known limits
 
 - The 60 seconds is still an estimate (about 53 to 60 seconds). No student has been timed.
-- On a small phone (375 by 667) with every area in use, the first button ends just below the first screen.
+
+# Final audit (Prompt 6)
+
+## The first advice and what the student came for
+
+- Checked: six starting points, four year groups, five times of year, with nothing recorded and with grades and two courses
+  (240 cases). In 71, nothing in the first three steps answered what they came for, and nothing said why.
+- Now, until the first step is done, their reason has a place in the first three. It never takes one from a step that has a
+  date. When something else leads, the card says why and links to theirs. When there is no step for it (final exams are on, or
+  applications have closed), the card says that. `cameFor` in `counsel.js`.
+- Someone in Year 13 who came for a test and had saved no course was told registration "usually closes by 30 September",
+  though Altiora holds the verified 21 December date for the January sitting. The test they name now brings its own official
+  dates (`testDates` in `deadlines.js`), with the note that Oxford and Cambridge applicants sit in October. Dates that hold
+  only for named courses are left out. No date was added.
+- Between the two sittings, registration still open is no longer paired with the sitting about to be sat.
+
+## Home on a phone
+
+- The first button ends within a 375 by 667 screen for every student in the test, which now requires it. The journey summary
+  is unchanged in content; only sizes and spacing changed, on phones.
+
+## Things that covered other things
+
+- The test that failed once was right. The field was under the fixed top bar or under the change note, which could cover 60%
+  of the screen, and no scroll position cleared both. A student adding a second activity could meet the same thing.
+- Pages now leave room for the bar and the note when they scroll or take focus. The note is at most 45% of the screen, steps
+  aside while it would cover a field being filled in, and comes back afterwards.
+- Tabbing through ten screens and three public pages at two sizes: 483 of 2,311 stops were hidden before, none of 2,311 now.

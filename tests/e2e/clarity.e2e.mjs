@@ -167,6 +167,58 @@ test('a mock result leads to what it means, then the step it suggests, then back
   await close();
 });
 
+test('what they came for is in the first advice, and if something else leads, it says why', async () => {
+  const none = { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, subjects: [], predictedGrades: null };
+  const first = async (/** @type {any} */ profile, /** @type {string} */ on) => {
+    const { p, close } = await open(student({ ...none, ...profile }, { shortlist: [], planItems: [] }), { on });
+    const out = { title: await p.locator('#homeNow').innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), all: await p.locator('#panel-home').innerText() };
+    if (out.note && await p.locator('[data-came] button').count()) { await p.locator('[data-came] button').click(); await p.locator('#panel-task:not(.hidden)').waitFor(); }
+    await close();
+    return out;
+  };
+  assert.match((await first({ visitReason: 'improve' }, '2026-12-23')).title, /costing you marks/, 'grades, with the application date still in the list');
+  const find = await first({ visitReason: 'courses' }, '2026-12-23');
+  assert.match(find.title, /Ask your school/);
+  assert.match(find.note, /^You came to find suitable universities\. This is first because your school may need things earlier than universities do\. Yours is below: Save one .*course/);
+  // A test they named, with no course saved: the verified date, and what it doesn't cover.
+  const esat = { visitReason: 'tests', testPlans: [{ id: 't', test: 'ESAT', status: 'planned', targetDate: '' }] };
+  const open_ = await first(esat, '2026-11-20');
+  assert.match(open_.title, /Register for the ESAT/);
+  assert.match(open_.all, /Registration closes on 21 December 2026\. Oxford and Cambridge applicants sit in October/);
+  const shut = await first(esat, '2026-12-23');
+  assert.match(shut.note, /Registration for the ESAT closed on 21 December 2026/);
+  assert.match(shut.all, /Did you register for the ESAT\?/);
+});
+
+test('nothing being filled in or tabbed to is left under the top bar or the change note', async () => {
+  const { p, close } = await open(student());
+  const note = p.locator('#changeNote');
+  const covered = () => { const e = document.activeElement, r = e?.getBoundingClientRect(); if (!e || !r || e === document.body || !r.width) return ''; const h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && !e.contains(h) && h.closest('.nav, #changeNote') && !e.closest('.nav, #changeNote') ? (e.id || e.textContent || '?').slice(0, 40) : ''; };
+  await go(p, 'progress', 'story');
+  for (const title of ['Robotics club', 'Hospital volunteering', 'Chess team']) {
+    await p.click('#achvAddBtn');
+    await p.click('#achvTitle', { timeout: 5000 });
+    await p.keyboard.type(title, { delay: 40 });   // long enough for the note about the last one to arrive
+    await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(covered), '', `${title}: the field stays in view`);
+    await p.click('#achvSaveBtn');
+  }
+  await note.waitFor();   // and is there once they've finished
+  // Going straight back to a search box it doesn't cover leaves it to be read.
+  await go(p, 'universities', 'check');
+  await p.evaluate(() => AltioraState.addToShortlist('uk-maths-durham'));
+  await note.waitFor();
+  await p.focus('#resultSearchInput');
+  await p.waitForTimeout(700);
+  assert.equal(await note.isVisible(), true, 'not dismissed unread');
+  await p.emulateMedia({ reducedMotion: 'reduce' });   // where the scroll ends, not on the way there
+  for (const mode of ['home', 'shortlist', 'timeline']) {
+    await p.evaluate((/** @type {string} */ m) => switchMode(m), mode);
+    for (const key of ['Tab', 'Shift+Tab']) for (let i = 0; i < 24; i++) { await p.keyboard.press(key); assert.equal(await p.evaluate(covered), '', `${mode}, ${key}`); }
+  }
+  await close();
+});
+
 test('each kind of change says what it did', async () => {
   const { p, close } = await open(student());
   await p.evaluate(() => switchMode('profile'));
@@ -201,7 +253,7 @@ test('each main page has one filled button, and it is on the first screen', asyn
       const f = await p.evaluate(filled);
       assert.ok(f.text.length <= 1, `${who}, ${mode}: ${f.text.join(' | ')}`);
       assert.equal(f.wide, false, `${who}, ${mode}: no sideways scrolling`);
-      if (['home', 'progress', 'shortlist', 'applying'].includes(mode) && f.text.length) assert.ok(f.bottom <= f.screen + 60, `${who}, ${mode}: the button ends at ${Math.round(f.bottom)} of ${f.screen}`);
+      if (['home', 'progress', 'shortlist', 'applying'].includes(mode) && f.text.length) assert.ok(f.bottom <= f.screen + (mode === 'home' ? 0 : 60), `${who}, ${mode}: the button ends at ${Math.round(f.bottom)} of ${f.screen}`);
     }
     // The step itself: one thing to do there too.
     await p.evaluate(() => switchMode('home'));

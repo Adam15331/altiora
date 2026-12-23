@@ -26,7 +26,7 @@
 /* global $, showSubjectOnboard, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
    targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    privacyNoteHtml, showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
-   AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords,
+   AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOfficialDates, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
 /* exported AltioraGuide */
 const AltioraGuide = (() => {
@@ -54,7 +54,8 @@ const AltioraGuide = (() => {
     const ctx = planningContext(now), { profile, years, today, entryYear } = ctx;
     const entries = AltioraState.getState().targetEntry;
     const targets = savedCourses().map(c => ({ ...asTarget(c), entryYear: entries[c.id] ?? null }));
-    const deadlines = studentDeadlines(now), items = AltioraState.getPlanItems(), earlier = earlierDeadlines(now);
+    const found = studentDeadlines(now), items = AltioraState.getPlanItems(), earlier = earlierDeadlines(now);
+    const deadlines = { ...found, testDates: AltioraDeadlines.testDates({ official: AltioraOfficialDates, tests: (profile.testPlans ?? []).map(t => t.test), entryYear }) };
     const advice = Counsel.advise({
       today, years, entryYear, cycleEntryYear: Number(currentRequirementsCycle()?.id) || null, reason: profile.visitReason,
       profile: { ...profile, stories: AltioraState.getAchievements().length }, scale: AltioraState.GRADE_SCALES[profile.qualificationSystem] ?? [],
@@ -281,10 +282,24 @@ const AltioraGuide = (() => {
     if (!el) return;
     el.innerHTML = `<p class="home-card__title">${esc(label)}</p><ul class="reqs__items">${lines.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
       <div class="home-next__actions">${step ? btn(newTop ? 'advice' : 'task', 'Open this step', { id: step, primary: true }) : ''}${btn('go-plan', 'View my updated plan', { primary: !step })}${btn('note-close', 'Close')}</div>`;
-    el.classList.remove('hidden');
     $('toast')?.classList.remove('toast--visible');   // one message at a time
+    showNote();
   }
-  const closeNote = () => $('changeNote')?.classList.add('hidden');
+  // The note sits over the bottom of the page. It steps aside while the student is filling in something it would cover,
+  // and comes back when they've finished.
+  let _noteWaits = false, _noteTimer = 0;
+  const FIELD = 'input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select';
+  const filling = () => { const e = document.activeElement; return e?.matches(FIELD) && !e.closest('#changeNote') ? e : null; };
+  const noteOpen = () => $('changeNote')?.classList.contains('hidden') === false;
+  const noteLater = (fn, ms) => { clearTimeout(_noteTimer); _noteTimer = setTimeout(fn, ms); };
+  const covers = f => { const a = f.getBoundingClientRect(), b = $('changeNote').getBoundingClientRect(); return a.bottom > b.top && a.top < b.bottom && a.right > b.left && a.left < b.right; };
+  // Judged once the page has finished scrolling, never on the way.
+  const settleNote = () => noteLater(() => { const f = filling(); if (f && noteOpen() && covers(f)) { $('changeNote').classList.add('hidden'); _noteWaits = true; } }, 450);
+  function showNote() { _noteWaits = false; $('changeNote').classList.remove('hidden'); settleNote(); }
+  const closeNote = () => { clearTimeout(_noteTimer); _noteWaits = false; $('changeNote')?.classList.add('hidden'); };
+  document.addEventListener('focusin', () => { if (noteOpen()) settleNote(); });
+  // Long enough for the press that took them out of the field to land first.
+  document.addEventListener('focusout', () => { if (_noteWaits) noteLater(() => { if (_noteWaits && !filling()) showNote(); }, 600); });
 
   // Undo the latest revision. What it added is paused, not deleted: it would
   // otherwise come straight back. What it removed is kept for good.
@@ -397,6 +412,8 @@ const AltioraGuide = (() => {
     const own = t.type === 'activity' ? AltioraActivities.find(t.params?.activity)?.item : null, first = own?.steps?.[0] ?? g?.steps?.[0], end = own?.output ?? g?.evidence;
     return [first ? ['Start by', first] : null, end ? ['You’ll have', end] : null].filter(Boolean).map(([k, v]) => `<p class="card-uni-note mt-8" data-how><strong>${k}:</strong> ${esc(v)}</p>`).join('');
   }
+  // Why the first step isn't the one they came for, and a way straight to theirs.
+  const cameHtml = m => (m ? `<p class="card-uni-note mt-8" data-came><strong>You came to ${esc(m.to)}.</strong> ${esc(m.why)}${m.key ? ` ${m.below ? 'Yours is below' : 'Yours can wait a little'}: ${link('advice', m.title, m.key)}` : ''}</p>` : '');
   const towards = (c, first) => (c.objective ? `<p class="card-uni-note mt-8" data-objective><strong>Working towards:</strong> ${esc(c.objective)}${c.milestone && c.milestone.id !== first?.id ? ` <strong>Next milestone:</strong> ${esc(c.milestone.title)}, ${esc(when1(c.milestone))}.` : ''}</p>` : '');
   const milestoneRows = list => `<ul class="reqs__items">${list.map(m => `<li><strong>${esc(m.title)}</strong>: ${esc(m.when)}. <span class="reqs__date">${SURE[m.sure]}</span></li>`).join('')}</ul>`;
   const nextMilestones = (p, n) => p.advice.roadmap.steps.filter(x => x.major).slice(0, n);
@@ -486,7 +503,7 @@ const AltioraGuide = (() => {
         <p class="week-card__why">${esc(c.why)}</p>
         <div class="home-next__actions"><button type="button" class="home-next__btn home-next__btn--primary" data-g="advice" data-id="${esc(c.key)}">${step}</button></div>
         <p class="achv-card__meta">${esc(it ? `${when}. You can move it.` : '')}</p>
-        ${howHtml(c, it) || towards(c, l.ahead[0])}
+        ${cameHtml(a.came)}${howHtml(c, it) || towards(c, l.ahead[0])}
         ${whyHtml(c)}
       </section>`;
     };

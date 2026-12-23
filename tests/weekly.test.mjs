@@ -453,6 +453,23 @@ test('what a student came for leads, with nothing else known', () => {
   assert.deepEqual(offered, ['undecided', 'subjects', 'improve', 'courses', 'tests', 'applying', 'other']);
   assert.ok(Counsel.REASONS.some((/** @type {any} */ r) => r.id === 'deadline'), 'an older save still means something');
 });
+test('until the first step is done, what they came for has a place, or the reason it hasn’t', () => {
+  const none = { qualificationSystem: 'UK_A_Level', subjects: [], predictedGrades: null, stories: 0 };
+  const at = (/** @type {string} */ today, /** @type {number} */ years, /** @type {string} */ reason, /** @type {any} */ more = {}) => Counsel.advise(base({ today, years, entryYear: 2027 + years, reason, profile: none, ...more }));
+  for (const today of ['2026-10-05', '2026-12-23', '2027-02-20', '2027-06-01']) for (const years of [0, 1, 2, 3]) for (const r of Counsel.REASONS.filter((/** @type {any} */ x) => !x.past && x.id !== 'other')) {
+    const a = at(today, years, r.id), leads = a.now[0]?.points.reason > 0;
+    assert.ok(!a.now.length || leads !== !!a.came, `${today}, ${years}, ${r.id}`);
+    if (a.came) { assert.ok(a.came.why.length > 20 && a.came.why.length < 200, a.came.why); assert.doesNotMatch(a.came.why, /undefined|chance|likel|probab/); if (a.came.below) assert.ok(a.now.some((/** @type {any} */ c) => c.key === a.came.key)); }
+  }
+  const done = at('2026-12-23', 0, 'courses', { items: [{ id: 'x', key: 'x', type: 'own', area: 'academics', text: 'x', done: true, doneOn: '2026-12-20', dueDate: '2026-12-20', status: 'open', origin: 'student' }] });
+  assert.equal(done.came, null, 'only until something is done');
+});
+test('a test named without a course gets its official dates, and only those that hold for any course', () => {
+  const official = require('../data/deadlines/2027.js');
+  const all = Deadlines.testDates({ official, tests: ['ESAT', 'LNAT'], entryYear: 2027 });
+  assert.deepEqual(all.map((/** @type {any} */ d) => d.date), ['2026-09-28', '2026-10-12', '2026-12-21', '2027-01-04']);
+  assert.deepEqual(Deadlines.testDates({ official, tests: ['ESAT'], entryYear: 2028 }), [], 'never another year’s');
+});
 test('each area says where it stands in words, or nothing when it doesn’t apply', () => {
   const states = (/** @type {any} */ s) => Object.fromEntries(Counsel.advise(base(s)).areas.filter((/** @type {any} */ a) => a.state).map((/** @type {any} */ a) => [a.id, a.state]));
   assert.deepEqual(states({ years: 3, entryYear: 2030, profile: { qualificationSystem: 'UK_A_Level', subjects: [], predictedGrades: null, stories: 0 } }), {});
