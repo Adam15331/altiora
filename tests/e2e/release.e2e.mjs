@@ -170,11 +170,11 @@ test('another qualification asks for its own subjects, and switching back brings
 
 /* ─── The first questions, before the rest has loaded (first-questions.js) ─── */
 
-/** A new student with the requirements held back until `release()`. @param {string} [url] */
-async function early(url = '/app.html') {
+/** A new student with the requirements (or another file) held back until `release()`. @param {string} [url] @param {RegExp} [late] */
+async function early(url = '/app.html', late = /requirements\/2027\.js/) {
   /** @type {() => void} */ let release = () => {};
   const held = new Promise(r => { release = () => r(null); });
-  const s = await open(null, { route: async r => { if (/requirements\/2027\.js/.test(r.request().url())) await held; return r.continue(); } });
+  const s = await open(null, { route: async r => { if (late.test(r.request().url())) await held; return r.continue(); } });
   await s.p.goto(base + url, { waitUntil: 'commit' });
   const answer = (/** @type {string} */ id, /** @type {string} */ text) => s.p.locator(`#${id}:not(.hidden) .alt-choice`, { hasText: text }).click();
   const opened = () => s.p.waitForFunction(() => typeof AltioraGuide !== 'undefined' && !document.getElementById('pageOpening'));
@@ -250,6 +250,37 @@ test('loading finishes under a student’s finger: the question, their place in 
     assert.deepEqual(errors, []);
     await close();
   }
+});
+
+test('a tap while only main.js is missing is kept, and nothing half-loaded hears it', async () => {
+  // Every other file has run by now, and some of them listen for taps with helpers that main.js brings.
+  const loaded = (/** @type {any} */ p) => p.waitForFunction(() => typeof AltioraGuide !== 'undefined');
+  const elsewhere = (/** @type {any} */ p) => p.evaluate(() => { document.body.click(); document.dispatchEvent(new Event('visibilitychange', { bubbles: true })); });
+  const { p, errors, answer, release, close } = await early('/app.html', /\/main\.js/);
+  await loaded(p); await p.waitForTimeout(200);
+  await elsewhere(p);
+  await answer('reasonSelect', 'Improve my grades');
+  await answer('systemSelect', 'International Baccalaureate');
+  await p.locator('#navBack').click();
+  await answer('systemSelect', 'UK A-Levels');
+  await answer('yearSelect', 'Year 12');
+  assert.deepEqual(errors, []);
+  assert.equal(await p.locator('#pageOpening[role="alert"]').count(), 0, 'it does not say it failed');
+  release();
+  await p.locator('#aboutSelect:not(.hidden)').waitFor();
+  assert.deepEqual(await p.evaluate(() => { const q = AltioraState.getProfile(); return [q.visitReason, q.qualificationSystem, q.yearGroup]; }), ['improve', 'UK_A_Level', 'Year 12']);
+  assert.deepEqual(errors, []);
+  await close();
+  // A returning student who taps while it opens is not told it failed either, and everything works afterwards.
+  /** @type {() => void} */ let go2 = () => {}; const held = new Promise(r => { go2 = () => r(null); });
+  const back = await open(student(), { route: async r => { if (/\/main\.js/.test(r.request().url())) await held; return r.continue(); } });
+  await back.p.goto(base + '/app.html', { waitUntil: 'commit' });
+  await loaded(back.p); await back.p.waitForTimeout(200);
+  await elsewhere(back.p); go2();
+  await back.p.locator('#panel-home:not(.hidden)').waitFor();
+  await go(back.p, 'explore'); await back.p.locator('#panel-strengths:not(.hidden)').waitFor();
+  assert.deepEqual(back.errors, []);
+  await back.close();
 });
 
 test('the early questions are only for someone new, and never stay when something fails', async () => {

@@ -130,7 +130,7 @@
     early = { at: SCREENS[0] };
     put($('reasonCards'), reasonCards());
     show(SCREENS[0]);
-    document.addEventListener('click', onClick);
+    root.addEventListener('click', onClick, true);   // on the window: boot.js lets nothing further in until main.js is ready
   }
   /** What has been answered so far, up to the question on screen. main.js carries on from here. */
   function handOver() {
@@ -140,7 +140,7 @@
     const n = was.at === 'next' ? 3 : SCREENS.indexOf(was.at);
     return { at: was.at, reason: n > 0 ? was.reason : undefined, system: n > 1 ? was.system : undefined, year: n > 2 ? was.year : undefined };
   }
-  function stop() { early = null; document.removeEventListener('click', onClick); }
+  function stop() { early = null; root.removeEventListener('click', onClick, true); }
   /** Something didn't load (boot.js): no question can go anywhere, so none is shown. */
   function cancel() {
     if (!early) return;

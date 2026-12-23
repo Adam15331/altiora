@@ -35,6 +35,13 @@
   }, true);
   window.addEventListener('load', () => { if (!done) fail(); });
 
+  // The files run one after another, and some listen for taps and focus with helpers that main.js, the last, brings.
+  // Until it is ready they hear nothing: a tap in between would be an error, and say the page had failed to open.
+  // first-questions.js listens on the window as well, so it still hears the answers.
+  for (const type of ['click', 'focusin', 'focusout', 'change', 'input', 'submit', 'invalid', 'toggle', 'visibilitychange']) {
+    window.addEventListener(type, e => { if (!done && !failed) e.stopPropagation(); }, true);
+  }
+
   /** @type {any} */ (window).AltioraBoot = {
     /** main.js, once the first screen is open. If a file is missing, the message stays above it. */
     ready() { done = true; if (!failed) box?.remove(); },
