@@ -26,7 +26,7 @@ record, one course assessment and one set of advice. No page contradicted anothe
 | Walked through in a browser | Students A to H below, by clicking and typing, reading each screen | Faults in section C |
 | Screen sizes, emulated | 360, 375, 390, 667, 768 and 1440 wide, several heights | Nothing runs off the side |
 | Older saved plans | Saves and backup files made by seven older versions' own code | 22 to 66 values each, none lost |
-| Source links | 535 official addresses requested once | 418 opened, 5 gone, 112 need a person |
+| Source links | 535 official addresses requested; those that failed tried again | 424 open, counting 6 that had gone and were replaced. 111 refuse a script or send a bot check, so need a person |
 | Estimated | Homepage to first step, reading every word, 28 starting points | 53 to 60 seconds. An estimate, not a measurement |
 | Real phones, Safari, Firefox | Not done: only Chromium is available here | **Not tested** |
 | Real students | Not done | **Not tested.** Use `usability-testing.md` |
@@ -78,7 +78,8 @@ depended on the order of the advice. What is expected of them is unchanged.
 - Requirements are for 2027 entry. Most Year 12s start in 2028, so most of what they see says it isn't confirmed for their year.
 - Singapore A-Levels, HKDSE and AP: grades can be compared for very few courses.
 - The calendar file is a copy, not a live subscription. Altiora can't send reminders.
-- Five source pages have moved or gone. The facts were checked when the pages were up, and each shows its date.
+- Six source pages had moved or gone. Each was replaced and its facts checked again on 23 December 2026; what no official page
+  confirms is now marked partly verified. 111 pages still need a person: [source-checks.md](source-checks.md).
 - Safari, Firefox and physical phones are untested.
 
 ## F. For the redesign

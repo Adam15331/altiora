@@ -4901,3 +4901,35 @@ Format:
   <https://satsuite.collegeboard.org/scores/score-release-dates> and
   <https://global.act.org/content/global/en/products-and-services/the-act-non-us/registration.html>.
 - `source-hosts.json`: `satsuite.collegeboard.org` and `global.act.org` added as official test providers.
+
+## 2026-12-23 — 2027 entry — six official sources that had gone, replaced and re-verified
+
+Six addresses no longer opened. Each fact was read again on another official page and quoted word for word. Where no page
+confirms a fact, the row is downgraded and its note says why. `docs/source-checks.md` lists what a person still needs to check.
+
+- `uk-ppe-oxford` · Admissions tests: unchanged (TARA). Source: https://www.ppe.ox.ac.uk/admissions-criteria
+- `uk-economics-oxford` · Subjects, A-Level, IB: unchanged. Source: https://www.st-hughs.ox.ac.uk/course/economics-management/
+- `uk-economics-oxford` · Other requirements: verified → partial. “Not a test of economics or management unless studied before”
+  removed: only one college’s page still describes the interview. Source: https://www.hertford.ox.ac.uk/subjects/em/
+- `uk-medicine-glasgow` · SAT and ACT (still partial), Other qualifications: unchanged; the same table is now on the course page.
+  Source: https://www.gla.ac.uk/undergraduate/degrees/medicine/
+- `sg-engineering-ntu` · Admissions tests: unchanged (none). Source:
+  https://www.ntu.edu.sg/admissions/undergraduate/important-links/indicative-grade-profile
+- `sg-engineering-ntu` · Subjects, IB: Mathematics, and one of Physics, Chemistry, Biology or Computing. Removed: “Preferred:
+  Advanced mathematics, Physics” and the separate Physics requirement at O-Level or Standard Level, which NTU no longer lists.
+  IB rule added. Sources: NTU’s minimum subject requirement tables, November 2026 (`…/msr/emsr_alevel.pdf`, `…/msr/emsr_ib.pdf`)
+- `hk-engineering-hku` · Subjects, A-Level, IB: required Physics → one of Biology, Chemistry or Physics. A student with
+  Mathematics and Chemistry was wrongly told Physics was missing. A-Level AAA → A*AA. IB stays 34; Higher Level is no longer
+  claimed, because the page doesn’t say. Rule added. Sources: https://ugadmissions.engg.hku.hk/academics-civil-engineering/ and
+  https://ugadmissions.engg.hku.hk/academics-mechanical-engineering/
+- `hk-business-cityu` · Other qualifications: HKDSE 332A → 333A with two electives at Level 3, the minimum for all five BBA
+  programmes (332A is the university’s general minimum). The BBA Management median of about 22 removed: not found on a page that
+  opens. Source: https://www.jupas.edu.hk/en/programme/cityuhk/JS1005/
+- `hk-business-cityu` · Subjects, A-Level: verified → partial. Three A-Levels at grade E confirmed; Mathematics for A-Level and IB
+  applicants, and the preferred subjects, not confirmed. Source: https://www.cityu.edu.hk/admo/news/2027_Flyer_INTL_Admission.pdf
+- `sg-architecture-sutd` · Subjects, IB: verified → partial. Mathematics confirmed; Art & Design (IB Visual Arts) not. Source:
+  https://www.sutd.edu.sg/admissions/undergraduate/international-baccalaureate-diploma-singapore/criteria-for-admission/
+- `hk-engineering-hku`, `hk-business-cityu`, `sg-architecture-sutd` · Admissions tests: verified → partial. No page names a test,
+  but none says outright that there isn’t one.
+- Same corrections in `data/courseRequirements.js`. `source-hosts.json`: added www.ppe.ox.ac.uk, www.st-hughs.ox.ac.uk and
+  www.hertford.ox.ac.uk.

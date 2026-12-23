@@ -10,12 +10,12 @@
 |---|---:|---:|---:|---:|
 | SAT / ACT | 157 | 62 | 109 | 0 |
 | English language | 176 | 39 | 113 | 0 |
-| Admissions tests | 265 | 53 | 10 | 0 |
-| Subject prerequisites | 147 | 169 | 12 | 0 |
-| A-Level requirements | 156 | 92 | 80 | 0 |
-| IB requirements | 215 | 92 | 21 | 0 |
+| Admissions tests | 262 | 56 | 10 | 0 |
+| Subject prerequisites | 145 | 171 | 12 | 0 |
+| A-Level requirements | 155 | 93 | 80 | 0 |
+| IB requirements | 214 | 93 | 21 | 0 |
 | Other qualifications | 150 | 85 | 93 | 0 |
-| Other requirements | 178 | 43 | 107 | 0 |
+| Other requirements | 177 | 44 | 107 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
 
@@ -60,6 +60,7 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-economics-oxford` | English language | Evidence is not needed at application; offer holders must meet the requirement by 31 July of the year of the offer. TOEFL tests taken from 21 January 2026 are not accepted while the new format is under review. Other accepted qualifications (e.g. Trinity ISE, GCSE/IGCSE English, IB English B at HL 7) and exemptions (e.g. an English-taught IB) are listed on the English language page. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-economics-oxford` | Admissions tests | Applicants also applying to another course that requires the TARA should complete the Writing Task if that application needs it. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-economics-oxford` | Other qualifications | Oxford’s international qualifications page lists these under “USA” as Advanced Placement qualifications with or without the SAT/ACT; it does not mention the US high-school diploma itself. AP Seminar and AP Research (AP Capstone) are not a condition of any offer. Not re-checked automatically. Confirm this on the university’s page. |
+| `uk-economics-oxford` | Other requirements | Partly verified: read on one college’s page. The department page that said the interview is not a test of economics or management for the whole University has been removed. |
 | `uk-history-oxford` | SAT / ACT | History’s standard offer is AAA; Oxford’s page sets the AP and SAT/ACT levels by the course’s A-level offer. Oxford’s international qualifications page lists these under “USA” as Advanced Placement qualifications with or without the SAT/ACT; it does not mention the US high-school diploma itself. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-history-oxford` | English language | Evidence is not needed at application; offer holders must meet the requirement by 31 July of the year of the offer. TOEFL tests taken from 21 January 2026 are not accepted while the new format is under review. Other accepted qualifications (e.g. Trinity ISE, GCSE/IGCSE English, IB English B at HL 7) and exemptions (e.g. an English-taught IB) are listed on the English language page. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-history-oxford` | Subject prerequisites | No subject is required; History is highly recommended (strongly advised, but not an absolute requirement). Not re-checked automatically. Confirm this on the university’s page. |
@@ -390,7 +391,7 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-pharmacy-bath` | Subject prerequisites | The second required subject is a one-of choice the engine cannot express; only Chemistry is coded. |
 | `uk-pharmacy-bath` | A-Level requirements | AAB including Chemistry and one other science or mathematics subject; only Chemistry is coded (the second subject is a one-of choice). |
 | `uk-pharmacy-bath` | IB requirements | 35 points and 6, 6, 5 at HL including Chemistry and a second science or mathematics course (either HL Mathematics, or Sports, Exercise and Health Sciences, accepted); only HL Chemistry is coded. |
-| `uk-medicine-glasgow` | SAT / ACT | Source: the Undergraduate Medical School’s International Entry Requirements page (MBChB-specific; undated current page), reached from the Medicine course page’s link to the Medical School admissions pages. The table scopes this to United States school-leaver qualifications, with required subjects Chemistry, Biology and one of Maths or Physics. UCAT and interview still apply (see Admissions tests and Other requirements). Partly verified: the SAT route is stated, but the page misprints the ACT minimum, so the ACT route is not fully confirmed. |
+| `uk-medicine-glasgow` | SAT / ACT | Source: the “Country specific school leaver qualifications” table on the Medicine course page, for 2027 entry. It covers United States school-leaver qualifications, with required subjects Chemistry, Biology and one of Maths or Physics. UCAT and interview still apply (see Admissions tests and Other requirements). Partly verified: the SAT route is stated, but the page misprints the ACT minimum, so the ACT route is not fully confirmed. |
 | `uk-medicine-glasgow` | Subject prerequisites | Matching follows the UK A-level route: Chemistry required, plus one of Biology, Physics or Mathematics (a choice the engine cannot express). International A-level and IB applicants also need Biology (shown in the items above; the IB Higher Level Biology requirement is applied in matching). |
 | `uk-medicine-glasgow` | A-Level requirements | UK A-level: AAA with Chemistry and one of Biology, Physics or Mathematics (GCSE English B/6; GCSE Biology B/6 if not at A-level). International A-level: AAA with Chemistry, Biology and one of Physics or Mathematics. Matching follows the UK A-level route (Chemistry required); the second-subject choice and the international Biology requirement are display-only. |
 | `uk-law-glasgow` | Subject prerequisites | Glasgow’s page says: “Additional Requirement: A-level Humanities at A” and “Additional Requirement: GCSE English at B”. Its admissions guidance lists “Arts, Humanity or Modern Language (All considered Humanities subjects)”. Altiora does not match on these, so check them on the official page. |
@@ -540,6 +541,10 @@ Shown with a "Partly verified" badge and the note below.
 | `sg-engineering-sutd` | Admissions tests | Confirmed on the university's page for one specific qualification route — check the same applies to your qualification. |
 | `sg-engineering-sutd` | Subject prerequisites | Confirmed on the university's page for one specific qualification route — check the same applies to your qualification. |
 | `sg-engineering-sutd` | IB requirements | Confirmed on the university's page for A-Level-type applicants, not on a page for IB applicants — check it applies to IB. |
+| `sg-architecture-sutd` | Admissions tests | Partly verified: SUTD’s list of what it looks for names no admissions test, but it doesn’t say outright that there isn’t one. |
+| `sg-architecture-sutd` | Subject prerequisites | Partly verified: Mathematics is recommended, with a science (Physics or Chemistry). The architecture page that held this before no longer exists, and no page found says Art & Design is preferred. |
+| `sg-architecture-sutd` | IB requirements | Partly verified: the score and the Mathematics and science recommendation are confirmed, on SUTD’s page for IB schools in Singapore. No page found says Visual Arts is preferred. |
+| `hk-engineering-hku` | Admissions tests | Partly verified: the programme pages list grades, subjects and an interview and name no admissions test, but they don’t say outright that there isn’t one. |
 | `hk-cs-cuhk` | Admissions tests | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-cs-cuhk` | Subject prerequisites | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-cs-cuhk` | IB requirements | The official source could only be partly confirmed for this course — check it before relying on this. |
@@ -553,6 +558,9 @@ Shown with a "Partly verified" badge and the note below.
 | `hk-psychology-cuhk` | Admissions tests | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-psychology-cuhk` | Subject prerequisites | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-psychology-cuhk` | IB requirements | The official source could only be partly confirmed for this course — check it before relying on this. |
+| `hk-business-cityu` | Admissions tests | Partly verified: the page lists subject levels, scores and a possible interview and names no admissions test, but it doesn’t say outright that there isn’t one. |
+| `hk-business-cityu` | Subject prerequisites | Partly verified: Mathematics at Level 3 is confirmed for HKDSE applicants on all five BBA programmes. The college page that covered other qualifications has been removed, so the Mathematics requirement for A-Level and IB applicants, and the preferred subjects, are not confirmed. |
+| `hk-business-cityu` | A-Level requirements | Partly verified: the university-wide minimum of three A-Levels at grade E is confirmed for 2027. Whether Mathematics must be one of them, and the preferred subjects, are not: the college page that said so has been removed. |
 | `us-cs-northwestern` | Subject prerequisites | Official: The McCormick School of Engineering and Applied Science encourages strong preparation in mathematics and science. Recommended coursework: English 4 full-year courses; laboratory science at least 3 full-year courses (chemistry and physics preferred); mathematics 3.5–4 full-year courses (calculus preferred, if available; the minimum includes 2 full-year courses of algebra, 1 of plane geometry and 1 semester of trigonometry); 5–6 additional full-year courses including foreign language, history and social sciences. These are recommendations, not requirements. The Computer Science BS is offered by McCormick (the BA is through Weinberg). |
 | `us-cs-northwestern` | A-Level requirements | Northwestern’s admissions pages do not name A-Levels — this row applies its general statement on external exam scores. |
 | `us-economics-northwestern` | Subject prerequisites | Official: Weinberg College of Arts and Sciences requires entering students to complete a minimum of 16 courses: English 4 full-year courses; one foreign language at least 2 full-year courses; history and social science at least 2; laboratory science at least 2; mathematics at least 3; plus 1–3 additional full-year courses in those areas. |
