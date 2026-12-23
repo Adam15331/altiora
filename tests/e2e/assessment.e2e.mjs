@@ -9,6 +9,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { details, findCourse, unfold } from './nav.mjs';
 
 const ROOT = resolve(process.env.ALTIORA_ROOT || fileURLToPath(new URL('../..', import.meta.url)));
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
@@ -56,16 +57,16 @@ async function everywhere({ p, show }, id) {
     const c = courses.find((/** @type {any} */ y) => y.id === x); return [c.name, c.university]; }, id);
   const label = async (/** @type {any} */ root) => clean(await root.locator('[data-assessment]').first().textContent());
   await show('shortlist');
-  said.targets = await label(p.locator(`[data-target-row="${id}"]`));
-  said.shortlist = await label(p.locator('#panel-shortlist .course-card', { hasText: name }).filter({ hasText: uni }).first());
-  said.sideBySide = clean(await p.locator(`[data-side-by-side] [data-compare="${id}"] [data-assessment]`).textContent());
+  const row = p.locator(`[data-target-row="${id}"]`);
+  said.saved = await label(row);
+  assert.match(await row.locator('[data-proof]').innerText(), /2027 entry\. 2028 isn’t checked yet/, 'the year is said beside the fit, apart from it');
+  await show('compare');
+  said.compare = await label(p.locator(`#panel-compare [data-compare="${id}"]`));
   await show('check');
-  said.check = await label(p.locator('#panel-check .course-card', { hasText: name }).filter({ hasText: uni }).first());
-  await show('reverse');
-  await p.fill('#courseSearchInput', name);
-  const hit = p.locator('#reverseResultsSection > *, #reverseResultsSection li, #reverseResultsSection article').filter({ hasText: name }).filter({ hasText: uni }).filter({ has: p.locator('[data-assessment]') }).last();
-  await hit.waitFor({ state: 'attached', timeout: 5000 });
-  said.search = await label(hit);
+  said.check = await label(await findCourse(p, id, `${uni} ${name}`));
+  await p.fill('#resultSearchInput', '');
+  await show('reverse');   // an old address: the same search, on the one list
+  said.search = await label(await findCourse(p, id, name));
   return said;
 }
 
@@ -73,18 +74,21 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   const t = await open();
   for (const id of [IMPERIAL, CAMBRIDGE]) {
     const said = await everywhere(t, id);
-    assert.deepEqual([...new Set(Object.values(said).map(s => s.replace(/[^a-z0-9().’ ]/g, '').trim()))], ['grades look below the offer (2027 entry)'], `${id}: ${JSON.stringify(said)}`);
+    assert.deepEqual([...new Set(Object.values(said).map(s => s.replace(/[^a-z0-9().’ ]/g, '').trim()))], ['grades look below the offer'], `${id}: ${JSON.stringify(said)}`);
   }
   await t.show('shortlist');
+  await details(t.p.locator(`[data-target-row="${IMPERIAL}"]`));
   const text = await t.p.locator('#panel-shortlist').textContent();
   assert.match(text, /Every course on your list asks for grades well above your predicted ones/);
   assert.match(text, /Your subjects are suitable for this course, but your predicted grades \(BBB\) are below the published offer \(A\*A\*A\)\. You would also need to prepare for an admissions test \(ESAT\)/);
   await t.show('applying');
   assert.match(await t.p.locator('#panel-applying').innerText(), /Every course on your list asks for grades well above your predicted ones/);
-  for (const mode of ['shortlist', 'check', 'reverse', 'applying', 'home']) { await t.show(mode); assert.doesNotMatch(await t.p.locator('body').innerText(), /strong match|out of reach|good match|no verdict/i, mode); }
+  for (const mode of ['shortlist', 'check', 'reverse', 'compare', 'applying', 'home']) { await t.show(mode); assert.doesNotMatch(await t.p.locator('body').innerText(), /strong match|out of reach|good match|no verdict/i, mode); }
   assert.match(await t.p.locator('#panel-home [data-summary]').textContent(), /ambitious at BBB/);
   await t.p.locator('#panel-home [data-advice] [data-g="advice"]', { hasText: 'Compare courses' }).click();
-  assert.match(await t.p.locator('#panel-task').innerText(), /Every course on your list asks for grades well above/);
+  // The button opens the comparison itself, of the two courses they saved.
+  for (const id of [IMPERIAL, CAMBRIDGE]) await t.p.locator(`#panel-compare:not(.hidden) [data-compare="${id}"]`).waitFor();
+  assert.match(await t.p.locator('#panel-compare [data-differences]').innerText(), /Cambridge Engineering, compared with Imperial Electrical/);
   assert.deepEqual(t.errors, []);
   await t.close();
 });
@@ -92,7 +96,8 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
 test('(c) a missing required subject is a clear warning on every page', async () => {
   const t = await open({ subjects: ['History', 'Economics', 'English Literature'] });
   await t.show('shortlist');
-  const card = t.p.locator('#panel-shortlist .course-card').first();
+  const card = t.p.locator('#panel-shortlist [data-target-row]').first();
+  await details(card);
   assert.match(clean(await card.locator('[data-assessment]').first().textContent()), /missing a required subject/);
   assert.match(await card.locator('[data-assessment-text]').innerText(), /require .*(Mathematics|Physics), which you don’t take/);
   assert.match(await t.p.locator('#panel-shortlist [data-target-row]').first().innerText(), /missing a required subject/i);
@@ -104,25 +109,27 @@ test('(c) a missing required subject is a clear warning on every page', async ()
 test('(d, f) the entry year and what isn’t confirmed are said on the card, in the comparison and in the export', async () => {
   const t = await open({ predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } });
   await t.show('shortlist');
-  const card = t.p.locator('#panel-shortlist .course-card').first();
-  assert.match(clean(await card.locator('[data-assessment]').first().textContent()), /subjects and grades look right \(2027 entry\)/);
+  const card = t.p.locator('#panel-shortlist [data-target-row]').first();
+  await details(card);
+  assert.equal(clean(await card.locator('[data-assessment]').first().textContent()), 'subjects and grades look right');
+  assert.equal(await card.locator('[data-proof]').innerText(), 'Partly verified for 2027 entry. 2028 isn’t checked yet');
   assert.match(await card.locator('[data-assessment-text]').innerText(), /These requirements are for 2027 entry, and some details aren’t confirmed\. The ones for 2028, when you’d start, haven’t been checked yet\. Meeting the requirements isn’t the same as an offer\./);
-  const [file] = await Promise.all([t.p.waitForEvent('download'), t.p.getByRole('button', { name: /Export CSV/ }).click()]);
+  const [file] = await Promise.all([t.p.waitForEvent('download'), (await unfold(t.p.locator('#exportCsvBtn'))).click()]);
   const csv = await readFile(await file.path(), 'utf8');
   assert.match(csv, /Subjects and grades look right \(2027 entry\)/);
   assert.match(csv, /The ones for 2028, when you’d start, haven’t been checked yet/);
   await t.close();
 });
 
-test('(e) a better predicted grade changes the card, the list, the count, Home and What if', async () => {
+test('(e) a better predicted grade changes the row, the list, the count, Home and Try grades', async () => {
   const t = await open({}, [IMPERIAL, POLYU]), { p, show } = t;
-  const read = async () => { await show('shortlist'); const label = clean(await p.locator(`[data-target-row="${IMPERIAL}"] [data-assessment]`).textContent()); const glance = await p.locator('#panel-shortlist').textContent(); await show('check'); const count = await p.locator('#panel-check').innerText(); await show('home'); return { label, glance, count: count.match(/Your predicted grades meet (\d+)/)?.[1], home: `${await p.locator('#panel-home [data-area-states]').innerText()} ${await p.locator('#panel-home [data-summary]').textContent()}` }; };
+  const read = async () => { await show('shortlist'); const label = clean(await p.locator(`[data-target-row="${IMPERIAL}"] [data-assessment]`).textContent()); const glance = await p.locator('#panel-shortlist').textContent(); await show('check'); const count = await p.locator('#panel-check').innerText(); await show('home'); return { label, glance, count: count.match(/Your grades meet (\d+)/)?.[1], home: `${await p.locator('#panel-home [data-area-states]').innerText()} ${await p.locator('#panel-home [data-summary]').textContent()}` }; };
   const was = await read();
-  // What if shows the change before it is made, and saves nothing.
+  // Try grades shows the change before it is made, and saves nothing.
   await show('whatif');
-  for (const s of await p.locator('#panel-whatif select').all()) if ((await s.locator('option', { hasText: /^A\*$/ }).count())) await s.selectOption({ label: 'A*' });
+  for (const s of MATHS) await p.locator(`#panel-whatif [data-subject="${s}"]`).selectOption('A*');
   const what = clean(await p.locator(`[data-whatif="${IMPERIAL}"]`).textContent());
-  assert.match(what, /now: grades look below the offer \(2027 entry\).*subjects and grades look right \(2027 entry\)/);
+  assert.match(what, /was: grades look below the offer.*subjects and grades look right.*2027 entry/);
   assert.deepEqual(await p.evaluate(() => AltioraState.getProfile().predictedGrades.Physics), 'B');
   await p.evaluate(() => AltioraState.setProfile({ predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } }));
   const now = await read();
@@ -136,20 +143,19 @@ test('(e) a better predicted grade changes the card, the list, the count, Home a
 test('the list helps: what better grades open, courses with nearer grades, nothing removed, one tap to save', async () => {
   const t = await open(), { p, show } = t;
   await show('shortlist');
-  // What better grades open: which grades, in which subjects, how sure it is, and one tap to work on it.
-  const ladder = await p.locator('[data-ladder]').innerText();
-  assert.match(ladder, /One grade higher in any one subject \(ABB\): \d+ more engineering course/);
-  assert.match(await p.locator('[data-ladder-year]').innerText(), /^From 2027 entry requirements/, 'the year is said once, for all of them');
-  assert.doesNotMatch(ladder, /2027/);
+  // What better grades open: which grades, how many courses, how sure it is, and one tap to work on it.
+  await p.locator('#panel-shortlist [data-g="grades"]').click();
+  assert.match(await p.locator('#panel-whatif [data-ladder]').innerText(), /ABB: \d+ more/);
+  await p.locator('#panel-whatif [data-rung]').first().click();
+  assert.match(await p.locator('#panel-whatif [data-opens]').innerText(), /Asks for [A-Z*]+\. Verified for 2027 entry/, 'each says its grades, year and how far it was checked');
   await p.locator('[data-ladder-plan] button').click();
   // It opens the plan's own teacher step, with the subject that opens the most first on the agenda.
   assert.match(await p.locator('#panel-task').innerText(), /Prepare my teacher meeting[\s\S]*Your agenda: Mathematics, /);
   await show('shortlist');
   const box = p.locator('[data-suggested]');
-  await box.locator('summary').first().click();
-  assert.ok(await box.locator('[data-compare]').count() >= 1);
-  assert.match(await box.locator(`[data-compare="${POLYU}"]`).innerText(), /Asks for lower grades: BBB, not A\*A\*A/);
-  await box.locator(`[data-target-add="${POLYU}"]`).click();
+  assert.match(await box.innerText(), /^Grades nearer yours/);
+  assert.match(await box.locator(`[data-course="${POLYU}"]`).innerText(), /Asks for\s+BBB\s+You\s+BBB/);
+  await box.locator(`[data-course="${POLYU}"] [data-g="save"]`).click();
   assert.deepEqual(await p.evaluate(() => AltioraState.getShortlist()), [IMPERIAL, CAMBRIDGE, POLYU]);
   assert.doesNotMatch(await p.locator('#panel-shortlist').textContent(), /Every course on your list asks/);
   assert.doesNotMatch(await p.locator('#panel-shortlist').textContent(), /chance of|likelihood|probab/i);

@@ -1,5 +1,5 @@
 // @ts-check
-/* global document, window, NodeFilter, AltioraState, AltioraGuide, switchMode, localStorage, innerHeight, innerWidth, scrollTo, location, getComputedStyle */
+/* global courses, document, window, NodeFilter, AltioraState, AltioraGuide, switchMode, localStorage, innerHeight, innerWidth, scrollTo, location, getComputedStyle */
 /* ═══════════════════════════════════════════════════════════════
  * Is it easy? What a student sees and is asked on a phone.
  *
@@ -17,7 +17,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { go } from './nav.mjs';
+import { findCourse, go } from './nav.mjs';
 
 const ROOT = resolve(process.env.ALTIORA_ROOT || fileURLToPath(new URL('../..', import.meta.url)));
 const { chromium } = createRequire(import.meta.url)('playwright-core');
@@ -73,9 +73,9 @@ function filled() {
 
 test('from the homepage to something worth doing in 60 seconds, reading every word, from each starting point', async () => {
   await Promise.all(/** @type {[string, string, string, RegExp][]} */ ([
-    ['I have no idea what I want to study', 'Year 12', '', /^Try two subjects/], ['I need to choose my school subjects', 'Year 11', 'engineering', /subject combinations/],
-    ['I want to improve my grades', 'Year 10', 'sciences', /costing you marks/], ['I need to find suitable universities', 'Year 12', 'engineering', /engineering course/],
-    ['I need to prepare for an admissions test', 'Year 12', 'ESAT', /the ESAT/], ['I’m applying to university', 'Year 13', 'law', /./],
+    ['Explore my interests', 'Year 12', '', /^Try two subjects/], ['Choose my subjects', 'Year 11', 'engineering', /subject combinations/],
+    ['Improve my grades', 'Year 10', 'sciences', /costing you marks/], ['Find universities', 'Year 12', 'engineering', /engineering course/],
+    ['Prepare for a test', 'Year 12', 'ESAT', /the ESAT/], ['Start applying', 'Year 13', 'law', /./],
   ]).map(async ([reason, year, pick, first]) => {
     const { p, close } = await open(null, { url: '/' });
     const cta = await p.locator('#startBtn').boundingBox();
@@ -132,9 +132,14 @@ test('Home says the year and entry year, the one thing to do, then where they st
   const { p, close } = await open(STUDENTS[2][1]);
   assert.match(await p.locator('[data-entry-line]').innerText(), /^Year 12\s*\/\s*2028 entry/i);
   assert.match(await p.locator('[data-phase]').innerText(), /^Next milestone\s+\S/);
+  // Three areas to begin with, the ones that matter most now. The rest are one tap away.
+  const said = async () => (await p.locator('[data-area-states] [data-area]:visible').allInnerTexts()).map((/** @type {string} */ t) => t.replace(/\s*\n\s*/g, ': '));
+  assert.equal(await p.locator('[data-area-states] .alt-stat:visible').count(), 3);
+  assert.deepEqual(await said(), ['Academics: Needs attention', 'Shortlist: Two ambitious courses saved'], 'after the next milestone, what needs attention');
+  await p.locator('[data-stand-more] > summary').click();
+  const areas = await said();
   assert.match(await p.locator('[data-interests]').innerText(), /^Interests\s+Engineering$/);
-  const areas = await p.locator('[data-area-states] > [data-area]').allInnerTexts();
-  assert.deepEqual(areas.map((/** @type {string} */ t) => t.replace(/\s*\n\s*/g, ': ')), ['Academics: Needs attention', 'Shortlist: Two ambitious courses saved', 'Tests: ESAT: preparation not started', 'Projects: In progress', 'Applications: Not yet due']);
+  assert.deepEqual([...areas].sort(), ['Academics: Needs attention', 'Shortlist: Two ambitious courses saved', 'Tests: ESAT: preparation not started', 'Projects: In progress', 'Applications: Not yet due'].sort());
   assert.doesNotMatch(await p.locator('[data-journey]').innerText(), /%|score|ready/i, 'no readiness score');
   const tops = await p.evaluate(() => ['[data-entry-line]', '[data-next]', '#homeAlso', '[data-journey]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
   assert.deepEqual([...tops].sort((a, b) => a - b), tops, 'the status rows come after the recommendation and what follows it');
@@ -143,7 +148,7 @@ test('Home says the year and entry year, the one thing to do, then where they st
   // The first step says why, how long and when. How to begin and what it gives are said once it’s open.
   await go(p, 'home');
   const card = await p.locator('[data-next]').innerText();
-  for (const part of [/\d+ min/i, /Suggested |Late, planned/]) assert.match(card, part);
+  for (const part of [/\d+ min/i, /This week|Next week|Today|Late/i]) assert.match(card, part);
   assert.ok((await p.locator('[data-short]').innerText()).split(/\s+/).length <= 25, 'a short reason');
   assert.doesNotMatch(await p.locator('[data-main]').innerText(), /\d/, 'no minutes or dates in the button');
   await p.click('[data-main]');
@@ -192,14 +197,14 @@ test('what they came for is in the first advice, and if something else leads, it
   const first = async (/** @type {any} */ profile, /** @type {string} */ on) => {
     const { p, close } = await open(student({ ...none, ...profile }, { shortlist: [], planItems: [] }), { on });
     const out = { title: await p.locator('#homeNow').innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), theirs: (await p.locator('[data-came] button').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.getAttribute('aria-label')))).join(''), all: await p.locator('#panel-home').innerText() };
-    if (out.note && await p.locator('[data-came] button').count()) { await p.locator('[data-came] button').click(); await p.locator('#panel-task:not(.hidden)').waitFor(); }
+    if (out.note && await p.locator('[data-came] button').count()) { await p.locator('[data-came] button').click(); await p.locator(':is(#panel-task, #panel-check):not(.hidden)').waitFor(); }
     await close();
     return out;
   };
   assert.match((await first({ visitReason: 'improve' }, '2026-12-23')).title, /costing you marks/, 'grades, with the application date still in the list');
   const find = await first({ visitReason: 'courses' }, '2026-12-23');
   assert.match(find.title, /Ask your school/);
-  assert.match(find.note, /^You came to find suitable universities\. This is first because your school may need things earlier than universities do\. Do mine instead$/);
+  assert.match(find.note, /^You came to find universities\. This is first because your school may need things earlier than universities do\. Do mine instead$/);
   assert.match(find.theirs, /^Do mine instead: Save one .*course/);
   // A test they named, with no course saved: the verified date, and what it doesn't cover.
   const esat = { visitReason: 'tests', testPlans: [{ id: 't', test: 'ESAT', status: 'planned', targetDate: '' }] };
@@ -341,7 +346,7 @@ test('the first questions: Back keeps every answer, and nothing is assumed for a
   const { p, close } = await open(null);
   const step = () => p.locator('.alt-step:visible').innerText();
   assert.match(await step(), /Step 1 of 4/);
-  await p.locator('#reasonSelect .alt-choice', { hasText: 'find suitable universities' }).click();
+  await p.locator('#reasonSelect .alt-choice', { hasText: 'Find universities' }).click();
   assert.match(await step(), /Step 2 of 4/);
   await p.locator('#systemSelect .alt-choice', { hasText: 'International Baccalaureate' }).click();
   assert.match(await step(), /Step 3 of 4/);
@@ -358,7 +363,7 @@ test('the first questions: Back keeps every answer, and nothing is assumed for a
   assert.equal(await p.locator('#aboutForm [name="about"]:checked').count(), 1, 'the interest is still ticked');
   await close();
   const none = await open(null);
-  await none.p.locator('#reasonSelect .alt-choice', { hasText: 'no idea' }).click();
+  await none.p.locator('#reasonSelect .alt-choice', { hasText: 'Explore my interests' }).click();
   await none.p.locator('#systemSelect .alt-choice', { hasText: 'International Baccalaureate' }).click();
   await none.p.locator('#yearSelect .alt-choice').first().click();
   assert.equal(await none.p.locator('#aboutForm [name="about"]').count(), 0, 'not asked for the subject they said they don’t know');
@@ -371,11 +376,15 @@ test('the first questions: Back keeps every answer, and nothing is assumed for a
 
 test('a page’s next step is Home’s advice for that part of the plan, never a second list', async () => {
   const { p, close } = await open(STUDENTS[2][1]);
-  for (const mode of ['progress', 'shortlist', 'applying', 'strengths']) {
-    await p.evaluate((/** @type {string} */ m) => switchMode(m), mode);
-    const key = await p.locator(`#panel-${mode} [data-here]`).getAttribute('data-here');
-    assert.ok(await p.evaluate((/** @type {string} */ k) => AltioraGuide.position().advice.all.some((/** @type {any} */ c) => c.key === k), key ?? ''), `${mode}: ${key}`);
-  }
+  const known = async (/** @type {any} */ page, /** @type {string} */ mode, /** @type {string} */ at, /** @type {string} */ is) => {
+    await page.evaluate((/** @type {string} */ m) => switchMode(m), mode);
+    const key = await page.locator(`#panel-${mode} ${at}`).getAttribute(is);
+    assert.ok(await page.evaluate((/** @type {string} */ k) => AltioraGuide.position().advice.all.some((/** @type {any} */ c) => c.key === k), key ?? ''), `${mode}: ${key}`);
+  };
+  for (const mode of ['progress', 'applying']) await known(p, mode, '[data-here]', 'data-here');
+  const young = await open(STUDENTS[1][1]);   // someone still choosing: Explore offers something to try
+  await known(young.p, 'strengths', '.alt-try [data-g="advice"]', 'data-id');
+  await young.close();
   await go(p, 'progress');
   const key = await p.locator('#panel-progress [data-here]').getAttribute('data-here');
   await p.locator('#panel-progress [data-here] button').click();
@@ -418,17 +427,22 @@ test('tools that aren’t relevant yet are one tap away, and appear once they ar
 test('Check my subjects is read a few courses at a time, and searching still finds all of them', async () => {
   const { p, close } = await open(student());
   await go(p, 'universities', 'check');
-  await p.locator('.results-group__all:visible').first().waitFor();
-  const group = p.locator(`#${await p.evaluate(() => Array.from(document.querySelectorAll('.results-group__all')).find(b => b.checkVisibility())?.closest('.results-group')?.id)}`);
-  const shown = () => group.locator('.course-card:visible').count();
-  assert.equal(await shown(), 4);
-  const total = await group.locator('.course-card').count(), last = (await group.locator('.course-card').last().getAttribute('data-search') ?? '').slice(0, 40);
-  await p.fill('#resultSearchInput', last);
-  await p.waitForFunction((/** @type {string} */ q) => Array.from(document.querySelectorAll('.course-card')).some(c => c.checkVisibility() && (/** @type {any} */ (c).dataset.search ?? '').startsWith(q)), last);
-  await p.fill('#resultSearchInput', '');
-  await group.locator('.results-group__all').click();
+  // Their interest is the filter to begin with, and it can be seen and cleared.
+  assert.equal(await p.locator('#fieldFilter').inputValue(), 'engineering');
+  const key = await p.locator('#panel-check [data-g="uni-more"]').first().getAttribute('data-id'), group = p.locator(`#results-group-${key}`);
+  const shown = () => group.locator('.alt-course').count(), before = await shown(), total = Number(await group.locator('.alt-group__n').innerText());
+  assert.ok(before <= 6 && before < total, `${before} of ${total}`);
+  await group.locator('[data-g="uni-more"]').click();
   assert.equal(await shown(), total);
-  assert.match(await p.locator('#categoryPickerSection summary').innerText(), /Subject area: Engineering/);
+  // The last of them is found by name from a fresh list, and so is a course outside the filter.
+  const last = await group.locator('.alt-course').last().getAttribute('data-course');
+  // @ts-ignore -- browser globals
+  await findCourse(p, last ?? '', await p.evaluate((/** @type {string | null} */ id) => { const c = courses.find((/** @type {any} */ x) => x.id === id); return `${c.university} ${c.name}`; }, last));
+  await findCourse(p, 'uk-law-warwick', 'warwick law');
+  await p.fill('#resultSearchInput', '');
+  await p.click('[data-g="uni-reset"]');
+  assert.match(await p.locator('#resultSummary').innerText(), /^327 courses\./, 'every course, each once');
+  assert.equal(await p.locator('#panel-check [data-g="uni-reset"]').count(), 0);
   await close();
 });
 

@@ -59,6 +59,12 @@ async function open(mode, extra = {}) {
   return { ctx, p };
 }
 
+/** Opens the requirements and sources of every course shown. @param {any} p */
+async function openRows(p) {
+  await p.locator('[data-course-more]:visible').first().waitFor();
+  await p.locator('.panel:not(.hidden) [data-course-more]').evaluateAll((/** @type {any[]} */ l) => l.forEach(d => { d.open = true; }));
+  await p.waitForFunction(() => Array.from(document.querySelectorAll('.panel:not(.hidden) [data-course-more]')).every(d => d.querySelector('[data-assessment-text]')));
+}
 /** The panel a mode renders into. @param {string} mode */
 const panelOf = mode => `#panel-${mode}`;
 
@@ -69,9 +75,10 @@ test('every advice screen labels Altiora\'s advice, each label with a basis link
   for (const mode of ADVICE_SCREENS) {
     // Check states facts (course-assessment.js). It gives advice only where a course lists no required subjects and the student takes none its field usually builds on.
     const { ctx, p } = await open(mode, mode === 'check' ? { profile: { ...STATE.profile, subjects: ['History', 'English Literature', 'Politics'], predictedGrades: { History: 'B', 'English Literature': 'B', Politics: 'B' } } } : {});
+    if (mode === 'check') await openRows(p);
     if (mode === 'check') assert.deepEqual(await p.locator('#panel-check [data-advice]').evaluateAll((/** @type {Element[]} */ els) => els.filter(e => !e.querySelector('[data-recommendation]')).map(e => e.outerHTML.slice(0, 120))), [], 'advice without its label');
     // Strengths gives advice once a strength is picked.
-    if (mode === 'strengths') await p.locator('#strengthsGrid [data-strength]').first().click();
+    if (mode === 'strengths') await p.locator('#panel-strengths [data-strength]').first().click();
     const labels = p.locator(`${panelOf(mode)} [data-recommendation]`);
     assert.ok(await labels.count() > 0, `${mode}: no recommendation label`);
     await p.locator(`${panelOf(mode)} details`).evaluateAll((/** @type {any[]} */ all) => all.forEach(d => { d.open = true; }));   // some advice is one tap away
@@ -86,6 +93,7 @@ test('every advice screen labels Altiora\'s advice, each label with a basis link
 test('"Verified" never shows without a source link beside it; badges are labelled, not colour alone', async () => {
   for (const mode of ['home', 'check', 'shortlist', 'timeline']) {
     const { ctx, p } = await open(mode);
+    if (mode === 'check') await openRows(p);
     // Open every requirements panel so its rows render.
     // @ts-ignore -- browser globals
     await p.evaluate(() => document.querySelectorAll('details.reqs').forEach((/** @type {any} */ d) => { d.open = true; }));
@@ -153,6 +161,8 @@ test('the privacy page is linked from the dashboard and the profile', async () =
 
 test('"What this means" opens from the keyboard and is reachable by Tab', async () => {
   const { ctx, p } = await open('shortlist');
+  await openRows(p);
+  await p.locator('#panel-shortlist details.reqs').first().evaluate((/** @type {any} */ d) => { d.open = true; });
   const summary = p.locator('#panel-shortlist [data-what-this-means] > summary').first();
   await summary.focus();
   assert.equal(await summary.evaluate((/** @type {any} */ el) => el === document.activeElement), true);
@@ -166,12 +176,12 @@ test('"What this means" opens from the keyboard and is reachable by Tab', async 
   await ctx.close();
 });
 
-test('the planner and field overview state counts from checked records, never "most courses"', async () => {
+test('comparing subjects and a field’s page say what their counts come from, never "most courses"', async () => {
   for (const mode of ['plan', 'field-overview']) {
     const { ctx, p } = await open(mode);
     const text = await p.locator(panelOf(mode)).innerText();
     assert.doesNotMatch(text, /required together for most courses|typically ask for around|Typically needs/i, mode);
-    assert.match(text, /checked course/, mode);
+    assert.match(text, mode === 'plan' ? /Counts come from the requirements Altiora holds, some only partly checked/ : /checked course/, mode);
     await ctx.close();
   }
 });

@@ -1,5 +1,5 @@
 // @ts-check
-/* global localStorage, courses, assessmentFor, switchMode -- used only inside page.evaluate / addInitScript (run in the browser: top-level names of main.js and the data files) */
+/* global localStorage, courses, assessmentFor, switchMode, document -- used only inside page.evaluate / addInitScript (run in the browser: top-level names of main.js and the data files) */
 // End-to-end: a student with no humanities subject. A Law course that names no required subject is never
 // "not a match" because of Altiora's own idea of Law's core subjects, in any qualification system, and
 // its card asks the student to check instead of saying what Law expects.
@@ -10,6 +10,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { details, findCourse } from './nav.mjs';
 
 const ROOT = resolve(process.env.ALTIORA_ROOT || fileURLToPath(new URL('../..', import.meta.url)));
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
@@ -51,7 +52,7 @@ async function open(ctx, f) {
   await p.waitForFunction(() => typeof assessmentFor === 'function' && typeof courses !== 'undefined');
   // @ts-ignore -- browser globals
   await p.evaluate(() => switchMode('check'));
-  await p.locator('#panel-check .course-card').first().waitFor();
+  await p.locator('#panel-check .alt-course').first().waitFor();
   return p;
 }
 
@@ -76,13 +77,17 @@ test('no humanities subject: a Law course with no required subject is never red,
 test('the Law card asks the student to check; no card says what Law "expects"', async () => {
   const ctx = await browser.newContext({ viewport: { width: 375, height: 800 } });
   const p = await open(ctx, FIXTURES.UK);
-  await p.fill('#resultSearchInput', 'University of Warwick');
-  const card = p.locator('#panel-check .course-card:not(.hidden)', { hasText: 'Law LLB' }).filter({ hasText: 'University of Warwick' }).first();
-  await card.waitFor();
+  const card = await findCourse(p, 'uk-law-warwick', 'University of Warwick');
+  await details(card);
   assert.equal((await card.locator('.card-field-core').innerText()).trim(), 'Check whether this course prefers particular subjects.');
   assert.doesNotMatch(await card.innerText(), /strong match|possible\b/i);
+  // Every Law course on the page, with its details open.
   await p.fill('#resultSearchInput', '');
-  // Every card on the page, hidden ones included.
+  await p.selectOption('#fieldFilter', 'law');
+  while (await p.locator('#panel-check [data-g="uni-more"]').count()) await p.locator('#panel-check [data-g="uni-more"]').first().click();
+  await p.locator('#panel-check [data-course-more]').evaluateAll((/** @type {any[]} */ l) => l.forEach(d => { d.open = true; }));
+  await p.waitForFunction(() => Array.from(document.querySelectorAll('#panel-check [data-course-more]')).every(d => d.querySelector('[data-assessment-text]')));
+  assert.ok(await p.locator('#panel-check .alt-course').count() >= 26);
   const all = await p.locator('#panel-check').evaluate((/** @type {any} */ el) => el.textContent);
   assert.doesNotMatch(all, /expect strong humanities|Law-track/i);
   await ctx.close();

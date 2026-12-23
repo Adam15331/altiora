@@ -99,16 +99,16 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   });
   await flow('Check Combination', async () => {
     await p.click('#mainNav [data-dest="universities"]');
-    await p.locator('#panel-check .course-card').first().waitFor();
+    await p.locator('#panel-check .alt-course').first().waitFor();
   });
   await flow('shortlist and CSV export', async () => {
     await p.fill('#resultSearchInput', 'University of Oxford');
-    await p.locator('.course-card', { hasText: 'Computer Science' }).filter({ hasText: 'University of Oxford' }).locator('.save-btn').first().click();
+    await p.locator('#panel-check [data-course="uk-cs-oxford"] [data-g="save"]').click();
     await p.fill('#resultSearchInput', '');
     await p.locator('#changeNote:not(.hidden)').waitFor();
     await p.click('#shortlistLink');
-    await p.locator('#panel-shortlist .course-card').first().waitFor();
-    const [csv] = await Promise.all([p.waitForEvent('download'), p.click('#exportCsvBtn')]);
+    await p.locator('#panel-shortlist .alt-course').first().waitFor();
+    const [csv] = await Promise.all([p.waitForEvent('download'), (await unfold(p.locator('#exportCsvBtn'))).click()]);
     assert.match(csv.suggestedFilename(), /\.csv$/);
     await p.locator('#panel-shortlist details').first().evaluate((/** @type {any} */ d) => { d.open = true; });
   });
@@ -131,8 +131,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   });
   await flow('interview practice', async () => {
     await go(p, 'universities', 'shortlist');
-    await p.locator('#panel-shortlist details.reqs').first().evaluate((/** @type {any} */ d) => { d.open = true; });
-    await p.locator('#panel-shortlist [data-iv-practise]').first().click();
+    await (await unfold(p.locator('#panel-shortlist [data-iv-practise]').first())).click();
     await p.locator('#panel-interview h1').waitFor();
   });
   await flow('My plan: every view, a step, and back', async () => {
@@ -150,17 +149,20 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     const [ics] = await Promise.all([p.waitForEvent('download'), p.locator('#panel-timeline').getByRole('button', { name: 'Download calendar file (.ics)' }).click()]);
     assert.match(ics.suggestedFilename(), /\.ics$/);
   });
-  await flow('check-in and What if?', async () => {
+  await flow('check-in, Try grades and Compare subjects', async () => {
     await p.click('#sectionNav [data-mode="checkin"]');
     await p.click('[data-g-form="checkin"] [type="submit"]');
     await p.locator('[data-g="ci-accept"]').click();
     await p.click('#mainNav [data-dest="explore"]');
     await p.click('#sectionNav [data-mode="whatif"]');
-    await p.locator('[data-wi-drop="Physics"]').check();
+    await p.locator('#panel-whatif [data-subject="Physics"]').selectOption('A');
+    await p.click('#sectionNav [data-mode="plan"]');
+    await p.locator('#panel-plan .alt-chip', { hasText: 'Engineering' }).first().click();
+    await p.locator('#panel-plan [data-combo="1"] [data-g="cs-drop"]').first().click();
   });
   await flow('Counselor Summary', async () => {
     await go(p, 'universities', 'shortlist');
-    await p.locator('#panel-shortlist [data-open-summary]').first().click();
+    await unfold(p.locator('#panel-shortlist [data-open-summary]').first()).then((/** @type {any} */ l) => l.click());
     await p.locator('#panel-summary:not(.hidden)').waitFor();
   });
   await flow('profile and targets', async () => {
@@ -176,8 +178,11 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#pfNotes').blur();
     await go(p, 'universities', 'shortlist');
     await (await unfold(p.locator('[data-target-tag="uk-cs-oxford"]'))).selectOption('dream');
-    await p.fill('#targetSearch', 'durham');
-    await p.locator('#targetSearchResults [data-target-add]').first().waitFor();
+    await p.click('#sectionNav [data-mode="check"]');
+    await p.fill('#resultSearchInput', 'durham');
+    await p.locator('#panel-check .alt-course', { hasText: 'Durham' }).first().locator('[data-g="pick"]').click();
+    await p.locator('#compareTray:not(.hidden)').waitFor();
+    await p.click('#compareTray [data-g="pick-clear"]');
   });
   let planFile = '';
   await flow('save plan', async () => {
@@ -445,7 +450,7 @@ test('restore: a file with an unknown stage is refused in the dialog, the plan i
     assert.deepEqual(await stored(), ['building', 'UK_A_Level', ['uk-cs-oxford']]);
   }
   // Every section still loads, before and after a reload.
-  const MODES = ['home', 'timeline', 'task', 'progress', 'checkin', 'whatif', 'profile', 'share', 'check', 'shortlist', 'story', 'interview', 'applying', 'plan', 'reverse', 'strengths', 'summary'];
+  const MODES = ['home', 'timeline', 'task', 'progress', 'checkin', 'whatif', 'profile', 'share', 'check', 'shortlist', 'story', 'interview', 'applying', 'plan', 'compare', 'strengths', 'summary'];
   for (const round of ['now', 'after reload']) {
     if (round === 'after reload') await p.reload();
     for (const m of MODES) {
@@ -498,13 +503,11 @@ const planObj = async (p) => JSON.parse(await plan(p));
 /** Which question is on screen, by its heading. @param {any} p */
 const heading = (p) => p.evaluate(() => (Array.from(document.querySelectorAll('#systemSelect h1, #yearSelect h1')).find(e => e.getClientRects().length && !e.closest('.hidden'))?.textContent ?? '').trim());
 
-// Three saved plans that are asked one question before the workspace opens.
+// Two saved plans that are asked one question before the workspace opens.
 // Home then saves the entry year it plans for, so the plan doesn't roll over each September.
 const PROMPTED = /** @type {Array<{name: string, change: (s: any) => void, question: string, heading: string, answer: string, answered: string[]}>} */ ([
   { name: 'year to confirm (set before this school year)', change: s => { s.profile.yearSetAt = '2020-06-01T00:00:00.000Z'; },
     question: 'yearSelect', heading: 'Is this still your year group?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt', 'entryYear'] },
-  { name: 'old save with no qualification', change: s => { s.profile.qualificationSystem = null; },
-    question: 'systemSelect', heading: 'Which qualification?', answer: 'UK A-Levels', answered: ['qualificationSystem', 'entryYear'] },
   { name: 'old save with no year', change: s => { s.profile.yearGroup = null; s.profile.yearsUntilApplication = null; s.profile.yearSetAt = null; },
     question: 'yearSelect', heading: 'Which year are you in?', answer: 'Year 12', answered: ['yearGroup', 'yearsUntilApplication', 'yearSetAt', 'entryYear'] },
 ]);

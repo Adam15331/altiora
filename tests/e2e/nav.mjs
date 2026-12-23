@@ -17,11 +17,26 @@ export async function go(p, dest, mode) {
  * The first questions, up to Home. The last screen is left as it comes: no interests, and the usual entry year.
  * @param {any} p @param {string} year @param {string} [reason]
  */
-export async function firstQuestions(p, year, reason = 'I need to find suitable universities') {
+export async function firstQuestions(p, year, reason = 'Find universities') {
   await p.locator('#reasonSelect .alt-choice', { hasText: reason }).click();
   await p.locator('#systemSelect .alt-choice', { hasText: 'UK A-Levels' }).click();
   await p.locator('#yearSelect .alt-choice', { hasText: year }).click();
   await p.click('#aboutForm [type="submit"]');
+}
+
+/** A course in All courses, found by searching for it. @param {any} p @param {string} id @param {string} search */
+export async function findCourse(p, id, search) {
+  await p.fill('#resultSearchInput', search);
+  const row = p.locator(`#panel-check .alt-course[data-course="${id}"]`);
+  await row.waitFor();
+  return row;
+}
+/** The requirements and sources of a course's row, opened. @param {any} row */
+export async function details(row) {
+  const d = row.locator('[data-course-more]').first();
+  if (!(await d.evaluate((/** @type {any} */ e) => e.open))) await d.locator('> summary').click();
+  await d.locator('[data-assessment-text]').first().waitFor();
+  return d;
 }
 
 /** From Home: “Choose my subjects”, then the subjects. @param {any} p @param {string[]} subjects */

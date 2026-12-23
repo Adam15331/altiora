@@ -7,7 +7,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { go } from './nav.mjs';
+import { go, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -67,16 +67,16 @@ test('two retired ids, one course, one made-up id: one count everywhere, a notic
   assert.equal((await row.locator('dd').innerText()).trim(), '3 courses (2 no longer available)');
   await p.click('#planDialog [data-plan-cancel]');
 
-  // The Shortlist: one card, and the notice naming both retired courses.
+  // The Shortlist: one row, and the notice naming both retired courses.
   await go(p, 'universities', 'shortlist');
   await p.locator('#panel-shortlist:not(.hidden)').waitFor();
   const notice = p.locator('#panel-shortlist [data-retired-notice]');
   assert.equal((await notice.locator('p').first().innerText()).trim(), '2 courses on your list are no longer on Altiora:');
   assert.deepEqual(await notice.locator('[data-retired-course]').allInnerTexts(), [YORK, MCGILL_MED]);
-  assert.equal(await p.locator('#panel-shortlist .results-group__grid > *').count(), 1);
+  assert.equal(await p.locator('#panel-shortlist [data-target-row]').count(), 1);
 
   // CSV: the one course only.
-  const [csv] = await Promise.all([p.waitForEvent('download'), p.click('#exportCsvBtn')]);
+  const [csv] = await Promise.all([p.waitForEvent('download'), (await unfold(p.locator('#exportCsvBtn'))).click()]);
   const rows = (await readFile(await csv.path(), 'utf8')).replace(/^\uFEFF/, '').trim().split(/\r?\n/);
   assert.equal(rows.length, 2, rows.join('\n'));
   assert.match(rows[1], /University of Oxford/);

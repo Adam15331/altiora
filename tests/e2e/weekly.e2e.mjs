@@ -104,7 +104,7 @@ for (const size of SIZES) {
 
   test(`${on} · 14 and undecided: something to try today, and when to look back`, async () => {
     const { p, home, close } = await open(null, size);
-    await firstQuestions(p, 'Year 10', 'I have no idea what I want to study');
+    await firstQuestions(p, 'Year 10', 'Explore my interests');
     await home.locator('[data-advice]').first().waitFor();
     assert.equal(await home.locator('[data-advice]').first().getAttribute('data-advice'), 'try-two');
     await home.locator('[data-g="advice"]').first().click();
@@ -123,11 +123,15 @@ for (const size of SIZES) {
   test(`${on} · choosing A-Levels: what dropping a subject does to real courses, before anything is saved`, async () => {
     const { p, close } = await open(seed({ yearGroup: 'Year 11', yearsUntilApplication: 2, stage: 'choosing', predictedGrades: null, visitReason: 'subjects' }, { shortlist: ['uk-electrical-imperial'] }), size);
     assert.equal(await p.locator('#panel-home [data-advice]').count() > 0, true);
-    await go(p, 'explore', 'whatif');
-    await p.locator('[data-wi-drop="Physics"]').check();
-    const out = await text(p.locator('[data-whatif-result]'));
-    assert.match(out, /Imperial Electrical & Electronic Engineering/);
-    assert.match(out, /\d+ would list a subject you wouldn’t have\./);
+    await go(p, 'explore', 'plan');
+    // Their own subjects on one side, and the same without Physics on the other.
+    assert.match(await text(p.locator('#panel-plan')), /Your saved subjects stay the same/);
+    const other = p.locator('#panel-plan [data-combo="1"]');
+    for (const s of await other.locator('[data-g="cs-drop"]').all()) { if (await s.count()) await other.locator('[data-g="cs-drop"]').first().click(); }
+    for (const s of ['Mathematics', 'Further Mathematics', 'Economics']) await other.locator('[data-combo-add]').selectOption(s);
+    const out = await text(p.locator('[data-saved-effect="uk-electrical-imperial"]'));
+    assert.match(out, /^Imperial Electrical & Electronic Engineering Stays open May need Physics$/);
+    assert.match(await text(p.locator('#panel-plan [data-only="0"]')), /Only your subjects keeps these open \(\d+\) Needs Physics/);
     assert.deepEqual((await saved(p)).profile.subjects.slice().sort(), MATHS.slice().sort(), 'nothing saved');
     await close();
   });

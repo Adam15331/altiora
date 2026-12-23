@@ -62,18 +62,18 @@
   ];
   // What brought the student here → the areas it speaks to.
   const REASONS = [
-    { id: 'undecided', label: 'I have no idea what I want to study', areas: ['exploration'] },
-    { id: 'subjects', label: 'I need to choose my school subjects', areas: ['academics', 'exploration'], prefers: 'subjects' },
-    { id: 'improve', label: 'I want to improve my grades', areas: ['academics'] },
-    { id: 'courses', label: 'I need to find suitable universities', areas: ['universities'] },
-    { id: 'tests', label: 'I need to prepare for an admissions test', areas: ['tests'] },
-    { id: 'applying', label: 'I’m applying to university', areas: ['applications', 'universities'] },
+    { id: 'undecided', label: 'Explore my interests', areas: ['exploration'] },
+    { id: 'subjects', label: 'Choose my subjects', areas: ['academics', 'exploration'], prefers: 'subjects' },
+    { id: 'improve', label: 'Improve my grades', areas: ['academics'] },
+    { id: 'courses', label: 'Find universities', areas: ['universities'] },
+    { id: 'tests', label: 'Prepare for a test', areas: ['tests'] },
+    { id: 'applying', label: 'Start applying', areas: ['applications', 'universities'] },
     { id: 'other', label: 'Something else', areas: [] },
     // Offered until December 2026. Still understood in older saves, and no longer asked.
     { id: 'deadline', label: 'I have a deadline coming up', areas: ['applications', 'tests'], past: true },
   ];
   // “You came to …”, for saying how the first step relates to it.
-  const CAME = { undecided: 'work out what to study', subjects: 'choose your school subjects', improve: 'improve your grades', courses: 'find suitable universities', tests: 'prepare for an admissions test', applying: 'apply to university', deadline: 'meet a deadline' };
+  const CAME = { undecided: 'explore your interests', subjects: 'choose your subjects', improve: 'improve your grades', courses: 'find universities', tests: 'prepare for a test', applying: 'apply to university', deadline: 'meet a deadline' };
   // Why a step comes before the one they came for. The first match of the key.
   const FIRST = /** @type {[RegExp, string][]} */ ([
     [/^ask-school/, 'your school may need things earlier than universities do'], [/^(apply|date-check|missed)/, 'an application date can’t be moved'], [/^exams/, 'your final exams have fixed dates'],
@@ -97,7 +97,7 @@
     'practice': { steps: ['Choose four questions on the topic.', 'Do them without notes, then mark them.', 'Redo any you missed the next day.'], evidence: 'Which questions you got wrong, and why.', smaller: 'Do one question with your notes open.' },
     'log-grade': { steps: ['Add the mark and the date.', 'Add what your teacher said.', 'Say what made it hard, if anything did.'], evidence: 'The mark, saved in My progress.', smaller: 'Add only the mark.' },
     'error-pattern': { steps: ['Put your last two marked pieces of work side by side.', 'Say why each mark went: didn’t understand, couldn’t use it, answered badly, ran out of time, made a slip, or hadn’t practised.', 'Choose the reason that comes up most below.'], evidence: 'The reason that comes up most, and the topic.', smaller: 'Do it for one page.' },
-    'subjects': { steps: ['Open the Subject Planner.', 'Compare two combinations you could really take.', 'Note which course areas each one closes.'], evidence: 'The combination you prefer, and what it closes.', smaller: 'Write down the one subject you’re least sure about.' },
+    'subjects': { steps: ['Open Compare subjects.', 'Compare two combinations you could really take.', 'Note which course areas each one closes.'], evidence: 'The combination you prefer, and what it closes.', smaller: 'Write down the one subject you’re least sure about.' },
     'subject-check': { steps: ['Open the official page and read the subject requirement.', 'Ask your school whether a change is still possible.', 'If it isn’t, look for courses that accept what you take.'], evidence: 'What the page says, and what your school said.', smaller: 'Read only the subject line on the official page.' },
     'source-check': { steps: ['Open the official page.', 'Choose your entry year, if the page has one.', 'Look for each detail listed below, and note what you find.'], evidence: 'What the page says for your entry year, or that it isn’t published yet.', smaller: 'Check only the first detail.' },
     'compare': { steps: ['Put your course beside one with different grades.', 'Compare what you’d study, not only the grades.', 'Keep your first choice if you still want it, and save a reason for each.'], evidence: 'One reason for each course.', smaller: 'Open one alternative and read what you’d study.' },

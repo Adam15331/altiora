@@ -458,8 +458,8 @@ test('a target shows no verdict when a row that decides it is not verified', () 
 test('one assessment for every page: no page judges a course from subjects alone, or states a chance', () => {
   const main = read('main.js');
   // course-assessment.js is called from one place, and the labels it replaced are gone.
-  assert.equal((['main.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'counsel.js'].map(read).join('').match(/AltioraAssessment\.assess\(/g) ?? []).length, 1);
-  for (const f of ['main.js', 'app.html', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js']) assert.doesNotMatch(read(f), /label: ?'(Strong match|Possible|Out of reach|Grades a stretch)'|strong matches|out of reach/i, f);
+  assert.equal((['main.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js', 'counsel.js'].map(read).join('').match(/AltioraAssessment\.assess\(/g) ?? []).length, 1);
+  for (const f of ['main.js', 'app.html', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js']) assert.doesNotMatch(read(f), /label: ?'(Strong match|Possible|Out of reach|Grades a stretch)'|strong matches|out of reach/i, f);
   // The engine it replaced is gone, from every script the site loads.
   for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.js'))) assert.doesNotMatch(read(f), /\b(checkStatusFor|shortlistVerdictRaw|compareGradeToStudent|compareProfileToOffer|gradeGapInfo|apRequirementMet|function classify)\b/, f);
   // No likelihood wording in what the student reads.

@@ -87,11 +87,13 @@ function act([key, outcomes]) {
   const p = AltioraGuide.position(), c = p.advice.all.find((/** @type {any} */ x) => x.key === key);
   if (!c) return null;
   AltioraGuide.acts.advice(key);
-  const it = AltioraState.getPlanItems().find((/** @type {any} */ i) => i.id === AltioraGuide.taskRoute());
+  const it = AltioraState.getPlanItems().find((/** @type {any} */ i) => i.id === (AltioraGuide.stepRoute() || AltioraGuide.taskRoute()));   // a tool with the step's bar on it, or the step's own page
   if (!it) return null;
   const out = outcomes[it.type];
   if (it.type === 'log-grade' && out) AltioraState.addRecord('gradeLog', { subject: AltioraState.getProfile().subjects[0], kind: 'assessment', grade: out, date: p.today });
-  if (AltioraOutcomes.needsAnswer(it.type) && it.type !== 'log-grade') { /** @type {any} */ (document.querySelector(`#panel-task [data-g="t-answer"][data-id="${out}"]`))?.click(); return `${it.text} [${out}]`; }
+  if (AltioraOutcomes.needsAnswer(it.type) && it.type !== 'log-grade') {
+    /** @type {any} */ (document.querySelector('#stepBar [data-g="step-done"]'))?.click();
+    /** @type {any} */ (document.querySelector(`#panel-task [data-g="t-answer"][data-id="${out}"], #stepBar [data-g="step-answer"][data-id="${out}"]`))?.click(); return `${it.text} [${out}]`; }
   AltioraGuide.finish(it.id, '');
   return it.text;
 }

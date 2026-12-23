@@ -83,20 +83,20 @@ test('a file that doesn’t arrive is said, the saved plan is untouched, and try
 test('a course is found by its words in any order, and by the initials students use', async () => {
   const { p, errors, close } = await open(student());
   await p.goto(base + '/app.html');
-  await go(p, 'universities', 'shortlist');
+  await go(p, 'universities', 'check');
   for (const [q, name] of [['cambridge engineering', 'Engineering'], ['engineering cambridge', 'Engineering'], ['lse economics', 'Economics'], ['nus computer', 'Comput'], ['kings law', 'Law']]) {
-    await p.fill('#targetSearch', q);
-    assert.match(await p.locator('#targetSearchResults').innerText(), new RegExp(name), q);
+    await p.fill('#resultSearchInput', q);
+    assert.match(await p.locator('#courseGrid .alt-course').first().innerText(), new RegExp(name), q);
   }
-  // Added: ready for the next one, and looking for it again says where it is.
-  await p.fill('#targetSearch', 'cambridge engineering');
-  await p.locator('#targetSearchResults [data-target-add="uk-engineering-cambridge"]').click();
-  assert.equal(await p.inputValue('#targetSearch'), '');
-  await p.fill('#targetSearch', 'cambridge engineering');
-  assert.match(await p.locator('#targetSearchResults').innerText(), /already on your list/);
-  await p.evaluate(() => switchMode('check'));
+  // Saved from its row: the row says so, and the search is still there on the way back.
   await p.fill('#resultSearchInput', 'cambridge engineering');
-  assert.ok(await p.locator('#courseGrid .course-card:not(.hidden)').count() > 0);
+  const save = p.locator('#courseGrid [data-course="uk-engineering-cambridge"] [data-g="save"]');
+  await save.click();
+  assert.deepEqual([await save.innerText(), await save.getAttribute('aria-pressed')], ['Saved ✓', 'true']);
+  await go(p, 'universities', 'shortlist');
+  await p.locator('[data-target-row="uk-engineering-cambridge"]').waitFor();
+  await go(p, 'universities', 'check');
+  assert.equal(await p.inputValue('#resultSearchInput'), 'cambridge engineering');
   assert.deepEqual(errors, []);
   await close();
 });
@@ -141,7 +141,7 @@ test('the first visit works from the keyboard alone, and each screen starts at i
   const heading = () => p.waitForFunction(() => document.activeElement?.tagName === 'H1');
   await tabTo(/^Find my path/); await p.keyboard.press('Enter');
   await p.locator('#reasonSelect:not(.hidden)').waitFor();
-  for (const re of [/suitable universities/, /A-Levels/, /^Year 12/]) { await tabTo(re); await p.keyboard.press('Enter'); await heading(); }
+  for (const re of [/^Find universities/, /A-Levels/, /^Year 12/]) { await tabTo(re); await p.keyboard.press('Enter'); await heading(); }
   await tabTo(/^Engineering/); await p.keyboard.press('Space');
   for (let i = 0; i < 40 && await p.evaluate(() => /** @type {any} */ (document.activeElement).type !== 'submit'); i++) await p.keyboard.press('Tab');
   await p.keyboard.press('Enter');

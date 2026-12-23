@@ -9,7 +9,7 @@
  *   outcomes.js  what an answer or a finished step changes
  *   timeline.js  the one list of dates and tasks
  * guide-tasks.js adds the task page; guide-progress.js adds My progress,
- * the check-in and "What if?".
+ * the check-in and Try grades.
  *
  * refresh() keeps the saved plan up to date. It runs when Home or My plan
  * opens, when the day changes, and when anything it depends on is edited:
@@ -26,7 +26,7 @@
 /* global $, showSubjectOnboard, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
    targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
-   AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOfficialDates, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords,
+   AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOfficialDates, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords, askSystem,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
 /* exported AltioraGuide */
 const AltioraGuide = (() => {
@@ -34,6 +34,19 @@ const AltioraGuide = (() => {
   const BASIS = { url: 'how-altiora-works.html#weekly-plan', label: 'How Altiora chooses' };
   const fmt = iso => AltioraRequirementsView.formatDate(iso);
   const day = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  /**
+   * A suggested date, in the words a person would use. Only for a step Altiora placed and nothing else depends on:
+   * a date the student chose, one planned back from a deadline and one already late keep the date itself.
+   * The date underneath is unchanged. A holiday is named only when the student entered it.
+   * @param {any} it @param {string} today @param {{from: string, to: string, kind: string}[]} [blocks] */
+  function when(it, today, blocks = AltioraState.getProfile().availability?.blocks ?? []) {
+    const d = it.dueDate;
+    if (it.pinned || it.anchorDate || it.outcome || it.origin === 'student' || d < today) return day(d);
+    if (d === today) return 'today';
+    if (blocks.some(b => b.kind === 'holiday' && b.from <= d && d <= b.to)) return 'in your holiday';
+    const monday = iso => Time.addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7)), weeks = Math.round(Time.daysBetween(monday(today), monday(d)) / 7);
+    return weeks === 0 ? 'this week' : weeks === 1 ? 'next week' : weeks <= 8 ? `in ${weeks} weeks` : `in ${monthOf(d)}`;
+  }
   const monthOf = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const mins = m => (m ? AltioraCheckIn.hours(m).replace(/^(\d+) minutes$/, '$1 min') : '');
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -76,7 +89,7 @@ const AltioraGuide = (() => {
   }
 
   /* ─── Keeping the plan up to date ─── */
-  const ready = () => { const s = AltioraState.getState(); return !!s.meta.hasOnboarded && !!s.profile.qualificationSystem && s.profile.yearsUntilApplication != null; };
+  const ready = () => { const s = AltioraState.getState(); return !!s.meta.hasOnboarded && s.profile.yearsUntilApplication != null; };
   let _pending = null;    // { removed, moved }: shown on My plan until answered
   let _busy = false;      // our own writes don't count as edits
   let _last = null;       // what the plan was last built from
@@ -385,8 +398,9 @@ const AltioraGuide = (() => {
       it = AltioraState.getPlanItems().find(i => i.key === t.key);
     }
     // Nothing to read first: the subjects themselves are the step.
-    if (it?.type === 'add-subjects') showSubjectOnboard();
-    else if (it) AltioraGuide.openTask(it.id);
+    if (it?.type === 'add-subjects' && AltioraState.getProfile().qualificationSystem) showSubjectOnboard();
+    else if (it?.type === 'add-subjects') askSystem();
+    else if (it) AltioraGuide.openStep(it.id);
   }
 
   /* ─── Home ─── */
@@ -465,11 +479,13 @@ const AltioraGuide = (() => {
     const a = p.advice, prof = p.profile, name = f => AltioraActivities.FIELDS[f]?.label ?? '', next = p.life.ahead[0];
     const own = (prof.candidateFields ?? []).map(name).filter(Boolean), fields = own.length ? own : [...new Set(p.targets.map(t => name(t.field)).filter(Boolean))].slice(0, 3);
     const stat = (g, id, label, value, note = '', attrs = '') => `<li ${attrs}><button type="button" class="alt-stat" data-g="${g}"${id ? ` data-id="${id}"` : ''}><span class="alt-stat__label">${esc(label)}</span> <span class="alt-stat__value">${esc(value)}</span>${note ? ` <span class="alt-meta">${esc(note)}</span>` : ''}</button></li>`;
-    const rows = AREA_ORDER.map(([id, label, to]) => ({ label, to, state: a.areas.find(x => x.id === id)?.state })).filter(x => x.state);
-    return `<section aria-label="Where you stand" data-journey><ul class="alt-stats" data-area-states>
-      ${next ? stat('go-roadmap', '', 'Next milestone', next.title, next.when, 'data-phase') : ''}
-      ${fields.length ? stat('go-area', 'explore', 'Interests', fields.join(', '), '', 'data-interests') : ''}
-      ${rows.map(x => stat('go-area', x.to, x.label, x.state, '', 'data-area')).join('')}</ul></section>`;
+    const rows = AREA_ORDER.map(([id, label, to]) => ({ label, to, state: '', rank: 2, ...(x => (x ? { state: x.state, rank: x.concern ? 0 : x.next ? 1 : 2 } : {}))(a.areas.find(x => x.id === id)) })).filter(x => x.state);
+    // Three to read: the next milestone, then what needs attention, then what has a next step. The rest is one press away.
+    const all = [next ? stat('go-roadmap', '', 'Next milestone', next.title, next.when, 'data-phase') : '',
+      ...rows.sort((x, y) => x.rank - y.rank).map(x => stat('go-area', x.to, x.label, x.state, '', 'data-area')),
+      fields.length ? stat('go-area', 'explore', 'Interests', fields.join(', '), '', 'data-interests') : ''].filter(Boolean);
+    return `<section aria-labelledby="homeStand" data-journey data-area-states><h2 class="alt-subheading" id="homeStand">Where you stand</h2><ul class="alt-stats">${all.slice(0, 3).join('')}</ul>
+      ${all.length > 3 ? more(`Show all ${all.length}`, `<ul class="alt-stats">${all.slice(3).join('')}</ul>`, 'data-stand-more') : ''}</section>`;
   }
 
   function renderHome() {
@@ -484,7 +500,7 @@ const AltioraGuide = (() => {
     const due = AltioraCheckIn.due({ lastOn: review.lastOn, nextOn: review.nextOn, startedOn: started, today: p.today });
     const lateCount = p.items.filter(i => Time.isOpen(i) && i.dueDate < p.today && !i.outcome).length;
     const step = c => { const it = stepFor(c, p.items), t = it ?? c.tasks[0], m = it?.minutes ?? t.minutes; return { it, label: AltioraCounsel.labelFor(it ?? t), time: m ? mins(m) : '' }; };
-    const suggested = it => (!it ? '' : it.dueDate < p.today ? `Late, planned ${day(it.dueDate)}` : `Suggested ${day(it.dueDate)}`);
+    const suggested = it => (!it ? '' : it.dueDate < p.today ? `Late, planned ${day(it.dueDate)}` : `Suggested ${when(it, p.today)}`);
 
     // The one thing to do.
     const first = c => {
@@ -836,7 +852,7 @@ const AltioraGuide = (() => {
   /* ─── The next step, on the page it belongs to ───
    * The same advice Home ranks, narrowed to what this page is for, so every
    * main page opens with one thing to do. Empty when there is nothing. */
-  const HERE = { strengths: ['exploration'], shortlist: ['universities'], progress: ['academics', 'tests', 'projects'], applying: ['applications'] };
+  const HERE = { strengths: ['exploration'], progress: ['academics', 'tests', 'projects'], applying: ['applications'] };
   function nextHere(mode) {
     if (!ready()) return null;
     const a = position().advice, mine = c => HERE[mode].includes(c.area);
@@ -853,22 +869,22 @@ const AltioraGuide = (() => {
   }
 
   /* ─── Navigation ─── */
-  const DEST = { home: ['home'], plan: ['timeline', 'task', 'checkin'], explore: ['strengths', 'plan', 'whatif', 'field-overview'], universities: ['shortlist', 'check', 'reverse'],
+  const DEST = { home: ['home'], plan: ['timeline', 'task', 'checkin'], explore: ['strengths', 'plan', 'whatif', 'field-overview'], universities: ['check', 'shortlist', 'compare'],
     progress: ['progress', 'story'], applications: ['applying', 'interview', 'summary'], profile: ['profile', 'share'] };
   const START = { home: 'home', plan: 'timeline', explore: 'strengths', progress: 'progress', applications: 'applying', profile: 'profile' };
   const destOf = mode => Object.keys(DEST).find(d => DEST[d].includes(mode)) ?? 'home';
   // Applications has no tab of its own. Plan is the one lit while it is open.
   const TAB = { applications: 'plan' };
+  let _uni = '';   // the Universities page they were last on, so coming back finds the search as it was
   function go(dest) {
-    switchMode(dest === 'universities' ? (savedCourses().length ? 'shortlist' : 'check') : START[dest] ?? dest);
+    const back = destOf(state.mode) !== 'universities' && _uni;
+    switchMode(dest === 'universities' ? back || (savedCourses().length ? 'shortlist' : 'check') : START[dest] ?? dest);
     window.scrollTo(0, 0);
   }
   // A tool shows once it has something to work with. Until then it is under “More tools”, never gone.
   function relevant(tool) {
     const s = AltioraState.getState(), p = s.profile, last = p.yearsUntilApplication != null && p.yearsUntilApplication <= 1;
     switch (tool) {
-      case 'fields': return (p.candidateFields ?? []).length > 0;
-      case 'whatif': return (p.subjects ?? []).length > 0;
       case 'story': return last || AltioraState.getAchievements().length > 0 || (p.projects ?? []).length > 0;
       case 'interview': return last && savedCourses().some(c => AltioraInterviewView.interviews(courseInterview(c.id)));
       case 'summary': return s.shortlist.length > 0;
@@ -878,6 +894,7 @@ const AltioraGuide = (() => {
   let _more = '';   // the place whose folded tools were opened
   let _shown = '';
   function syncNav(mode) {
+    if (destOf(mode) === 'universities') _uni = mode;
     if (_shown && _shown !== mode) closeNote();   // it was about the page you were on
     _shown = mode;
     if (_more && _more !== destOf(mode)) _more = '';
@@ -885,7 +902,7 @@ const AltioraGuide = (() => {
     document.querySelectorAll('.alt-bar [data-dest]').forEach(b => { if (b.dataset.dest === (TAB[dest] ?? dest)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     let shown = 0, folded = 0;
     document.querySelectorAll('#sectionNav [data-in]').forEach(b => {
-      const on = b.dataset.in === dest, later = on && _more !== dest && b.dataset.mode !== mode && !relevant(b.dataset.mode ?? b.dataset.go ?? 'fields');
+      const on = b.dataset.in === dest, later = on && _more !== dest && b.dataset.mode !== mode && !relevant(b.dataset.mode ?? b.dataset.go ?? '');
       b.classList.toggle('hidden', !on || later);
       if (on) shown += 1;
       if (later) folded += 1;
@@ -893,6 +910,7 @@ const AltioraGuide = (() => {
     });
     $('moreTools')?.classList.toggle('hidden', !folded);
     $('sectionNav')?.parentElement?.classList.toggle('hidden', shown < 2);
+    AltioraGuide.syncStep(mode);
   }
 
   /* ─── Rendering and events ─── */
@@ -904,7 +922,8 @@ const AltioraGuide = (() => {
 
   const acts = {
     'go-plan': () => { closeNote(); go('plan'); }, 'go-roadmap': () => { closeNote(); ui.view = 'all'; go('plan'); }, 'go-area': id => go(id), 'go-checkin': () => { switchMode('checkin'); window.scrollTo(0, 0); }, 'go-progress': () => go('progress'), 'note-close': closeNote,
-    year: () => showYearSelect(), advice: id => openAdvice(id), task: id => AltioraGuide.openTask(id), undo,
+    year: () => showYearSelect(), advice: id => openAdvice(id), // From My plan and the check-in a step opens on its own page; everywhere else, where its work is done.
+    task: id => (['timeline', 'checkin', 'progress'].includes(state.mode) ? AltioraGuide.openTask(id) : AltioraGuide.openStep(id)), undo,
     'pending-yes': () => answerPending(true), 'pending-no': () => answerPending(false),
     view: id => { ui.view = id; ui.cal = false; renderPlan(); document.querySelector(`[data-g="view"][data-id="${id}"]`)?.focus(); },
     cal: () => { ui.cal = !ui.cal; ui.pick = ''; ui.month = ''; renderPlan(); document.querySelector('[data-g="cal"]')?.focus(); },
@@ -1028,6 +1047,6 @@ const AltioraGuide = (() => {
     _last = ready() ? inputs() : null;
   }
 
-  return { nextHereHtml, sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
+  return { nextHere, nextHereHtml, when, sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
     whyHtml, dateRow, areaLabel, fold, btn, link, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
 })();
