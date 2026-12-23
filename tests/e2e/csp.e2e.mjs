@@ -8,7 +8,7 @@
 // Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstQuestions, go } from './nav.mjs';
+import { firstQuestions, go, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -140,7 +140,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   });
   await flow('My plan: every view, a step, and back', async () => {
     await openPlan();
-    for (const v of ['month', 'quarter', 'all', 'week']) await p.click(`[data-g="view"][data-id="${v}"]`);
+    for (const v of ['month', 'quarter', 'all', 'week']) await (await unfold(p.locator(`[data-g="view"][data-id="${v}"]`))).click();
     await p.click('[data-g="cal"]');
     await p.click('[data-g="view"][data-id="week"]');
     await p.locator('#panel-timeline [data-task-row] .week-open').first().click();
@@ -169,16 +169,16 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   await flow('profile and targets', async () => {
     await openProfile();
     await p.locator('[data-current-grade="Physics"]').selectOption('A');
-    await p.locator('#testAddTest').selectOption('TMUA');
+    await (await unfold(p.locator('#testAddTest'))).selectOption('TMUA');
     await p.locator('#testAddDate').fill('2026-10-15');
     await p.click('[data-test-add]');
-    await p.fill('#deadlineTitle', 'School reference request');
+    await (await unfold(p.locator('#deadlineTitle'))).fill('School reference request');
     await p.fill('#deadlineDate', '2026-10-01');
     await p.click('[data-deadline-add]');
-    await p.fill('#pfNotes', 'Notes');
+    await (await unfold(p.locator('#pfNotes'))).fill('Notes');
     await p.locator('#pfNotes').blur();
     await go(p, 'universities', 'shortlist');
-    await p.locator('[data-target-tag="uk-cs-oxford"]').selectOption('dream');
+    await (await unfold(p.locator('[data-target-tag="uk-cs-oxford"]'))).selectOption('dream');
     await p.fill('#targetSearch', 'durham');
     await p.locator('#targetSearchResults [data-target-add]').first().waitFor();
   });

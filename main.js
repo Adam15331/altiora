@@ -1257,7 +1257,7 @@ function yearNeedsConfirm(profile, now = new Date()) {
 
 const YEAR_SELECT_COPY = {
   heading: 'What year are you in?',
-  sub: 'This helps us point you at the right step. You can change it anytime.',
+  sub: 'You can change this later.',
 };
 
 // Show the full-screen year-selection screen for the CURRENT system
@@ -1285,8 +1285,8 @@ function showYearSelect({ confirm = false } = {}) {
   markRoute({ v: 'year' });
 }
 
-// Persist the chosen year. On the first visit the entry year comes next; a
-// returning student goes back to Home.
+// Persist the chosen year. The entry year isn't asked: the year group suggests
+// it (planningContext), and Home says which year it is planning for.
 function chooseYear(label, years) {
   if (!Number.isInteger(years) || years < 0 || years > 3) return;
   AltioraState.setProfile({
@@ -1299,7 +1299,7 @@ function chooseYear(label, years) {
     AltioraState.setStage(yearImpliedStage(years) || DEFAULT_STAGE);
     // A close deadline: straight to the dates. Everything else can be added later.
     if (AltioraState.getProfile().visitReason === 'deadline') finishOnboarding();
-    else AltioraGuide.showEntry();
+    else afterYear();
     return;
   }
   finishOnboarding();   // returning: the year was missing, or a new school year began
@@ -1312,7 +1312,7 @@ function afterReason() {
   else if (p.yearsUntilApplication == null) showYearSelect();
   else finishOnboarding();
 }
-function afterEntry() {
+function afterYear() {
   const p = AltioraState.getProfile(), years = studentYears();
   // Subjects are settled in the last two years. Nobody undecided is asked.
   if (years != null && years <= 1 && p.visitReason !== 'undecided' && !(p.subjects || []).length) showSubjectOnboard();
@@ -2313,6 +2313,7 @@ function renderApplyingPanel() {
         <h1 class="applying__title">Applying</h1>
         <p class="applying__sub">${preview ? 'A preview of the cycle you\'ll run next.' : 'Your next actions, in the order they happen.'}</p>
       </header>
+      ${AltioraGuide.nextHereHtml('applying')}
 
       ${diagnostic}
       ${AltioraGuide.applicationsHtml()}
@@ -3975,6 +3976,7 @@ function renderShortlist() {
 
   const { courses: saved, retired } = savedCourseState();
   const notice = retiredNoticeHtml(retired);
+  _targetOpen = [...panel.querySelectorAll('[data-target-more][open]')].map(d => d.closest('[data-target-row]')?.dataset.targetRow);
 
   if (!saved.length) {
     panel.innerHTML = notice + `
@@ -3982,20 +3984,24 @@ function renderShortlist() {
         <div class="empty-state__icon">🔖</div>
         <p>You haven't saved any courses yet.</p>
         <p class="mt-8">When you find courses you're interested in, save them here to build your list.</p>
-      </div>` + targetsSectionHtml(saved);
+        <button type="button" class="home-next__btn home-next__btn--primary mt-8" data-find-courses>Find a course that suits my subjects</button>
+      </div>` + targetsSectionHtml(saved) + privacyNoteHtml();
+    panel.querySelector('[data-find-courses]')?.addEventListener('click', () => { switchMode('check'); window.scrollTo(0, 0); });
     wireRetiredNotice(panel);
     wireTargets(panel);
     return;
   }
 
-  panel.innerHTML = notice +
-    `<div class="shortlist-toolbar">
+  panel.innerHTML = notice
+    + AltioraGuide.nextHereHtml('shortlist')
+    + targetsSectionHtml(saved)
+    + buildShortlistInsightsHtml(saved)
+    + `<div id="shortlistGroups"></div>
+     <div class="shortlist-toolbar">
        <button id="exportCsvBtn" class="export-csv-btn" type="button"><span aria-hidden="true">⬇</span> Export CSV</button>
        <button class="export-csv-btn" type="button" data-open-summary><span aria-hidden="true">🖨</span> Print summary</button>
      </div>`
-    + targetsSectionHtml(saved)
-    + buildShortlistInsightsHtml(saved)
-    + `<div id="shortlistGroups"></div>`;
+    + privacyNoteHtml();
   panel.querySelector('#exportCsvBtn')?.addEventListener('click', exportShortlistToCSV);
   wireRetiredNotice(panel);
   wireTargets(panel);
@@ -4359,6 +4365,7 @@ function targetSearchResultsHtml(query) {
     </div>`).join('')}</div>`;
 }
 
+let _targetOpen = [];   // targets whose label and order were open before a re-render
 function targetsSectionHtml(saved) {
   const tags = AltioraState.getTargetTags();
   const tagOptions = id => [`<option value="">No label</option>`,
@@ -4370,20 +4377,19 @@ function targetsSectionHtml(saved) {
           <div class="achv-card__meta">${esc(c.university)} · ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</div>
           ${assessmentLabelHtml(assessmentFor(c))}
           ${targetCheckLineHtml(c)}
-          <label class="achv__label mt-8">Your label
+          <details class="card-uni-info" data-target-more${_targetOpen.includes(c.id) ? ' open' : ''}><summary>${tags[c.id] ? `Your label: ${esc(AltioraState.TARGET_TAGS.find(t => t.id === tags[c.id])?.label ?? '')}` : 'Label or reorder'} ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
+          <label class="achv__label">Your label
             <div class="select-wrap"><select class="achv__select" data-target-tag="${esc(c.id)}">${tagOptions(c.id)}</select></div>
           </label>
-        </div>
+          <p class="achv__note">Dream, reach or likely is your own label. Altiora doesn’t predict offers.</p>
         <div class="achv-card__actions">
           <button type="button" class="achv-card__btn" data-target-move="-1" data-target-id="${esc(c.id)}" aria-label="Move ${esc(c.name)}, ${esc(c.university)} up"${i === 0 ? ' disabled' : ''}>Up</button>
           <button type="button" class="achv-card__btn" data-target-move="1" data-target-id="${esc(c.id)}" aria-label="Move ${esc(c.name)}, ${esc(c.university)} down"${i === saved.length - 1 ? ' disabled' : ''}>Down</button>
-        </div>
+        </div></div></details></div>
       </div>`).join('');
   return `
     <section class="applying-section" aria-labelledby="targetsHead" data-targets>
       <h2 id="targetsHead" class="plan-keep__head">Your targets, in your order</h2>
-      ${privacyNoteHtml()}
-      <p class="achv__note">Your label (dream, reach or likely) is your own. Altiora doesn’t predict offers.</p>
       ${saved.length ? `<div role="list" aria-label="Your targets">${rows}</div>${AltioraTrustUI.whatThisMeansHtml()}` : ''}
       <label class="achv__label mt-8" for="targetSearch">Add a target course</label>
       <input id="targetSearch" class="search-input" type="search" autocomplete="off" maxlength="80"
@@ -4542,7 +4548,7 @@ function profileDeadlinesHtml(deadlines) {
         <p id="deadlineError" class="achv__error hidden" role="alert"></p>
         <div class="achv__form-actions"><button type="button" class="fo-btn fo-btn--primary" data-deadline-add>Add deadline</button></div>
       </div>
-      <p class="achv__note">These are your own dates, and Altiora doesn’t check them. Verified official dates for your saved courses are on Home, under Upcoming deadlines.</p>`;
+      <p class="achv__note">These are your own dates, and Altiora doesn’t check them. Official dates for your saved courses are in My plan.</p>`;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -4737,7 +4743,7 @@ function renderSharePanel() {
         <p class="achv__note">Tick only what you want to share. Nothing is ticked for you. Your story, statement drafts and checklist are never part of a copy.</p>
         <fieldset class="share-fieldset"><legend class="reqs__item-label">What to include</legend>${shareChoicesHtml()}</fieldset>
         <p id="shareError" class="achv__error hidden" role="alert"></p>
-        <div class="home-next__actions mt-8"><button type="button" class="home-next__btn" data-share-make>Preview the copy</button></div>
+        <div class="home-next__actions mt-8"><button type="button" class="home-next__btn${_sharePreview ? '' : ' home-next__btn--primary'}" data-share-make>Preview the copy</button></div>
         ${sharePreviewHtml()}
       </section>
       <section class="applying-section" aria-labelledby="suggestHead">
@@ -4864,9 +4870,12 @@ function downloadText(text, name, type) {
 const syncScaffoldHtml = () => (typeof AltioraFlags !== 'undefined' && AltioraFlags.isEnabled('accountSync')
   ? '<section class="plan-keep" aria-labelledby="syncHead" data-sync-scaffold><h2 id="syncHead" class="plan-keep__head">Sync between devices</h2><p class="plan-keep__text">Not available yet.</p></section>' : '');
 
+const _pfOpen = new Set();   // sections of the profile left open while it re-renders
 function renderProfilePanel() {
   const panel = $('panel-profile');
   if (!panel) return;
+  _pfOpen.clear();
+  panel.querySelectorAll('details[data-pf][open]').forEach(d => _pfOpen.add(d.dataset.pf));
   const p = AltioraState.getProfile();
   const sys = p.qualificationSystem;
   const systems = AltioraState.KNOWN_SYSTEMS
@@ -4879,7 +4888,6 @@ function renderProfilePanel() {
         <h1 class="applying__title">Your profile</h1>
         <p class="applying__sub">Your year, curriculum, grades, test plans, notes and your own deadlines.</p>
       </header>
-      ${privacyNoteHtml()}
       <section class="applying-section" aria-labelledby="pfBasicsHead">
         <h2 id="pfBasicsHead" class="plan-keep__head">Year and curriculum</h2>
         <div class="achv__form-row">
@@ -4897,21 +4905,18 @@ function renderProfilePanel() {
         <p class="achv__note">Course matching uses your predicted grades only. On your Shortlist, a target shows “At risk” where your predicted grades meet its offer but these current grades do not.</p>
         ${profileGradesHtml(p)}
       </section>
-      <section class="applying-section" aria-labelledby="pfTestsHead">
-        <h2 id="pfTestsHead" class="plan-keep__head">Test plans</h2>
+      <details class="card-uni-info" data-pf="pfTestsHead"${_pfOpen.has('pfTestsHead') ? ' open' : ''}><summary><h2 id="pfTestsHead" class="plan-keep__head">Test plans</h2> ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
         ${profileTestPlansHtml(p.testPlans || [])}
-      </section>
-      <section class="applying-section" aria-labelledby="pfDeadlinesHead">
-        <h2 id="pfDeadlinesHead" class="plan-keep__head">Your own deadlines</h2>
+      </div></details>
+      <details class="card-uni-info" data-pf="pfDeadlinesHead"${_pfOpen.has('pfDeadlinesHead') ? ' open' : ''}><summary><h2 id="pfDeadlinesHead" class="plan-keep__head">Your own deadlines</h2> ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
         ${profileDeadlinesHtml(AltioraState.getDeadlines())}
-      </section>
-      <section class="applying-section" aria-labelledby="pfNotesHead">
-        <h2 id="pfNotesHead" class="plan-keep__head">Notes</h2>
+      </div></details>
+      <details class="card-uni-info" data-pf="pfNotesHead"${_pfOpen.has('pfNotesHead') ? ' open' : ''}><summary><h2 id="pfNotesHead" class="plan-keep__head">Notes</h2> ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
         <label class="achv__label" for="pfNotes">Your notes <span class="achv__opt">(optional)</span>
           <textarea id="pfNotes" class="achv__input achv__textarea" rows="5" maxlength="${AltioraState.NOTES_MAX}">${esc(p.notes || '')}</textarea>
         </label>
         <span id="pfNotesCount" class="achv__desc-count">${(p.notes || '').length} / ${AltioraState.NOTES_MAX}</span>
-      </section>
+      </div></details>
       <section class="plan-keep" aria-labelledby="pfKeepHead">
         <h2 id="pfKeepHead" class="plan-keep__head">Keep a copy, or delete it</h2>
         <p class="plan-keep__text">Save everything to one file to keep a copy or move it to another device. Restoring a file shows you what it holds before anything is replaced. On a shared or school computer, delete your plan when you finish.</p>
@@ -4926,6 +4931,7 @@ function renderProfilePanel() {
         <p class="plan-keep__text">Choose parts of your plan to give to a counselor or an AI assistant, and check any changes they suggest before you accept them.</p>
         <div class="plan-keep__actions"><button type="button" class="home-next__btn" data-open-share>Share or review suggestions</button></div>
       </section>
+      ${privacyNoteHtml()}
       ${syncScaffoldHtml()}
     </div>`;
   wireProfilePanel(panel);
@@ -5268,6 +5274,7 @@ function buildShortlistInsightsHtml(saved) {
     <div class="shortlist-insights">
       <h2 class="shortlist-insights__title">Your shortlist at a glance</h2>
       ${buildBalanceVerdictHtml(saved)}
+      <details class="card-uni-info"><summary>Tests, dates and grades across your list ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
       <ul class="shortlist-insights__list">
         <li><strong>${plural(saved.length, 'course', 'courses')}</strong> saved across
             <strong>${plural(unis.size, 'university', 'universities')}</strong> in
@@ -5277,7 +5284,7 @@ function buildShortlistInsightsHtml(saved) {
         ${regLine}
         ${gradeHtml}
         ${countryNote}
-      </ul>
+      </ul></div></details>
       ${shortlistHelpHtml(saved)}
     </div>`;
 }
@@ -6032,7 +6039,8 @@ function applyResultSearch(rawQuery) {
     // The "missing a subject" group is collapsed behind a toggle; while a search
     // is active, reveal its grid so matches there are visible, then restore.
     const innerGrid = sec.querySelector('.results-group__grid');
-    const toggle    = sec.querySelector('.results-group__toggle');
+    const toggle    = sec.querySelector('.results-group__toggle:not(.results-group__all)');
+    sec.classList.toggle('results-group--searching', !!q);
     if (innerGrid && toggle) {
       if (q) {
         innerGrid.hidden = false;
@@ -6041,6 +6049,8 @@ function applyResultSearch(rawQuery) {
         innerGrid.hidden = true;
         toggle.classList.remove('hidden');
         toggle.setAttribute('aria-expanded', 'false');
+        const all = /** @type {HTMLElement | null} */ (sec.querySelector('.results-group__all'));
+        if (all) all.hidden = true;
       }
     }
   });
@@ -6090,6 +6100,7 @@ function subjectsFitCount() {
 }
 
 const LONG_GROUP = 12;
+const FIRST_SHOWN = 4;   // cards of a group before “Show all”
 function renderCheckResults() {
   if (dataLoadError) return;
   const section = $('checkResultsSection');
@@ -6141,6 +6152,7 @@ function renderCheckResults() {
   Object.values(groups).forEach(list => list.sort((x, y) => x.course.university.localeCompare(y.course.university)));
 
   updateCheckFraming(result);
+  syncFilterNames();
   renderSummaryBar(result);
   $('resultSummaryBadges').innerHTML = `<span class="badge badge--neutral">${total} shown</span>`;
 
@@ -6199,6 +6211,12 @@ function renderCheckResults() {
   }); // end requestAnimationFrame
 }
 
+// The two filters are folded; their names say what they are set to.
+function syncFilterNames() {
+  $('categoryNow').textContent = state.selectedCategories.size ? [...state.selectedCategories].map(id => CATEGORY_LABEL_MAP[id] ?? id).join(', ') : 'all';
+  $('countryNow').textContent = state.countryFilter === 'All' ? 'all' : COUNTRY_LABELS[state.countryFilter] ?? state.countryFilter;
+}
+
 function buildGroup(key, items, startIndex, collapsed = false) {
   const tone = groupTone(key, items);
   const section = document.createElement('section');
@@ -6232,6 +6250,8 @@ function buildGroup(key, items, startIndex, collapsed = false) {
     toggle.addEventListener('click', () => {
       const nowOpen = cardsDiv.hidden;
       cardsDiv.hidden = !nowOpen;
+      const all = /** @type {HTMLElement | null} */ (section.querySelector('.results-group__all'));
+      if (all) all.hidden = !nowOpen;
       toggle.setAttribute('aria-expanded', String(nowOpen));
       toggle.innerHTML = nowOpen
         ? `${chevSvg} Hide these ${noun}`
@@ -6241,6 +6261,23 @@ function buildGroup(key, items, startIndex, collapsed = false) {
     section.appendChild(cardsDiv);
   } else {
     section.appendChild(cardsDiv);
+  }
+  // A long list is read a few at a time. Searching looks through all of it.
+  if (items.length > FIRST_SHOWN + 1) {
+    cardsDiv.classList.add('results-group__grid--short');
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'results-group__toggle results-group__all';
+    all.textContent = `Show all ${items.length}`;
+    all.hidden = collapsed;
+    all.addEventListener('click', () => {
+      cardsDiv.classList.remove('results-group__grid--short');
+      all.remove();
+      const next = cardsDiv.children[FIRST_SHOWN];
+      next?.setAttribute('tabindex', '-1');
+      /** @type {HTMLElement} */ (next)?.focus({ preventScroll: true });
+    });
+    section.appendChild(all);
   }
 
   return section;
@@ -8014,6 +8051,7 @@ let _overviewStrengths = [];
 function renderStrengthsIntro() {
   const intro = document.querySelector('#panel-strengths .panel-intro');
   if (!intro) return;
+  $('strengthsNext').innerHTML = AltioraGuide.nextHereHtml('strengths');
   const yrs = studentYears();
   intro.textContent = (yrs != null && yrs <= 1)
     ? "Still deciding what to apply for? Your subjects are set — tell us what you're good at, and we'll show you the fields that fit and how many courses your subjects already open in each."

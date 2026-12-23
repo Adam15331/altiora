@@ -164,13 +164,13 @@
       ${small && g ? `<section class="home-card" data-smaller><h2 class="home-card__title">Just start with this</h2><p>${esc(g.smaller)}</p><p class="card-uni-note">That’s enough for today. If you’re still stuck, show this page to a teacher, a parent or a school adviser.</p></section>` : ''}
       ${it.type !== 'activity' && g?.steps.length ? `<ol class="reqs__items week-steps">${g.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
       ${BODY[it.type]?.(it) ?? ''}
-      ${tool ? `<div class="home-next__actions">${G.btn('t-tool', tool[1], { id: tool[0] })}</div>` : ''}
+      ${tool ? `<div class="home-next__actions">${G.btn('t-tool', tool[1], { id: tool[0], primary: true })}</div>` : ''}
       ${(generic || tool) && !bare ? `<div class="achv__form">${area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 })}</div>` : ''}
       ${g?.evidence ? `<p class="card-uni-note" data-evidence><strong>You’re done when you have:</strong> ${esc(g.evidence.charAt(0).toLowerCase() + g.evidence.slice(1))}</p>` : ''}
       <p class="achv__note" role="status" data-t-status></p>
       ${it.outcome ? `<p class="card-uni-note" data-outcome-now>Last time: ${esc(Out.label(it))}.</p>` : ''}
       ${ask ? `<section class="home-card" aria-labelledby="tAsk" data-outcome><h2 class="home-card__title" id="tAsk" tabindex="-1">${esc(ask.ask)}</h2><div class="home-next__actions week-answers" role="group" aria-labelledby="tAsk">${ask.options.map(o => `<button type="button" class="home-next__btn" data-g="t-answer" data-id="${esc(o.id)}">${esc(o.label)}</button>`).join('')}</div><p class="card-uni-note">${ask.options.every(o => o.again) ? 'It comes back later.' : 'One answer finishes this step. Waiting or unclear keeps it open.'}</p></section>` : ''}
-      <div class="home-next__actions">${ask ? '' : G.btn('done', 'Done', { id: it.id, primary: true })}${small ? '' : G.btn('t-help', 'I need help', { id: it.id })}${G.btn('move', 'Move', { id: it.id })}${G.btn('t-drop', 'Not relevant', { id: it.id })}</div>
+      <div class="home-next__actions">${ask ? '' : G.btn('done', 'Done', { id: it.id, primary: !tool })}${small ? '' : G.btn('t-help', 'I need help', { id: it.id })}${G.btn('move', 'Move', { id: it.id })}${G.btn('t-drop', 'Not relevant', { id: it.id })}</div>
       <div class="week-move hidden" data-move-slot="${esc(it.id)}"></div>
       ${c ? G.whyHtml(c) : `<p class="card-uni-note">${it.origin === 'student' ? 'You added this.' : 'From an earlier version of your plan.'}</p>`}
       <p class="card-uni-note">What you write is saved on this device only.</p>

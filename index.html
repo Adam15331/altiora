@@ -113,6 +113,7 @@ button.btn { line-height: 1.6; font-family: var(--ce-font-mono); }
    and geometry can never drift apart. Panel: canvas, hairline, no shadow,
    anchored beneath the pill; clamps to the viewport at narrow widths. */
 .about-wrap { position: relative; }
+.about-wrap .btn--nav { background: transparent; }
 .about-panel {
   display: none; position: absolute; right: 0; top: calc(100% + 8px);
   width: min(340px, calc(100vw - 24px));
@@ -152,7 +153,7 @@ h1 {
   margin-bottom: 20px;
 }
 .hero__sub { font-size: 1.06rem; color: var(--ce-ink-60); max-width: 54ch; margin-bottom: 26px; }
-.hero__ctaline { margin-top: 10px; font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .04em; color: var(--ce-ink-60); }
+.hero__ctaline { margin: 10px 0 26px; font-family: var(--ce-font-mono); font-size: var(--text-xs); letter-spacing: .04em; color: var(--ce-ink-60); }
 
 /* Hero demo — subjects only, the app's REAL no-grade labels. No grades exist
    anywhere in this mock, so no grade-language may appear either. */
@@ -288,10 +289,11 @@ h2 {
     <div>
       <p class="mono hero__eyebrow">Free<span class="dot">·</span>No account<span class="dot">·</span>Your data stays on your device</p>
       <h1>What should I work on this week?</h1>
-      <p class="hero__sub">For students choosing subjects or shortlisting &mdash; A-Levels, IB, APs, Singapore A-Levels and HK DSE. Altiora looks at your grades, tests, subjects, courses and dates, and gives you one useful thing to do first. You don&rsquo;t need to know what you want to study.</p>
-      <p class="hero__sub">From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
+      <p class="hero__sub">Answer a few quick questions and get one useful thing to do first. You don&rsquo;t need to know what you want to study.</p>
       <a class="btn" href="app.html">Build my plan →</a>
-      <p class="hero__ctaline">A few quick questions, no signup. Or <a class="step__link" href="courses/">browse courses</a>.</p>
+      <p class="hero__ctaline">No signup. Or <a class="step__link" href="courses/">browse courses</a>.</p>
+      <p class="hero__sub">From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
+      <p class="hero__sub">For A-Levels, IB, APs, Singapore A-Levels and HK DSE.</p>
     </div>
 
     <!-- A synthetic student: Year 12, BBB predicted, one saved course (uk-electrical-imperial). These are the three

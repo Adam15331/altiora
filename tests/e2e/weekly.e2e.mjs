@@ -6,7 +6,7 @@
  * Needs playwright-core and a Chromium (see README). The clock is fixed. */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstQuestions, go } from './nav.mjs';
+import { firstQuestions, go, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -89,7 +89,7 @@ for (const size of SIZES) {
     assert.match(await text(p.locator('#changeNote')), /Cambridge Engineering is saved\..*View my updated plan/);
     await p.click('#changeNote [data-g="go-plan"]');
     if (await p.locator('[data-pending]').count()) await p.click('[data-g="pending-yes"]');
-    await p.click('[data-g="view"][data-id="quarter"]');
+    await (await unfold(p.locator('[data-g="view"][data-id="quarter"]'))).click();
     const s = await saved(p), open_ = s.planItems.filter((/** @type {any} */ i) => i.status === 'open');
     const areas = open_.map((/** @type {any} */ i) => i.area);
     assert.ok(areas.includes('academics') && areas.includes('universities'));
@@ -135,7 +135,7 @@ for (const size of SIZES) {
     await home.locator('[data-advice]').first().waitFor();
     const all = await text(home);
     assert.ok((await advice(p)).some(x => /Review your SAT mistakes by topic/.test(x)), 'a targeted review is in the top three');
-    assert.match(all, /1240/);
+    assert.match(await text(await unfold(home.locator('[data-advice] details p', { hasText: '1240' }))), /1240/, 'the reason uses their own score');
     assert.doesNotMatch(all, /\b(1[3-6]\d\d)\b/, 'no score the student didn’t enter');
     await go(p, 'progress');
     const log = await text(p.locator('[data-test-log]'));
@@ -168,7 +168,7 @@ for (const size of SIZES) {
     await p.locator('#panel-home [data-advice]').first().waitFor();
     const before = (await saved(p)).planItems.map((/** @type {any} */ i) => [i.key, i.dueDate, i.status]);
     await go(p, 'plan', 'checkin');
-    await p.selectOption('#ciMinutes', '30');
+    await (await unfold(p.locator('#ciMinutes'))).selectOption('30');
     await p.click('[data-g-form="checkin"] [type="submit"]');
     assert.match(await text(p.locator('[data-ci-summary]')), /You have 30 minutes this week|exam/i);
     assert.ok(await p.locator('[data-group="moved"] [data-ci-accept], [data-group="paused"] [data-ci-accept], [data-ci-paused] [data-ci-accept]').count() >= 1, 'something waits');
@@ -201,9 +201,9 @@ test('a mark changes the plan and says so; a teacher meeting done with no outcom
   const { p, close } = await open(seed({}, { shortlist: ['uk-electrical-imperial'] }));
   await go(p, 'progress');
   const f = p.locator('[data-g-form="grade"]');
-  await f.locator('[name="subject"]').selectOption('Physics');
+  await (await unfold(f.locator('[name="subject"]'))).selectOption('Physics');
   await f.locator('[name="grade"]').selectOption('C');
-  await f.locator('[name="date"]').fill('2026-12-15');
+  await (await unfold(f.locator('[name="date"]'))).fill('2026-12-15');
   await f.locator('[name="topic"]').fill('Circuits');
   await f.locator('[name="difficulty"]').selectOption({ label: 'I ran out of time' });
   await f.locator('[type="submit"]').click();
@@ -250,12 +250,14 @@ test('a step: the agenda is editable and kept; help makes it smaller; move and n
 
   await go(p, 'plan');
   const row = p.locator('[data-task-row]', { hasText: 'Compare Imperial' });
-  await row.getByRole('button', { name: /^Move/ }).click();
+  await row.getByRole('button', { name: /^Change/ }).click();
   await row.locator('input[type="date"]').fill('2026-12-27');
   await row.locator('[data-move-slot] button').first().click();
   const moved = (await saved(p)).planItems.find((/** @type {any} */ i) => i.type === 'compare');
   assert.deepEqual([moved.dueDate, moved.pinned], ['2026-12-27', true]);
-  await p.locator('[data-task-row]', { hasText: 'Check Imperial' }).getByRole('button', { name: /^Not relevant/ }).click();
+  const check = p.locator('[data-task-row]', { hasText: 'Check Imperial' });
+  await check.getByRole('button', { name: /^Change/ }).click();
+  await check.getByRole('button', { name: /^Not relevant/ }).click();
   assert.equal((await saved(p)).planItems.find((/** @type {any} */ i) => i.type === 'source-check').status, 'dismissed');
   await p.reload();
   assert.ok(!(await advice(p)).some(x => /Check Imperial/.test(x)), 'a dismissed step stays away');
@@ -317,7 +319,11 @@ test('a Year 13 who hasn’t said whether they applied still gets help, and isn�
   assert.equal(await p.locator('#panel-home [data-question]').count(), 0, 'no questions during exams');
   assert.equal(await p.locator('#panel-home [data-quiet]').getAttribute('data-quiet'), 'on-track');
   await p.clock.setFixedTime(new Date('2027-08-20T09:00:00Z')); await p.reload();
-  assert.equal(await p.locator('#panel-home [data-question]').count(), 2, 'then both answers that matter');
+  // Both answers that matter: results open, the other one tap below.
+  const asked = await p.locator('#panel-home [data-question]').evaluateAll((/** @type {any[]} */ l) => l.map(e => [e.dataset.question.split(':')[0], e.checkVisibility({ contentVisibilityAuto: true })]));
+  assert.deepEqual(asked, [['results', true], ['applied', false]]);
+  await unfold(p.locator('#panel-home [data-question^="applied"]'));
+  assert.ok(await p.locator('#panel-home [data-question^="applied"] button').first().isVisible());
   await p.locator('#panel-home [data-question^="results"] button', { hasText: 'lower' }).click();
   assert.match(await p.locator('#panel-home').innerText(), /next route[\s\S]*Clearing/, 'one tap changes the advice');
   await close();
@@ -328,7 +334,7 @@ test('saying “the year after” moves the plan and says so', async () => {
   await p.locator('#panel-task [data-outcome] button', { hasText: 'the year after' }).click();
   assert.match(await p.locator('#panel-task [data-outcome-done]').innerText(), /Your plan now aims for that year/);
   await p.locator('#panel-task [data-g="go-home"]').click();
-  assert.match(await p.locator('#panel-home').innerText(), /Final exams, usually May to June 2027[\s\S]*Planning for 2028 entry/);
+  assert.match(await p.locator('#panel-home').innerText(), /Final exams usually start in May 2027[\s\S]*Planning for 2028 entry/);
   assert.equal(await p.locator('#yearSelect:not(.hidden)').count(), 0, 'and doesn’t ask for their year again');
   await close();
 });

@@ -8,7 +8,7 @@
 // Run: npm i --no-save playwright-core && npm run test:e2e
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { go } from './nav.mjs';
+import { go, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -72,14 +72,17 @@ test('profile: create, edit and delete with the network off; nothing is requeste
   const physics = panel.locator('[data-current-grade="Physics"]');
   assert.deepEqual(await physics.locator('option').allInnerTexts(), ['Current grade: not set', 'A*', 'A', 'B', 'C', 'D', 'E']);
   await physics.selectOption('B');
+  await unfold(panel.locator('#testAddTest'));
   await panel.locator('#testAddTest').selectOption('ESAT');
   await panel.locator('#testAddStatus').selectOption('registered');
   await panel.locator('#testAddDate').fill('2026-10-14');
   await panel.locator('[data-test-add]').click();
+  await unfold(panel.locator('#deadlineTitle'));
   await panel.locator('#deadlineTitle').fill('School reference request');
   await panel.locator('#deadlineDate').fill('2026-09-30');
   await panel.locator('#deadlineCourse').selectOption('uk-maths-durham');
   await panel.locator('[data-deadline-add]').click();
+  await unfold(panel.locator('#pfNotes'));
   await panel.locator('#pfNotes').fill('Ask Ms K about the reference.');
   await panel.locator('#pfNotes').blur();
   // An incomplete deadline is refused with a message, and nothing is added.
@@ -111,13 +114,14 @@ test('profile: create, edit and delete with the network off; nothing is requeste
   assert.equal(await panel.locator('[data-test-plan] [data-test-field="test"]').inputValue(), 'ESAT');
   assert.equal(await panel.locator('[data-test-plan] [data-test-field="status"]').inputValue(), 'taken');
   assert.equal(await panel.locator('#pfNotes').inputValue(), 'Ask Ms K about the reference.');
+  await unfold(panel.locator('[data-deadline]'));
   assert.match(await panel.locator('[data-deadline]').innerText(), /School reference request[\s\S]*30 Sep 2026 · Mathematics BSc, Durham University/);
   assert.equal(await panel.locator('[data-deadline-done]').isChecked(), true);
 
   // Remove one item, then delete the whole profile, offline again.
   await ctx.setOffline(true);
   requests = 0;
-  await panel.locator('[data-test-remove]').click();
+  await (await unfold(panel.locator('[data-test-remove]'))).click();
   assert.deepEqual((await savedState(p)).profile.testPlans, []);
   await panel.locator('[data-plan-erase]').click();
   await p.locator('#planDialog[open]').waitFor();
@@ -140,7 +144,7 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
   const panel = p.locator('#panel-shortlist:not(.hidden)');
   await panel.waitFor();
   const targets = panel.locator('[data-targets]');
-  assert.match(await targets.locator('[data-privacy-note]').innerText(), /never sends them to a server/);
+  assert.match(await panel.locator('[data-privacy-note]').innerText(), /never sends them to a server/);
 
   // Inline verification status and last-checked date on every target.
   const ubc = targets.locator('[data-target-row="ca-engineering-ubc"]');
@@ -165,7 +169,7 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
   assert.equal(await p.locator('#shortlistCount').innerText(), '3');
 
   // Label and reorder.
-  await panel.locator('[data-target-tag="uk-maths-oxford"]').selectOption('dream');
+  await (await unfold(panel.locator('[data-target-tag="uk-maths-oxford"]'))).selectOption('dream');
   await panel.getByRole('button', { name: 'Move Mathematics BA, University of Oxford up' }).click();
   await panel.getByRole('button', { name: 'Move Mathematics BA, University of Oxford up' }).click();
   const st = await savedState(p);

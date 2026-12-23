@@ -12,6 +12,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unfold } from './nav.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..', '..');
 const CHROMIUM = process.env.CHROMIUM_PATH || '/opt/pw-browsers/chromium';
@@ -54,7 +55,7 @@ async function open(who, today = '2026-12-22') {
 }
 const steps = (/** @type {any} */ p) => p.evaluate(() => AltioraGuide.position().advice.roadmap.steps);
 const items = (/** @type {any} */ p) => p.evaluate(() => AltioraState.getPlanItems());
-const view = async (/** @type {any} */ p, /** @type {string} */ id) => { await p.locator(`#panel-timeline [data-g="view"][data-id="${id}"]`).click(); return p.locator('#panel-timeline'); };
+const view = async (/** @type {any} */ p, /** @type {string} */ id) => { await (await unfold(p.locator(`#panel-timeline [data-g="view"][data-id="${id}"]`))).click(); return p.locator('#panel-timeline'); };
 const words = async (/** @type {any} */ l) => (await l.innerText()).replace(/\s+/g, ' ');
 // A change to the student's record, then a fresh look at My plan.
 const change = (/** @type {any} */ p, /** @type {any} */ fn, /** @type {any} */ arg) => p.evaluate(fn, arg).then(() => p.evaluate(() => { switchMode('home'); switchMode('timeline'); }));
@@ -219,7 +220,7 @@ test('a student who chose the SAT with no US course: picks a sitting, and the wh
   assert.ok((await sat()).practise, 'thinking about it is enough');
   await p.evaluate(() => switchMode('profile'));
   const box = p.locator('[data-sittings="SAT"]');
-  await box.locator('summary').click();
+  await unfold(box.locator('[data-sitting]'));
   assert.match(await words(box.locator('[data-sitting="sat-2027-05-01"]')), /1 May 2027 Official date · Register by 16 Apr 2027/);
   assert.match(await words(box.locator('[data-sitting="sat-2027-08-28"]')), /Expected, not official/);
   assert.match(await words(box), /every country.*Last checked.*College Board/);

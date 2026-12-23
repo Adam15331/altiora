@@ -74,6 +74,7 @@ test('every advice screen labels Altiora\'s advice, each label with a basis link
     if (mode === 'strengths') await p.locator('#strengthsGrid [data-strength]').first().click();
     const labels = p.locator(`${panelOf(mode)} [data-recommendation]`);
     assert.ok(await labels.count() > 0, `${mode}: no recommendation label`);
+    await p.locator(`${panelOf(mode)} details`).evaluateAll((/** @type {any[]} */ all) => all.forEach(d => { d.open = true; }));   // some advice is one tap away
     for (const l of await labels.all()) {
       assert.match(await l.innerText(), /^Recommendation, not a requirement/, mode);
       assert.equal(await l.locator('a[data-source-link]').count(), 1, `${mode}: label without a basis link`);

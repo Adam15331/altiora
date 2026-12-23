@@ -30,7 +30,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=1d615f72" />
   <link rel="stylesheet" href="tokens.css?v=f5458981" />
-  <link rel="stylesheet" href="styles.css?v=09fcea09" />
+  <link rel="stylesheet" href="styles.css?v=3f011572" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -70,7 +70,7 @@
            ═══════════════════════════════════════════════════════ -->
       <section id="reasonSelect" class="stage-select hidden" aria-labelledby="reasonSelectHeading">
         <h1 id="reasonSelectHeading" class="stage-select__heading">What do you want to work out?</h1>
-        <p class="stage-select__sub">Three quick questions, then your first week. You don’t need to know what you want to study.</p>
+        <p class="stage-select__sub">A few taps, then your first week.</p>
         <div id="reasonCards" class="stage-cards" role="list"></div>
       </section>
 
@@ -79,28 +79,23 @@
            ═══════════════════════════════════════════════════════ -->
       <section id="systemSelect" class="stage-select hidden" aria-labelledby="systemSelectHeading">
         <h1 id="systemSelectHeading" class="stage-select__heading">Which qualification are you studying?</h1>
-        <p class="stage-select__sub">This tailors everything to your system. You can change it anytime.</p>
+        <p class="stage-select__sub">You can change this later.</p>
 
         <div class="stage-cards stage-cards--systems" role="list">
           <button class="stage-card" data-system="UK_A_Level" role="listitem">
             <span class="stage-card__title">UK A-Levels</span>
-            <span class="stage-card__desc">A-Levels in England, Wales or Northern Ireland.</span>
           </button>
           <button class="stage-card" data-system="IB" role="listitem">
             <span class="stage-card__title">International Baccalaureate</span>
-            <span class="stage-card__desc">The IB Diploma, with HL and SL subjects.</span>
           </button>
           <button class="stage-card" data-system="US_AP" role="listitem">
             <span class="stage-card__title">US APs</span>
-            <span class="stage-card__desc">US high school with Advanced Placement exams.</span>
           </button>
           <button class="stage-card" data-system="SG_A_Level" role="listitem">
             <span class="stage-card__title">Singapore A-Levels</span>
-            <span class="stage-card__desc">Singapore-Cambridge A-Levels (H1/H2/H3).</span>
           </button>
           <button class="stage-card" data-system="HK_DSE" role="listitem">
             <span class="stage-card__title">Hong Kong DSE</span>
-            <span class="stage-card__desc">The Hong Kong Diploma of Secondary Education.</span>
           </button>
         </div>
       </section>
@@ -111,15 +106,16 @@
            ═══════════════════════════════════════════════════════ -->
       <section id="yearSelect" class="stage-select hidden" aria-labelledby="yearSelectHeading">
         <h1 id="yearSelectHeading" class="stage-select__heading">What year are you in?</h1>
-        <p id="yearSelectSub" class="stage-select__sub">This helps us point you at the right step. You can change it anytime.</p>
+        <p id="yearSelectSub" class="stage-select__sub">You can change this later.</p>
         <div id="yearCards" class="stage-cards stage-cards--years" role="list">
           <!-- rendered by JS for the chosen system (showYearSelect) -->
         </div>
       </section>
 
       <!-- ═══════════════════════════════════════════════════════
-           Entry-year selection — suggested from the year group, never
-           assumed. Cards rendered by JS (showEntry).
+           Entry-year selection. Not asked on the first visit: Altiora plans
+           for the year group's usual entry year, says so on Home, and opens
+           this from “Change”. Cards rendered by JS (showEntry).
            ═══════════════════════════════════════════════════════ -->
       <section id="entrySelect" class="stage-select hidden" aria-labelledby="entrySelectHeading">
         <h1 id="entrySelectHeading" class="stage-select__heading">When would you start university?</h1>
@@ -192,6 +188,7 @@
             <button type="button" class="stage-tool" data-in="applications" data-mode="summary">Print a summary</button>
             <button type="button" class="stage-tool" data-in="profile" data-mode="profile">Your profile</button>
             <button type="button" class="stage-tool" data-in="profile" data-mode="share">Share or review</button>
+            <button type="button" id="moreTools" class="stage-tool hidden">More tools</button>
           </nav>
           <input id="backupImportFile" type="file" accept="application/json,.json" class="hidden" aria-hidden="true" tabindex="-1">
         </div>
@@ -274,8 +271,8 @@
 
         <!-- Course interest filter — shown after subjects are selected -->
         <div id="categoryPickerSection" class="category-picker-section hidden" aria-live="polite">
+          <details class="card-uni-info"><summary><h2 class="plan-section-head selector-heading">Subject area: <span id="categoryNow">all</span></h2> <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg></summary><div class="card-uni-info__body">
           <div class="subject-picker-header">
-            <h2 class="plan-section-head selector-heading">What are you interested in studying?</h2>
             <span id="categoryHintDefault" class="picker-hint-inline">Optional — leave blank to see all courses</span>
             <span id="categoryDefaultNote" class="picker-hint-inline category-default-note hidden">Showing your kept fields — clear to see everything.</span>
           </div>
@@ -287,6 +284,7 @@
           >
             <!-- chips inserted by JS -->
           </div>
+          </div></details>
         </div>
 
         <!-- Results — hidden until at least one subject is selected -->
@@ -295,7 +293,7 @@
           <!-- Country selector — its own row with a heading, above the
                results summary and tally chips. Pills wrap; never scroll. -->
           <div class="country-filter-section">
-            <h2 class="plan-section-head selector-heading">Where do you want to study?</h2>
+            <details class="card-uni-info"><summary><h2 class="plan-section-head selector-heading">Country: <span id="countryNow">all</span></h2> <svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg></summary><div class="card-uni-info__body">
             <div
               id="countryFilterBar"
               class="filter-bar"
@@ -304,6 +302,7 @@
             >
               <!-- filter buttons inserted by JS -->
             </div>
+            </div></details>
           </div>
 
           <!-- Persistent disclaimer -->
@@ -424,6 +423,7 @@
            Panel D — Strengths First
            ═══════════════════════════════════════════════════════ -->
       <div id="panel-strengths" class="panel hidden" role="region" aria-label="Fields and strengths">
+        <div id="strengthsNext"><!-- the next step here (guide-ui.js, nextHereHtml) --></div>
         <p class="panel-intro">
           Tell us what you're good at — we'll show you fields of study that match your natural abilities.
         </p>
@@ -555,7 +555,7 @@
   <script src="target-comparison.js?v=27859905"></script>
   <script src="course-assessment.js?v=90243f0a"></script>
   <!-- Where the student is on the way to university, and what an answer changes -->
-  <script src="lifecycle.js?v=dc9b699c"></script>
+  <script src="lifecycle.js?v=0c5e67de"></script>
   <script src="outcomes.js?v=5f0f3c32"></script>
   <!-- Open file formats: sharing a copy, and suggested changes (docs/context-schema.md) -->
   <script src="context-schema.js?v=e049fdb2"></script>
@@ -573,9 +573,9 @@
   <script src="counsel.js?v=095de869"></script>
   <script src="checkin.js?v=ed5e6aa5"></script>
   <script src="strengths-param.js?v=3b4c1333"></script>
-  <script src="guide-ui.js?v=dbfd0935"></script>
-  <script src="guide-tasks.js?v=74c437e3"></script>
-  <script src="guide-progress.js?v=be1092ce"></script>
-  <script src="main.js?v=f32475e0"></script>
+  <script src="guide-ui.js?v=e5b3605a"></script>
+  <script src="guide-tasks.js?v=e361f86a"></script>
+  <script src="guide-progress.js?v=40b41a28"></script>
+  <script src="main.js?v=795778b2"></script>
 </body>
 </html>
