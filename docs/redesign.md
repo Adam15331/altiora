@@ -7,8 +7,8 @@ don't change.
 | Phase | Screens | State |
 |---|---|---|
 | 1 | Shared foundation, public homepage | Approved |
-| 2 | First questions, navigation, Home | In review |
-| 3 | Explore and Universities | Not started |
+| 2 | First questions, navigation, Home | Approved |
+| 3 | Explore and Universities | In review |
 | 4 | Plan, progress and applying | Not started |
 | 5 | Everything else, including the generated pages | Not started |
 
@@ -68,3 +68,43 @@ Home at 375 × 667, in Chromium, for 17 made-up students (`#panel-home` and the 
 
 The two under 40% are a student with a date three days away (38%) and one back after ten months (39%). What is left there
 is the date, what passed, and a question whose answer changes the plan.
+
+## Phase 3: Explore and Universities
+
+`discover.js` draws every screen here: Explore, a field's page, Compare subjects, Try grades, All courses, Saved and
+Compare courses. The comparisons themselves are the existing ones (`course-assessment.js`, `target-comparison.js`,
+`requirements-view.js`). `main.js` keeps the grade editor and a course's requirements and sources.
+
+**A button opens the tool it names.** Every recommendation is one of three kinds:
+
+| Kind | What the button does | Steps |
+|---|---|---|
+| A. Done in Altiora | Opens the tool, with the step in a bar above it (Mark done, Notes and tips) | Compare subjects, find courses, compare courses, settle the list, compare offers, interview practice, story bank, notes, the statement and its review, reference notes, marks, term review, projects, test results |
+| B. Done elsewhere | Opens the step's page: how to start, what to have at the end, links | Checking an official page, asking school, exam timetables, activities, opportunities, decisions |
+| C. Something is missing | Asks for that one thing where it is needed, then opens the tool | Subjects, predicted grades, qualification |
+
+`DIRECT` in `guide-tasks.js` is the list for A and C. Opening a tool marks a step started, never done.
+
+- **Qualification** can be "Not sure yet". It is asked for on the first page that can't work without it, and the student
+  carries on there. A student with no year is still asked both.
+- **Compare subjects** starts from two combinations made from what the field's published requirements name, or from the
+  student's own subjects. It shows how many courses stay open, close or need checking for each, what each one opens
+  that the other doesn't, and the trade-off in a sentence. Nothing is saved until "Change my subjects".
+- **A course row** keeps four things apart: grades against the offer (the only coloured line), subjects, what else is
+  needed, and which entry year was checked. The last is always grey: it says how sure Altiora is, not how well the
+  course fits.
+- **All courses** opens on the student's own field and lists what is nearest their grades first. Filters, search
+  and place are kept on the way back. Saved courses are marked, not listed twice.
+- **Compare courses** says what is different first, and what is the same once. A list on a phone, a table from 811px.
+- **Dates:** a suggested day is said as "this week", "next week" or "in 3 weeks", and "in your holiday" only for a
+  holiday the student entered. A date they chose, a deadline, a test date or anything overdue is always the date itself.
+- **Old links:** `mode=reverse` opens All courses. The rest are unchanged.
+- **Pictures:** `images/fields/*.webp` are drawn by `scripts/build-field-art.mjs` in the colours of the campus
+  artwork. No university photographs: none is licensed for this site yet.
+
+### Counts that looked wrong and aren't
+
+- **25 or 34 engineering courses that need maths.** 25 name Mathematics. Another 9, all in Canada, name advanced
+  Mathematics. "Maths at any level" is 34, and "Mathematics as a named subject" is 25.
+- **327 or 328 courses.** Trinity College Dublin's Business and Economics course is in the data under both fields. That
+  is 328 records and 327 courses. All courses lists it once.

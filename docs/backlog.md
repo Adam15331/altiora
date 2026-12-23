@@ -83,4 +83,4 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 - "3 steps finished" counts steps Altiora ticked off from what the student recorded.
 - `index.html` has no `<main>` landmark.
 - The course and field pages still say "Check your subjects against real courses". True, but narrower than what Altiora now is.
-- Long pages on a phone: Check my subjects, the Shortlist, and My plan's longer views.
+- Long pages on a phone: My plan's longer views.
