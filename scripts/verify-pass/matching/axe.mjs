@@ -135,7 +135,7 @@ const VIEWS = [
   ['My plan (this week)', '/app.html', st, 'timeline', null, `${appView('timeline')} && ${visible('#panel-timeline [data-task-row]')}`],
   ['My plan (to enrolment, official and own dates)', '/app.html', DEADLINES, 'timeline', wholePlan, `${appView('timeline')} && ${visible('#panel-timeline [data-source-type="student"]')}`],
   ['My plan (dates to confirm)', '/app.html', st, 'timeline', wholePlan, visible('#panel-timeline [data-checks]')],
-  ['My plan (calendar)', '/app.html', DEADLINES, 'timeline', press('[data-g="cal"]'), appView('timeline')],
+  ['My plan (calendar)', '/app.html', DEADLINES, 'timeline', async (/** @type {any} */ p) => { await p.click('#panel-timeline [data-g="more-views"]'); await p.click('#panel-timeline [data-g="cal"]'); }, visible('#panel-timeline .week-cal, #panel-timeline table')],
   ['My plan (moving a step)', '/app.html', st, 'timeline', press('#panel-timeline [data-g="move"]'), visible('#panel-timeline [data-move-slot] input')],
   ['A step', '/app.html', PROFILE_FILLED, null, openTask, visible('#panel-task h1')],
   ['A step (made smaller)', '/app.html', PROFILE_FILLED, null, async (/** @type {any} */ p) => { await openTask(p); await p.click('#panel-task [data-g="t-help"]'); }, visible('#panel-task [data-smaller]')],
