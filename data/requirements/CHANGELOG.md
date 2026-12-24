@@ -5066,3 +5066,23 @@ Each figure is now a `boundary`: indicative, not an offer. IB, then A-Level:
 - `hk-pharmacy-hku` · Other requirements, DSE English: from HKUMed’s own page, https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-pharmacy/
 - `hk-pharmacy-hku`, `hk-architecture-hku` · Other requirements: unverified → verified (Cantonese and interview; portfolio and interview).
 - `hk-engineering-hku`: values unchanged. Its wording now says “indicative” too.
+
+## 2026-12-24: Further Mathematics, three courses
+
+A tag meaning “advanced mathematics” (Further Maths, HL Maths, H2 Maths and Calculus BC alike) had been shown to A-Level students as Further
+Mathematics required. Every course that carries the tag as required was checked (29): three were flagged, six UK degrees state it, and
+20 Canadian courses hold no A-Level subject list and already say to ask.
+
+- `ca-cs-western` · A-Level, IB, Subject prerequisites: Further Mathematics required → not required. Mathematics and any science required, each at AS or
+  A-Level, or HL or SL. Any IB maths course counts. Computer Science and Physics are no longer “preferred”: Western lists neither. BBB unchanged, now indicative.
+  Sources:
+  https://welcome.uwo.ca/next-steps/requirements/international-high-school/gce-advanced-levels.html and …/requirements/international-baccalaureate.html
+- `hk-maths-hkust` · A-Level, IB, Subject prerequisites, Other qualifications: Further Mathematics required → not required. Mathematics, and Physics or
+  Chemistry, required, which was not held before. AAA is no longer shown as an offer: HKUST publishes it as an admitted-student range. The same admission
+  choice as `hk-sciences-hkust` Group A. Source: https://join.hkust.edu.hk/admissions/international-qualifications
+- `hk-quantfin-hkust` · Further Mathematics **confirmed as required** for A-Level, HL Mathematics for the IB and Calculus BC for AP (2027 intake). It is not
+  asked of Hong Kong DSE students, who need Mathematics Compulsory Part at 3 and English at 4. A*A*A* and 41 points, held as this
+  programme’s offer, are now HKUST’s indicative AAA to A*A*A* and 36 to 42 across its business programmes: the page gives no figure for this one. Economics and Statistics are no longer “preferred”.
+  Sources: https://bmundergrad.hkust.edu.hk/admissions/admission-information/international-qualifications and https://www.jupas.edu.hk/en/programme/hkust/JS5332/
+- Read again and unchanged: `uk-maths-cambridge`, `uk-maths-imperial`, `uk-maths-warwick`, `uk-maths-durham`, `uk-maths-bath`. `uk-maths-ucl` refuses
+  automated requests, so it was not read again.

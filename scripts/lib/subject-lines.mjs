@@ -65,7 +65,8 @@ export function subjectLine(r, { ib = false } = {}) {
     const n = q.of.length + (q.also?.length ?? 0), text = Records.ruleText(q, ib);
     // Only a grade within subjects already named: the grade is in the full wording.
     if (q.of.every((/** @type {string} */ c) => codes.has(c)) && !q.also) { long = true; continue; }
-    if (n <= 3) { parts.push(text); worded = true; }
+    // “Any science”: the page lists none, so there is no list to count.
+    if (n <= 3 || (q.unconfirmed && q.also)) { parts.push(text); worded = true; }
     else parts.push(`${COUNT[q.take]} of ${n} listed ${ib ? 'HL ' : ''}subjects${q.when ? `, ${q.when}` : ''}`);
   }
   if (sl.length) { if (sl.length > 2) long = true; else parts.push(...sl.map(x => `SL ${x.name}`)); }
