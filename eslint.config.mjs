@@ -11,7 +11,7 @@ const OLDER = ['main.js', 'state.js'];
 const FROM_OTHER_FILES = Object.fromEntries(['AltioraAssessment', 'AltioraCounsel', 'AltioraDeadlines', 'AltioraDiscover', 'AltioraFirst', 'AltioraFlags',
   'AltioraGradeScales', 'AltioraGuide', 'AltioraInterviewData', 'AltioraInterviewView', 'AltioraOfficialDates', 'AltioraProposals', 'AltioraRequirementCycles',
   'AltioraRequirementRecords', 'AltioraRequirementsConfig', 'AltioraRequirementsView', 'AltioraSharedContext', 'AltioraState', 'AltioraStatementReview',
-  'AltioraTargetComparison', 'AltioraTestSittings', 'AltioraTrustUI', 'admissionTestInfo', 'courses', 'fieldProfiles', 'qualificationMappings',
+  'AltioraIbHl', 'AltioraTargetComparison', 'AltioraTestSittings', 'AltioraTrustUI', 'admissionTestInfo', 'courses', 'fieldProfiles', 'qualificationMappings',
   'retiredCourses', 'universityProfiles'].map(n => [n, 'readonly']));
 
 export default [

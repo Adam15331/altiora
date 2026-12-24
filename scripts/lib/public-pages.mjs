@@ -51,7 +51,7 @@ function requiredTests(r) {
 /** An offer as a figure. A published minimum says so: it is not what a university usually offers. An offer in words has no figure. @param {RequirementRecord | null} r */
 function offer(r) {
   const v = scoreOf(r), min = v && /^(\S+) \(published minimum/.exec(v), e = /** @type {any} */ (r?.entry), levels = e?.boundary?.levels, two = e?.otherDegree;
-  if (v && levels) return { value: `${levels[0].need} to ${levels.at(-1).need}${e.overallScore != null ? ' points' : ''}`, kind: 'expected minimum, by programme' };
+  if (v && levels) return { value: `${levels.length > 1 ? `${levels[0].need} to ` : ''}${levels.at(-1).need}${e.overallScore != null ? ' points' : ''}`, kind: `indicative${levels.length > 1 ? ', by programme' : ''}` };
   if (v && two) return { value: e.typicalOffer ?? `${e.overallScore} points`, kind: `${e.degree.name}. ${two.degree.name}: ${two.typicalOffer ?? `${two.overallScore} points`}` };
   return !v ? null : min ? { value: min[1], kind: 'published minimum' } : v.length <= 12 ? { value: v, kind: '' } : { words: v, kind: '' };
 }

@@ -45,7 +45,6 @@
  * @typedef {object} SubjectRef
  * @property {string} name   Subject as the qualification names it (e.g. "Further Mathematics").
  * @property {string} code   Universal subject tag the matching engine uses (e.g. "Mathematics_Advanced").
- * @property {string[]} [only]  Higher Level: the only subjects that count, by name, where two share the code.
  *
  * @typedef {object} QualificationSubjects   (every list optional; absent = none recorded)
  * @property {SubjectRef[]} [required]
@@ -67,8 +66,15 @@
  * @property {string} [read]      No quote is held: who read the page, and when. The row stays partial.
  * @property {string} [unconfirmed]  Not read on this qualification's page: where it comes from. Never "not met".
  *
+ * @typedef {object} IbMaths   (IB rows that require maths; docs/requirements-data.md, "IB maths course")
+ * @property {'AA' | 'AI' | 'either' | 'unstated'} hl  Which course counts at Higher Level.
+ * @property {'AA' | 'AI' | 'either' | 'none' | 'unstated' | 'unclear'} sl  The same at Standard Level. none: not enough. unclear: not confirmed whether it is.
+ * @property {'quote' | 'record'} [from]  The page's own words, or only Altiora's notes of it.
+ * @property {'AA' | 'AI'} [prefers]      Preferred, where either counts.
+ *
  * @typedef {object} RequirementEntry
  * @property {SubjectRule[]} [rules]
+ * @property {IbMaths} [maths]
  * @property {VerificationStatus} status
  * @property {string[]} [items]          Requirement statements as published (verified/partial only).
  * @property {true} [none]               The source was checked and lists no requirement here.

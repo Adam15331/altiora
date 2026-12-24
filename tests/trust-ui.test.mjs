@@ -71,4 +71,10 @@ test('checkStatusHtml: glyph and text for each comparison status, never colour a
     assert.match(html, new RegExp(`<span aria-hidden="true">[^<]+</span> ${label}</span>$`));
   }
   assert.match(UI.checkStatusHtml('likely'), /data-check-status="insufficient-data"/);
+  // An indicative level is reached or not. It is never a requirement that is "Met" or "Not met".
+  const one = { levels: [{ met: false }] }, some = { levels: [{ met: true }, { met: false }] };
+  assert.match(UI.checkStatusHtml('not-met', one), />!<\/span> Below the indicative level</);
+  assert.doesNotMatch(UI.checkStatusHtml('not-met', one), /✕|Not met|verdict--reach/);
+  assert.match(UI.checkStatusHtml('met', { levels: [{ met: true }] }), /Reaches the indicative level/);
+  assert.match(UI.checkStatusHtml('met', some), /Reaches the lowest indicative level/);
 });

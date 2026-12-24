@@ -65,7 +65,7 @@
     ungraded: { tone: 'amber', icon: '◑', group: 'Subjects look right, or none are listed. Add your grades to compare' },
     // Everything else may be right, but one thing the course requires isn’t settled.
     confirm:  { tone: 'amber', icon: '◔', group: 'A subject requirement to confirm first' },
-    below:    { tone: 'amber', icon: '◯', group: 'Your predicted grades look below the offer' },
+    below:    { tone: 'amber', icon: '◯', group: 'Your predicted grades look below the published ones' },
     whole:    { tone: 'unconfirmed', icon: '◔', group: 'No set grades: the whole application is read' },
     unclear:  { tone: 'amber', icon: '◔', group: 'Not enough checked information' },
     start:    { tone: 'none', icon: '', group: 'Add your subjects to compare' },
@@ -170,7 +170,7 @@
     // A subject the course names in a required choice isn't a preference as well, whichever qualification's row holds the choice.
     const listed = new Set(records.flatMap(r => r.entry?.rules ?? []).flatMap((/** @type {any} */ x) => x.of));
     const wanted = own?.entry?.subjects?.preferred ?? (course.requirements?.preferred ?? []).map((/** @type {string} */ code) => ({ code, name: subjectName(code, records) }));
-    const preferred = hasSubjects ? uniq(wanted.filter((/** @type {any} */ x) => x.code && !have.has(x.code) && !listed.has(x.code)).map((/** @type {any} */ x) => x.name)) : [];
+    const preferred = hasSubjects ? uniq([...(result?.preferred ?? []), ...wanted.filter((/** @type {any} */ x) => x.code && !have.has(x.code) && !listed.has(x.code)).map((/** @type {any} */ x) => x.name)]) : [];
     const subjectsRead = [own, subjectRow].some(r => r && ['verified', 'needs-review'].includes(shown(r)));
     // A subject they take, at a level Altiora can't confirm for their qualification.
     const level_ = subjectChecks.filter(c => c.status === 'insufficient-data').map(c => c.required.replace(/ \(required\)$/, ''));
@@ -183,8 +183,8 @@
     const noteKey = /** @type {Record<string, string>} */ ({ UK_A_Level: 'aLevels', IB: 'ib' })[system ?? ''], note = noteKey ? course.subjectNote?.[noteKey] : null;
     // The fixed subjects they take, once each: "Chemistry at Higher Level" says more than "Chemistry".
     const taken = subjectChecks.filter(c => isSubject(c) && c.status === 'met').map(c => c.required.replace(/ \([^)]*\)/g, '')), has = uniq(taken.filter(x => !taken.some(y => y !== x && y.startsWith(x))));
-    // "Chemistry at Higher Level" already says "Chemistry".
-    const once = (/** @type {string[]} */ l) => uniq(l).filter(x => !l.includes(`${x} at Higher Level`));
+    // "Chemistry at Higher Level" already says "Chemistry", and "Mathematics: Analysis and Approaches" says "Mathematics".
+    const once = (/** @type {string[]} */ l) => uniq(l).filter(x => !l.includes(`${x} at Higher Level`) && !l.some(y => y.startsWith(`${x.replace(/ at Higher Level$/, '')}: `)));
     /** @type {Subjects} */
     const subjects = {
       rule: ruled, check, asks: uniq(pending.map(c => c.ask).filter(Boolean)), has, open: hasSubjects && !lacking.length && (ruled === 'choice' || level_.length > 0 || !!note), level: hasSubjects ? uniq(level_) : [],
@@ -203,11 +203,11 @@
     // Higher Level scores the record holds as data. Current grades below them put the offer at risk; without any, it is a question.
     const higher = all.find(c => /#hl-grades$/.test(c.key)), scored = !!own?.entry?.hlGrades && !!higher, lowNow = scored && gradeState === 'meets' && higher.status === 'at-risk', askHigher = scored && higher.status === 'insufficient-data';
     if (lowNow) grades.state = 'close';
-    // A published lower boundary isn't an offer, and it differs between the programmes one record covers.
-    const boundary = offer?.boundary ?? null, reached = boundary?.levels.filter((/** @type {any} */ l) => l.met) ?? [], above = boundary?.levels.filter((/** @type {any} */ l) => !l.met) ?? [];
+    // A published lower boundary isn't an offer: it indicates the grades the university expects. It can differ between the programmes one record covers.
+    const boundary = offer?.boundary ?? null, reached = boundary?.levels.filter((/** @type {any} */ l) => l.met) ?? [], above = boundary?.levels.filter((/** @type {any} */ l) => !l.met) ?? [], several = (boundary?.levels.length ?? 0) > 1, indicative = boundary ? `${boundary.by}’s indicative ${rule?.predicted === 'total' ? 'score' : 'grades'}` : '', line = indicative.replace(/grades$/, 'level');
     if (boundary) Object.assign(grades, { boundary: true, part: grades.state === 'meets' && above.length > 0 });
     if (own?.entry?.otherDegree && alt?.grades.offer && grades.offer) grades.asks = `${grades.offer} for the ${own.entry.degree.name}, ${alt.grades.offer} for the ${own.entry.otherDegree.degree.name}`;
-    if (boundary) grades.offer = `${boundary.levels[0].need} to ${boundary.levels.at(-1).need}${rule?.predicted === 'total' ? ' points' : ''}, depending on the programme`;
+    if (boundary) grades.offer = `${several ? `${boundary.levels[0].need} to ` : ''}${boundary.levels.at(-1).need}${rule?.predicted === 'total' ? ' points' : ''}${several ? ', depending on the programme' : ''}`;
     // The offer is met on what was entered, but a grade it names is blank.
     const blank = ['meets', 'close'].includes(gradeState) && rules.some(c => c.yours === 'No predicted grade entered');
     if (blank) grades.state = 'unknown';
@@ -258,11 +258,11 @@
     // Guidance to read ("we suggest four years of maths") is not a requirement, so it leaves the label standing.
     const none = subjects.state === 'none-listed', guide = subjects.state === 'rule' && subjects.rule === 'unread', certain = subjects.sure && !subjects.rule && (grades.sure || !offer), suit = subjects.sure ? 'Subjects fit' : 'Subjects look right';
     const words = /** @type {Record<Key, string>} */ ({
-      fits: boundary && !guide ? `${none ? 'No required subjects listed' : suit}. Grades reach the expected minimum${above.length ? ' for some programmes' : ''}` : guide ? 'Grades look right. Subject advice to read' : none ? (certain ? 'Grades fit. No required subjects listed' : 'Grades look right. No required subjects listed') : certain ? 'Subjects and grades fit' : 'Subjects and grades look right',
-      close: 'Predicted grades fit, current grades don’t yet',
+      fits: boundary && !guide ? `${none ? 'No required subjects listed' : suit}. ${rule?.predicted === 'total' ? 'Total reaches' : 'Grades reach'} ${line}${above.length ? ' for some programmes' : ''}` : guide ? 'Grades look right. Subject advice to read' : none ? (certain ? 'Grades fit. No required subjects listed' : 'Grades look right. No required subjects listed') : certain ? 'Subjects and grades fit' : 'Subjects and grades look right',
+      close: boundary ? `Predicted ${rule?.predicted === 'total' ? 'total reaches' : 'grades reach'} ${line}, current grades to work on` : 'Predicted grades fit, current grades don’t yet',
       confirm: subjects.state === 'level' ? 'Subject level to confirm' : subjects.rule === 'choice' ? 'Subject requirement to confirm' : 'One requirement to confirm',
-      below: boundary ? 'Grades below the expected minimum' : alt && offer?.status === 'not-met' && alt.grades.state === 'meets' ? `${grades.sure ? `${alt.key === 'ungraded' ? 'Total meets' : 'Meets'} the ${second} offer, not the ${first}` : `Looks right for the ${second}, below the ${first} offer`}` : offer?.status !== 'not-met' ? `${named.length === 1 ? 'One grade' : 'Some grades'} ${grades.sure ? '' : named.length === 1 ? 'looks ' : 'look '}below what it asks for` : grades.sure ? 'Grades below the offer' : 'Grades look below the offer',
-      ungraded: askHigher && offer?.status === 'met' ? `${suit}, and so does your total. Higher Level grades to check` : guide || none ? 'Grades not compared yet' : `${suit}. Grades not compared yet`,
+      below: boundary && offer?.status === 'not-met' ? `${rule?.predicted === 'total' ? 'Total' : 'Grades'} below ${line}` : alt && offer?.status === 'not-met' && alt.grades.state === 'meets' ? `${grades.sure ? `${alt.key === 'ungraded' ? 'Total meets' : 'Meets'} the ${second} offer, not the ${first}` : `Looks right for the ${second}, below the ${first} offer`}` : offer?.status !== 'not-met' ? `${named.length === 1 ? 'One grade' : 'Some grades'} ${grades.sure ? '' : named.length === 1 ? 'looks ' : 'look '}below what it asks for` : grades.sure ? 'Grades below the offer' : 'Grades look below the offer',
+      ungraded: askHigher && offer?.status === 'met' ? `${boundary ? `Total reaches ${indicative}` : `${suit}, and so does your total`}. Higher Level grades to check` : guide || none ? 'Grades not compared yet' : `${suit}. Grades not compared yet`,
       whole: subjects.state === 'met' ? `${suit}. No set grades` : 'No set grades: whole application read',
       unclear: subjects.state === 'met' ? `${suit}. Grades can’t be compared` : 'Not enough checked information',
       missing: 'Missing a required subject',
@@ -277,11 +277,14 @@
     /* ── In plain words ── */
     /** @type {string[]} */ const say = [];
     const mine = grades.yours.replace(/^Predicted /, '').replace(/;.*$/, '').replace(/ \(\d needed\)$/, '');
-    const total = rule?.predicted === 'total', published = boundary ? `${boundary.by}’s expected lower boundary` : `the published ${first ? `${first} ` : ''}offer`;
+    const total = rule?.predicted === 'total', published = boundary ? indicative : `the published ${first ? `${first} ` : ''}offer`;
     const beyond = above.map((/** @type {any} */ x) => `${x.for} (${x.need})`).join(' or ');
     const pred = `your predicted ${total ? 'total' : 'grades'} (${mine})`, be = total ? 'is' : 'are', meet = total ? 'meets' : 'meet';
     const asked = `${joinAnd(named.map(s => `${s.need} in ${s.subject}`))}, and you’re predicted ${named.length === 1 ? named[0].have : joinAnd(named.map(s => `${s.have} in ${s.subject}`))}`;
-    const gradeClause = boundary && grades.state === 'meets' ? `${pred} ${total ? 'reaches' : 'reach'} ${published} for ${above.length ? `some programmes (${reached.map((/** @type {any} */ x) => x.need).join(' and ')}), but not for ${beyond}` : `every programme (${grades.offer.split(',')[0]})`}`
+    // One indicative figure is stated beside the student's own, with no verdict: neither "meets" nor "not eligible".
+    const beside = boundary && !several && ['meets', 'close', 'below'].includes(grades.state) ? [`${indicative} ${be} ${total ? `${boundary.levels[0].need} IB points` : boundary.levels[0].need}. Your predicted ${total ? 'score' : 'grades'} ${be} ${mine.replace(/ points$/, '')}`,
+      ...(lowNow ? [`It also asks for ${higher.required}, and your current ones are lower`] : grades.state === 'close' ? ['Your current grades are lower'] : grades.state === 'below' && offer?.status !== 'not-met' ? [`It also asks for ${asked}`] : [])].join('. ') : '';
+    const gradeClause = beside ? beside : boundary && grades.state === 'meets' ? `${pred} ${total ? 'reaches' : 'reach'} ${published} for ${above.length ? `some programmes (${reached.map((/** @type {any} */ x) => x.need).join(' and ')}), but not for ${beyond}` : `every programme (${grades.offer.split(',')[0]})`}`
       : lowNow ? `${pred} ${meet} ${published} (${grades.offer}), but it also asks for ${higher.required}, and your current ones are lower`
       : grades.state === 'below' && offer?.status !== 'not-met' ? (offer ? `${pred} ${meet} ${published} overall (${grades.offer}), but it also asks for ${asked}` : `it asks for ${asked}`)
       : grades.state === 'below' ? `${pred} ${be} below ${published} (${grades.offer})`
@@ -302,9 +305,9 @@
       else if (guide) say.push('Altiora hasn’t compared your subjects with this course. Read what it suggests under Entry requirements.');
       if (note) say.push(extras[extras.length - 1].text);
       if (subjects.open && has.length) say.push(`You take ${joinAnd(has)}, which it ${subjects.sure ? 'requires' : 'seems to require'}.`);
-      say.push(gradeClause ? (start ? `${start}, ${grades.state === 'below' && offer?.status === 'not-met' ? 'but' : 'and'} ${gradeClause}.` : `${cap(gradeClause)}.`) : start ? `${start}.` : subjects.open || guide ? '' : 'Altiora hasn’t checked which subjects this course needs.');
+      say.push(...(beside && start ? [`${start}.`] : []), gradeClause ? (start && !beside ? `${start}, ${grades.state === 'below' && offer?.status === 'not-met' ? 'but' : 'and'} ${gradeClause}.` : `${cap(gradeClause)}.`) : start ? `${start}.` : subjects.open || guide ? '' : 'Altiora hasn’t checked which subjects this course needs.');
     }
-    if (boundary && gradeClause) say.push(`${boundary.by} calls this the lowest it expects. Reaching it isn’t an offer.`);
+    if (boundary && gradeClause) say.push(`${offer?.status === 'not-met' ? '' : `Reaching ${total ? 'it' : 'them'} isn’t an offer. `}Admission is competitive and considers other factors.`);
     const askFor = (/** @type {any} */ c, /** @type {string} */ who) => `${who} also asks for ${c.required}. Altiora only has your predicted total, so add your current Higher Level grades to compare them.`;
     if (askHigher && grades.state === 'meets' && subjects.state !== 'missing') say.push(askFor(higher, first ? `The ${first}` : 'It'));
     /** The record's second degree, in its own sentences. */
@@ -349,7 +352,7 @@
    * What the course publishes, as one fact: an offer, both degrees' offers where a record holds two, or a lower boundary, never called an offer.
    * @param {Assessment} a @returns {{label: string, text: string}}
    */
-  const offerFact = a => ({ label: a.grades.boundary ? 'Expected minimum' : 'Asks for', text: a.grades.asks ?? a.grades.offer });
+  const offerFact = a => ({ label: a.grades.boundary ? (/points/.test(a.grades.offer) ? 'Indicative score' : 'Indicative grades') : 'Asks for', text: a.grades.asks ?? a.grades.offer });
 
   /**
    * The four parts as short facts, for a card, a comparison or a copy.
@@ -479,9 +482,11 @@
     const of = (/** @type {Key[]} */ ...ks) => items.filter(x => ks.includes(x.assessment.key));
     // Reaching a lower boundary isn't meeting an offer, so it is never counted as within the student's grades.
     const met = of('fits', 'close'), least = met.filter(x => x.assessment.grades.boundary), within = met.filter(x => !least.includes(x)), above = of('below'), missing = of('missing', 'gap'), whole = of('whole'), confirm = of('confirm'), open = [...of('unclear', 'ungraded', 'start'), ...least], totals = of('ungraded').length === items.length && items.every(x => x.assessment.grades.state === 'meets');
+    // An indicative level isn't something a university asks for.
+    const asks = above.some(x => x.assessment.grades.boundary) ? 'looks' : 'asks';
     const compared = within.length + above.length, far = above.filter(x => isFar(x.assessment));
     const n = (/** @type {number} */ k, one = 'course', many = 'courses') => `${k} ${k === 1 ? one : many}`;
-    const kind = !items.length ? 'empty' : of('ungraded').length === items.length ? 'add-grades' : !compared ? (whole.length === items.length ? 'whole' : confirm.length === items.length ? 'confirm' : 'unclear')
+    const kind = !items.length ? 'empty' : of('ungraded').length === items.length ? 'add-grades' : !compared ? (whole.length === items.length ? 'whole' : confirm.length === items.length ? 'confirm' : least.length === items.length ? 'indicative' : 'unclear')
       : !within.length ? (far.length === above.length ? 'very-ambitious' : 'ambitious') : !above.length ? 'comfortable' : far.length >= 3 && within.length === 1 ? 'top-heavy' : 'mixed';
     const all = above.length === items.length;
     const headline = /** @type {Record<string, string>} */ ({
@@ -489,10 +494,11 @@
       'add-grades': totals ? `Your subjects and predicted total suit ${items.length === 1 ? 'this course' : 'these courses'}. Add your current Higher Level grades to check the rest.` : 'Your subjects suit these courses. Add predicted grades to see how the offers compare.',
       whole: 'These universities read the whole application, so there are no set grades to compare.',
       confirm: items.length === 1 ? 'Your course has a subject requirement to confirm first.' : 'Every course on your list has a subject requirement to confirm first.',
+      indicative: `Your predicted grades reach the indicative level for ${items.length === 1 ? 'this course' : 'these courses'}.`,
       unclear: 'Altiora can’t compare enough of these courses with your grades yet.',
-      'very-ambitious': `${all ? (items.length === 1 ? 'Your course asks' : 'Every course on your list asks') : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? 'asks' : 'ask'}`} for grades well above your predicted ones.`,
-      ambitious: `${all ? (items.length === 1 ? 'Your course asks' : 'Every course on your list asks') : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? 'asks' : 'ask'}`} for a little more than your predicted grades.`,
-      'top-heavy': 'Most of your list asks for grades well above your predicted ones.',
+      'very-ambitious': `${all ? (items.length === 1 ? `Your course ${asks}` : `Every course on your list ${asks}`) : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? asks : asks.slice(0, -1)}`} for grades well above your predicted ones.`,
+      ambitious: `${all ? (items.length === 1 ? `Your course ${asks}` : `Every course on your list ${asks}`) : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? asks : asks.slice(0, -1)}`} for a little more than your predicted grades.`,
+      'top-heavy': `Most of your list ${asks} for grades well above your predicted ones.`,
       comfortable: `Your predicted grades ${within.every(x => x.assessment.grades.sure && x.assessment.confidence.sameYear !== false) ? 'meet' : 'look right for'} every offer Altiora can compare here.`,
       mixed: 'Your list has courses above your predicted grades and courses within them.',
     })[kind];
@@ -504,13 +510,15 @@
       mixed: 'That’s a useful spread. Make sure you’d be glad to do every one of them.',
       whole: 'Grades still matter, alongside essays, activities and references. A course that publishes its grades would give you something firmer to plan around.',
       confirm: 'Open it to see exactly what to check. Ask the university if its page doesn’t say.',
+      indicative: 'That isn’t an offer, so add one or two courses whose published offers you already meet.',
       unclear: 'Check each official page, or save a course whose grades Altiora has checked.',
     })[kind] ?? '';
     const lines = [
       ...missing.map(x => { const { sure, missing: lacks } = x.assessment.subjects, c = x.assessment.confidence; return `${sure && c.sameYear === false ? `For ${c.forYear} entry, ` : ''}${x.name} ${sure ? 'requires' : 'seems to require'} ${joinAnd(lacks)}, which you don’t take.`; }),
       ...(whole.length && kind !== 'whole' ? [`${joinAnd(whole.map(x => x.name))} ${whole.length === 1 ? 'reads' : 'read'} the whole application, so ${whole.length === 1 ? 'it isn’t' : 'they aren’t'} counted as within or above your grades.`] : []),
       ...(kind === 'confirm' && items.length === 1 ? [] : confirm).map(x => `${x.name} has a subject requirement to confirm.`),
-      ...least.map(x => `${x.name} publishes a minimum it expects, not an offer, so it isn’t counted as within your grades.`),
+      ...least.map(x => `${x.name} publishes an indicative level, not an offer, so it isn’t counted as within your grades.`),
+      ...above.filter(x => x.assessment.grades.boundary).map(x => `${x.name} publishes an indicative level, not an offer. Admission considers other factors too.`),
       ...(open.length > least.length && compared ? [`${n(open.length - least.length)} can’t be compared yet.`] : []),
     ];
     return { kind, headline, advice, lines, needsAlternative: ['very-ambitious', 'ambitious', 'top-heavy'].includes(kind) || (missing.length > 0 && !within.length),

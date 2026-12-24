@@ -29,6 +29,8 @@
 /** @typedef {import('./requirement-records.js').RequirementRecord} RequirementRecord */
 
 (function (/** @type {any} */ root) {
+  const node = typeof module !== 'undefined' && module.exports;
+  /** @type {any} */ const IbHl = node ? require('./ib-hl.js') : root.AltioraIbHl;
   /** @type {typeof import('./requirement-records.js')} */
   const Records = typeof module !== 'undefined' && module.exports ? require('./requirement-records.js') : root.AltioraRequirementRecords;
   /** @type {typeof import('./trust-ui.js')} */
@@ -40,7 +42,7 @@
   const NOT_APPLICABLE_TEXT = Records.NOT_APPLICABLE_TEXT;
   const NOT_RECORDED_TEXT = 'Not recorded';
   const WITHHELD_TEXT = 'Not shown — see note';
-  const { SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ASK_LABEL, BOUNDARY_LABEL, rulesText, asksText, boundaryText, degreeText } = Records;
+  const { SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, MATHS_LABEL, ASK_LABEL, boundaryLabel, rulesText, asksText, boundaryText, degreeText } = Records;
 
   /** @param {string} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -120,7 +122,7 @@
    */
   function scoreFact(category, entry) {
     const label = category.scoreLabel ?? 'Grades';
-    if (entry.boundary) return factHtml(BOUNDARY_LABEL, esc(boundaryText(entry)));
+    if (entry.boundary) return factHtml(boundaryLabel(entry), esc(boundaryText(entry)));
     if (entry.typicalOffer) return factHtml(label, esc(entry.typicalOffer));
     if (entry.overallScore != null) return factHtml(label, `${esc(entry.overallScore)} points`);
     const withheld = (entry.withheld ?? []).some(w => w === 'typicalOffer' || w === 'overallScore');
@@ -135,6 +137,7 @@
       const list = subjects[/** @type {string} */ (group)];
       if (list?.length) facts.push(factHtml(label, esc(list.map(x => x.name).join(', '))));
     }
+    if (entry.maths) facts.push(factHtml(MATHS_LABEL, esc(IbHl.mathsText(entry.maths))));
     if (rulesText(entry)) facts.push(factHtml(RULE_LABEL, esc(rulesText(entry, category.id === 'ib' || undefined))));
     if (asksText(entry)) facts.push(factHtml(ASK_LABEL, esc(asksText(entry))));
     for (const [key, label] of TEXT_FACTS) {

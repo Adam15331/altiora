@@ -17,8 +17,9 @@
  *   universityContext.tier / .intlFriendly / .notes
  *
  * ibHL tag semantics (IB Higher Level subject requirements):
- *   Mathematics_Advanced = HL Mathematics: Analysis and Approaches ONLY
- *   Mathematics_Standard = HL Mathematics with either AA or AI accepted
+ *   (how high the maths is, not which course: that is the IB row's `maths` in data/requirements)
+ *   Mathematics_Advanced = HL Mathematics
+ *   Mathematics_Standard = HL Mathematics
  *
  * ADDITIVE — admissionTestRelations (optional):
  *   { <testCode>: "required" | "optional-lower-offer" } per course.
@@ -2733,15 +2734,15 @@ const courses = [
   {
     id: "hk-cs-hku", name: "Computer Science BEng(CompSc)",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BEng", category: "cs",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics"], useful: ["Computer_Science"] },
-    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Strong HL Mathematics expected; IB 36 is HKU's published expected lower boundary (indicative, excludes bonus points), competitive intake is higher." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Mathematics_Advanced","Physics","Computer_Science"] },
+    grades: { aLevels: "A*A*A", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics at Higher Level grade 6, or Standard Level grade 7, in either course. Also one of Biology, Chemistry, Physics, Economics or Computer Science at Higher Level grade 5, or Standard Level grade 6." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Admitted via HKU's Computing and Data Science scheme (JUPAS JS6999); students take BEng in Computer Science. Indicative expected lower boundary: IB 36 or A-Level AAA - real intake is competitive and higher.",
+    notes: "Admitted through HKU's Computing and Data Science scheme (JUPAS JS6999); students then take the BEng in Computer Science. HKU's indicative level is IB 38 or A-Level A*A*A, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-maths-hku", name: "Mathematics BSc",
@@ -2772,81 +2773,84 @@ const courses = [
   {
     id: "hk-law-hku", name: "Law LLB",
     university: "University of Hong Kong", country: "HK", degreeLevel: "LLB", category: "law",
-    requirements: { essential: ["English"], preferred: ["History","Economics"], useful: ["Philosophy","Mathematics_Standard"] },
-    grades: { aLevels: "A*A*A*", ib: 41, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No prescribed HL subjects; IB English A (SL or HL) noticeably strengthens an application. IB 41 is HKU's published expected lower boundary (indicative)." },
+    requirements: { essential: [], preferred: [], useful: ["English","History","Economics","Philosophy","Mathematics_Standard"] },
+    noSubjectRequirements: true,
+    grades: { aLevels: "A*A*A*", ib: 40, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No particular subjects are required. Grade 6 or above in every subject, and 19 points across three Higher Level subjects." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Very competitive, interview-assessed; no fixed subject prerequisites but strong English (IB English A) is a real advantage. Indicative expected lower boundary: IB 41 or A-Level A*A*A*.",
+    notes: "Very competitive, with an interview for shortlisted applicants. No specific subjects are required. HKU's indicative level is IB 40 or A-Level A*A*A*, not an offer.",
   },
   {
     id: "hk-economics-hku", name: "Economics BEcon/BEcon&Fin",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BEcon", category: "economics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Statistics"] },
-    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "HL Mathematics (grade 5+) expected by HKU Business School; IB 36 is the published expected lower boundary (indicative)." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Economics","Mathematics_Advanced","Statistics"] },
+    grades: { aLevels: "A*A*A*", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics: Analysis and Approaches at Higher Level grade 5 or Standard Level grade 6, or Applications and Interpretation at Higher Level grade 6 or Standard Level grade 7. Also English A at grade 5, or English B at grade 6." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Offered by HKU Business School as BEcon or BEcon&Fin (JUPAS JS6767); strong maths required (IB HL Maths 5+ or A-Level Maths A). Indicative expected lower boundary: IB 36 or A-Level AAA; selection is holistic with possible interview.",
+    notes: "Offered by HKU Business School as BEcon or BEcon&Fin (JUPAS JS6767). Mathematics is required. HKU's indicative level is IB 38 or A-Level A*A*A*, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-business-hku", name: "Business Administration BBA",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BBA", category: "business",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Business","Statistics"] },
-    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "HL Mathematics (grade 5+) required by HKU Business School; IB 36 is the published expected lower boundary (indicative)." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Economics","Mathematics_Advanced","Business","Statistics"] },
+    grades: { aLevels: "A*A*A*", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics at Higher Level grade 5, or Standard Level grade 6, in either course. Also English A at grade 5, or English B at grade 6." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "HKU Business School BBA (JUPAS JS6755); maths is load-bearing (IB HL Maths 5+ or A-Level Maths A). Indicative expected lower boundary: IB 36 or A-Level AAA; 2024 DSE median 34 (weighted Eng/Maths formula).",
+    notes: "HKU Business School BBA (JUPAS JS6755). Mathematics is required. HKU's indicative level is IB 38 or A-Level A*A*A*, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-architecture-hku", name: "Architectural Studies BA(ArchStud)",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BA", category: "architecture",
     requirements: { essential: [], preferred: [], useful: ["Mathematics_Standard","Art_Design","Physics","History"] },
     noSubjectRequirements: true,
-    grades: { aLevels: null, ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No specific subjects are required. 34 is HKU’s expected lower boundary, not a guarantee. A portfolio is required." },
+    grades: { aLevels: "A*AA", ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No specific subjects are required. A portfolio is required." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "HKU's architecture entry is the 4-year BA in Architectural Studies (JUPAS JS6004), followed by the MArch for professional qualification. Portfolio required (max 5 A4 pages, PDF); expected lower boundary IB 34.",
+    notes: "HKU's architecture entry is the 4-year BA in Architectural Studies (JUPAS JS6004), followed by the MArch for professional qualification. Portfolio required (max 5 A4 pages, PDF). HKU's indicative level is IB 34 or A-Level A*AA, not an offer.",
   },
   {
     id: "hk-pharmacy-hku", name: "Pharmacy BPharm",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BPharm", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: "A*A*A", ib: 37, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "HL Chemistry compulsory; IB 37 is HKU's published expected lower boundary (indicative). HL Biology helpful but not formally required." },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Biology","Mathematics_Standard","Physics"] },
+    grades: { aLevels: "A*A*A*", ib: 39, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Chemistry at Higher Level, grade 4 or above." },
+    subjectNote: { aLevels: "A good working knowledge of Cantonese", ib: "A good working knowledge of Cantonese" },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Chemistry essential (IB HL Chemistry compulsory). Indicative expected lower boundary: IB 37 or A-Level A*A*A; HKUMed's published 'competitive score' reflects recent successful applicants, not a cutoff.",
+    notes: "Chemistry is required (at Higher Level for the IB), and a good working knowledge of Cantonese. HKU's indicative level is IB 39 or A-Level A*A*A*, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-psychology-hku", name: "Psychology BPsych",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BPsych", category: "psychology",
-    requirements: { essential: [], preferred: ["Psychology","Mathematics_Standard"], useful: ["Biology","Chemistry"] },
-    grades: { aLevels: "AAB", ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No prescribed HL subjects; IB 34 is the published expected lower boundary for BPsych (indicative)." },
+    requirements: { essential: [], preferred: [], useful: ["Psychology","Mathematics_Standard","Biology","Chemistry"] },
+    noSubjectRequirements: true,
+    grades: { aLevels: "A*A*A", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No specific subjects are required." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "HKU's dedicated Bachelor of Psychology (JUPAS JS6705), Faculty of Social Sciences; no fixed subject prerequisites and interviews may be arranged. Indicative expected lower boundary: IB 34 or A-Level AAB (excluding English/Chinese).",
+    notes: "HKU's Bachelor of Psychology (JUPAS JS6705), in the Faculty of Social Sciences. No specific subjects are required. HKU's indicative level is IB 38 or A-Level A*A*A, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-medicine-cuhk", name: "Medicine MBChB",
@@ -4712,14 +4716,14 @@ const courseVerification = {
   "sg-engineering-sutd": { status: "verified", source: "https://www.sutd.edu.sg/admissions/undergraduate/singapore-cambridge-gce-a-level/criteria-for-admission/", checkedDate: "2026-07-03", notes: "Programme exists: official degree title is Bachelor of Engineering (Engineering Product Development), confirmed on SUTD EPD pages and MOE CourseFinder (course sutd04). IMPORTANT admission model: students do NOT apply to EPD directly — they apply to SUTD as a whole, complete a common 3-term Freshmore curriculum, and select their pillar/major at the end of Term 3 (choice essentially guaranteed, no bidding). SUTD publishes NO grade cutoffs: no minimum IB score (explicitly stated, holistic 'comprehensive review'), and its A-Level 'Indicative Grade Profile' page is a descriptive profile, not a percentile IGP table — for 2025 offers: nearly 100% of Singapore-Cambridge A-Level admits took H2 Mathematics (about half scored A/B) and most took H2 Physics or H2 Chemistry; SUTD states Physics is NOT compulsory. IB: recommended HL Mathematics (AA or AI) plus at least one HL science (e.g. Physics or Chemistry); other combinations considered; good passes in at least 3 HL + 1 SL subjects plus TOK. International A-Levels: good passes in at least 3 A-Level subjects in the same sitting; strong Maths + Physics/Chemistry preferred. No admission test; shortlisted candidates are interviewed by SUTD faculty; portfolio optional; from AY2026 Singapore A-Level applicants need a pass in Project Work. Stored ibHLNote '655 at HL' is NOT published by SUTD and was removed; stored 'essential Physics' tag conflicts with SUTD's statement that Physics is not compulsory (Physics OR Chemistry preferred) — flagged but tags left to caller. Unpublished fields (aLevels, ib, ap, sgALevels, hkDse cutoffs) confirmed null as of 2026-07-03." },
   "sg-architecture-sutd": { status: "partial", source: "https://www.sutd.edu.sg/asd/education/undergraduate/curriculum/", checkedDate: "2026-12-23", notes: "RE-VERIFIED 2026-12-23 after the old address stopped existing: no minimum IB score, and Mathematics with a science recommended, both confirmed; Art and Design as a preferred subject not confirmed. Pages quoted: see data/requirements/2027.js. EARLIER (2026-07-03, https://asd.sutd.edu.sg/programme/bachelor-of-science-architecture-and-sustainable-design/): Remapped from \"Architecture & Sustainable Design BArch\" (SUTD's undergraduate architecture programme confers a Bachelor of Science (Architecture and Sustainable Design), not a BArch; the professional degree is the subsequent Master of Architecture (MArch).). CREDENTIAL CORRECTION: the degree is a Bachelor of Science (Architecture and Sustainable Design) — BSc, NOT BArch — 8 academic terms, confirmed on the official ASD pillar pages. Professional architect qualification requires continuing to SUTD's Master of Architecture (MArch). Admission model: students do NOT apply to ASD — they apply to SUTD generally, complete the common Freshmore curriculum, and select the ASD pillar at the end of Term 3. Admission criteria are therefore university-wide: no minimum IB score (holistic review); recommended HL Maths (AA or AI) + one HL science, other combinations considered; A-Level descriptive profile (nearly all admits took H2 Maths, most H2 Physics/Chemistry); no per-programme IGP published. Portfolio is explicitly OPTIONAL for undergraduate application (SUTD ASD FAQ), not required; shortlisted candidates are interviewed. Stored ibHL of [Mathematics_Standard] corrected to the university-wide HL Maths recommendation. All grade cutoff fields confirmed as not published (null) as of 2026-07-03." },
   "hk-medicine-hku": { status: "verified", source: "https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-medicine-and-bachelor-of-surgery/", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against the whole official page (2027-28 entry): Biology OR Chemistry, not both, at A-Level, IB Higher Level and HKDSE; no preferred subject; A-Level expected minimum 4A* in four subjects; IB 43, no Higher Level grade stated; fluent Chinese (Cantonese or Mandarin); UCAT optional. Not on the page any more, so removed: IB HL Chemistry minimum grade 4, the early interview for predicted 42+, the 2025 DSE median of 45. Quotes: see data/requirements/2027.js." },
-  "hk-cs-hku": { status: "verified", source: "https://www.cds.hku.hk/prospective-students/undergraduate/6999-computing-and-data-science/", checkedDate: "2026-07-03", notes: "Remapped from \"Computer Science BSc\" (HKU awards Computer Science as BEng(CompSc), not BSc; since 2024 it sits in the School of Computing and Data Science with JUPAS admission code JS6999.). Computer Science at HKU is NOT a BSc: it is the Bachelor of Engineering in Computer Science [BEng(CompSc)] under the School of Computing and Data Science, admitted via JUPAS code JS6999 'Computing and Data Science' (students choose BEng(CompSc) or BEng(AI&DataSc) after admission). International admission score reference (official brochure, surfaced via search): expected lower boundary IB 36 / GCE A-Level 3A for Computing and Data Science - indicative lower boundary, not a guarantee; stored IB 31 was the university-wide general minimum, replaced with the programme-level boundary. Good grades in Mathematics required. 2025 JUPAS DSE median for JS6999 not surfaced from an official snippet this session." },
+  "hk-cs-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
   "hk-engineering-hku": { status: "verified", source: "https://ugadmissions.engg.hku.hk/", checkedDate: "2026-12-23", notes: "RE-VERIFIED 2026-12-23 after the old page was removed: Mathematics and one science (Biology, Chemistry or Physics), not Physics itself; A-Level boundary AAA→A*AA; IB 34 unchanged, Higher Level not stated. Pages quoted: see data/requirements/2027.js. EARLIER (2026-07-03, https://ugadmissions.engg.hku.hk/admission-requirements): Real programme: Bachelor of Engineering (BEng), Faculty of Engineering; JUPAS BEng common scheme JS6963 (Civil, Computer Engineering, EE, ME etc.). Official faculty requirement: BEng applicants need good grades in Mathematics and Biology/Chemistry/Physics. Official international admission score reference (brochure, surfaced via search): standard BEng programmes (CivE, ME, Data & Systems Eng) expected lower boundary IB 34 / A-Level 3A; the BEng Elite Programme is IB 40 / 3A*. Stored IB 31 (general university minimum) replaced with the programme boundary 34, labelled indicative. Official 2025 DSE median for JS6963 not surfaced in a search snippet this session (only a third-party ~25 weighted Best 5 figure, not used)." },
-  "hk-law-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-laws", checkedDate: "2026-07-03", notes: "Real programme: Bachelor of Laws (LLB), JUPAS JS6406 (the stored guess JS6004 belongs to Architectural Studies). Official international admission score reference (brochure, surfaced via search): LLB expected lower boundary IB 41 / GCE A-Level 3A* (BA&LLB double degree: IB 40) - indicative, not a guarantee. Faculty FAQ (official): no specific subject prerequisites, but IB English A (Lang & Lit or Literature) applicants 'generally have a higher chance'; non-JUPAS assessment is academic merit + interview + supporting documents; LLB intake 92, roughly 30-40% of places open to non-JUPAS competition. DSE median for JS6406 not surfaced from an official snippet this session." },
-  "hk-economics-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-economics-bachelor-of-economics-and-finance", checkedDate: "2026-07-03", notes: "Remapped from \"Economics BA/BSocSci\" (HKU's economics degree is the Business School's BEcon/BEcon&Fin (JUPAS JS6767); it is not offered as a BA or BSocSci.). Programme name corrected: Economics at HKU is the 'Bachelor of Economics / Bachelor of Economics and Finance' (BEcon / BEcon&Fin), offered by HKU Business School, JUPAS JS6767 - not a BA/BSocSci. (JS6884 is BSc Quantitative Finance, a different programme.) Official international admission score reference (brochure, surfaced via search): BEcon&Fin/Business School cluster expected lower boundary IB 36 / A-Level 3A - indicative. Business School (official FAQ) requires strong maths (HL Mathematics grade 5+ or A-Level Maths A for business programmes) and may interview shortlisted non-JUPAS applicants; admission is holistic. DSE median for JS6767 not surfaced from an official snippet this session." },
-  "hk-business-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-business-administration", checkedDate: "2026-07-03", notes: "Real programme: Bachelor of Business Administration (BBA), HKU Business School, JUPAS JS6755 (specialised BBAs such as Acc&Fin JS6781 and IBGM JS6896 are separate codes with higher boundaries, e.g. IBGM 3A*1A). Official international admission score reference (brochure, surfaced via search): BBA expected lower boundary IB 36 / A-Level 3A (AP route: 4AP grade 5 + SAT 1470) - indicative. Business School requires HL Mathematics grade 5+ (or A-Level Maths A). Indicative DSE figure from HKU's official 2024 JUPAS admission score reference: JS6755 median 34 (formula 1.5xEng + 1.5xMath + Best 3 + 0.2x6th subject)." },
-  "hk-architecture-hku": { status: "verified", source: "https://www.arch.hku.hk/programmes/arch/bachelor-of-arts-in-architectural-studies/admissions/", checkedDate: "2026-07-03", notes: "Remapped from \"Architecture BArch\" (HKU does not offer an undergraduate BArch; the undergraduate route is BA(AS) (JS6004) followed by the postgraduate MArch.). Name corrected: HKU's undergraduate architecture degree is the Bachelor of Arts in Architectural Studies BA(AS), JUPAS JS6004 - there is no undergraduate BArch (the professional qualification is the postgraduate MArch). Portfolio requirement confirmed on the official faculty page: creative work samples in a PDF of max five A4 portrait pages, demonstrating architectural thinking, drawing and making. Official international admission score reference (brochure, surfaced via search): expected lower boundary IB 38 - stored value confirmed, labelled indicative. JUPAS guidance (official): admission chance higher if scored subjects average DSE Level 5-5* or above; exact 2025 median not surfaced in an official snippet." },
-  "hk-pharmacy-hku": { status: "verified", source: "https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-pharmacy/", checkedDate: "2026-07-03", notes: "Real programme: Bachelor of Pharmacy (BPharm), HKUMed, JUPAS JS6494. IB HL Chemistry confirmed as a requirement (official). Official international admission score reference (brochure, surfaced via search): expected lower boundary IB 37 / GCE A-Level 2A*1A - stored IB 37 confirmed, labelled indicative; HKUMed also publishes a 'competitive score' ('what most successful candidates achieved over the past few years' - explicitly not a guarantee). The previously stored Cantonese-requirement and interview details were not re-confirmed from an official snippet this session, so they are not asserted in the refreshed notes. DSE median for JS6494 not surfaced officially this session." },
-  "hk-psychology-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-psychology", checkedDate: "2026-07-03", notes: "Remapped from \"Psychology BSocSc\" (HKU introduced a standalone BPsych (JS6705); psychology is no longer one of the BSocSc (JS6717) majors, so BPsych is the correct flagship psychology entry route.). Programme re-mapped: HKU now offers a dedicated Bachelor of Psychology (BPsych), JUPAS JS6705, in the Faculty of Social Sciences - psychology is no longer taken via the BSocSc (JS6717), whose current core majors are Computational Social Science, Geography, Politics & Public Administration, Social Policy and Sociology. Official expected lower boundary (Faculty of Social Sciences / admissions pamphlet, surfaced via search): IB 34, or GCE A-Level 2A1B (excluding English and Chinese Language) - indicative reference, not a guarantee. Interviews may be arranged for selected JUPAS and non-JUPAS candidates; JUPAS preference given to first-choice applicants. No fixed subject prerequisites. DSE median for JS6705 not surfaced from an official snippet this session." },
+  "hk-law-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-economics-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-business-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-architecture-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-pharmacy-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-psychology-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
   "hk-medicine-cuhk": { status: "verified", source: "https://www.med.cuhk.edu.hk/study/prospective-students/undergraduate-study/programme-and-admission/mbchb-and-gps/admissions/non-jupas", checkedDate: "2026-07-03", notes: "Official CUHK Medicine non-JUPAS page (via search snippets, cross-checked across 2 queries): IB minimum final score >=42/45 with at least 6,7,7 in the three HL subjects; Chemistry OR Biology at HL required (both recommended) — matches stored data. GCE/IAL: 4 AL subjects (excluding Chinese and EPQ), Chemistry or Biology required, at least 3 AL grades cashed in within a 12-month period; specific letter grades not published as a hard cutoff. No admission test required — UCAT/MCAT etc. are optional supporting documents; selection is by panel interview, and CUHK states it selects students ranking around the top 1-2% of HKDSE or equivalent. DSE indicative (JUPAS JS4501, official faculty page): total HKDSE score of around 34 or higher on the programme scale (5**=7, 3 cores + 2-3 electives), interview required. Global Physician-Leadership Stream (GPS) is a separate JUPAS code JS4502: minimum criteria total score >=40 AND 5** in 4 subjects plus good interview performance (official JUPAS programme page). Stored IB 42 / HL 677 / no admission tests all confirmed." },
   "hk-cs-cuhk": { status: "partial", source: "https://www.cse.cuhk.edu.hk/admission/cscin/", checkedDate: "2026-07-03", notes: "Deep targeted pass 2026-07-03. Confirmed from official-domain-restricted searches (cse.cuhk.edu.hk, admission.cuhk.edu.hk, jupas.edu.hk): JS4412 Computer Science and Engineering (BCSEN) exists with department-based admission (since 2022); JUPAS selection is Best 5 HKDSE subjects with subject weighting, bonus points for 6th/7th subjects; minimum core grades Chi 3 / Eng 3 / Maths 2 / CSD 2 per programme-specific requirements page. CUHK DOES publish UQ/M/LQ admission grades in its official Admission-Grades-2025.pdf and an IB reference range in Reference_Scores.pdf, but admission.cuhk.edu.hk, all *.cuhk.edu.hk hosts and jupas.edu.hk are hard proxy-blocked (403 at CONNECT, relays also blocked) and no search snippet attributable to an official domain ever exposed the JS4412 table row. Third-party sites (BigExam/KongPaper) show LQ 40.4 / M 42.9 / UQ 44.5 for 2025 but are disallowed sources and were NOT stored. IB 30 remains the general non-JUPAS minimum (indicative), previously verified." },
   "hk-engineering-cuhk": { status: "partial", source: "https://www.erg.cuhk.edu.hk/erg/Jupas", checkedDate: "2026-07-03", notes: "Deep targeted pass 2026-07-03. Confirmed from official erg.cuhk.edu.hk snippets: Faculty of Engineering (JS4401) admits on Best 5 HKDSE subjects with subject weighting, bonus points for 6th/7th subjects; programme-based admission; total quota around 300 (JUPAS + non-JUPAS local); dedicated selection panel gives special consideration to applicants placing Engineering high in JUPAS choices, extending even to those missing the 4-core minimum. Published JS4401 UQ/M/LQ row (Admission-Grades-2025.pdf) and IB reference range (Reference_Scores.pdf) could not be surfaced: all official hosts proxy-blocked and no official-domain snippet exposed the table cells after 12+ query variants. IB 30 remains the general non-JUPAS minimum (indicative), previously verified." },

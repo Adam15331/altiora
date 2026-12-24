@@ -1,3 +1,4 @@
+/* global require */
 // @ts-check
 /* ═══════════════════════════════════════════════════════════════
  * Altiora — requirement-records.js
@@ -78,6 +79,8 @@
  */
 
 (function (/** @type {any} */ root) {
+  const node = typeof module !== 'undefined' && module.exports;
+  /** @type {any} */ const IbHl = node ? require('./ib-hl.js') : root.AltioraIbHl;
   const INSUFFICIENT_DATA_TEXT = 'Insufficient verified data';
   const NONE_TEXT = 'None listed on the official source';
   const NOT_APPLICABLE_TEXT = 'Not an entry route for this course';
@@ -117,6 +120,8 @@
   /** @type {Record<string, string>} */
   const IB_NAMES = { Mathematics_Advanced: 'Mathematics: Analysis and Approaches', Environmental_Science: 'Environmental Systems and Societies', Physical_Education: 'Sports, Exercise and Health Science', English: 'English Literature', Business: 'Business Management', Design_Technology: 'Design Technology' };
   /** @type {Record<string, string>} */
+  const AP_NAMES = { Mathematics_Advanced: 'AP Calculus BC', Mathematics_Standard: 'AP Calculus AB or BC' };
+  /** @type {Record<string, string>} */
   const CODE_NAMES = { Mathematics_Standard: 'Mathematics', Mathematics_Advanced: 'Further Mathematics', English: 'English Literature', Art_Design: 'Art and Design', Design_Technology: 'Design and Technology' };
   /**
    * A subject rule in plain words (docs/requirements-data.md, "Subject rules"): "Biology or Physics", "A* in Mathematics".
@@ -124,7 +129,7 @@
    */
   function ruleText(rule, higher = false, more = false, ib = higher) {
     // Something else the source accepts, with its own grade ("AS Mathematics at A"), is said after the rest.
-    const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => / at /.test(x)), all = [...rule.of.map((/** @type {string} */ c) => (ib && IB_NAMES[c]) || CODE_NAMES[c] || c.replace(/_/g, ' ')), ...also.filter(x => !/ at /.test(x))];
+    const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => / at /.test(x)), ap = rule.for?.join() === 'US_AP', all = [...rule.of.map((/** @type {string} */ c) => (ib && IB_NAMES[c]) || (ap && AP_NAMES[c]) || CODE_NAMES[c] || c.replace(/_/g, ' ')), ...also.filter(x => !/ at /.test(x))];
     const every = rule.take === all.length, g = /** @type {string[]} */ (rule.grades ?? []), mixed = new Set(g).size > 1;
     const grade = !g.length ? '' : mixed ? `${g.join('')} in ` : `${g[0]} in ${rule.take > 1 && every ? 'both ' : ''}`;
     const which = every ? joinAll(all) : `${rule.take === 1 && all.length === 2 && !more ? '' : `${COUNT[rule.take]}${more ? ' more' : ''} of `}${joinOr(all)}`;
@@ -140,7 +145,9 @@
   const higherText = hl => [hl.total ? `${hl.total} points across three Higher Level subjects` : `${joinAll(hl.each.map(String))} at Higher Level`, ...(hl.min ? [`none below ${hl.min}`] : []),
     ...(Object.values(hl.in ?? {}).some(g => g > Math.min(...hl.each)) ? [joinAll(Object.entries(hl.in).filter(([, g]) => g > Math.min(...hl.each)).map(([c, g]) => `at least ${g} in ${IB_NAMES[c] ?? CODE_NAMES[c] ?? c.replace(/_/g, ' ')}`))] : [])].join(', with ');
   /** A lower boundary's levels in words: "34 points for Civil Engineering; 39 points for Robotics". @param {any} e */
-  const boundaryText = e => e.boundary.levels.map((/** @type {any} */ l) => `${l.need}${typeof l.need === 'number' ? ' points' : ''} for ${l.for}`).join('; ');
+  const boundaryText = e => e.boundary.levels.map((/** @type {any} */ l) => `${l.need}${typeof l.need === 'number' ? ' points' : ''}${l.for ? ` for ${l.for}` : ''}`).join('; ');
+  /** What a lower boundary is called: the university's indication, never what it asks for. @param {any} e */
+  const boundaryLabel = e => `Indicative ${e.overallScore != null ? 'score' : 'grades'}, not an offer`;
   /** The second degree a row holds, in one line. @param {any} e */
   const degreeText = e => [e.typicalOffer ?? `${e.overallScore} points`, ...(e.hlGrades ? [higherText(e.hlGrades)] : []), ...(e.rules?.length ? [rulesText(e, !!e.hlGrades)] : [])].join('; ');
 
@@ -167,7 +174,8 @@
 
   /** Every rule a row holds, in one line. Only an IB row states Higher Level. @param {RequirementEntry} entry */
   const rulesText = (entry, ib = entry.overallScore != null || !!entry.subjects?.higherLevel) => (entry.rules ?? []).filter(x => !x.unconfirmed).map(x => ruleText(x, ib)).join('; ').replace(/^\w/, c => c.toUpperCase());
-  const ASK_LABEL = 'To confirm', BOUNDARY_LABEL = 'Expected lower boundary, not an offer';
+  const MATHS_LABEL = 'IB maths course';
+  const ASK_LABEL = 'To confirm';
   /** What a row leaves the student to find out, in its own words. A rule nobody has confirmed for this qualification is only ever shown here.
    * @param {any} entry */
   const asksText = entry => (entry.rules ?? []).map((/** @type {any} */ x) => x.ask ?? '').filter(Boolean).join(' ');
@@ -189,7 +197,7 @@
     if (entry.none) return NONE_TEXT;
     if (entry.items) return entry.items.join('; ');
     const parts = [];
-    if (entry.boundary) parts.push(`${BOUNDARY_LABEL}: ${boundaryText(entry)}`);
+    if (entry.boundary) parts.push(`${boundaryLabel(entry)}: ${boundaryText(entry)}`);
     else if (entry.typicalOffer) parts.push(entry.typicalOffer);
     else if (entry.overallScore != null) parts.push(`${entry.overallScore} points`);
     const subjects = /** @type {Record<string, Array<{name: string}>>} */ (entry.subjects ?? {});
@@ -197,6 +205,7 @@
       const list = subjects[group];
       if (list?.length) parts.push(`${label}: ${list.map(x => x.name).join(', ')}`);
     }
+    if (entry.maths) parts.push(`${MATHS_LABEL}: ${IbHl.mathsText(entry.maths)}`);
     if (rulesText(entry)) parts.push(`${RULE_LABEL}: ${rulesText(entry, ib)}`);
     if (asksText(entry)) parts.push(`${ASK_LABEL}: ${asksText(entry)}`);
     for (const [key, label] of TEXT_FACTS) {
@@ -329,8 +338,8 @@
 
   const api = {
     toRecord, recordsFor, valueOf, displayStatus, recordProblems, courseStatus, lastCheckedOf,
-    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ASK_LABEL, ruleText, rulesText, asksText, rulesFor, coversQualification,
-    INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT, higherText, boundaryText, degreeText, BOUNDARY_LABEL };
+    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, MATHS_LABEL, ASK_LABEL, ruleText, rulesText, asksText, rulesFor, coversQualification,
+    INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT, higherText, boundaryText, degreeText, boundaryLabel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraRequirementRecords = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

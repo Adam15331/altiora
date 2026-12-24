@@ -8,14 +8,14 @@
 
 | Category | Verified | Partly verified | Not verified | Not applicable |
 |---|---:|---:|---:|---:|
-| SAT / ACT | 158 | 62 | 108 | 0 |
+| SAT / ACT | 165 | 62 | 101 | 0 |
 | English language | 177 | 39 | 112 | 0 |
 | Admissions tests | 261 | 57 | 10 | 0 |
 | Subject prerequisites | 137 | 179 | 12 | 0 |
-| A-Level requirements | 156 | 93 | 79 | 0 |
+| A-Level requirements | 157 | 93 | 78 | 0 |
 | IB requirements | 210 | 98 | 20 | 0 |
-| Other qualifications | 156 | 92 | 80 | 0 |
-| Other requirements | 178 | 44 | 106 | 0 |
+| Other qualifications | 163 | 92 | 73 | 0 |
+| Other requirements | 180 | 44 | 104 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
 
@@ -25,12 +25,12 @@ What students see is decided by the row’s status. This is who read the page, a
 
 | Evidence | Rows |
 |---|---:|
-| Altiora opened the official page and holds its words | 1535 |
+| Altiora opened the official page and holds its words | 1570 |
 | A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
 | Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
-| Checked, but no wording from the page is held | 298 |
+| Checked, but no wording from the page is held | 280 |
 | A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 4 |
-| Not checked. Students see “Not verified” | 527 |
+| Not checked. Students see “Not verified” | 510 |
 
 Supplied by a reviewer: `uk-pharmacy-ucl` (IB requirements), `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements).
 
@@ -56,7 +56,7 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-maths-oxford` | English language | Evidence is not needed at application; offer holders must meet the requirement by 31 July of the year of the offer. TOEFL tests taken from 21 January 2026 are not accepted while the new format is under review. Other accepted qualifications (e.g. Trinity ISE, GCSE/IGCSE English, IB English B at HL 7) and exemptions (e.g. an English-taught IB) are listed on the English language page. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-physics-oxford` | SAT / ACT | Physics’s standard offer is A*AA; Oxford’s page sets the AP and SAT/ACT levels by the course’s A-level offer. Oxford’s international qualifications page lists these under “USA” as Advanced Placement qualifications with or without the SAT/ACT; it does not mention the US high-school diploma itself. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-physics-oxford` | English language | Evidence is not needed at application; offer holders must meet the requirement by 31 July of the year of the offer. TOEFL tests taken from 21 January 2026 are not accepted while the new format is under review. Other accepted qualifications (e.g. Trinity ISE, GCSE/IGCSE English, IB English B at HL 7) and exemptions (e.g. an English-taught IB) are listed on the English language page. Not re-checked automatically. Confirm this on the university’s page. |
-| `uk-physics-oxford` | IB requirements | 39 (including core points) with 766 at HL, the 7 in either Physics or Mathematics; Physics and Mathematics expected at Higher Level. Unconfirmed: the snippet does not say which HL Mathematics course (Analysis and Approaches or Applications and Interpretation) is accepted; the engine keeps Mathematics_Advanced (Analysis and Approaches). |
+| `uk-physics-oxford` | IB requirements | 39 (including core points) with 766 at HL, the 7 in either Physics or Mathematics; Physics and Mathematics expected at Higher Level. Unconfirmed: the quote does not say which HL Mathematics course (Analysis and Approaches or Applications and Interpretation) is accepted. |
 | `uk-physics-oxford` | Other qualifications | Oxford’s international qualifications page lists these under “USA” as Advanced Placement qualifications with or without the SAT/ACT; it does not mention the US high-school diploma itself. AP Seminar and AP Research (AP Capstone) are not a condition of any offer. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-ppe-oxford` | SAT / ACT | Philosophy, Politics and Economics’s standard offer is AAA; Oxford’s page sets the AP and SAT/ACT levels by the course’s A-level offer. Oxford’s international qualifications page lists these under “USA” as Advanced Placement qualifications with or without the SAT/ACT; it does not mention the US high-school diploma itself. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-ppe-oxford` | English language | Evidence is not needed at application; offer holders must meet the requirement by 31 July of the year of the offer. TOEFL tests taken from 21 January 2026 are not accepted while the new format is under review. Other accepted qualifications (e.g. Trinity ISE, GCSE/IGCSE English, IB English B at HL 7) and exemptions (e.g. an English-taught IB) are listed on the English language page. Not re-checked automatically. Confirm this on the university’s page. |
@@ -1520,15 +1520,15 @@ category — check the official source; never copy a hint in as a value.
 | `sg-cs-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-engineering-sutd` | Singapore University of Technology & Design | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-architecture-sutd` | Singapore University of Technology & Design | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
-| `hk-cs-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |
+| `hk-cs-hku` | University of Hong Kong | English language, Other requirements |  |
 | `hk-maths-hku` | University of Hong Kong | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page; IB: no points, Higher Level or IB note held in the repo — check the university's IB entry page |
 | `hk-engineering-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |
-| `hk-law-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
-| `hk-economics-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
-| `hk-business-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention SAT/ACT |
-| `hk-architecture-hku` | University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; A-Level: no offer held in the repo — check the university's A-Level / international entry page |
-| `hk-pharmacy-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
-| `hk-psychology-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
+| `hk-law-hku` | University of Hong Kong | English language, Other requirements | notes mention an interview / portfolio / audition |
+| `hk-economics-hku` | University of Hong Kong | English language, Other requirements |  |
+| `hk-business-hku` | University of Hong Kong | English language, Other requirements |  |
+| `hk-architecture-hku` | University of Hong Kong | English language |  |
+| `hk-pharmacy-hku` | University of Hong Kong | English language |  |
+| `hk-psychology-hku` | University of Hong Kong | English language, Other requirements |  |
 | `hk-medicine-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `hk-cs-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page |
 | `hk-engineering-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |

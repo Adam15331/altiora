@@ -147,7 +147,7 @@ test('a card names both of Glasgow’s offers, and never says HKU “asks for”
   const s = ['Mathematics', 'Physics', 'Economics'], g = read(GLA, 'UK_A_Level', s, grades(s, ['A', 'B', 'A'])), h = read('hk-engineering-hku', 'UK_A_Level', s, grades(s, ['A*', 'A', 'A']));
   assert.deepEqual(A.offerFact(g), { label: 'Asks for', text: 'AAA for the MEng, AAB for the BEng' });
   assert.deepEqual(A.offerFact(read(GLA, 'IB', [AA, 'Physics HL', 'Economics HL'], '36')), { label: 'Asks for', text: '38 points for the MEng, 36 points for the BEng' });
-  assert.deepEqual(A.offerFact(h), { label: 'Expected minimum', text: 'A*AA to A*A*A*A, depending on the programme' });
+  assert.deepEqual(A.offerFact(h), { label: 'Indicative grades', text: 'A*AA to A*A*A*A, depending on the programme' });
   assert.doesNotMatch(A.describe(h).map((/** @type {any} */ x) => x.text).join(' '), /Asks for/);
   assert.deepEqual(A.offerFact(read(UCL, 'IB', ['Chemistry HL', 'Biology HL', 'Economics HL'], '40')), { label: 'Asks for', text: '36 points' });
 });
@@ -161,18 +161,21 @@ test('HKU Engineering: a lower boundary is never an offer, and differs between p
     const a = read(HKU, 'IB', s, total);
     assert.equal(a.tone, tone, total);
     assert.match(a.explanation, says);
-    assert.match(a.explanation, /lowest it expects\. Reaching it isn’t an offer\./);
+    assert.match(a.explanation, /Reaching it isn’t an offer\. Admission is competitive and considers other factors\./);
     assert.doesNotMatch(`${a.label} ${a.explanation}`, /grades fit|published offer|meets the/);
   }
-  assert.equal(read(HKU, 'IB', s, '33').label, 'Grades below the expected minimum');
+  assert.equal(read(HKU, 'IB', s, '33').label, 'Total below HKU’s indicative score');
   const al = ['Mathematics', 'Physics', 'Economics'];
   assert.match(read(HKU, 'UK_A_Level', al, grades(al, ['A*', 'A', 'A'])).explanation, /some programmes \(A\*AA\), but not for/);
   assert.ok(!A.isReliable(read(HKU, 'IB', s, '40')), 'never counted among the offers a student meets');
-  assert.match(View.entryText(records(HKU).find((/** @type {any} */ r) => r.category === 'ib')), /^Expected lower boundary, not an offer: 34 points for Civil/);
+  assert.match(View.entryText(records(HKU).find((/** @type {any} */ r) => r.category === 'ib')), /^Indicative score, not an offer: 34 points for Civil/);
 });
 
 test('HKU Engineering: Mathematics and one science, with the level left as a question', () => {
-  for (const science of ['Biology HL', 'Chemistry HL', 'Physics HL']) assert.equal(read(HKU, 'IB', [AI, science, 'Economics HL'], '40').key, 'fits', science);
+  for (const science of ['Biology HL', 'Chemistry HL', 'Physics HL']) {
+    assert.equal(read(HKU, 'IB', [AA, science, 'Economics HL'], '40').key, 'fits', science);
+    assert.equal(read(HKU, 'IB', [AI, science, 'Economics HL'], '40').key, 'confirm', 'HKU doesn’t say which maths course counts');
+  }
   assert.equal(read(HKU, 'IB', [AA, 'Physics SL', 'Economics HL'], '40').key, 'confirm');
   const no = read(HKU, 'IB', [AA, 'History HL', 'Economics HL'], '40');
   assert.deepEqual([no.key, no.tone, no.subjects.missing], ['missing', 'red', ['one of Biology, Chemistry or Physics']]);
@@ -185,7 +188,7 @@ test('a saved list never counts a lower boundary as within the student’s grade
   const alone = A.reviewList([hku]);
   assert.deepEqual([alone.counts.within, alone.counts.open], [0, 1]);
   assert.doesNotMatch(alone.headline, /offer/);
-  assert.match(alone.lines.join(' '), /publishes a minimum it expects, not an offer/);
+  assert.match(alone.lines.join(' '), /publishes an indicative level, not an offer/);
   assert.match(A.reviewList([item(GLA, 'Glasgow')]).headline, /predicted total suit this course\. Add your current Higher Level grades/);
   assert.equal(read('hk-engineering-hku', 'IB', s, '34').grades.part, true);
   assert.equal(hku.assessment.grades.part, false);
@@ -194,9 +197,9 @@ test('a saved list never counts a lower boundary as within the student’s grade
 test('the public pages never show a boundary as an offer, or the MEng’s grades as the BEng’s', () => {
   const page = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8'), figures = (/** @type {string} */ html) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const hku = figures(page('universities/university-of-hong-kong.html')), gla = figures(page('universities/university-of-glasgow.html'));
-  assert.match(hku, /34 to 40 points \(?expected minimum, by programme/);
+  assert.match(hku, /34 to 40 points \(?indicative, by programme/);
   assert.match(gla, /AAA \(MEng\), AAB \(BEng\)|AAA MEng\. BEng: AAB/);
-  assert.match(figures(page('courses/hk-engineering-hku.html')), /Expected lower boundary, not an offer 34 points for Civil/);
+  assert.match(figures(page('courses/hk-engineering-hku.html')), /Indicative score, not an offer 34 points for Civil/);
 });
 
 /* ── Evidence ── */

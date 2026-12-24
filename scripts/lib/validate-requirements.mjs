@@ -25,7 +25,7 @@ const COMMON_KEYS = ['sourceEntryYear', 'status', 'sources', 'lastVerified', 'no
 const LIST_KEYS = ['items', 'none', 'codes', 'conditional'];
 // Qualification categories (A-Level, IB): structured fields, no items.
 const QUAL_VALUE_KEYS = ['typicalOffer', 'ucasTariff', 'overallScore', 'subjects', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
-const QUAL_KEYS = ['accepted', 'withheld', 'rules', 'hlGrades', 'boundary', 'degree', 'otherDegree', ...QUAL_VALUE_KEYS];
+const QUAL_KEYS = ['accepted', 'withheld', 'rules', 'maths', 'hlGrades', 'boundary', 'degree', 'otherDegree', ...QUAL_VALUE_KEYS];
 const QUAL_TEXT_KEYS = ['typicalOffer', 'ucasTariff', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
 export const SUBJECT_GROUPS = ['required', 'preferred', 'excluded', 'higherLevel', 'standardLevel'];
 const WITHHOLDABLE = ['typicalOffer', 'overallScore', 'detail'];
@@ -86,7 +86,7 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
 }
 
 // How a source may write a subject, where that isn't the code's own words.
-const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
+const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math|calculus/i, Mathematics_Advanced: /further math|calculus bc/i, Computer_Science: /comput|\bICT\b/i, Economics: /economics/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
 // The qualifications the "other qualifications" row covers.
 const SHARED_ROW = ['SG_A_Level', 'HK_DSE', 'US_AP'];
 const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
@@ -104,11 +104,12 @@ export function ruleProblems(e, shared = false, ib = false) {
   const snippets = [e.sourceSnippet, /** @type {any} */ (e).reviewed?.said].flat().filter(isNonEmptyString);
   e.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     const say = (/** @type {string} */ m) => out.push(`rules[${i}] ${m}`);
-    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'quote'].includes(k));
+    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'replaces', 'quote'].includes(k));
     if (extra.length) say(`has unknown field ${extra.map(k => `"${k}"`).join(', ')}`);
     if (!isNonEmptyStringArray(r?.of) || new Set(r.of).size !== r.of.length) { say('needs "of": subject codes, each once'); return; }
     if (!Number.isInteger(r.take) || r.take < 1 || r.take > Math.min(4, r.of.length)) say('needs "take": how many of them, from 1 to 4');
     if ('grades' in r && !(isNonEmptyStringArray(r.grades) && r.grades.length === r.take && r.grades.every((/** @type {string} */ g) => RULE_GRADES.includes(g)))) say('"grades" must give one A-Level grade for each subject taken');
+    if ('replaces' in r && !(r.replaces === true && r.for?.length)) say('"replaces" must be true, on a rule with "for"');
     if ('also' in r && !isNonEmptyStringArray(r.also)) say('"also" must be a non-empty array of strings');
     if ('when' in r && !isNonEmptyString(r.when)) say('"when" must be a non-empty string');
     if ('unclear' in r && !isNonEmptyStringArray(r.unclear)) say('"unclear" must be a non-empty array of subject names');
@@ -154,6 +155,34 @@ function validateEvidence(e, err, year) {
   }
 }
 
+/**
+ * Which IB maths course counts (docs/requirements-data.md, "IB maths course"). Every IB row that requires maths says so,
+ * and "only this one" can close a course to a student only when the page's own words name it.
+ * @param {any} e @param {(m: string) => void} err @param {boolean} ib
+ */
+function validateMaths(e, err, ib) {
+  const maths = (/** @type {any[]} */ l) => (l ?? []).filter(s => /^Mathematics_/.test(s?.code)), higher = maths(e.subjects?.higherLevel);
+  const needed = ib && (higher.length || maths(e.subjects?.required).length || (e.rules ?? []).some((/** @type {any} */ r) => r.of?.some((/** @type {string} */ c) => /^Mathematics_/.test(c))));
+  if (!('maths' in e)) { if (needed) err('requires maths, so it needs "maths": which IB course counts at each level'); return; }
+  if (!needed) { err('"maths" is for IB rows that require maths'); return; }
+  const { hl, sl, from, prefers, ...rest } = e.maths ?? {};
+  if (!['AA', 'AI', 'either', 'unstated'].includes(hl) || !['AA', 'AI', 'either', 'none', 'unstated', 'unclear'].includes(sl) || Object.keys(rest).length) { err('"maths" needs "hl" (AA, AI, either, unstated) and "sl" (AA, AI, either, none, unstated, unclear)'); return; }
+  const named = [hl, sl].some(x => ['AA', 'AI', 'either'].includes(x)), said = [e.sourceSnippet, e.reviewed?.said].flat().filter(Boolean).join(' ');
+  if (named ? !['quote', 'record'].includes(from) : from != null) err('"maths.from" is "quote" or "record" when a course is named, and left out when none is');
+  if (from === 'quote') {
+    const aa = /analysis (and|&) approaches|\bAA\b/i.test(said), ai = /applications? (and|&) interpretations?|\bAI\b/i.test(said), either = /either (HL|Higher Level) math|both (HL|Higher Level) math/i.test(said);
+    if ((hl === 'AA' || sl === 'AA') && !aa) err('"maths" says the page names Analysis and Approaches, but its quote doesn’t');
+    if ((hl === 'AI' || sl === 'AI') && !ai) err('"maths" says the page names Applications and Interpretation, but its quote doesn’t');
+    if (hl === 'either' && !(aa && ai) && !either) err('"maths" says the page accepts either course, but its quote doesn’t');
+  }
+  if (prefers != null && !(['AA', 'AI'].includes(prefers) && hl === 'either')) err('"maths.prefers" is AA or AI, where either course counts');
+  // A name must not claim more than the row holds.
+  for (const s of higher) {
+    const aa = /Analysis/.test(s.name), ai = /Applications/.test(s.name), ok = hl === 'AA' ? aa && !ai : hl === 'AI' ? ai && !aa : hl === 'unstated' ? !aa && !ai && !/either/.test(s.name) : (aa && ai) || /either/.test(s.name);
+    if (!ok) err(`"${s.name}" doesn’t match "maths.hl": ${hl}`);
+  }
+}
+
 /** Higher Level scores, a published lower boundary and a second degree. @param {any} e @param {(m: string) => void} err @param {boolean} ib */
 function validateOfferShape(e, err, ib) {
   const grade = (/** @type {any} */ n) => Number.isInteger(n) && n >= 1 && n <= 7, own = ib ? 'overallScore' : 'typicalOffer';
@@ -164,7 +193,7 @@ function validateOfferShape(e, err, ib) {
   if (e.hlGrades) hl(e.hlGrades, '"hlGrades"');
   if (e.boundary) {
     const l = e.boundary.levels;
-    if (!isNonEmptyString(e.boundary.by) || !Array.isArray(l) || l.length < 2 || !l.every((/** @type {any} */ x) => x.need && isNonEmptyString(x.for))) err('"boundary" needs "by" and at least two "levels", each with "need" and "for"');
+    if (!isNonEmptyString(e.boundary.by) || !Array.isArray(l) || !l.length || !l.every((/** @type {any} */ x) => x.need && (l.length === 1 ? !('for' in x) : isNonEmptyString(x.for)))) err('"boundary" needs "by" and "levels", each with "need", and with "for" when there is more than one');
     else if (l[0].need !== e[own]) err(`"boundary" must start at the row’s own ${own}`);
     if (!/guarantee/.test(e.note ?? '')) err('"note" must say a lower boundary doesn’t guarantee an offer');
   }
@@ -196,12 +225,12 @@ function validateQualificationFields(e, err, catIsIb = false) {
         if (!Array.isArray(list) || list.length === 0) { err(`subjects.${group} must be a non-empty array (leave the group out when there are none)`); continue; }
         list.forEach((x, i) => {
           if (!x || !isNonEmptyString(x.name) || !isNonEmptyString(x.code)) err(`subjects.${group}[${i}] needs a non-empty "name" and "code"`);
-          if (x && 'only' in x && !(group === 'higherLevel' && isNonEmptyStringArray(x.only))) err(`subjects.${group}[${i}].only lists the Higher Level subjects that count, by name`);
         });
       }
     }
   }
   if ('rules' in e) for (const m of ruleProblems(e, false, catIsIb)) err(m);
+  validateMaths(e, err, catIsIb);
   validateOfferShape(e, err, catIsIb);
   if ('withheld' in e) {
     if (!Array.isArray(e.withheld) || !e.withheld.length || !e.withheld.every(w => WITHHOLDABLE.includes(w))) {

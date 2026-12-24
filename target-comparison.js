@@ -149,13 +149,13 @@
           gap = { kind: 'grades', subjects: Scales.shortfalls(system, profile.currentGrades, subjects, offer) };
         }
       }
-      checks.push({ ...check(r, 'offer', `${rule.label} offer`, status, offerText, yours, gap), ...levelsOf(e, need => Scales.compareGrades(system, predicted, Scales.parseOffer(system, need) ?? []) === 'met') });
+      checks.push({ ...check(r, 'offer', `${rule.label} ${e.boundary ? 'indicative grades' : 'offer'}`, status, offerText, yours, gap), ...levelsOf(e, need => Scales.compareGrades(system, predicted, Scales.parseOffer(system, need) ?? []) === 'met') });
     } else if (rule.offer?.kind === 'points') {
       const need = e[rule.offer.field];
       if (typeof need !== 'number') return;
       const pts = Scales.parsePoints(system, profile.predictedGrades);
       const status = Scales.comparePoints(pts, need);
-      checks.push({ ...check(r, 'offer', `${rule.label} points`, status, `${need} points`,
+      checks.push({ ...check(r, 'offer', `${rule.label} ${e.boundary ? 'indicative score' : 'points'}`, status, `${need} points`,
         pts == null ? 'No predicted total entered' : `Predicted ${pts} points`,
         status === 'not-met' ? { kind: 'points', have: /** @type {number} */ (pts), need } : null), ...levelsOf(e, n => pts != null && pts >= Number(n)) });
     }
@@ -208,8 +208,27 @@
     const entered = Array.isArray(profile.subjects) && profile.subjects.length > 0;
     const have = new Set(codes);
     if (have.has('Mathematics_Advanced')) have.add('Mathematics_Standard');   // the same rule as the matching engine
+    // IB maths is two courses at two levels, and a code only says how high. The row's own `maths` says which count.
+    const isMaths = (/** @type {string} */ code) => /^Mathematics_/.test(code), fit = profile.qualificationSystem === 'IB' && entered ? IbHl.mathsFit(r.entry?.maths, profile.subjects) : null;
+    // Several lines can name maths ("Mathematics", "Mathematics at Higher Level"). The strictest one carries the answer.
+    const deciding = system === 'IB' && (subs.higherLevel ?? []).some((/** @type {any} */ s) => isMaths(s.code)) ? '' : (subs.required ?? []).some((/** @type {any} */ s) => s.code === 'Mathematics_Advanced') ? 'Mathematics_Advanced' : 'Mathematics_Standard';
+    let asked = false;
+    /** True when the answer is a question. @param {any} s */
+    const mathsAsk = s => {
+      if (!fit || !isMaths(s.code) || fit.state !== 'ask') return false;
+      if (!asked) checks.push(check(r, 'rule:maths', 'Subject rule: which IB maths course counts', 'insufficient-data', 'which IB maths course counts', `You take ${fit.name}`, null, fit.ask));
+      return (asked = true);
+    };
     for (const s of subs.required ?? []) {
       if (!s?.code) continue;
+      const mine = !!fit && isMaths(s.code) && !(generalRow && s.code === 'Mathematics_Advanced'), own = mine && (s.code === 'Mathematics_Advanced' || s.code === deciding);
+      if (mine && mathsAsk(s)) continue;
+      if (own) {
+        const met = fit.state === 'met', instead = fit.why === 'course' ? fit.name : '';
+        checks.push(check(r, `subject:${s.code}`, `Subject: ${s.name}`, met ? 'met' : 'not-met', `${s.name} (required)`, met ? 'In your subjects' : instead ? `You take ${instead}, which isn’t the one it asks for` : 'Not in your subjects',
+          met ? null : { kind: 'subject', code: s.code, name: instead ? IbHl.COURSE[r.entry.maths[/ HL$/.test(instead) ? 'hl' : 'sl']] : s.name, higherLevel: false, ...(instead ? { instead } : {}) }));
+        continue;
+      }
       // A row not written for this qualification can ask for a level ("advanced mathematics") that the student's own subject may already reach.
       const level = generalRow && !have.has(s.code) && have.has(s.code.replace(/_Advanced$/, '_Standard'));
       const status = !entered || level ? 'insufficient-data' : have.has(s.code) ? 'met' : 'not-met';
@@ -221,13 +240,12 @@
       const satisfied = IbHl.satisfiedHLTags(hlCodes);
       for (const s of subs.higherLevel ?? []) {
         if (!s?.code) continue;
-        // Both IB maths courses share a code. Where the page asks for one of them, the other doesn't count.
-        const has = satisfied.has(s.code) && (!s.only || profile.subjects.some((/** @type {string} */ n) => s.only.includes(n)));
-        const instead = !has && s.only ? profile.subjects.find((/** @type {string} */ n) => isHigher(n) && n.split(':')[0] === s.only[0].split(':')[0]) : '';
+        if (mathsAsk(s)) continue;
+        const own = fit && isMaths(s.code) ? fit : null, has = own ? own.state === 'met' : satisfied.has(s.code), instead = own?.why === 'course' ? own.name : '';
         const status = !entered ? 'insufficient-data' : has ? 'met' : 'not-met';
         checks.push(check(r, `hl:${s.code}`, `Higher Level: ${s.name}`, status, `${s.name} at Higher Level`,
           !entered ? 'No subjects entered' : has ? 'In your Higher Level subjects' : instead ? `You take ${instead}, which isn’t the one it asks for` : 'Not among your Higher Level subjects',
-          status === 'not-met' ? { kind: 'subject', code: s.code, name: s.name, higherLevel: true, ...(instead ? { instead } : {}) } : null));
+          status === 'not-met' ? { kind: 'subject', code: s.code, name: s.name.replace(/ (HL|\(HL\)|at Higher Level)$/, ''), higherLevel: true, ...(instead ? { instead } : {}) } : null));
       }
     }
   }
@@ -252,6 +270,7 @@
     const satisfied = ib ? IbHl.satisfiedHLTags(hlCodes) : new Set(), unknown = names.some((/** @type {string} */ n) => !codeOf[n]);
     for (const [i, rule] of Records.rulesFor(r.entry, system).entries()) {
       const unsure = names.filter((/** @type {string} */ n) => rule.unclear?.includes(n));
+      let mathsAsk = '';
       // One subject for each code, the best grade where two subjects share one.
       const best = new Map();
       for (const s of names) {
@@ -260,12 +279,16 @@
         // Higher maths stands in for maths only when maths isn't one of their subjects.
         const code = !rule.of.includes(own) && own === 'Mathematics_Advanced' && !names.some((/** @type {string} */ n) => codeOf[n] === 'Mathematics_Standard') ? 'Mathematics_Standard' : own;
         if (!rule.of.includes(code) || (ib && !(rule.sl === true || rule.sl?.includes(s) || (satisfied.has(code) && isHigher(s))))) continue;
+        // Which maths course counts here is the row's own `maths`, as for a fixed subject.
+        const fit = ib && IbHl.mathsOf(s) ? IbHl.fitOne(r.entry?.maths, s) : null;
+        if (fit?.state === 'ask') { unsure.push(s); mathsAsk = fit.ask; }
+        if (fit && fit.state !== 'met') continue;
         const had = best.get(code);
         if (!had || (rank >= 0 && (had.rank < 0 || rank < had.rank))) best.set(code, { subject: s, have: profile.predictedGrades?.[s] ?? '', rank });
       }
       const mine = [...best.values()], text = Records.ruleText(rule, ib), open = !!(rule.also?.length || rule.when || rule.unconfirmed || unsure.length) || unknown;
       // Its own question, where the rule is what leaves it open. A rule open only for some subjects asks only when one of them is taken.
-      const ask = rule.ask && (rule.unclear ? unsure.length : true) ? rule.ask : '';
+      const ask = [mathsAsk, rule.ask && (rule.unclear ? names.some((/** @type {string} */ n) => rule.unclear.includes(n)) : true) ? rule.ask : ''].filter(Boolean).join(' ');
       const add = (/** @type {CheckStatus} */ status, /** @type {string} */ yours, /** @type {any} */ gap = null) => checks.push(check(r, `rule:${i}`, `Subject rule: ${text}`, status, text, yours, gap, ask));
       if (!names.length) { add('insufficient-data', 'No subjects entered'); continue; }
       const short = rule.take - mine.length;
@@ -366,7 +389,7 @@
     // With no checked row for the student's own qualification that lists subjects,
     // the course's subject row says which ones it needs. A row written about other qualifications is only a sign of it.
     const own = rule ? records.find(r => r.category === rule.recordCategory) : null, prereq = (records ?? []).find(r => r.category === 'subjectPrerequisites');
-    const ownLists = own && ['aLevel', 'ib'].includes(own.category) && (isVerified(own) || isPartly(own));
+    const ownLists = own && (isVerified(own) || isPartly(own)) && (['aLevel', 'ib'].includes(own.category) || Records.rulesFor(own.entry, system).some((/** @type {any} */ x) => x.replaces));
     const essential = target?.requirements?.essential ?? [], borrowed = !!prereq && !ownLists && essential.length > 0 && !Records.coversQualification(prereq, system, target?.country);
     if (system && !ownLists && prereq && essential.length && (isVerified(prereq) || isPartly(prereq))) {
       const named = (/** @type {string} */ code) => (records ?? []).flatMap(r => Object.values(r.entry?.subjects ?? {}).flat()).find((/** @type {any} */ s) => s.code === code)?.name ?? code.replace(/_(Standard|Advanced)$/, '').replace(/_/g, ' ');
@@ -377,7 +400,12 @@
     // One record can hold two degrees with their own requirements ("BEng/MEng"). Each is compared by itself, never mixed.
     const second = own?.entry?.otherDegree, apart = second ? records.map(r => (r === own ? { ...r, entry: { ...r.entry, ...second, degree: second.degree, otherDegree: undefined } } : r)) : null;
     const other = apart ? { records: apart, result: compareTarget({ profile, target, records: apart, studentCodes, studentHLCodes, codeOf }) } : null;
-    return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts, borrowed, ...(other ? { other } : {}) };
+    // A preferred maths course decides nothing: it is only worth knowing.
+    const prefers = system === 'IB' && own && (isVerified(own) || isPartly(own)) ? own.entry?.maths?.prefers : null, takes = prefers ? (profile.subjects ?? []).map(IbHl.mathsOf).filter(Boolean) : [];
+    const preferred = takes.length && takes.every((/** @type {any} */ m) => m.course && m.course !== prefers) ? [IbHl.COURSE[prefers]] : [];
+    // An older plan's "Mathematics HL" doesn't say which course it is, and this course needs to know.
+    const confirmMaths = system === 'IB' && [...checks, ...provisional].some((/** @type {any} */ c) => c.key.includes('#rule:') && c.ask) && IbHl.mathsFit(own?.entry?.maths, profile.subjects ?? [])?.why === 'name';
+    return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts, borrowed, ...(preferred.length ? { preferred } : {}), ...(confirmMaths ? { confirmMaths } : {}), ...(other ? { other } : {}) };
   }
 
   const api = { compareTarget, STATUS_LABEL, STATUSES };
