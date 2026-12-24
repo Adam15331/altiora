@@ -265,3 +265,12 @@ test('version 7 saves load, and a project keeps everything through a save', () =
   assert.equal(again.getProfile().projects[0].log[0].text, 'They want search');
   assert.equal(again.getProfile().testPlans[0].target, 1400);
 });
+
+test('series: only marks that can fairly be set side by side, oldest first', () => {
+  const scale = ['A*', 'A', 'B', 'C'], e = (/** @type {any} */ o) => ({ id: o.date, subject: 'Physics', kind: 'assessment', grade: '', score: null, outOf: null, date: '2026-10-01', topic: '', feedback: '', ...o });
+  const entries = [e({ grade: 'B', date: '2026-12-01' }), e({ grade: 'C', date: '2026-10-01' }), e({ grade: 'A', date: '2026-11-01', kind: 'homework' }), e({ score: 30, outOf: 40, date: '2026-11-10' }), e({ grade: '7', date: '2026-11-20' })];
+  const run = Progress.series({ entries, subject: 'Physics', kind: 'assessment', scale });
+  assert.deepEqual(run.map((/** @type {any} */ x) => x.grade), ['C', 'B']);
+  assert.deepEqual(Progress.series({ entries, subject: 'Chemistry', kind: 'assessment', scale }), []);
+  assert.equal(Progress.trend({ entries: entries.slice(0, 1), subject: 'Physics', kind: 'assessment', scale }), null);
+});

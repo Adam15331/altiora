@@ -85,22 +85,26 @@
   /** Oldest first. @template {{date: string, id: string}} T @param {T[]} list @returns {T[]} */
   const byDate = list => [...list].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 
+  const percent = (/** @type {GradeEntry} */ e) => Math.round((100 * /** @type {number} */ (e.score)) / /** @type {number} */ (e.outOf));
   /**
-   * The last two comparable entries for a subject: same kind, same scale.
-   * steps > 0 means up. Null when there is nothing fair to compare.
+   * The entries for a subject that can fairly be set side by side: same kind, same scale as the newest. Oldest first.
    * @param {{entries: GradeEntry[], subject: string, kind: string, scale: string[]}} p  scale: best first
    */
-  function trend({ entries, subject, kind, scale }) {
-    const mine = byDate(entries.filter(e => e.subject === subject && e.kind === kind));
-    const last = mine[mine.length - 1];
-    if (!last) return null;
-    const graded = !!last.grade;
-    const same = mine.filter(e => (graded ? scale.includes(e.grade) : !e.grade && e.score != null && !!e.outOf));
+  function series({ entries, subject, kind, scale }) {
+    const mine = byDate(entries.filter(e => e.subject === subject && e.kind === kind)), last = mine[mine.length - 1];
+    if (!last) return [];
+    return mine.filter(e => (last.grade ? scale.includes(e.grade) : !e.grade && e.score != null && !!e.outOf));
+  }
+  /**
+   * The last two of that series. steps > 0 means up. Null when there is nothing fair to compare.
+   * @param {{entries: GradeEntry[], subject: string, kind: string, scale: string[]}} p  scale: best first
+   */
+  function trend(p) {
+    const same = series(p), { subject, kind, scale } = p;
     if (same.length < 2) return null;
-    const from = same[same.length - 2], to = same[same.length - 1];
-    const pct = (/** @type {GradeEntry} */ e) => Math.round((100 * /** @type {number} */ (e.score)) / /** @type {number} */ (e.outOf));
-    const steps = graded ? scale.indexOf(from.grade) - scale.indexOf(to.grade) : pct(to) - pct(from);
-    return { subject, kind, from: graded ? from.grade : `${pct(from)}%`, to: graded ? to.grade : `${pct(to)}%`, steps, graded, fromDate: from.date, toDate: to.date };
+    const from = same[same.length - 2], to = same[same.length - 1], graded = !!to.grade;
+    const steps = graded ? scale.indexOf(from.grade) - scale.indexOf(to.grade) : percent(to) - percent(from);
+    return { subject, kind, from: graded ? from.grade : `${percent(from)}%`, to: graded ? to.grade : `${percent(to)}%`, steps, graded, fromDate: from.date, toDate: to.date };
   }
 
   /** The latest entry of a kind. @param {GradeEntry[]} entries @param {string} subject @param {string} kind */
@@ -236,7 +240,7 @@
     return { topics, mistake: kind, mistakeTimes: kinds.filter(k => k === kind).length, practised: new Set(steps.filter(i => i.type === 'test-topic').map(i => (i.params?.topic ?? '').toLowerCase()).filter(Boolean)) };
   }
 
-  const api = { KINDS, DIFFICULTIES, FIXES, fix, pattern, named, aims, TESTS, LINKS, pagesFor, testFindings, trend, latest, byDate, onScale, attemptProblems, testSummary };
+  const api = { KINDS, DIFFICULTIES, FIXES, fix, pattern, named, aims, TESTS, LINKS, pagesFor, testFindings, series, percent, trend, latest, byDate, onScale, attemptProblems, testSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraProgress = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -463,7 +463,7 @@ const AltioraGuide = (() => {
     const seen = AltioraState.getState().meta.prevVisit, last = seen ? localIso(seen) : AltioraState.getReview().lastOn;
     if (!last || last >= p.today) return '';
     const list = [
-      [p.items.filter(i => i.done && i.doneOn >= last).length, 'step finished', 'steps finished'],
+      [p.items.filter(i => i.done && i.doneOn >= last).length, 'step now done', 'steps now done'],
       [(p.profile.gradeLog ?? []).filter(g => g.date > last).length, 'mark added', 'marks added'],
       [late, 'step late', 'steps late'],
     ].filter(x => x[0]).map(([n, one, many]) => plural(n, one, many));
@@ -908,9 +908,9 @@ const AltioraGuide = (() => {
     if (!c) return '';
     const it = stepFor(c, AltioraState.getPlanItems()), t = it ?? c.tasks.find(x => !AltioraState.getPlanItems().some(i => i.key === x.key));
     if (!t) return '';
-    return `<section class="week-here" data-here="${esc(c.key)}" aria-labelledby="here-${mode}"><p class="home-next__eyebrow" id="here-${mode}">Next step here</p>
-      <p class="week-card__why">${esc(c.title)}</p>
-      <button type="button" class="home-next__btn home-next__btn--primary" data-g="advice" data-id="${esc(c.key)}">${esc(AltioraCounsel.labelFor(t))}</button>${t.minutes ? `<p class="card-uni-note mt-8">${mins(t.minutes)}</p>` : ''}</section>`;
+    return `<section class="alt-focus alt-focus--row" data-here="${esc(c.key)}" aria-labelledby="here-${mode}"><div><p class="alt-eyebrow">Next step</p>
+      <h2 class="alt-subheading" id="here-${mode}">${esc(c.title)}</h2>${t.minutes ? `<p class="alt-meta">${mins(t.minutes)}</p>` : ''}</div>
+      ${act('advice', AltioraCounsel.labelFor(t), { id: c.key, kind: 'main' })}</section>`;
   }
 
   /* ─── Navigation ─── */

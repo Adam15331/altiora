@@ -11,15 +11,23 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* global $, finishOnboarding, esc, state, savedCourses, courseShortLabel, plannerFields,
-   adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, CARD_CHEVRON_ICON, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
-   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide, AltioraFirst */
+   adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, assessmentFor, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
+   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide, AltioraFirst, AltioraDiscover */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn, Acts = AltioraActivities, Proj = AltioraProjects;
   const profile = () => AltioraState.getProfile();
   const opts = (list, cur, blank) => profileOptions(list, cur ?? '', blank);
-  const select = (id, label, options, attrs = '', note = '') => `<label class="achv__label" for="${id}">${esc(label)}${note ? ` <span class="achv__opt">${esc(note)}</span>` : ''}<div class="select-wrap"><select id="${id}" class="achv__select" ${attrs}>${options}</select></div></label>`;
-  const input = (id, label, attrs = '', note = '') => `<label class="achv__label" for="${id}">${esc(label)}${note ? ` <span class="achv__opt">${esc(note)}</span>` : ''}<input id="${id}" class="achv__input" ${attrs}></label>`;
-  const err = '<p class="achv__error hidden" role="alert"></p>';
+  const opt = note => (note ? ` <span class="alt-opt">${esc(note)}</span>` : '');
+  const select = (id, label, options, attrs = '', note = '') => `<label class="alt-pick" for="${id}"><span>${esc(label)}${opt(note)}</span><span class="alt-pick__box"><select id="${id}" class="alt-field" ${attrs}>${options}</select></span></label>`;
+  const input = (id, label, attrs = '', note = '') => `<label class="alt-pick" for="${id}"><span>${esc(label)}${opt(note)}</span><input id="${id}" class="alt-field" ${attrs}></label>`;
+  const area = (id, label, attrs, text = '', note = '') => `<label class="alt-pick" for="${id}"><span>${esc(label)}${opt(note)}</span><textarea id="${id}" class="alt-field" ${attrs}>${esc(text)}</textarea></label>`;
+  const check = (attrs, title, meta = '', more = '') => `<label class="alt-check"${more ? ` ${more}` : ''}><input type="checkbox" ${attrs}><span><span class="alt-row__title">${esc(title)}</span>${meta ? `<span class="alt-meta">${esc(meta)}</span>` : ''}</span></label>`;
+  const row = (...parts) => `<div class="alt-fields__row">${parts.join('')}</div>`;
+  const save = text => `<button type="submit" class="alt-action">${esc(text)}</button>`;
+  const err = '<p class="alt-error achv__error hidden" role="alert"></p>';
+  // A button that opens its form in place.
+  const add = (text, body, attrs, { open = false, main = false } = {}) => `<details class="alt-add" ${attrs}${open ? ' open' : ''}><summary class="alt-action alt-action--small${main ? '' : ' alt-action--quiet'}">${esc(text)}</summary><div class="alt-add__body">${body}</div></details>`;
+  const list = (body, attrs = '') => `<ul class="alt-rows"${attrs ? ` ${attrs}` : ''}>${body}</ul>`;
   const kindLabel = id => Pr.KINDS.find(k => k.id === id)?.label ?? id;
   const markText = e => [e.grade, e.score != null ? `${e.score}/${e.outOf}` : ''].filter(Boolean).join(', ');
 
@@ -27,29 +35,19 @@
   G.gradeForm = (where, { subject = '' } = {}) => {
     const p = profile(), id = k => `gg-${where}-${k}`, scale = AltioraState.GRADE_SCALES[p.qualificationSystem] ?? [];
     const subs = p.subjects ?? [];
-    return `<form class="achv__form home-card" data-g-form="grade" data-where="${where}">
-      <div class="achv__form-row">
-        ${subs.length ? select(id('subject'), 'Subject', opts(subs.map(s => ({ id: s, label: s })), subs.includes(subject) ? subject : subs[0]), 'name="subject"') : input(id('subject'), 'Subject', 'name="subject" maxlength="80" required')}
-        ${select(id('grade'), 'Grade', opts(scale.map(g => ({ id: g, label: g })), '', 'No grade'), 'name="grade"')}
-      </div>
+    return `<form class="alt-fields" data-g-form="grade" data-where="${where}">
+      ${row(subs.length ? select(id('subject'), 'Subject', opts(subs.map(s => ({ id: s, label: s })), subs.includes(subject) ? subject : subs[0]), 'name="subject"') : input(id('subject'), 'Subject', 'name="subject" maxlength="80" required'),
+    select(id('grade'), 'Grade', opts(scale.map(g => ({ id: g, label: g })), '', 'No grade'), 'name="grade"'))}
       ${input(id('topic'), 'Topic', 'name="topic" maxlength="120"', '(optional)')}
       ${select(id('difficulty'), 'What made it hard?', opts(Pr.DIFFICULTIES, '', 'Nothing in particular, or not sure'), 'name="difficulty"', '(this changes your next step)')}
-      <details class="card-uni-info" data-mark-more><summary>Add a score, date or comment ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
-      <div class="achv__form-row">
-        ${select(id('kind'), 'What kind?', opts(Pr.KINDS, 'assessment'), 'name="kind" data-g-change="gradeKind"')}
-        ${input(id('date'), 'Date', `name="date" type="date" value="${isoToday()}" required`)}
-      </div>
-      <div class="achv__form-row">
-        ${input(id('score'), 'Score', 'name="score" type="number" min="0" step="any" inputmode="decimal"', '(optional)')}
-        ${input(id('outOf'), 'Out of', 'name="outOf" type="number" min="1" step="any" inputmode="decimal"')}
-      </div>
-      <label class="achv__label" for="${id('feedback')}">What your teacher said <span class="achv__opt">(optional)</span><textarea id="${id('feedback')}" name="feedback" class="achv__input achv__textarea" rows="2" maxlength="1000"></textarea></label>
-      ${input(id('review'), 'Look at it again on', `name="review" type="date" min="${isoToday()}"`, '(optional)')}
-      </div></details>
-      <label class="applying-task hidden" data-use-grade><input type="checkbox" class="applying-task__box" name="use" checked><span class="applying-task__body"><span class="applying-task__label">Also use this grade when comparing courses</span></span></label>
-      ${err}<div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Save this mark</button></div></form>`;
+      ${G.more('Add a score, date or comment', `<div class="alt-fields">${row(select(id('kind'), 'What kind?', opts(Pr.KINDS, 'assessment'), 'name="kind" data-g-change="gradeKind"'), input(id('date'), 'Date', `name="date" type="date" value="${isoToday()}" required`))}
+      ${row(input(id('score'), 'Score', 'name="score" type="number" min="0" step="any" inputmode="decimal"', '(optional)'), input(id('outOf'), 'Out of', 'name="outOf" type="number" min="1" step="any" inputmode="decimal"'))}
+      ${area(id('feedback'), 'What your teacher said', 'name="feedback" rows="2" maxlength="1000"', '', '(optional)')}
+      ${input(id('review'), 'Look at it again on', `name="review" type="date" min="${isoToday()}"`, '(optional)')}</div>`, 'data-mark-more')}
+      ${check('name="use" checked', 'Also use this grade when comparing courses', '', 'hidden data-use-grade')}
+      ${err}${save('Save this mark')}</form>`;
   };
-  G.changes.gradeKind = el => el.closest('form').querySelector('[data-use-grade]').classList.toggle('hidden', !['predicted', 'working'].includes(el.value) || (el.value === 'predicted' && profile().qualificationSystem === 'IB'));
+  G.changes.gradeKind = el => el.closest('form').querySelector('[data-use-grade]').toggleAttribute('hidden', !['predicted', 'working'].includes(el.value) || (el.value === 'predicted' && profile().qualificationSystem === 'IB'));
   G.forms.grade = f => {
     const d = Object.fromEntries(new FormData(f)), p = profile();
     if (d.date > isoToday()) { G.fail(f, 'That date is in the future.'); return; }
@@ -66,25 +64,23 @@
   };
 
   /* ─── Log a test attempt ─── */
-  G.attemptForm = (a = {}) => {
+  G.attemptForm = (a = {}, { quiet = false } = {}) => {
     const tests = AltioraState.TESTS, cur = a.test || tests[0].id;
-    return `<form class="achv__form home-card" data-g-form="attempt" data-id="${esc(a.id ?? '')}">
-      <div class="achv__form-row">
-        ${select('ga-test', 'Test', opts(tests, cur), `name="test" data-g-change="attemptTest"${a.id ? ' disabled' : ''}`)}
-        ${select('ga-official', 'Kind', opts([{ id: 'no', label: 'Practice' }, { id: 'yes', label: 'Official sitting' }], a.official ? 'yes' : 'no'), 'name="official"')}
-        ${input('ga-date', 'Date', `name="date" type="date" value="${esc(a.date ?? isoToday())}" required`)}
-      </div>
-      <div data-sections>${sectionsHtml(cur, a)}</div>
-      ${input('ga-version', 'Which paper', `name="version" maxlength="80" value="${esc(a.version ?? '')}"`, '(optional)')}
+    return `<form class="alt-fields" data-g-form="attempt" data-id="${esc(a.id ?? '')}">
+      ${row(select('ga-test', 'Test', opts(tests, cur), `name="test" data-g-change="attemptTest"${a.id ? ' disabled' : ''}`),
+    select('ga-official', 'Kind', opts([{ id: 'no', label: 'Practice' }, { id: 'yes', label: 'Official sitting' }], a.official ? 'yes' : 'no'), 'name="official"'),
+    input('ga-date', 'Date', `name="date" type="date" value="${esc(a.date ?? isoToday())}" required`))}
+      <div class="alt-fields" data-sections>${sectionsHtml(cur, a)}</div>
       ${input('ga-weak', 'Topics that went worst', `name="weak" maxlength="200" value="${esc(a.weak ?? '')}"`, '(optional, with commas between them)')}
-      ${err}<div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Save this attempt</button></div></form>`;
+      ${input('ga-version', 'Which paper', `name="version" maxlength="80" value="${esc(a.version ?? '')}"`, '(optional)')}
+      ${err}${quiet ? save('Save this score').replace('alt-action"', 'alt-action alt-action--quiet"') : save('Save this score')}</form>`;
   };
   function sectionsHtml(test, a = {}) {
     const t = Pr.TESTS[test];
     const num = (id, name, label, s, v) => input(id, label, `name="${name}" type="number" min="${s.min}" max="${s.max}" step="${s.step ?? 1}" inputmode="decimal" value="${v ?? ''}"`, `(${s.min} to ${s.max})`);
-    if (!t) return `<label class="achv__label" for="ga-note">Your result, in the test’s own terms<textarea id="ga-note" name="note" class="achv__input achv__textarea" rows="2" maxlength="1000">${esc(a.note ?? '')}</textarea></label><p class="card-uni-note">Altiora hasn’t checked how the ${esc(test)} is scored, so it won’t assume a scale.</p>`;
-    return `<div class="achv__form-row">${t.sections.map(s => num(`ga-s-${s.id}`, `s:${s.id}`, s.label, s, a.sections?.[s.id])).join('')}${t.total ? num('ga-total', 'total', 'Total', t.total, a.total) : ''}</div>
-      <p class="card-uni-note">${esc(t.note ?? '')} Leave anything you don’t have blank.</p><p class="reqs__meta">${UI.lastCheckedHtml(t.checked)}<span class="reqs__sources">${UI.sourceLinkHtml(t.source)}</span></p>`;
+    if (!t) return `${area('ga-note', 'Your result, in the test’s own terms', 'name="note" rows="2" maxlength="1000"', a.note ?? '')}<p class="alt-meta">Altiora hasn’t checked how the ${esc(test)} is scored, so it won’t assume a scale.</p>`;
+    return `${row(...t.sections.map(s => num(`ga-s-${s.id}`, `s:${s.id}`, s.label, s, a.sections?.[s.id])), t.total ? num('ga-total', 'total', 'Total', t.total, a.total) : '')}
+      <p class="alt-meta">${esc(t.note ?? '')} Leave anything you don’t have blank.</p><p class="reqs__meta">${UI.lastCheckedHtml(t.checked)}<span class="reqs__sources">${UI.sourceLinkHtml(t.source)}</span></p>`;
   }
   G.changes.attemptTest = el => { el.closest('form').querySelector('[data-sections]').innerHTML = sectionsHtml(el.value); };
   G.forms.attempt = f => {
@@ -105,24 +101,56 @@
   };
 
   /* ─── My progress ─── */
-  function trendText(p, subject) {
-    const scale = AltioraState.GRADE_SCALES[p.qualificationSystem] ?? [], out = [];
-    for (const k of Pr.KINDS) {
-      const t = Pr.trend({ entries: p.gradeLog, subject, kind: k.id, scale });
-      if (!t) continue;
-      const how = !t.steps ? 'The same' : t.graded ? `${t.steps > 0 ? 'Up' : 'Down'} ${G.plural(Math.abs(t.steps), 'grade')}` : `${t.steps > 0 ? 'Up' : 'Down'} ${Math.abs(t.steps)} points`;
-      out.push(`<p data-trend="${k.id}"><strong>${esc(k.label)}: ${esc(t.from)} to ${esc(t.to)}.</strong> ${how} between ${esc(G.fmt(t.fromDate))} and ${esc(G.fmt(t.toDate))}.${['assessment', 'working'].includes(k.id) && t.steps > 0 ? ' Real progress. It doesn’t change your prediction: only your teacher can.' : ''}</p>`);
-    }
-    return out.join('');
+  const short = d => G.fmt(d).replace(d.slice(0, 4) === isoToday().slice(0, 4) ? / \d{4}$/ : /$^/, '');
+  const signed = n => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+  // Results of one kind, side by side. One result is a number, never a chart: nothing can be read from it alone.
+  // Every column carries its own value and date, so the words say what the picture does.
+  function columns(results, goal = null) {
+    if (results.length < 2) return '';
+    const col = (x, cls = '') => `<li class="alt-col${cls}" style="--h:${Math.max(0.06, Math.min(1, x.h)).toFixed(2)}"><span class="alt-col__top">${esc(x.top)}</span><span class="alt-col__bar" aria-hidden="true"></span><span class="alt-col__under">${esc(x.under)}</span></li>`;
+    const shown = results.slice(-5);
+    return `<ol class="alt-cols" data-chart>${shown.map((x, i) => col(x, i === shown.length - 1 ? ' alt-col--now' : '')).join('')}${goal ? col(goal, ' alt-col--goal') : ''}</ol>`;
   }
-  const recordRow = (kind, id, title, meta, desc = '') => `<li class="achv-card"><div><p class="applying-task__label">${esc(title)}</p><p class="achv-card__meta">${esc(meta)}</p>${desc ? `<p class="achv-card__desc">${esc(desc)}</p>` : ''}</div>
-    <div class="achv-card__actions">${kind === 'attempts' ? `<button type="button" class="achv-card__btn" data-g="attempt-edit" data-id="${esc(id)}" aria-label="Edit ${esc(title)}, ${esc(meta)}">Edit</button>` : ''}<button type="button" class="achv-card__btn achv-card__btn--del" data-g="record-remove" data-kind="${kind}" data-id="${esc(id)}" aria-label="Remove ${esc(title)}, ${esc(meta)}">Remove</button></div></li>`;
+  const moved = t => (!t.steps ? 'The same' : t.graded ? `${t.steps > 0 ? 'Up' : 'Down'} ${G.plural(Math.abs(t.steps), 'grade')}` : `${t.steps > 0 ? 'Up' : 'Down'} ${Math.abs(t.steps)} points`);
+  function trendText(p, subject) {
+    const scale = AltioraState.GRADE_SCALES[p.qualificationSystem] ?? [];
+    return Pr.KINDS.map(k => {
+      const t = Pr.trend({ entries: p.gradeLog, subject, kind: k.id, scale });
+      return t ? `<p class="alt-text" data-trend="${k.id}"><strong>${esc(k.label)}: ${esc(t.from)} to ${esc(t.to)}.</strong> ${moved(t)} between ${esc(G.fmt(t.fromDate))} and ${esc(G.fmt(t.toDate))}.</p>` : '';
+    }).join('');
+  }
+  const recordRow = (kind, id, title, meta, desc = '') => `<li class="alt-row"><div><strong class="alt-row__title">${esc(title)}</strong><p class="alt-meta">${esc(meta)}</p>${desc ? `<p class="alt-meta">${esc(desc)}</p>` : ''}</div>
+    <div class="alt-row__acts">${kind === 'attempts' ? G.textLink('attempt-edit', 'Edit', id, `Edit ${title}, ${meta}`) : ''}<button type="button" class="alt-link alt-link--tap" data-g="record-remove" data-kind="${kind}" data-id="${esc(id)}" aria-label="Remove ${esc(title)}, ${esc(meta)}">Remove</button></div></li>`;
   let _editing = '', _ideas = '', _open = '';
   const fields = () => Object.entries(CATEGORY_LABEL_MAP).map(([id, label]) => ({ id, label }));
 
+  /** One subject: the latest mark, how it moved, and the marks like it. */
+  function subjectHtml(p, s) {
+    const scale = AltioraState.GRADE_SCALES[p.qualificationSystem] ?? [], l = Pr.byDate(p.gradeLog.filter(e => e.subject === s)).reverse();
+    const main = l.find(e => ['assessment', 'working', 'final'].includes(e.kind)) ?? l[0], like = { entries: p.gradeLog, subject: s, kind: main.kind, scale };
+    const run = Pr.series(like), last = run[run.length - 1] ?? main, t = Pr.trend(like), aim = main.kind === 'target' ? '' : Pr.latest(p.gradeLog, s, 'target')?.grade ?? '';
+    const high = g => (scale.length - scale.indexOf(g)) / scale.length, value = e => e.grade || `${Pr.percent(e)}%`;
+    return `<article class="alt-track" data-grade-subject-log="${esc(s)}"><div class="alt-track__now"><h3 class="alt-row__title">${esc(s)}</h3>
+        <p class="alt-big"><strong>${esc(value(last))}</strong> ${esc(kindLabel(last.kind))}, ${esc(short(last.date))}</p>
+        ${t ? `<p class="alt-change" data-change>${moved(t)} since ${esc(short(t.fromDate))}</p>` : '<p class="alt-meta">One more like it shows a trend</p>'}</div>
+      ${columns(run.map(e => ({ h: e.grade ? high(e.grade) : Pr.percent(e) / 100, top: value(e), under: short(e.date) })), last.grade && scale.includes(aim) ? { h: high(aim), top: aim, under: 'Target' } : null)}
+      ${G.more(l.length > 1 ? `All ${l.length} marks` : 'This mark', `${trendText(p, s)}${list(l.map(e => recordRow('gradeLog', e.id, `${markText(e)} · ${kindLabel(e.kind)}`, `${G.fmt(e.date)}${e.topic ? ` · ${e.topic}` : ''}`, [e.difficulty ? Pr.DIFFICULTIES.find(d => d.id === e.difficulty)?.label : '', e.feedback].filter(Boolean).join(' · '))).join(''))}`, `data-marks="${esc(s)}"`).replace('alt-more"', 'alt-more alt-more--small"')}</article>`;
+  }
+
+  /** What the grades mean for the courses saved: the same assessment, in the same words, as Universities. */
+  function coursesHtml(p, folded) {
+    const saved = savedCourses(), pred = p.predictedGrades;
+    const now = !pred ? 'No predicted grades yet' : typeof pred === 'object' ? (p.subjects ?? []).map(s => `${s} ${pred[s] || '?'}`).join(' · ') : `${pred}${p.qualificationSystem === 'IB' ? ' points' : ''}`;
+    const body = `<p class="alt-text">${pred ? 'Predicted: ' : ''}<strong>${esc(now)}</strong>${pred ? '. Only your teacher can change these' : ''}.</p>
+      ${saved.length && (p.subjects ?? []).length ? list(saved.slice(0, 5).map(c => { const a = assessmentFor(c); return `<li class="alt-row" data-ambition="${esc(c.id)}"><div><strong class="alt-row__title">${esc(courseShortLabel(c))}</strong>${a.grades.offer ? `<p class="alt-meta">Asks for ${esc(a.grades.offer)}</p>` : ''}</div><div>${AltioraDiscover.fitHtml(a)}</div></li>`; }).join('')) : ''}
+      <div class="alt-row__acts">${saved.length > 5 ? G.textLink('t-tool', `See all ${saved.length} courses`, 'shortlist') : saved.length ? '' : G.textLink('t-tool', 'Find a course to compare with', 'check')}${G.textLink('t-tool', 'Try other grades', 'whatif')}${G.textLink('t-tool', pred ? 'Change predicted grades' : 'Add predicted grades', 'check')}</div>`;
+    return folded ? G.more('How your predicted grades compare', body, 'data-ambitions')
+      : `<section class="alt-part" aria-labelledby="progCourses" data-ambitions><h2 class="alt-subheading" id="progCourses">What this means for your courses</h2>${body}</section>`;
+  }
+
   // The student's own target score for a test. A number they chose: nothing here says what it leads to.
-  const goalForm = (id, plan) => { const t = Pr.TESTS[id]?.total; return t ? `<form class="achv__form" data-g-form="goal" novalidate data-id="${esc(id)}"><div class="achv__form-row">${input(`gt-${id}`, 'Your own target', `name="target" type="number" min="${t.min}" max="${t.max}" step="${t.step ?? 1}" inputmode="numeric" value="${plan?.target ?? ''}"`, '(optional)')}</div>${err}
-    <div class="achv__form-actions"><button type="submit" class="fo-btn" aria-label="Save my ${esc(id)} target">Save my target</button></div><p class="card-uni-note">You choose this. Reaching a score doesn’t guarantee a place anywhere.</p></form>` : ''; };
+  const goalForm = (id, plan) => { const t = Pr.TESTS[id]?.total; return t ? `<form class="alt-fields" data-g-form="goal" novalidate data-id="${esc(id)}">${input(`gt-${id}`, 'Your own target', `name="target" type="number" min="${t.min}" max="${t.max}" step="${t.step ?? 1}" inputmode="numeric" value="${plan?.target ?? ''}"`, '(optional)')}${err}
+    <button type="submit" class="alt-action alt-action--quiet" aria-label="Save my ${esc(id)} target">Save my target</button><p class="alt-meta">You choose this. Reaching a score doesn’t guarantee a place anywhere.</p></form>` : ''; };
   G.forms.goal = f => {
     const id = f.dataset.id, v = f.elements.target.value, t = Pr.TESTS[id].total, n = v === '' ? null : Number(v), plan = profile().testPlans.find(x => x.test === id);
     if (n != null && !Pr.onScale(n, t)) { G.fail(f, `Use a score from ${t.min} to ${t.max}${t.step ? `, in steps of ${t.step}` : ''}.`); return; }
@@ -130,39 +158,51 @@
     AltioraState.updateTestPlan((plan ?? profile().testPlans.find(x => x.test === id)).id, { target: n });
     showToast(n == null ? 'Target removed' : 'Target saved');
     renderProgress();
-    $(`gt-${id}`)?.focus();
+    document.querySelector(`[data-test-log="${CSS.escape(id)}"] [data-goal] summary`)?.focus();
   };
-  // What a test's history says: like with like, topics in the student's own words.
-  function testText(p, id, sum, plan) {
-    if (!sum) return '<p>No attempts yet.</p>';
-    const kind = sum.last.official ? 'official' : 'practice', seen = Pr.testFindings({ attempts: p.attempts, items: AltioraState.getPlanItems(), test: id }), names = seen.topics.slice(0, 3).map(x => `${x.name}${x.times > 1 ? ` (${x.times} times)` : ''}`);
-    return `<p data-test-change>${sum.last.total != null ? `<strong>Latest ${kind} total ${sum.last.total}.</strong> ` : ''}${sum.change != null ? `${sum.change >= 0 ? '+' : '−'}${Math.abs(sum.change)} since the ${kind} score before. ` : ''}${sum.sectionChange.length ? `${esc(sum.sectionChange.map(x => `${x.label} ${x.by >= 0 ? '+' : '−'}${Math.abs(x.by)}`).join(', '))}. ` : ''}${sum.missing.length ? `Add ${esc(AltioraCounsel.joinAnd(sum.missing))} to see where the marks are.` : sum.weakest ? `Lowest section: ${esc(sum.weakest)}.` : ''}</p>
-      ${names.length ? `<p class="card-uni-note" data-test-topics>Topics you’ve named: ${esc(names.join(', '))}.</p>` : ''}${plan?.target != null && sum.last.total != null ? `<p class="card-uni-note" data-test-goal>${sum.last.total >= plan.target ? `At or above the target you set (${plan.target})${sum.last.official ? '' : ', in practice'}.` : `${plan.target - sum.last.total} below the target you set (${plan.target}).`}</p>` : ''}`;
+  /** One test: the latest score of its kind, how it moved, and each section. Practice and official are never mixed. */
+  function testHtml(p, id) {
+    const sum = Pr.testSummary(p.attempts, id), plan = p.testPlans.find(x => x.test === id), l = Pr.byDate(p.attempts.filter(a => a.test === id)).reverse(), t = Pr.TESTS[id], last = sum?.last;
+    const planText = plan ? `${AltioraState.TEST_STATUSES.find(s => s.id === plan.status)?.label ?? ''}${plan.targetDate ? `, ${G.fmt(plan.targetDate)}` : ''}` : '';
+    const kind = last?.official ? 'official' : 'practice', run = last ? Pr.byDate(p.attempts.filter(a => a.test === id && a.official === last.official && a.total != null)) : [], high = (v, s) => (v - s.min) / (s.max - s.min);
+    const topics = last ? Pr.testFindings({ attempts: p.attempts, items: AltioraState.getPlanItems(), test: id }).topics.slice(0, 3).map(x => `${x.name}${x.times > 1 ? ` (${x.times} times)` : ''}`) : [];
+    const lines = last && t ? t.sections.filter(s => last.sections[s.id] != null).map(s => { const by = sum.sectionChange.find(x => x.id === s.id)?.by; return `<div><dt>${esc(s.label)}</dt><dd>${s.lowerIsBetter ? '' : `<span class="alt-lines__bar" aria-hidden="true" style="--w:${Math.round(high(last.sections[s.id], s) * 100)}%"></span>`}<span>${esc(last.sections[s.id])}${by == null ? '' : ` <span class="alt-meta">${signed(by)}</span>`}</span></dd></div>`; }).join('') : '';
+    return `<article class="alt-track" data-test-log="${esc(id)}"><div class="alt-track__now"><h3 class="alt-row__title">${esc(id)}</h3>
+        ${last?.total != null ? `<p class="alt-big"><strong>${esc(last.total)}</strong> Latest ${kind} total${t?.total ? `, out of ${t.total.max}` : ''}</p>` : last ? `<p class="alt-meta">Latest ${kind} attempt, ${esc(short(last.date))}</p>` : `<p class="alt-meta">${esc(planText || 'In your list')}. No scores yet.</p>`}
+        ${sum && (sum.change != null || last.total != null) ? `${sum.change != null ? `<p class="alt-change" data-test-change>${signed(sum.change)} since your last ${kind} score</p>` : '<p class="alt-meta">One more like it shows a trend</p>'}` : ''}
+        ${plan?.target != null && last?.total != null ? `<p class="alt-meta" data-test-goal>${last.total >= plan.target ? `At or above the target you set (${plan.target})${last.official ? '' : ', in practice'}` : `${plan.target - last.total} below the target you set (${plan.target})`}</p>` : ''}</div>
+      ${t?.total ? columns(run.map(a => ({ h: high(a.total, t.total), top: String(a.total), under: short(a.date) })), plan?.target != null ? { h: high(plan.target, t.total), top: String(plan.target), under: 'Target' } : null) : ''}
+      ${lines ? `<dl class="alt-lines">${lines}</dl>` : ''}
+      ${sum?.missing.length ? `<p class="alt-meta" data-test-missing>Add ${esc(AltioraCounsel.joinAnd(sum.missing))} to see where the marks are.</p>` : ''}
+      ${topics.length ? `<p class="alt-meta" data-test-topics>Topics you’ve named: ${esc(topics.join(', '))}</p>` : ''}
+      <div class="alt-track__more">${goalForm(id, plan) ? G.more(plan?.target != null ? 'Change your target' : 'Set your own target', goalForm(id, plan), 'data-goal') : ''}
+      ${l.length ? G.more(l.length > 1 ? `All ${l.length} attempts` : 'This attempt', list(l.map(a => recordRow('attempts', a.id, `${a.total ?? (Object.values(a.sections).join(', ') || 'Note only')} · ${a.official ? 'Official' : 'Practice'}`, `${G.fmt(a.date)}${a.version ? ` · ${a.version}` : ''}`, [Object.entries(a.sections).map(([k, v]) => `${t?.sections.find(s => s.id === k)?.label ?? k} ${v}`).join(', '), a.weak, a.note].filter(Boolean).join(' · '))).join('')), 'data-attempts') : ''}</div></article>`.replaceAll('class="alt-more"', 'class="alt-more alt-more--small"');
   }
 
   /* ─── Projects ─── */
   function projectCard(x, todo) {
-    const n = Proj.next(x), done = x.milestones.filter(m => m.doneOn).length, it = n && AltioraState.getPlanItems().find(i => i.key === `project:${x.id}:${n.id}` && Time.isOpen(i)), story = AltioraState.getAchievements().some(a => a.id === x.story), name = esc(x.title);
-    const now = x.pausedOn ? `Resting since ${G.fmt(x.pausedOn)}.` : Proj.STAGES.find(s => s.id === x.stage)?.now ?? '';
-    return `<li class="home-card" data-project="${esc(x.id)}"><h3 class="home-card__title">${name}</h3>
-      <p class="achv-card__meta">${esc([now, x.milestones.length ? `${done} of ${G.plural(x.milestones.length, 'part')} done.` : ''].filter(Boolean).join(' '))}</p>
-      ${x.goal ? `<p class="card-uni-note"><strong>What it’s for:</strong> ${esc(x.goal)}</p>` : ''}${n ? `<p data-project-next><strong>Next:</strong> ${esc(n.text)}.</p>` : ''}
-      <div class="home-next__actions">${it ? G.btn('task', 'Open this step', { id: it.id, label: `Open the next step of ${x.title}` }) : n && todo.has(`project:${x.id}`) ? G.btn('advice', 'Open this step', { id: `project:${x.id}`, label: `Open the next step of ${x.title}` }) : ''}${n ? '' : G.btn('project-resume', x.stage === 'done' ? 'Take it further' : 'Pick it up again', { id: x.id, label: `${x.stage === 'done' ? 'Take' : 'Pick up'} ${x.title} ${x.stage === 'done' ? 'further' : 'again'}` })}${story || (x.stage === 'idea' && !x.log.length) ? '' : G.btn('project-story', 'Save to my story bank', { id: x.id, label: `Save ${x.title} to my story bank` })}</div>
-      ${story ? '<p class="card-uni-note">In your story bank.</p>' : ''}
-      ${x.log.length || x.feedback || x.change || x.reflection ? G.fold('What you’ve recorded', `<ul class="reqs__items">${[...x.log].reverse().map(l => `<li><strong>${esc(Proj.LOG.find(k => k.id === l.kind)?.label ?? '')}</strong>, ${esc(G.fmt(l.on))}${l.text ? `: ${esc(l.text)}` : ''}</li>`).join('')}${[['Feedback', x.feedback], ['Changed', x.change], ['What you learned', x.reflection]].filter(r => r[1]).map(r => `<li><strong>${r[0]}</strong>: ${esc(r[1])}</li>`).join('')}</ul>`) : ''}
-      ${G.fold(`Change the aim or the parts`, projectForm(x), `data-project-edit${_open === x.id ? ' open' : ''}`)}</li>`;
+    const n = Proj.next(x), done = x.milestones.filter(m => m.doneOn).length, all = x.milestones.length, it = n && AltioraState.getPlanItems().find(i => i.key === `project:${x.id}:${n.id}` && Time.isOpen(i)), story = AltioraState.getAchievements().some(a => a.id === x.story), name = esc(x.title);
+    const now = x.pausedOn ? `Resting since ${G.fmt(x.pausedOn)}` : Proj.STAGES.find(s => s.id === x.stage)?.now ?? '', kept = [['What it’s for', x.goal], ['Feedback', x.feedback], ['Changed', x.change], ['What you learned', x.reflection]].filter(r => r[1]);
+    const open = it ? G.act('task', 'Open next step', { id: it.id, label: `Open the next step of ${x.title}` }) : n && todo.has(`project:${x.id}`) ? G.act('advice', 'Open next step', { id: `project:${x.id}`, label: `Open the next step of ${x.title}` }) : '';
+    return `<li class="alt-track alt-track--project" data-project="${esc(x.id)}"><div class="alt-track__now"><h3 class="alt-row__title">${name}</h3>
+        ${all ? `<span class="alt-parts" aria-hidden="true">${x.milestones.map(m => `<span${m.doneOn ? ' class="is-done"' : ''}></span>`).join('')}</span>` : ''}
+        <p class="alt-meta">${esc(all && !x.pausedOn && x.stage !== 'done' ? `${done} of ${G.plural(all, 'part')} done` : now.replace(/\.$/, ''))}${story ? ' · In your story bank' : ''}</p>
+        ${n ? `<p class="alt-text" data-project-next><strong>Next:</strong> ${esc(n.text)}</p>` : ''}</div>
+      <div class="alt-answers">${open}${n ? '' : G.act('project-resume', x.stage === 'done' ? 'Take it further' : 'Pick it up again', { id: x.id, label: `${x.stage === 'done' ? 'Take' : 'Pick up'} ${x.title} ${x.stage === 'done' ? 'further' : 'again'}` })}${story || (x.stage === 'idea' && !x.log.length) ? '' : G.textLink('project-story', 'Save to my story', x.id, `Save ${x.title} to my story bank`)}</div>
+      <div class="alt-track__more">${x.log.length || kept.length ? G.more('What you’ve recorded', `<ul class="alt-points">${kept.map(r => `<li><strong>${r[0]}:</strong> ${esc(r[1])}</li>`).join('')}${[...x.log].reverse().map(l => `<li><strong>${esc(Proj.LOG.find(k => k.id === l.kind)?.label ?? '')}</strong>, ${esc(G.fmt(l.on))}${l.text ? `: ${esc(l.text)}` : ''}</li>`).join('')}</ul>`) : ''}
+      ${G.more('Change the aim or the parts', projectForm(x), `data-project-edit${_open === x.id ? ' open' : ''}`)}</div></li>`.replaceAll('class="alt-more"', 'class="alt-more alt-more--small"').replaceAll('alt-action--quiet"', 'alt-action--quiet alt-action--small"');
   }
   // The same record the steps write to. Only a name is needed: everything else can wait, or never be filled in.
   function projectForm(x) {
     const id = k => `pe-${k}-${x.id}`, rows = [...x.milestones, ...(x.milestones.length < AltioraState.MAX_MILESTONES ? [{ id: '', text: '', date: '' }] : [])];
-    return `<form class="achv__form" data-g-form="projectEdit" data-id="${esc(x.id)}">${input(id('title'), 'Name', `name="title" maxlength="120" required value="${esc(x.title)}"`)}
-      <label class="achv__label" for="${id('goal')}">What it’s for<textarea id="${id('goal')}" name="goal" class="achv__input achv__textarea" rows="2" maxlength="300">${esc(x.goal)}</textarea></label>
-      <label class="achv__label" for="${id('outcome')}">What finished would look like<textarea id="${id('outcome')}" name="outcome" class="achv__input achv__textarea" rows="2" maxlength="300">${esc(x.outcome)}</textarea></label>
-      <div class="achv__form-row">${select(id('kind'), 'What kind?', opts(Proj.KINDS, Proj.kindOf(x)), 'name="kind"')}${select(id('stage'), 'How far is it?', opts(Proj.STAGES, x.stage), 'name="stage"')}</div>
-      <fieldset class="share-fieldset"><legend class="achv__label">Parts, in order <span class="achv__opt">(a date is optional, and puts the part in My plan)</span></legend>
-      ${rows.map((m, i) => `<div class="achv__form-row"><input type="hidden" name="mid" value="${esc(m.id)}">${input(id(`m${i}`), m.id ? `Part ${i + 1}${m.doneOn ? ' (done)' : ''}` : 'Add a part', `name="mtext" maxlength="200" value="${esc(m.text)}"`)}${input(id(`d${i}`), 'By', `name="mdate" type="date" value="${esc(m.date)}"`)}</div>`).join('')}
-      <p class="card-uni-note">Clear a part’s name to remove it.</p></fieldset>
-      ${err}<div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Save changes</button>${x.pausedOn || x.stage === 'done' ? '' : `<button type="button" class="fo-btn" data-g="project-rest" data-id="${esc(x.id)}">Rest it for now</button>`}<button type="button" class="fo-btn" data-g="record-remove" data-kind="projects" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.title)}">Remove</button></div></form>`;
+    return `<form class="alt-fields" data-g-form="projectEdit" data-id="${esc(x.id)}">${input(id('title'), 'Name', `name="title" maxlength="120" required value="${esc(x.title)}"`)}
+      ${area(id('goal'), 'What it’s for', 'name="goal" rows="2" maxlength="300"', x.goal)}
+      ${area(id('outcome'), 'What finished would look like', 'name="outcome" rows="2" maxlength="300"', x.outcome)}
+      ${row(select(id('kind'), 'What kind?', opts(Proj.KINDS, Proj.kindOf(x)), 'name="kind"'), select(id('stage'), 'How far is it?', opts(Proj.STAGES, x.stage), 'name="stage"'))}
+      <fieldset class="alt-fields"><legend class="alt-row__title">Parts, in order <span class="alt-opt">(a date puts the part in My plan)</span></legend>
+      ${rows.map((m, i) => `<div class="alt-fields__row"><input type="hidden" name="mid" value="${esc(m.id)}">${input(id(`m${i}`), m.id ? `Part ${i + 1}${m.doneOn ? ' (done)' : ''}` : 'Add a part', `name="mtext" maxlength="200" value="${esc(m.text)}"`)}${input(id(`d${i}`), 'By', `name="mdate" type="date" value="${esc(m.date)}"`)}</div>`).join('')}
+      <p class="alt-meta">Clear a part’s name to remove it.</p></fieldset>
+      ${err}<div class="alt-answers">${save('Save changes').replace('alt-action"', 'alt-action alt-action--quiet"')}${x.pausedOn || x.stage === 'done' ? '' : G.textLink('project-rest', 'Rest it for now', x.id)}<button type="button" class="alt-link alt-link--tap" data-g="record-remove" data-kind="projects" data-id="${esc(x.id)}" aria-label="Remove ${esc(x.title)}">Remove</button></div></form>`;
   }
   G.forms.projectEdit = f => {
     const x = profile().projects.find(p => p.id === f.dataset.id), d = new FormData(f), ids = d.getAll('mid'), dates = d.getAll('mdate');
@@ -179,51 +219,46 @@
   // Ideas from the library, for a student who wants to look for themselves.
   function ideasHtml(p) {
     const f = _ideas || plannerFields()[0] || p.projects[0]?.field || fields()[0].id, F = Acts.FIELDS[f], have = new Set(p.projects.map(x => x.activity));
-    const level = (id, list) => `<h3 class="home-card__title">${esc(Acts.LEVELS.find(l => l.id === id).label)}</h3>${list}`;
+    const level = (id, body) => `<h3 class="alt-row__title">${esc(Acts.LEVELS.find(l => l.id === id).label)}</h3><ul class="alt-folds">${body}</ul>`;
     return `${select('gi-field', 'Subject area', opts(fields(), f), 'data-g-change="ideaField"')}
-      ${level('explore', `<ul class="home-list-plain">${F.activities.map(a => `<li data-idea="${a.id}">${G.fold(`${esc(a.title)} <span class="achv__opt">(${G.mins(a.minutes)})</span>`, `<ol class="reqs__items week-steps">${a.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="card-uni-note"><strong>What you’ll have:</strong> ${esc(a.output)}</p>`)}</li>`).join('')}</ul>`)}
-      ${['develop', 'extend'].map(l => level(l, `<ul class="home-list-plain">${F.projects.filter(a => a.level === l).map(a => `<li data-idea="${a.id}">${G.fold(esc(a.title), `${G.projectIdeaHtml(a)}<div class="home-next__actions">${have.has(a.id) ? '<span class="reqs__date">Already in your projects</span>' : G.btn('idea-start', 'Start this', { id: a.id, label: `Start this: ${a.title}` })}</div>`)}</li>`).join('')}</ul>`)).join('')}
-      <p class="card-uni-note">Ideas, not requirements. One taken a long way teaches more than several begun.</p>`;
+      ${level('explore', F.activities.map(a => `<li data-idea="${a.id}">${G.more(`${a.title} (${G.mins(a.minutes)})`, `<ol class="alt-points">${a.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol><p class="alt-text"><strong>What you’ll have:</strong> ${esc(a.output)}</p>`)}</li>`).join(''))}
+      ${['develop', 'extend'].map(l => level(l, F.projects.filter(a => a.level === l).map(a => `<li data-idea="${a.id}">${G.more(a.title, `${G.projectIdeaHtml(a)}<div class="alt-answers">${have.has(a.id) ? '<span class="alt-meta">Already in your projects</span>' : G.act('idea-start', 'Start this', { id: a.id, label: `Start this: ${a.title}` })}</div>`)}</li>`).join(''))).join('')}
+      <p class="alt-meta">Ideas, not requirements. One taken a long way teaches more than several begun.</p>`;
   }
-  G.changes.ideaField = el => { _ideas = el.value; const b = el.closest('.card-uni-info__body'); if (b) { b.innerHTML = ideasHtml(profile()); G.refocus($('gi-field')); } const o = document.querySelector('[data-places] .card-uni-info__body'); if (o) o.innerHTML = G.opportunitiesHtml(_ideas); };
+  G.changes.ideaField = el => { _ideas = el.value; const b = document.querySelector('[data-ideas] > .alt-more__body'); if (b) { b.innerHTML = ideasHtml(profile()); G.refocus($('gi-field')); } const o = document.querySelector('[data-places] > .alt-more__body'); if (o) o.innerHTML = G.opportunitiesHtml(_ideas); };
 
   function renderProgress() {
     const panel = $('panel-progress'), p = profile();
     if (!panel) return;
-    const subjects = [...new Set([...(p.subjects ?? []), ...p.gradeLog.map(e => e.subject)])];
+    const subjects = [...new Set([...(p.subjects ?? []), ...p.gradeLog.map(e => e.subject)])], logged = subjects.filter(s => p.gradeLog.some(e => e.subject === s));
     const todo = p.projects.length ? new Set(G.position().advice.all.map(c => c.key)) : new Set();   // advice there is a step for, planned yet or not
-    const pred = p.predictedGrades;
-    const predText = s => (pred && typeof pred === 'object' ? pred[s] : '') || '';
-    const logged = subjects.filter(s => p.gradeLog.some(e => e.subject === s));
-    const tests = [...new Set([...p.attempts.map(a => a.test), ...p.testPlans.map(x => x.test)])];
-    const stories = AltioraState.getAchievements().length, edit = p.attempts.find(a => a.id === _editing);
-    const here = G.nextHereHtml('progress');
+    const tests = [...new Set([...p.attempts.map(a => a.test), ...p.testPlans.map(x => x.test)])].sort((a, b) => Number(p.attempts.some(x => x.test === b)) - Number(p.attempts.some(x => x.test === a)));
+    const edit = p.attempts.find(a => a.id === _editing), here = G.nextHereHtml('progress'), first = !here && !logged.length;
+    const working = p.projects.filter(Proj.active), resting = p.projects.filter(x => !Proj.active(x)), cards = l => `<ul class="alt-tracks">${l.map(x => projectCard(x, todo)).join('')}</ul>`;
     panel.innerHTML = `
-    <div class="applying week">
-      <header class="applying__header"><h1 class="applying__title" tabindex="-1">My progress</h1><p class="applying__sub">Your marks, tests and projects over time. Altiora compares like with like, and never predicts a grade.</p></header>
+    <div class="alt-page alt-wide alt-plan">
+      <header class="alt-top"><h1 class="alt-heading" tabindex="-1">My progress</h1></header>
       ${here}
-      <section class="applying-section" aria-labelledby="progGrades"><h2 class="applying-section__head" id="progGrades" tabindex="-1">Grades</h2>
-        <p class="card-uni-note">${pred ? `Predicted: ${esc(typeof pred === 'object' ? (p.subjects ?? []).map(s => `${s} ${predText(s) || '?'}`).join(', ') : `${pred}${p.qualificationSystem === 'IB' ? ' points' : ''}`)}.` : 'No predicted grades yet. That’s fine.'} ${G.link('t-tool', 'Change predicted grades', 'check')} ${G.link('t-tool', 'What if a grade changed?', 'whatif')}</p>
-        ${logged.map(s => { const l = Pr.byDate(p.gradeLog.filter(e => e.subject === s)).reverse(); return `<div class="home-card" data-grade-subject-log="${esc(s)}"><h3 class="home-card__title">${esc(s)}</h3>${trendText(p, s) || '<p>Add another mark of the same kind to see a trend.</p>'}
-          ${G.fold(`${G.plural(l.length, 'entry', 'entries')}`, `<ul class="home-list-plain">${l.map(e => recordRow('gradeLog', e.id, `${markText(e)} · ${kindLabel(e.kind)}`, `${G.fmt(e.date)}${e.topic ? ` · ${e.topic}` : ''}`, [e.difficulty ? Pr.DIFFICULTIES.find(d => d.id === e.difficulty)?.label : '', e.feedback].filter(Boolean).join(' · '))).join('')}</ul>`)}</div>`; }).join('')}
-        ${G.fold('Add a mark', G.gradeForm('progress'), `data-add-mark${logged.length || here ? '' : ' open'}`)}
+      <section class="alt-part" aria-labelledby="progGrades"><h2 class="alt-subheading" id="progGrades" tabindex="-1">Grades</h2>
+        ${add('Add a mark', G.gradeForm('progress'), 'data-add-mark', { open: first, main: !here && !first })}
+        ${logged.map(s => subjectHtml(p, s)).join('') || '<p class="alt-text">No marks yet. Add the last one you got back.</p>'}
       </section>
-      <section class="applying-section" aria-labelledby="progTests"><h2 class="applying-section__head" id="progTests" tabindex="-1">Tests</h2>
-        ${tests.map(id => { const sum = Pr.testSummary(p.attempts, id), plan = p.testPlans.find(x => x.test === id), l = Pr.byDate(p.attempts.filter(a => a.test === id)).reverse(); return `<div class="home-card" data-test-log="${esc(id)}"><h3 class="home-card__title">${esc(id)}</h3>
-          ${plan ? `<p class="card-uni-note">Your plan: ${esc(AltioraState.TEST_STATUSES.find(s => s.id === plan.status)?.label ?? '')}${plan.targetDate ? `, ${esc(G.fmt(plan.targetDate))}` : ''}</p>` : ''}
-          ${testText(p, id, sum, plan)}${goalForm(id, plan) ? G.fold(plan?.target != null ? `Your target: ${plan.target}` : 'Set your own target', goalForm(id, plan), 'data-goal') : ''}
-          ${l.length ? G.fold(G.plural(l.length, 'attempt'), `<ul class="home-list-plain">${l.map(a => recordRow('attempts', a.id, `${a.total ?? (Object.values(a.sections).join(', ') || 'Note only')} · ${a.official ? 'Official' : 'Practice'}`, `${G.fmt(a.date)}${a.version ? ` · ${a.version}` : ''}`, [Object.entries(a.sections).map(([k, v]) => `${Pr.TESTS[id]?.sections.find(s => s.id === k)?.label ?? k} ${v}`).join(', '), a.weak, a.note].filter(Boolean).join(' · '))).join('')}</ul>`) : ''}</div>`; }).join('')}
-        ${edit ? `<h3 class="home-card__title">Edit this attempt</h3>${G.attemptForm(edit)}` : G.fold('Add a practice or official attempt', G.attemptForm({ test: tests[0] }), 'data-add-attempt')}
+      ${logged.length ? coursesHtml(p, false) : ''}
+      <section class="alt-part" aria-labelledby="progTests"><h2 class="alt-subheading" id="progTests" tabindex="-1">Tests</h2>
+        ${edit ? '' : add('Add a score', G.attemptForm({ test: tests[0] }), 'data-add-attempt')}
+        ${edit ? `<h3 class="alt-row__title">Edit this attempt</h3>${G.attemptForm(edit)}` : ''}
+        ${tests.map(id => testHtml(p, id)).join('') || '<p class="alt-text">No admission tests yet. Practice counts too.</p>'}
       </section>
-      <section class="applying-section" aria-labelledby="progProjects"><h2 class="applying-section__head" id="progProjects" tabindex="-1">Projects</h2>
-        ${p.projects.length ? `<ul class="home-list-plain">${[...p.projects].sort((a, b) => Number(Proj.active(b)) - Number(Proj.active(a))).map(x => projectCard(x, todo)).join('')}</ul>` : '<p class="card-uni-note">Anything you’ve made or are making counts: a website, a drawing, an experiment, an essay nobody asked for.</p>'}
-        ${G.fold('Add your own project', `<form class="achv__form home-card" data-g-form="project">${input('gp-title', 'What is it?', 'name="title" maxlength="120" required')}
-          <div class="achv__form-row">${select('gp-field', 'Subject area', opts(fields(), plannerFields()[0] ?? '', 'Not sure'), 'name="field"')}
-          ${select('gp-stage', 'How far is it?', opts(Proj.STAGES, 'try'), 'name="stage"')}</div>${select('gp-kind', 'What kind?', opts(Proj.KINDS, '', 'Not sure'), 'name="kind"', '(this changes what comes next)')}${err}
-          <div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Add this project</button></div></form>`, 'data-add-project')}
-        ${G.fold('Look for an idea', ideasHtml(p), 'data-ideas')}
-        ${G.fold('Competitions, lectures and real research', G.opportunitiesHtml(_ideas || plannerFields()[0] || p.projects[0]?.field || fields()[0].id), 'data-places')}
-        <p class="card-uni-note">${stories ? `${G.plural(stories, 'entry', 'entries')} in your story bank.` : 'Your story bank is empty.'} ${G.link('t-tool', 'Open my story bank', 'story')}</p>
+      <section class="alt-part" aria-labelledby="progProjects"><h2 class="alt-subheading" id="progProjects" tabindex="-1">Projects</h2>
+        ${add('Add a project', `<form class="alt-fields" data-g-form="project">${input('gp-title', 'What is it?', 'name="title" maxlength="120" required')}
+          ${row(select('gp-field', 'Subject area', opts(fields(), plannerFields()[0] ?? '', 'Not sure'), 'name="field"'), select('gp-stage', 'How far is it?', opts(Proj.STAGES, 'try'), 'name="stage"'))}
+          ${select('gp-kind', 'What kind?', opts(Proj.KINDS, '', 'Not sure'), 'name="kind"', '(this changes what comes next)')}${err}${save('Add this project')}</form>`, 'data-add-project')}
+        ${p.projects.length ? '' : '<p class="alt-text">Anything you’ve made counts: a website, a drawing, an experiment.</p>'}
+        ${working.length ? cards(working) : resting.length ? cards(resting) : ''}
+        <div class="alt-folds">${working.length && resting.length ? G.more(`Finished or resting (${resting.length})`, cards(resting), 'data-resting') : ''}
+        ${logged.length ? '' : coursesHtml(p, true)}
+        ${G.more('Look for an idea', ideasHtml(p), 'data-ideas')}
+        ${G.more('Competitions, lectures and real research', G.opportunitiesHtml(_ideas || plannerFields()[0] || p.projects[0]?.field || fields()[0].id), 'data-places')}</div>
       </section>
     </div>`;
   }
@@ -255,29 +290,32 @@
     const end = Time.addDays(p.today, 6);
     return p.items.filter(i => Time.isOpen(i) && (i.dueDate <= end || i.started)).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 8);
   }
+  const needsMore = p => draft.blocker || (draft.minutes !== '' && draft.minutes !== p.profile.availability.minutes);
   function renderCheckIn() {
     const panel = $('panel-checkin');
     if (!panel) return;
     if (_result) { panel.innerHTML = resultHtml(); return; }
     if (revision) { panel.innerHTML = revisionHtml(); return; }
     draft = draft ?? freshDraft();
-    const p = G.position(), r = AltioraState.getReview(), list = checkInItems(p);
+    const p = G.position(), r = AltioraState.getReview(), open = checkInItems(p);
     const doneSince = p.items.filter(i => i.done && (!r.lastOn || i.doneOn >= r.lastOn));
+    const came = i => (AltioraOutcomes.needsAnswer(i.type) ? select(`ci-${esc(i.id)}`, AltioraOutcomes.OUTCOMES[i.type].ask, opts(AltioraOutcomes.OUTCOMES[i.type].options, draft.notes[i.id] ?? AltioraOutcomes.implied(i.type), 'Not said'), `data-ci-text="${esc(i.id)}"`)
+      : input(`ci-${esc(i.id)}`, 'What came of it?', `maxlength="300" data-ci-text="${esc(i.id)}" value="${esc(draft.notes[i.id] ?? '')}"`, '(optional)'));
     panel.innerHTML = `
-    <div class="applying week">
-      <header class="applying__header"><h1 class="applying__title" tabindex="-1">Check in</h1><p class="applying__sub">About two minutes. Skip anything. ${r.lastOn ? `Last reviewed ${esc(G.fmt(r.lastOn))}.` : 'Your first one.'}</p></header>
-      <form class="achv__form" data-g-form="checkin">
-        ${doneSince.length ? `<p class="card-uni-note">Already finished: ${esc(doneSince.slice(-5).map(i => i.text).join('; '))}.</p>` : ''}
-        ${list.length ? `<fieldset class="week-pick"><legend class="home-card__title">What did you finish?</legend>${list.map(i => `<label class="applying-task"><input type="checkbox" class="applying-task__box" data-ci-done="${esc(i.id)}"${draft.done[i.id] ? ' checked' : ''}><span class="applying-task__body"><span class="applying-task__label">${esc(i.text)}</span><span class="applying-task__detail">${i.dueDate < p.today ? 'Late, ' : ''}${esc(G.day(i.dueDate))}</span></span></label>
-          <label class="achv__label${draft.done[i.id] ? '' : ' hidden'}" data-ci-note="${esc(i.id)}" for="ci-${esc(i.id)}">${AltioraOutcomes.needsAnswer(i.type) ? `${esc(AltioraOutcomes.OUTCOMES[i.type].ask)}<div class="select-wrap"><select id="ci-${esc(i.id)}" class="achv__select" data-ci-text="${esc(i.id)}">${opts(AltioraOutcomes.OUTCOMES[i.type].options, draft.notes[i.id] ?? AltioraOutcomes.implied(i.type), 'Not said')}</select></div>` : `What came of it? <span class="achv__opt">(optional)</span><input id="ci-${esc(i.id)}" class="achv__input" maxlength="300" data-ci-text="${esc(i.id)}" value="${esc(draft.notes[i.id] ?? '')}">`}</label>`).join('')}</fieldset>` : ''}
-        <details class="card-uni-info" data-ci-more${draft.blocker || (draft.minutes !== '' && draft.minutes !== p.profile.availability.minutes) ? ' open' : ''}><summary>Something got in the way, or your time changed? ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
+    <div class="alt-page alt-wide alt-step-page">
+      <header class="alt-top"><h1 class="alt-heading" tabindex="-1">Check in</h1><p class="alt-meta">Two minutes. Skip anything.${r.lastOn ? ` Last one: ${esc(G.fmt(r.lastOn))}.` : ''}</p></header>
+      <form class="alt-fields" data-g-form="checkin">
+        ${open.length ? `<fieldset class="alt-ticks"><legend class="alt-subheading">What did you finish?</legend>${open.map(i => `${check(`data-ci-done="${esc(i.id)}"${draft.done[i.id] ? ' checked' : ''}`, i.text, `${i.dueDate < p.today ? 'Late, ' : ''}${G.day(i.dueDate)}`)}
+          <div class="alt-ticks__note${draft.done[i.id] ? '' : ' hidden'}" data-ci-note="${esc(i.id)}">${came(i)}</div>`).join('')}</fieldset>` : '<p class="alt-text">Nothing was due this week.</p>'}
+        ${doneSince.length ? `<p class="alt-meta" data-ci-already>Already finished: ${esc(doneSince.slice(-5).map(i => i.text).join('; '))}</p>` : ''}
+        ${G.more('Something got in the way, or your time changed?', `<div class="alt-fields">
         ${select('ciMinutes', 'How much time do you have this week?', G.minutesOptions(draft.minutes === '' ? null : draft.minutes, 'Not sure'), 'data-ci="minutes"')}
         ${select('ciBlocker', 'What got in the way?', opts(BLOCKERS, draft.blocker), 'data-ci="blocker"')}
-        <div class="achv__form-row${draft.blocker === 'exams' ? '' : ' hidden'}" data-ci-exams>${input('ciFrom', 'Exams from', `type="date" data-ci="from" value="${esc(draft.from)}"`)}${input('ciTo', 'to', `type="date" data-ci="to" value="${esc(draft.to)}"`)}</div>
+        <div class="alt-fields__row${draft.blocker === 'exams' ? '' : ' hidden'}" data-ci-exams>${input('ciFrom', 'Exams from', `type="date" data-ci="from" value="${esc(draft.from)}"`)}${input('ciTo', 'to', `type="date" data-ci="to" value="${esc(draft.to)}"`)}</div>
         ${select('ciReason', 'What matters most now?', opts(AltioraCounsel.REASONS, draft.reason, 'No change'), 'data-ci="reason"')}
-        <p class="card-uni-note">New mark, course or date? ${G.link('t-tool', 'Add a mark', 'progress')} ${G.link('t-tool', 'Change my courses', 'shortlist')} ${G.link('t-tool', 'Change my entry year', 'profile')} Your answers here are kept.</p></div></details>
+        <div class="alt-row__acts">${G.textLink('t-tool', 'Add a mark', 'progress')}${G.textLink('t-tool', 'Change my courses', 'shortlist')}${G.textLink('t-tool', 'Change my entry year', 'profile')}</div><p class="alt-meta">Your answers here are kept.</p></div>`, `data-ci-more${!open.length || needsMore(p) ? ' open' : ''}`)}
         ${err}
-        <div class="home-next__actions"><button type="submit" class="home-next__btn home-next__btn--primary">See my updated week</button>${G.btn('ci-skip', 'Skip this week')}</div>
+        <div class="alt-answers">${save('See my updated week')}${G.textLink('ci-skip', 'Skip this week')}</div>
       </form></div>`;
   }
   document.addEventListener('change', e => {
@@ -310,20 +348,31 @@
     window.scrollTo(0, 0);
     document.querySelector('#panel-checkin h1')?.focus({ preventScroll: true });
   };
+  // The time the week would take, beside the time there is.
+  function loadHtml(planned, free) {
+    const over = free != null && planned > free;
+    return `<div class="alt-load" data-ci-load>${free ? `<span class="alt-load__bar" aria-hidden="true" style="--w:${Math.min(100, Math.round((100 * planned) / free))}%"></span>` : ''}<p class="alt-meta">${planned ? `<strong>${G.mins(planned)}</strong> planned` : 'Nothing planned'}${free == null ? '' : ` of ${free ? G.mins(free) : 'no time'} available${over ? '. That’s more than you have' : ''}`}</p></div>`;
+  }
   function revisionHtml() {
     const v = revision, p = G.position();
-    const pick = (t, text, note) => `<label class="applying-task"><input type="checkbox" class="applying-task__box" data-ci-accept="${esc(t.key)}"${v.refused.has(t.key) ? '' : ' checked'}><span class="applying-task__body"><span class="applying-task__label">${esc(t.text)}</span><span class="applying-task__detail">${esc([text, note].filter(Boolean).join(' '))}</span></span></label>`;
-    const group = (id, title, list, body) => (list.length ? `<fieldset class="week-pick" data-group="${id}"><legend class="home-card__title">${title} (${list.length})</legend>${body}</fieldset>` : '');
-    const l = v.load;
-    return `<div class="applying week"><header class="applying__header"><h1 class="applying__title" tabindex="-1">Your suggested week</h1><p class="applying__sub" data-ci-summary>${esc(v.summary)}</p></header>
-      <p class="card-uni-note">${l.planned ? G.mins(l.planned) : 'Nothing'} planned${v.minutes == null ? '' : `, ${v.minutes ? G.mins(v.minutes) : 'no time'} available`}. Untick any change you don’t want. Nothing is saved yet.</p>
-      ${v.urgent.length ? `<section class="week-dates"><h2 class="applying-section__head">Close dates</h2><ul class="home-list-plain">${v.urgent.map(e => G.dateRow(e, p)).join('')}</ul></section>` : ''}
-      ${group('moved', 'Moved', v.moved, v.moved.map(t => pick(t, `${G.day(t.from)} to ${G.day(t.dueDate)}.`, t.reason)).join(''))}
-      ${group('added', 'Added', v.added, v.added.map(t => pick(t, `${G.day(t.dueDate)}${t.minutes ? `, ${G.mins(t.minutes)}` : ''}.`, '')).join(''))}
-      ${v.paused.length > 3 ? G.fold(`Paused (${v.paused.length})`, v.paused.map(t => pick(t, '', t.reason)).join(''), 'data-ci-paused') : group('paused', 'Paused', v.paused, v.paused.map(t => pick(t, '', t.reason)).join(''))}
-      ${v.kept.length ? `<section data-group="kept"><h2 class="home-card__title">Kept (${v.kept.length})</h2><ul class="reqs__items">${v.kept.map(t => `<li>${esc(t.text)} · ${esc(G.day(t.dueDate))}${t.reason ? `. ${esc(t.reason)}` : ''}</li>`).join('')}</ul></section>` : ''}
-      ${adviceLabelHtml(G.BASIS)}
-      <div class="home-next__actions">${G.btn('ci-accept', 'Use this plan', { primary: true })}${G.btn('ci-keep', 'Keep my old plan')}${G.btn('ci-back', 'Change my answers')}</div></div>`;
+    // A reason every change shares is said once, above them.
+    const group = (id, title, changes, line) => {
+      if (!changes.length) return '';
+      const why = changes.length > 1 && changes[0].reason && changes.every(t => t.reason === changes[0].reason) ? changes[0].reason : '';
+      return `<fieldset class="alt-ticks" data-group="${id}"><legend class="alt-row__title">${title} (${changes.length})</legend>${why ? `<p class="alt-meta">${esc(why)}</p>` : ''}
+        ${changes.map(t => check(`data-ci-accept="${esc(t.key)}"${v.refused.has(t.key) ? '' : ' checked'}`, t.text, [line(t), why ? '' : t.reason].filter(Boolean).join(' '))).join('')}</fieldset>`;
+    };
+    const paused = group('paused', 'Paused', v.paused, () => '');
+    return `<div class="alt-page alt-wide alt-step-page"><header class="alt-top"><h1 class="alt-heading" tabindex="-1">Your suggested week</h1><p class="alt-text" data-ci-summary>${esc(v.summary)}</p></header>
+      ${loadHtml(v.load.planned, v.minutes)}
+      ${v.urgent.length ? `<section class="alt-part"><h2 class="alt-row__title">Close dates</h2>${list(v.urgent.map(e => G.dateRow(e, p)).join(''))}</section>` : ''}
+      ${v.moved.length || v.added.length || v.paused.length ? '<p class="alt-meta">Untick any change you don’t want. Nothing is saved yet.</p>' : ''}
+      ${group('moved', 'Moved', v.moved, t => `${G.day(t.from)} to ${G.day(t.dueDate)}.`)}
+      ${group('added', 'Added', v.added, t => `${G.day(t.dueDate)}${t.minutes ? `, ${G.mins(t.minutes)}` : ''}.`)}
+      ${v.paused.length > 3 ? G.more(`Paused (${v.paused.length})`, paused, 'data-ci-paused') : paused}
+      ${v.kept.length ? `<div data-group="kept">${G.more(`Kept as it was (${v.kept.length})`, list(v.kept.map(t => `<li class="alt-row"><div><strong class="alt-row__title">${esc(t.text)}</strong><p class="alt-meta">${esc(G.day(t.dueDate))}${t.reason ? `. ${esc(t.reason)}` : ''}</p></div></li>`).join('')))}</div>` : ''}
+      <div class="alt-answers">${G.act('ci-accept', 'Use this plan', { kind: '' })}${G.act('ci-keep', 'Keep my old plan')}${G.textLink('ci-back', 'Change my answers')}</div>
+      <div class="alt-meta alt-basis">${adviceLabelHtml(G.BASIS)}</div></div>`;
   }
   document.addEventListener('change', e => { const k = e.target.dataset?.ciAccept; if (k && revision) { if (e.target.checked) revision.refused.delete(k); else revision.refused.add(k); } });
   function saveRevision(accept) {
@@ -341,10 +390,10 @@
   }
   function resultHtml() {
     const p = G.position(), week = Time.view(p.entries, 'week', p.today).dated;
-    return `<div class="applying week"><header class="applying__header"><h1 class="applying__title" tabindex="-1">${_result.accept ? 'Your week is updated' : 'Your plan stays as it was'}</h1><p class="applying__sub">Next check-in: ${esc(G.day(_result.nextOn))}.</p></header>
-      ${week.length ? `<ul class="reqs__items" data-ci-week>${week.map(e => `<li><strong>${esc(G.day(e.date))}</strong> ${esc(e.title)}</li>`).join('')}</ul>` : '<p>Nothing is planned for this week.</p>'}
-      <div class="home-next__actions">${G.btn('go-home', 'Go to this week', { primary: true })}<button type="button" class="home-next__btn" data-g="checkin-export">Add the check-in to my calendar</button>${AltioraState.getReview().undo ? G.btn('undo', 'Undo this') : ''}</div>
-      <p class="card-uni-note">Altiora can’t remind you. It looks at your plan again when you open it.</p></div>`;
+    return `<div class="alt-page alt-wide alt-step-page"><header class="alt-top"><h1 class="alt-heading" tabindex="-1">${_result.accept ? 'Your week is updated' : 'Your plan stays as it was'}</h1><p class="alt-meta">Next check-in: ${esc(G.day(_result.nextOn))}</p></header>
+      ${week.length ? `<ol class="alt-line" data-ci-week>${week.map((e, i) => `<li class="alt-stop${i ? '' : ' alt-stop--now'}"><p class="alt-eyebrow">${esc(G.day(e.date))}</p><p class="alt-row__title">${esc(e.title)}</p></li>`).join('')}</ol>` : '<p class="alt-text">Nothing is planned for this week.</p>'}
+      <div class="alt-answers">${G.act('go-home', 'Go to this week', { kind: '' })}${AltioraState.getReview().undo ? G.textLink('undo', 'Undo this') : ''}${G.textLink('checkin-export', 'Add the check-in to my calendar')}</div>
+      <p class="alt-meta">Altiora can’t remind you, so a calendar entry helps.</p></div>`;
   }
   Object.assign(G.acts, {
     'ci-accept': () => saveRevision(true), 'ci-keep': () => saveRevision(false),
@@ -427,14 +476,15 @@
   G.acts['go-entry'] = () => { G.showEntry(); window.scrollTo(0, 0); };
 
   /* ─── Profile: entry year and time (inserted by renderProfilePanel) ─── */
+  const oldSelect = (id, label, options, attrs = '') => `<label class="achv__label" for="${id}">${esc(label)}<div class="select-wrap"><select id="${id}" class="achv__select" ${attrs}>${options}</select></div></label>`;
   G.profileTimeHtml = () => {
     const c = planningContext(), p = c.profile, base = c.suggestedEntry ?? new Date().getFullYear() + 1, te = AltioraState.getState().targetEntry;
     const years = [...new Set([base - 1, base, base + 1, base + 2, ...(p.entryYear ? [p.entryYear] : [])])].sort();
     const list = years.map(y => ({ id: String(y), label: `${y}${y === c.suggestedEntry ? ' (suggested from your year group)' : ''}` })).concat([{ id: 'unsure', label: 'I’m not sure' }]);
     return `<section class="applying-section" aria-labelledby="pfEntryHead"><h2 id="pfEntryHead" class="plan-keep__head">When you’d start</h2>
-      <div class="achv__form-row">${select('pfEntry', 'Entry year', opts(list, p.entryUnsure ? 'unsure' : String(c.entryYear ?? '')), 'data-g-change="entryYear"')}
-      ${select('pfReason', 'What you came to work out', opts(AltioraCounsel.REASONS.filter(r => !r.past || r.id === p.visitReason), p.visitReason ?? '', 'Not set'), 'data-g-change="visitReason"')}</div>
-      ${savedCourses().length ? G.fold('A different entry year for one course', `<p class="card-uni-note">For example, if one application is for after a gap year.</p><div class="achv__form-row">${savedCourses().map((x, i) => select(`pfTe${i}`, courseShortLabel(x), opts(years.map(y => ({ id: String(y), label: String(y) })), te[x.id] ? String(te[x.id]) : '', 'Same as above'), `data-g-change="targetEntry" data-id="${esc(x.id)}"`)).join('')}</div>`, 'data-entry-each') : ''}
+      <div class="achv__form-row">${oldSelect('pfEntry', 'Entry year', opts(list, p.entryUnsure ? 'unsure' : String(c.entryYear ?? '')), 'data-g-change="entryYear"')}
+      ${oldSelect('pfReason', 'What you came to work out', opts(AltioraCounsel.REASONS.filter(r => !r.past || r.id === p.visitReason), p.visitReason ?? '', 'Not set'), 'data-g-change="visitReason"')}</div>
+      ${savedCourses().length ? G.fold('A different entry year for one course', `<p class="card-uni-note">For example, if one application is for after a gap year.</p><div class="achv__form-row">${savedCourses().map((x, i) => oldSelect(`pfTe${i}`, courseShortLabel(x), opts(years.map(y => ({ id: String(y), label: String(y) })), te[x.id] ? String(te[x.id]) : '', 'Same as above'), `data-g-change="targetEntry" data-id="${esc(x.id)}"`)).join('')}</div>`, 'data-entry-each') : ''}
       ${G.fold('Time you have, and weeks off', G.availabilityHtml({ profile: p }, 'profile'), 'data-time')}</section>`;
   };
   G.changes.entryYear = el => { AltioraState.setEntryYear(el.value === 'unsure' ? 'unsure' : Number(el.value)); };
