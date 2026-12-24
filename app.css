@@ -133,6 +133,7 @@ button, input, select, textarea { font-family: inherit; }
 .reqs__facts { display: grid; gap: 6px; }
 .reqs__fact { display: grid; grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr); gap: 2px 12px; }
 @media (max-width: 340px) { .reqs__fact { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .reqs__fact:has(.reqs__items) { grid-template-columns: minmax(0, 1fr); margin-top: 6px; } }   /* quotes need the whole width */
 .reqs__fact dt { font-weight: 600; font-size: var(--alt-small); color: var(--alt-body); }
 .reqs__fact dd { min-width: 0; }
 .reqs__fact-empty { font-style: italic; color: var(--alt-body); }
