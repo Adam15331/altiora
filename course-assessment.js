@@ -170,7 +170,7 @@
     // A subject the course names in a required choice isn't a preference as well, whichever qualification's row holds the choice.
     const listed = new Set(records.flatMap(r => r.entry?.rules ?? []).flatMap((/** @type {any} */ x) => x.of));
     const wanted = own?.entry?.subjects?.preferred ?? (course.requirements?.preferred ?? []).map((/** @type {string} */ code) => ({ code, name: subjectName(code, records) }));
-    const preferred = hasSubjects ? uniq(wanted.filter((/** @type {any} */ x) => x.code && !have.has(x.code) && !listed.has(x.code)).map((/** @type {any} */ x) => x.name)) : [];
+    const preferred = hasSubjects ? uniq([...(result?.preferred ?? []), ...wanted.filter((/** @type {any} */ x) => x.code && !have.has(x.code) && !listed.has(x.code)).map((/** @type {any} */ x) => x.name)]) : [];
     const subjectsRead = [own, subjectRow].some(r => r && ['verified', 'needs-review'].includes(shown(r)));
     // A subject they take, at a level Altiora can't confirm for their qualification.
     const level_ = subjectChecks.filter(c => c.status === 'insufficient-data').map(c => c.required.replace(/ \(required\)$/, ''));
@@ -183,8 +183,8 @@
     const noteKey = /** @type {Record<string, string>} */ ({ UK_A_Level: 'aLevels', IB: 'ib' })[system ?? ''], note = noteKey ? course.subjectNote?.[noteKey] : null;
     // The fixed subjects they take, once each: "Chemistry at Higher Level" says more than "Chemistry".
     const taken = subjectChecks.filter(c => isSubject(c) && c.status === 'met').map(c => c.required.replace(/ \([^)]*\)/g, '')), has = uniq(taken.filter(x => !taken.some(y => y !== x && y.startsWith(x))));
-    // "Chemistry at Higher Level" already says "Chemistry".
-    const once = (/** @type {string[]} */ l) => uniq(l).filter(x => !l.includes(`${x} at Higher Level`));
+    // "Chemistry at Higher Level" already says "Chemistry", and "Mathematics: Analysis and Approaches" says "Mathematics".
+    const once = (/** @type {string[]} */ l) => uniq(l).filter(x => !l.includes(`${x} at Higher Level`) && !l.some(y => y.startsWith(`${x.replace(/ at Higher Level$/, '')}: `)));
     /** @type {Subjects} */
     const subjects = {
       rule: ruled, check, asks: uniq(pending.map(c => c.ask).filter(Boolean)), has, open: hasSubjects && !lacking.length && (ruled === 'choice' || level_.length > 0 || !!note), level: hasSubjects ? uniq(level_) : [],

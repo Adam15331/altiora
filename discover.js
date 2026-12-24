@@ -25,7 +25,7 @@
    retiredNoticeHtml, wireRetiredNotice, exportShortlistToCSV, privacyNoteHtml, adviceLabelHtml, moveVisibleTarget, toggleShortlist, togglePinnedField, plannerFields, planningContext, studentYears,
    CATEGORIES, CATEGORY_LABEL_MAP, COUNTRY_LABELS, STRENGTH_FIELDS, STRENGTHS_OPTIONS, FIELD_ORDER, FIELD_COMBO_TAGS, MATHS_STD, qualificationMappings,
    comboLabels, combosForDisplay, isQuantitativeCategory, requirementLabels, tagExistsInSystem, courseRequirementRecords, openFieldOverview, applyProfileSystem, askSystem, openPicker, showSubjectOnboard, hasTheSubjects, strengthFieldCourses, courseRequirementRecord,
-   AltioraState, AltioraGuide, AltioraAssessment, AltioraGradeScales, AltioraTrustUI */
+   AltioraState, AltioraIbHl, AltioraGuide, AltioraAssessment, AltioraGradeScales, AltioraTrustUI */
 /* exported AltioraDiscover */
 const AltioraDiscover = (() => {
   const G = AltioraGuide, A = AltioraAssessment, Scales = AltioraGradeScales, UI = AltioraTrustUI, S = AltioraState;
@@ -269,7 +269,7 @@ const AltioraDiscover = (() => {
   const nameOf = i => (cs.combos[i].length ? comboName(i) : `idea ${letter(i)}`);
   const counts = t => `${t.fits.length} look${t.fits.length === 1 ? 's' : ''} right, ${t.check.length} to check, ${t.missing.length} missing a subject`;
   function comboHtml(i, tally) {
-    const c = cs.combos[i], own = nameOf(i) === 'your subjects', all = Object.keys(subjectNames(profile().qualificationSystem));
+    const c = cs.combos[i], own = nameOf(i) === 'your subjects', all = Object.keys(subjectNames(profile().qualificationSystem)).filter(s => profile().qualificationSystem !== 'IB' || !AltioraIbHl.OLD_NAMES.includes(s));
     return `<section class="alt-combo" data-combo="${i}" aria-labelledby="combo-${i}">
       <h3 class="alt-combo__head" id="combo-${i}">${cap(nameOf(i))}</h3>
       <ul class="alt-combo__subjects">${c.map(s => `<li><span>${esc(s)}</span><button type="button" class="alt-x" data-g="cs-drop" data-id="${i}|${esc(s)}" aria-label="Remove ${esc(s)} from ${own ? 'this idea' : `idea ${letter(i)}`}">×</button></li>`).join('')}</ul>

@@ -450,6 +450,14 @@
         change: 'The official page saying something different, or a change of subjects.', consequence: 3, time: 3, unlocks: 1,
         tasks: [{ key: needKey, type: 'subject-check', text: miss.length > 2 ? 'Check each subject your courses need' : `Check the ${joinAnd(miss)} requirement`, minutes: 15 }] });
     }
+    // A plan from before the IB's maths courses had their names: asked once a saved course depends on the answer.
+    const oldMaths = inPlay.filter(t => t.result?.confirmMaths);
+    if (oldMaths.length && applying) {
+      add({ key: 'subjects:maths', stream: 'subjects', area: 'academics', title: 'Say which maths course you take', why: `${names(oldMaths)} may only accept one of the IB’s two maths courses, and your plan doesn’t say which you take.`,
+        short: `${some(oldMaths)} may only accept one of the two.`,
+        claim: { kind: 'altiora', text: 'It reads only what you enter.' }, either: 'Then Altiora can compare your maths properly.', targetIds: oldMaths.map(t => t.id), change: 'Choosing your maths course.', consequence: 3, time: 3, unlocks: 1,
+        tasks: [{ key: 'subjects:maths', type: 'add-subjects', text: 'Choose my maths course', minutes: 2 }] });
+    }
     // Asked once it has a use, not on the first visit: which subjects a student in the last two years already takes.
     if (!subjects.length && years != null && years <= 1 && reason?.id !== 'subjects' && reason?.id !== 'undecided' && !examsOn && !result && !sent.length) {
       add({ key: 'subjects:own', stream: 'subjects', area: 'academics', title: 'Add the subjects you take', why: 'Many courses ask for particular subjects. With yours, Altiora can show which courses fit and which don’t.',

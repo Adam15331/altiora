@@ -25,7 +25,7 @@ const COMMON_KEYS = ['sourceEntryYear', 'status', 'sources', 'lastVerified', 'no
 const LIST_KEYS = ['items', 'none', 'codes', 'conditional'];
 // Qualification categories (A-Level, IB): structured fields, no items.
 const QUAL_VALUE_KEYS = ['typicalOffer', 'ucasTariff', 'overallScore', 'subjects', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
-const QUAL_KEYS = ['accepted', 'withheld', 'rules', 'hlGrades', 'boundary', 'degree', 'otherDegree', ...QUAL_VALUE_KEYS];
+const QUAL_KEYS = ['accepted', 'withheld', 'rules', 'maths', 'hlGrades', 'boundary', 'degree', 'otherDegree', ...QUAL_VALUE_KEYS];
 const QUAL_TEXT_KEYS = ['typicalOffer', 'ucasTariff', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
 export const SUBJECT_GROUPS = ['required', 'preferred', 'excluded', 'higherLevel', 'standardLevel'];
 const WITHHOLDABLE = ['typicalOffer', 'overallScore', 'detail'];
@@ -154,6 +154,34 @@ function validateEvidence(e, err, year) {
   }
 }
 
+/**
+ * Which IB maths course counts (docs/requirements-data.md, "IB maths course"). Every IB row that requires maths says so,
+ * and "only this one" can close a course to a student only when the page's own words name it.
+ * @param {any} e @param {(m: string) => void} err @param {boolean} ib
+ */
+function validateMaths(e, err, ib) {
+  const maths = (/** @type {any[]} */ l) => (l ?? []).filter(s => /^Mathematics_/.test(s?.code)), higher = maths(e.subjects?.higherLevel);
+  const needed = ib && (higher.length || maths(e.subjects?.required).length || (e.rules ?? []).some((/** @type {any} */ r) => r.of?.some((/** @type {string} */ c) => /^Mathematics_/.test(c))));
+  if (!('maths' in e)) { if (needed) err('requires maths, so it needs "maths": which IB course counts at each level'); return; }
+  if (!needed) { err('"maths" is for IB rows that require maths'); return; }
+  const { hl, sl, from, prefers, ...rest } = e.maths ?? {};
+  if (!['AA', 'AI', 'either', 'unstated'].includes(hl) || !['AA', 'AI', 'either', 'none', 'unstated', 'unclear'].includes(sl) || Object.keys(rest).length) { err('"maths" needs "hl" (AA, AI, either, unstated) and "sl" (AA, AI, either, none, unstated, unclear)'); return; }
+  const named = [hl, sl].some(x => ['AA', 'AI', 'either'].includes(x)), said = [e.sourceSnippet, e.reviewed?.said].flat().filter(Boolean).join(' ');
+  if (named ? !['quote', 'record'].includes(from) : from != null) err('"maths.from" is "quote" or "record" when a course is named, and left out when none is');
+  if (from === 'quote') {
+    const aa = /analysis (and|&) approaches|\bAA\b/i.test(said), ai = /applications? (and|&) interpretations?|\bAI\b/i.test(said), either = /either (HL|Higher Level) math|both (HL|Higher Level) math/i.test(said);
+    if ((hl === 'AA' || sl === 'AA') && !aa) err('"maths" says the page names Analysis and Approaches, but its quote doesn’t');
+    if ((hl === 'AI' || sl === 'AI') && !ai) err('"maths" says the page names Applications and Interpretation, but its quote doesn’t');
+    if (hl === 'either' && !(aa && ai) && !either) err('"maths" says the page accepts either course, but its quote doesn’t');
+  }
+  if (prefers != null && !(['AA', 'AI'].includes(prefers) && hl === 'either')) err('"maths.prefers" is AA or AI, where either course counts');
+  // A name must not claim more than the row holds.
+  for (const s of higher) {
+    const aa = /Analysis/.test(s.name), ai = /Applications/.test(s.name), ok = hl === 'AA' ? aa && !ai : hl === 'AI' ? ai && !aa : hl === 'unstated' ? !aa && !ai && !/either/.test(s.name) : (aa && ai) || /either/.test(s.name);
+    if (!ok) err(`"${s.name}" doesn’t match "maths.hl": ${hl}`);
+  }
+}
+
 /** Higher Level scores, a published lower boundary and a second degree. @param {any} e @param {(m: string) => void} err @param {boolean} ib */
 function validateOfferShape(e, err, ib) {
   const grade = (/** @type {any} */ n) => Number.isInteger(n) && n >= 1 && n <= 7, own = ib ? 'overallScore' : 'typicalOffer';
@@ -196,12 +224,12 @@ function validateQualificationFields(e, err, catIsIb = false) {
         if (!Array.isArray(list) || list.length === 0) { err(`subjects.${group} must be a non-empty array (leave the group out when there are none)`); continue; }
         list.forEach((x, i) => {
           if (!x || !isNonEmptyString(x.name) || !isNonEmptyString(x.code)) err(`subjects.${group}[${i}] needs a non-empty "name" and "code"`);
-          if (x && 'only' in x && !(group === 'higherLevel' && isNonEmptyStringArray(x.only))) err(`subjects.${group}[${i}].only lists the Higher Level subjects that count, by name`);
         });
       }
     }
   }
   if ('rules' in e) for (const m of ruleProblems(e, false, catIsIb)) err(m);
+  validateMaths(e, err, catIsIb);
   validateOfferShape(e, err, catIsIb);
   if ('withheld' in e) {
     if (!Array.isArray(e.withheld) || !e.withheld.length || !e.withheld.every(w => WITHHOLDABLE.includes(w))) {

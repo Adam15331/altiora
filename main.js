@@ -4493,7 +4493,8 @@ function buildSubjectPicker(systemKey) {
   const hint = $('subjectPickerHint');
   if (hint) hint.textContent = `Select at least ${MIN_SUBJECTS[systemKey] ?? 3} subjects for best results. Results update instantly.`;
 
-  const subjects = Object.keys(qualificationMappings[systemKey]?.subjects ?? {});
+  // Maths names from before 2019 don't say which course it is, so they are only listed for a plan that already has one.
+  const own = AltioraState.getProfile().subjects ?? [], subjects = Object.keys(qualificationMappings[systemKey]?.subjects ?? {}).filter(s => systemKey !== 'IB' || own.includes(s) || !AltioraIbHl.OLD_NAMES.includes(s));
   const frag = document.createDocumentFragment();
   subjects.forEach(name => {
     const label = document.createElement('label');
@@ -4513,7 +4514,8 @@ function buildSubjectPicker(systemKey) {
     const help = document.createElement('div');
     help.id = 'ibMathsHelp';
     help.className = 'ib-maths-help';
-    help.textContent = 'ℹ️ IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
+    const old = own.find(s => AltioraIbHl.OLD_NAMES.includes(s));
+    help.textContent = old ? `ℹ️ Your plan says “${old}”. Choose Analysis and Approaches or Applications and Interpretation: some courses only accept one.` : 'ℹ️ IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
     picker.insertAdjacentElement('afterend', help);
   }
 

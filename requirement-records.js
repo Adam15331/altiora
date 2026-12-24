@@ -1,3 +1,4 @@
+/* global require */
 // @ts-check
 /* ═══════════════════════════════════════════════════════════════
  * Altiora — requirement-records.js
@@ -78,6 +79,8 @@
  */
 
 (function (/** @type {any} */ root) {
+  const node = typeof module !== 'undefined' && module.exports;
+  /** @type {any} */ const IbHl = node ? require('./ib-hl.js') : root.AltioraIbHl;
   const INSUFFICIENT_DATA_TEXT = 'Insufficient verified data';
   const NONE_TEXT = 'None listed on the official source';
   const NOT_APPLICABLE_TEXT = 'Not an entry route for this course';
@@ -167,6 +170,7 @@
 
   /** Every rule a row holds, in one line. Only an IB row states Higher Level. @param {RequirementEntry} entry */
   const rulesText = (entry, ib = entry.overallScore != null || !!entry.subjects?.higherLevel) => (entry.rules ?? []).filter(x => !x.unconfirmed).map(x => ruleText(x, ib)).join('; ').replace(/^\w/, c => c.toUpperCase());
+  const MATHS_LABEL = 'IB maths course';
   const ASK_LABEL = 'To confirm', BOUNDARY_LABEL = 'Expected lower boundary, not an offer';
   /** What a row leaves the student to find out, in its own words. A rule nobody has confirmed for this qualification is only ever shown here.
    * @param {any} entry */
@@ -197,6 +201,7 @@
       const list = subjects[group];
       if (list?.length) parts.push(`${label}: ${list.map(x => x.name).join(', ')}`);
     }
+    if (entry.maths) parts.push(`${MATHS_LABEL}: ${IbHl.mathsText(entry.maths)}`);
     if (rulesText(entry)) parts.push(`${RULE_LABEL}: ${rulesText(entry, ib)}`);
     if (asksText(entry)) parts.push(`${ASK_LABEL}: ${asksText(entry)}`);
     for (const [key, label] of TEXT_FACTS) {
@@ -329,7 +334,7 @@
 
   const api = {
     toRecord, recordsFor, valueOf, displayStatus, recordProblems, courseStatus, lastCheckedOf,
-    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ASK_LABEL, ruleText, rulesText, asksText, rulesFor, coversQualification,
+    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, MATHS_LABEL, ASK_LABEL, ruleText, rulesText, asksText, rulesFor, coversQualification,
     INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT, higherText, boundaryText, degreeText, BOUNDARY_LABEL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraRequirementRecords = api;

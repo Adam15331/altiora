@@ -17,8 +17,9 @@
  *   universityContext.tier / .intlFriendly / .notes
  *
  * ibHL tag semantics (IB Higher Level subject requirements):
- *   Mathematics_Advanced = HL Mathematics: Analysis and Approaches ONLY
- *   Mathematics_Standard = HL Mathematics with either AA or AI accepted
+ *   (how high the maths is, not which course: that is the IB row's `maths` in data/requirements)
+ *   Mathematics_Advanced = HL Mathematics
+ *   Mathematics_Standard = HL Mathematics
  *
  * ADDITIVE — admissionTestRelations (optional):
  *   { <testCode>: "required" | "optional-lower-offer" } per course.

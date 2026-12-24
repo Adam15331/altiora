@@ -129,10 +129,36 @@ says "equivalent", or its quote names none. Otherwise it is **borrowed** (`cover
 | Field | Rule |
 |---|---|
 | `hlGrades` | IB: `{ total, min }` ("17 points across three, none below 5") or `{ each: [6,6,5], in: { Mathematics_Advanced: 6 } }`. Altiora holds the IB prediction as one total, so only current Higher Level grades can answer. Without them the course is never green. |
-| `subjects.higherLevel[].only` | The subjects that count, by name, where two share a code. Both IB Higher Level maths courses are `Mathematics_Advanced`, so a page that asks for Analysis and Approaches needs this. |
 | `boundary` | `{ by, levels: [{ need, for }] }`, lowest first: a published lower boundary for each programme. It is worded as one everywhere, never as an offer, and is green only when every programme's is reached. |
 | `degree`, `otherDegree` | Where one record covers two degrees ("BEng/MEng"). The row's own values are for `degree`. `otherDegree` holds the other's grades, scores and rules. They are compared separately and never mixed. |
 | `conditional` | Admissions tests, partial only: by qualification, who needs a test when that turns on something Altiora doesn't know. Said in full, never planned for. |
+
+#### IB maths course
+
+The IB has two maths courses, Analysis and Approaches (AA) and Applications and Interpretation (AI), each at two levels. A subject code only says
+how high the maths is, so every IB row that requires maths says which course counts, in one field, `maths`. `ib-hl.js` `mathsFit()` is the only
+place it is compared with a student, so a new page or course needs no code.
+
+| `maths` | Meaning |
+|---|---|
+| `hl` | Which course counts at Higher Level: `AA`, `AI`, `either`, or `unstated` when Altiora holds nothing that says. |
+| `sl` | The same at Standard Level. Also `none`: Standard Level isn’t enough. `unclear`: Altiora hasn’t confirmed whether it is. |
+| `from` | `quote`: the page’s own words name the course. `record`: only Altiora’s notes do. Left out when nothing is named. |
+| `prefers` | `AA` or `AI`, where either counts but the page prefers one. Said to the student, never counted against them. |
+
+What a student taking the other course is told:
+
+| The row holds | Result |
+|---|---|
+| Their course excluded, from a quote | Missing a required subject. Red when the row is verified for their year, amber otherwise. |
+| Their course excluded, from notes only | A question for the university. |
+| `unstated` | A question for a student taking AI. AA is accepted, because no page Altiora holds asks for AI alone. |
+| `either` | Counts. |
+
+A plan from before the courses had these names can hold “Mathematics HL”. It counts where either course does. Anywhere else the student is asked which one they take.
+Subjects that are only preferred need no `maths`.
+
+`npm run validate` fails when a row requires maths without `maths`, when `from: quote` isn’t backed by the quote, or when a subject’s name claims more than `maths` does.
 
 #### Evidence
 

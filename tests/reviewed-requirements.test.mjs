@@ -172,7 +172,10 @@ test('HKU Engineering: a lower boundary is never an offer, and differs between p
 });
 
 test('HKU Engineering: Mathematics and one science, with the level left as a question', () => {
-  for (const science of ['Biology HL', 'Chemistry HL', 'Physics HL']) assert.equal(read(HKU, 'IB', [AI, science, 'Economics HL'], '40').key, 'fits', science);
+  for (const science of ['Biology HL', 'Chemistry HL', 'Physics HL']) {
+    assert.equal(read(HKU, 'IB', [AA, science, 'Economics HL'], '40').key, 'fits', science);
+    assert.equal(read(HKU, 'IB', [AI, science, 'Economics HL'], '40').key, 'confirm', 'HKU doesn’t say which maths course counts');
+  }
   assert.equal(read(HKU, 'IB', [AA, 'Physics SL', 'Economics HL'], '40').key, 'confirm');
   const no = read(HKU, 'IB', [AA, 'History HL', 'Economics HL'], '40');
   assert.deepEqual([no.key, no.tone, no.subjects.missing], ['missing', 'red', ['one of Biology, Chemistry or Physics']]);

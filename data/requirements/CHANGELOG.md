@@ -5033,3 +5033,15 @@ An independent reviewer read UCL’s and NUS’s official pages, which refuse au
   https://www.gla.ac.uk/feeds/apex/ugEntryRequirements/253/H300 and …/H302
 - `hk-engineering-hku` · A-Level, IB: now an expected lower boundary for each programme, read on all eight programme pages: 34 points for four, 39 for three, 40 for the Elite Programme.
   https://ugadmissions.engg.hku.hk/academics-overview/
+
+## 2026-12-24: which IB maths course counts
+
+Every IB row that requires maths now says which course counts at each level (`maths`, docs/requirements-data.md). No page was read again: each value comes from
+the row’s own quote or notes, and is `unstated` where neither says. Dates of checking are unchanged.
+
+- Analysis and Approaches only, in the page’s own words: `uk-cs-cambridge`, `uk-maths-cambridge`, `uk-naturalsciences-cambridge`, `uk-engineering-cambridge`,
+  `uk-economics-cambridge`, `uk-cs-edinburgh`, `uk-engineering-edinburgh`, `uk-maths-edinburgh`, `uk-cs-kcl`, `uk-cs-manchester`, `uk-maths-manchester`, `uk-maths-warwick`,
+  `uk-cs-warwick`, `uk-maths-durham`, `uk-physics-durham`, `uk-cs-glasgow`, `uk-engineering-glasgow`, and `uk-maths-bath`, which the first list of 16 had missed.
+- `uk-engineering-manchester`, `ca-cs-mcmaster` · IB: the subject was named Analysis and Approaches although the row’s own words accept either. Corrected.
+- Names that a script had filled in from a code, with no words behind them, now say only “Mathematics” (36 rows, such as LSE, HKUST, Waterloo and Calgary).
+- Standard Level: 14 Canadian rows whose notes accept Analysis and Approaches at Standard Level no longer count it as missing. `uk-economics-durham` takes Standard Level too, as its quote says.
