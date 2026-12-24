@@ -730,7 +730,7 @@ function fieldRelevance(category, userTags) {
 function combinationFit(list, category, tags, system) {
   const fr = fieldRelevance(category, tags);
   return {
-    opens: list.filter(c => AltioraAssessment.opensWith(c, tags, ownRequirementRow(c, system)?.rules)).length,
+    opens: list.filter(c => AltioraAssessment.opensWith(c, tags, AltioraRequirementRecords.rulesFor(ownRequirementRow(c, system), system))).length,
     suits: fr ? fr.satisfied / fr.total : 1,
   };
 }

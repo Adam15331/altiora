@@ -4933,3 +4933,29 @@ confirms a fact, the row is downgraded and its note says why. `docs/source-check
   but none says outright that there isn’t one.
 - Same corrections in `data/courseRequirements.js`. `source-hosts.json`: added www.ppe.ox.ac.uk, www.st-hughs.ox.ac.uk and
   www.hertford.ox.ac.uk.
+
+## 2026-12-24 — 2027 entry — HKU Medicine read again in full
+
+The record asked for both Chemistry and Biology. HKU asks for one of them, so an A-Level student with only one was wrongly
+told a required subject was missing. Every row was read again on the official pages, which already cover 2027-28 entry.
+
+Sources: [HKUMed](https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-medicine-and-bachelor-of-surgery/),
+[HKU English requirement](https://admissions.hku.hk/apply/international-qualifications/english-language-requirement),
+[JUPAS JS6456](https://www.jupas.edu.hk/en/programme/hku/JS6456/).
+
+- `hk-medicine-hku` · Subjects: Chemistry and Biology required, Mathematics preferred → Biology or Chemistry required, nothing preferred
+  (stays verified).
+- `hk-medicine-hku` · A-Level: unverified → verified. Four A-Levels, expected minimum 4A*, Biology or Chemistry. Rule added.
+- `hk-medicine-hku` · IB: still 43, now described as HKU’s expected minimum. Higher Level Chemistry → Higher Level Biology or Chemistry.
+  Rule added. “Official minimum grade 4” removed: no longer on the page.
+- `hk-medicine-hku` · Admissions tests: none → UCAT, optional for 2027-28 and 2028-29 entry (stays verified).
+- `hk-medicine-hku` · English language, SAT and ACT, other qualifications (Singapore A-Level, HKDSE, Canada, Australia), other requirements
+  (fluent Chinese, interview dates, first choice only): unverified → verified.
+- The same corrections in `data/courseRequirements.js`. Its notes no longer say that a predicted 42 earns an early interview or that the
+  2025 HKDSE median was 45: neither is on the page.
+- `hk-medicine-hku` · `subjectNote`: “A good working knowledge of Chinese (for both local & non-local students)”, so every A-Level and IB
+  comparison says it. Subjects and grades alone would leave it out.
+- `hk-medicine-hku` · Other qualifications: the Biology or Chemistry rule added for HKDSE (“HKDSE Biology or Chemistry is required”),
+  Singapore A-Level (“Biology or Chemistry”) and AP (“Grade 3 or above in AP Biology / Chemistry”), each from HKU’s own words for that
+  qualification. Left as questions, because HKU doesn’t mention them: H1 Biology or Chemistry, and HKDSE Combined or Integrated Science.
+  Sources: the HKUMed page above and https://admissions.hku.hk/apply/international-qualifications (choose the qualification).
