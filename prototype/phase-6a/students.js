@@ -1,0 +1,28 @@
+/* Phase 6A prototype: the students in the picker. Each is a saved plan in the live
+ * format (schema version 8, or an older one), and a day to look at it on. */
+const STUDENTS = (() => {
+  const grades = (l, g) => Object.fromEntries(l.map((s, i) => [s, g[i] ?? g[0]]));
+  const plan = (profile, rest = {}) => ({ schemaVersion: 8, profile: { stage: 'building', qualificationSystem: 'UK_A_Level', subjects: [], yearSetAt: '2026-09-05T09:00:00Z', ...profile }, shortlist: [], meta: { hasOnboarded: true }, ...rest });
+  const TWO = ['uk-engineering-cambridge', 'uk-electrical-imperial'], MFP = ['Mathematics', 'Further Mathematics', 'Physics'];
+  const year = (yearGroup, yearsUntilApplication, entryYear) => ({ yearGroup, yearsUntilApplication, entryYear });
+  const step = (id, type, text, dueDate, more = {}) => ({ id, key: `${type}:${id}`, type, text, addedOn: '2026-12-01', dueDate, area: 'academics', status: 'open', done: false, targetIds: [], requirementIds: [], origin: 'altiora', ...more });
+  const drafts = { q1: 'I built a study site because my friends’ notes were scattered across three places and nobody could find them the night before a test.', q2: 'Physics made more sense once I started with circuits I could build.', q3: '' };
+  const story = [{ id: 's1', type: 'project', title: 'Study site', date: '2026', fields: ['engineering'], situation: 'Friends revised from scattered notes', whatIDid: 'Built a site that puts them in one place', whatItTaught: 'People use the simplest thing', whyItMattered: '' }];
+  return [
+    { id: 'new', name: 'First visit', today: '2026-12-24', open: 'home', state: null },
+    { id: 'y10', name: 'Year 10, undecided', today: '2026-12-24', open: 'home', state: plan({ ...year('Year 10', 3, 2030), qualificationSystem: null }) },
+    { id: 'y11', name: 'Year 11, choosing subjects', today: '2026-12-24', open: 'answer', state: plan({ ...year('Year 11', 2, 2029), subjects: ['Biology', 'Psychology', 'Mathematics'] }) },
+    { id: 'y12', name: 'Year 12, dropping a subject?', today: '2026-12-24', open: 'whatif', drop: 'Further Mathematics', state: plan({ ...year('Year 12', 1, 2028), subjects: [...MFP, 'Economics'], predictedGrades: grades([...MFP, 'Economics'], ['A', 'B', 'A', 'A']) }, { shortlist: ['uk-engineering-cambridge', 'uk-economics-lse', 'uk-electrical-imperial'] }) },
+    { id: 'y12b', name: 'Year 12, aiming high on BBB', today: '2026-12-24', open: 'shortlist', state: plan({ ...year('Year 12', 1, 2028), subjects: MFP, predictedGrades: grades(MFP, ['B']) }, { shortlist: TWO }) },
+    { id: 'y13', name: 'Year 13, back after a test date', today: '2026-10-05', open: 'plan', state: plan({ ...year('Year 13', 0, 2027), subjects: MFP, predictedGrades: grades(MFP, ['A*', 'A', 'A*']) }, { shortlist: [...TWO, 'uk-engineering-bristol'] }) },
+    { id: 'y13f', name: 'Year 13, offers coming in', today: '2027-02-10', open: 'shortlist', state: plan({ ...year('Year 13', 0, 2027), subjects: MFP, predictedGrades: grades(MFP, ['A*', 'A', 'A*']), statementDrafts: drafts, achievements: story, testPlans: [{ id: 't1', test: 'ESAT', status: 'taken', targetDate: '2026-10-13' }] },
+      { shortlist: [...TWO, 'uk-engineering-bristol'], deadlines: [{ id: 'd1', title: 'Reply to Imperial', date: '2027-06-02', courseId: 'uk-electrical-imperial', done: false, owner: 'university' }],
+        journey: { applications: { 'uk-engineering-cambridge': { status: 'submitted', on: '2026-10-12', decision: 'rejected', decidedOn: '2027-01-27', reply: '' }, 'uk-electrical-imperial': { status: 'submitted', on: '2026-10-12', decision: 'conditional', decidedOn: '2027-02-02', reply: '' }, 'uk-engineering-bristol': { status: 'submitted', on: '2026-10-12', decision: '', decidedOn: '', reply: '' } }, answers: {} } }) },
+    { id: 'old', name: 'An old plan, full of retired tasks', today: '2026-12-24', open: 'plan', state: { schemaVersion: 6, profile: { stage: 'building', qualificationSystem: 'UK_A_Level', subjects: MFP, predictedGrades: grades(MFP, ['B']), candidateFields: ['engineering'], yearGroup: 'Year 12', yearsUntilApplication: 1, entryYear: 2028, yearSetAt: '2026-09-05T09:00:00Z', statementDrafts: drafts, achievements: story, notes: 'Ask Mr Khan about circuits',
+      gradeLog: [{ id: 'g1', subject: 'Physics', kind: 'assessment', grade: 'C', score: null, outOf: null, date: '2026-10-10', topic: 'Circuits', feedback: '', difficulty: 'technique' }, { id: 'g2', subject: 'Mathematics', kind: 'assessment', grade: 'B', score: 61, outOf: 90, date: '2026-12-11', topic: 'Integration', feedback: '', difficulty: 'timing' }],
+      projects: [{ id: 'p1', title: 'Study site', field: 'cs', stage: 'live', goal: 'Help students revise', startedOn: '2026-09-01', milestones: [{ id: 'm1', text: 'Interview five users', minutes: 60, date: '', doneOn: '2026-12-10' }], log: [] }] },
+    shortlist: TWO, meta: { hasOnboarded: true },
+    planItems: [step('a', 'meeting', 'Meet your Physics teacher', '2026-12-28'), step('b', 'practice', 'Do four questions on circuits', '2026-12-29'), step('c', 'log-grade', 'Add your two latest marks', '2026-12-30'), step('d', 'activity', 'Take apart something broken', '2027-01-04', { area: 'exploration' }), step('e', 'fix-timing', 'Practise integration against the clock', '2027-01-06'), step('f', 'project-step', 'Add search to your study site', '2027-01-10', { area: 'projects' }), step('g', 'agenda', 'Write two questions for your teacher', '2026-12-12', { done: true, doneOn: '2026-12-12' }), step('h', 'own', 'Email the Bristol admissions office', '2026-12-28', { origin: 'student', area: 'universities' })] } },
+  ];
+})();
+globalThis.STUDENTS = STUDENTS;

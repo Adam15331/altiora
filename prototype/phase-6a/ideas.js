@@ -1,0 +1,107 @@
+/* Phase 6A prototype: fields a student could study, far wider than the ones Altiora has courses for.
+ *
+ * [id, name, what it is about, what a student might like, school subjects it builds on, the courses here]
+ *   courses here   a field id (every course in it), a pattern (courses with that name), or nothing
+ *   builds on      a link to school, never an entry requirement
+ * The lines are editorial and need the owners' approval before production. */
+const IDEAS = (() => {
+  const LIKES = [['ma', 'Maths, physics'], ['bi', 'Biology, chemistry'], ['da', 'Data, code'], ['ar', 'Reading, debate'], ['pe', 'People'], ['de', 'Design'], ['la', 'Languages'], ['na', 'Nature'], ['mo', 'Business'], ['mu', 'Performing']];
+  const M = 'Mathematics', P = 'Physics', C = 'Chemistry', B = 'Biology', CS = 'Computer Science', E = 'Economics', L = 'English', H = 'History', G = 'Geography', S = 'Psychology', D = 'Art';
+  const list = [
+    ['engineering', 'Engineering', 'Making things work in the real world.', 'ma de', [M, P], 'engineering'],
+    ['aerospace', 'Aerospace engineering', 'Aircraft, rockets and satellites.', 'ma de', [M, P], /Aerospace/],
+    ['biomedical-engineering', 'Biomedical engineering', 'Implants, scanners and artificial limbs.', 'ma bi de', [M, P, B], /Biomedical Eng/],
+    ['chemical-engineering', 'Chemical engineering', 'Turning a reaction in a flask into a safe factory.', 'ma bi', [M, C], /Chemical Eng/],
+    ['civil-engineering', 'Civil engineering', 'Bridges, water and transport.', 'ma de na', [M, P, G], /Civil Eng/],
+    ['robotics', 'Robotics', 'Machines that sense, decide and move.', 'ma da de', [M, P, CS]],
+    ['materials', 'Materials science', 'Why glass shatters and steel bends.', 'ma bi', [P, C]],
+    ['product-design', 'Product design', 'Objects people want to use, and can.', 'de pe mo', [D, M]],
+    ['cs', 'Computer science', 'How computers solve problems, and which they can’t.', 'da ma', [M, CS], 'cs'],
+    ['ai', 'Artificial intelligence', 'Systems that learn from examples.', 'da ma', [M, CS], /\bAI\b|Artificial Int/],
+    ['hci', 'Human-computer interaction', 'Why some technology is easy and some is maddening.', 'da pe de', [CS, S, D]],
+    ['computational-linguistics', 'Computational linguistics', 'Teaching computers to handle human language.', 'da la', [M, L, CS]],
+    ['digital-humanities', 'Digital humanities', 'Using data to read thousands of books, maps or letters at once.', 'da ar la', [H, L, CS]],
+    ['games', 'Game design', 'Rules, stories and code that make people play on.', 'da de mu', [CS, D]],
+    ['mathematics', 'Mathematics', 'Patterns, and proof that they always hold.', 'ma', [M], 'mathematics'],
+    ['statistics', 'Statistics and data science', 'What the numbers show, and how sure to be.', 'ma da', [M, CS], /Statistic|Data Science/],
+    ['actuarial', 'Actuarial science', 'Putting a price on risk.', 'ma mo', [M, E], /Actuarial/],
+    ['quant-finance', 'Quantitative finance', 'Mathematics applied to markets.', 'ma mo da', [M, E], /Quantitative Fin/],
+    ['physics', 'Physics', 'The rules everything else follows.', 'ma', [M, P], /Physics/],
+    ['astrophysics', 'Astrophysics', 'Stars, black holes and how it all began.', 'ma na', [M, P]],
+    ['sciences', 'Natural sciences', 'Several sciences first, one later.', 'bi ma na', [C, B, P], 'sciences'],
+    ['biochemistry', 'Biochemistry', 'The chemistry that keeps cells alive.', 'bi', [C, B], /Biochem|Molecular/],
+    ['genetics', 'Genetics', 'How instructions pass from one generation to the next.', 'bi da', [B, C]],
+    ['bioinformatics', 'Bioinformatics', 'Finding answers about life in huge sets of data.', 'bi da', [B, M, CS]],
+    ['neuroscience', 'Neuroscience', 'How a kilo and a half of cells becomes a mind.', 'bi pe', [B, C, S]],
+    ['biomedical-sciences', 'Biomedical and health sciences', 'How bodies work, and what goes wrong.', 'bi', [B, C], /Biomedical Sci|Life Sci|Medical Sci|Health Sci/],
+    ['food-science', 'Food science', 'Safe, better food for a lot of people.', 'bi de mo', [C, B]],
+    ['forensic', 'Forensic science', 'Evidence that holds up in court.', 'bi ar', [C, B]],
+    ['medicine', 'Medicine', 'Caring for patients with science.', 'bi pe', [C, B], 'medicine'],
+    ['dentistry', 'Dentistry', 'Medicine with fine handwork.', 'bi de pe', [C, B]],
+    ['veterinary', 'Veterinary medicine', 'Medicine for patients who can’t explain.', 'bi na', [C, B]],
+    ['nursing', 'Nursing', 'The care patients see most.', 'bi pe', [B, S], /Nursing/],
+    ['pharmacy', 'Pharmacy', 'What medicines do, and how to use them safely.', 'bi', [C, B, M], /Pharmacy/],
+    ['physiotherapy', 'Physiotherapy', 'Getting people moving again.', 'bi pe', [B, P]],
+    ['speech-therapy', 'Speech and language therapy', 'Helping people speak, understand and swallow.', 'bi la pe', [B, L, S]],
+    ['public-health', 'Public health', 'Keeping whole populations well.', 'bi pe da', [B, G, M]],
+    ['sport-science', 'Sport science', 'How bodies perform and recover.', 'bi pe', [B, S]],
+    ['environment', 'Environmental science', 'Climate, water, soil and what we do to them.', 'na bi', [G, B, C]],
+    ['marine', 'Marine biology', 'Life in the sea.', 'na bi', [B, C]],
+    ['earth', 'Earth sciences', 'Volcanoes, minerals and four billion years of evidence.', 'na ma', [G, P, C]],
+    ['geography', 'Geography', 'Why places differ, from glaciers to cities.', 'na pe', [G]],
+    ['sustainability', 'Energy and sustainability', 'Running the world without wrecking it.', 'na ma mo', [P, G, E]],
+    ['agriculture', 'Agriculture', 'Growing enough, for longer.', 'na bi mo', [B, C, G]],
+    ['architecture', 'Architecture', 'Buildings that work and feel right.', 'de ma', [D, M, P], 'architecture'],
+    ['urban-planning', 'Urban planning', 'How a city should grow.', 'de pe na', [G, E, D]],
+    ['landscape', 'Landscape architecture', 'Parks, rivers and streets as places.', 'de na', [D, G, B]],
+    ['fine-art', 'Fine art', 'Making work, and saying why.', 'de', [D]],
+    ['graphic-design', 'Graphic design', 'Meaning through type, image and layout.', 'de', [D]],
+    ['fashion', 'Fashion', 'Clothes as design, craft and trade.', 'de mo', [D]],
+    ['film', 'Film', 'Stories told in pictures and sound.', 'de ar mu', [L, D]],
+    ['music', 'Music', 'Playing, writing and understanding it.', 'mu', ['Music']],
+    ['music-technology', 'Music technology', 'The physics and code behind sound.', 'mu ma da', ['Music', P, M]],
+    ['drama', 'Drama and theatre', 'Making a room of strangers believe you.', 'mu ar', [L, 'Drama']],
+    ['psychology', 'Psychology', 'Why people think and act as they do.', 'pe bi', [S, B, M], 'psychology'],
+    ['cognitive-science', 'Cognitive science', 'The mind, through psychology, computing and philosophy.', 'pe da', [S, CS, M]],
+    ['sociology', 'Sociology', 'How groups shape the people in them.', 'pe ar', ['Sociology', H]],
+    ['anthropology', 'Anthropology', 'How differently people live, and what they share.', 'pe la', [H, G]],
+    ['human-sciences', 'Human sciences', 'People studied through biology and society together.', 'pe bi na', [B, G, S]],
+    ['criminology', 'Criminology', 'Why crime happens, and what reduces it.', 'pe ar', ['Sociology', S, 'Law']],
+    ['education', 'Education', 'How people learn, and why some schools work.', 'pe', [S, L]],
+    ['social-work', 'Social work', 'Standing beside people when life goes wrong.', 'pe', ['Sociology', S]],
+    ['development', 'International development', 'Why some countries are poor, and what helps.', 'pe mo la', [E, G, H]],
+    ['law', 'Law', 'How rules are made, argued over and changed.', 'ar pe', [H, L], 'law'],
+    ['politics', 'Politics and international relations', 'Who has power, and how they use it.', 'ar pe la', [H, 'Politics', E], /Politics|Government/],
+    ['ppe', 'Philosophy, politics and economics', 'Three ways to ask how we should live together.', 'ar pe mo', [H, E, M], /Philosophy, Politics/],
+    ['philosophy', 'Philosophy', 'Testing ideas until they break or hold.', 'ar ma', [L, M, 'Philosophy']],
+    ['history', 'History', 'What happened, who says so, and why it matters.', 'ar la', [H, L], /^History/],
+    ['classics', 'Classics', 'Greece and Rome, in their own words.', 'ar la', [H, L, 'Latin']],
+    ['archaeology', 'Archaeology', 'The past, from what people left behind.', 'ar na de', [H, G, C]],
+    ['art-history', 'History of art', 'Reading images the way others read books.', 'ar de', [H, D]],
+    ['english', 'English literature', 'How writing works on us.', 'ar', [L]],
+    ['creative-writing', 'Creative writing', 'Drafting until it is alive.', 'ar mu', [L]],
+    ['journalism', 'Journalism', 'Finding out, checking, and telling it straight.', 'ar pe', [L, H]],
+    ['religion', 'Theology and religious studies', 'What people believe, and what it leads them to do.', 'ar la', [H, 'Religious']],
+    ['languages', 'Modern languages', 'Living in another language, not just speaking it.', 'la ar', ['French', 'Spanish', 'German', 'Arabic', 'Chinese']],
+    ['linguistics', 'Linguistics', 'How language itself works.', 'la da pe', [L, M, 'French', 'Spanish']],
+    ['area-studies', 'Middle Eastern or Asian studies', 'One region: its languages, history and politics.', 'la ar', [H, 'Arabic', 'Chinese', 'Japanese']],
+    ['translation', 'Translation', 'Carrying meaning from one language to another.', 'la ar', [L, 'French', 'Spanish', 'Arabic']],
+    ['economics', 'Economics and finance', 'Choices, and what they cost.', 'mo ma pe', [M, E], 'economics'],
+    ['behavioural-economics', 'Behavioural economics', 'Why people spend, save and gamble against their own interest.', 'mo pe da', [E, S, M]],
+    ['business', 'Business', 'How organisations start, grow and fail.', 'mo pe', [M, E, 'Business'], 'business'],
+    ['accounting', 'Accounting', 'What a company’s numbers really say.', 'mo', [M, E], /Accounting/],
+    ['marketing', 'Marketing', 'Why people choose one thing over another.', 'mo pe de', [E, S, 'Business']],
+    ['land-economy', 'Land economy', 'Land, law and money together.', 'mo na ar', [E, G, M]],
+    ['liberal-arts', 'Liberal arts', 'Several subjects at once, by design.', 'ar pe ma', [L, H, M]],
+  ].map(([id, name, line, likes, uses, here]) => ({ id, name, line, likes: likes.split(' '), uses, here }));
+  // Where each one sits in the index a student sees before choosing anything.
+  const GROUPS = [['Numbers and machines', ['ma', 'da']], ['Life and health', ['bi']], ['Earth and places', ['na']], ['People and power', ['pe', 'mo']], ['Words and ideas', ['ar', 'la']], ['Art and performance', ['de', 'mu']]];
+  const FINDERS = [['UK', 'UCAS', 'https://www.ucas.com/'], ['US', 'BigFuture', 'https://bigfuture.collegeboard.org/'], ['Ireland', 'CAO', 'https://www.cao.ie/'], ['Hong Kong', 'JUPAS', 'https://www.jupas.edu.hk/']];
+  const byId = id => list.find(x => x.id === id), of = id => list.filter(x => x.here === id);
+  return { LIKES, GROUPS: GROUPS.map(([t, k]) => [t, list.filter(x => k.includes(x.likes[0]))]), FINDERS, list, byId, of,
+    courses: (i, all) => (typeof i.here === 'string' ? all.filter(c => c.category === i.here) : i.here ? all.filter(c => i.here.test(c.name)) : []),
+    // Liked things first, then the student's own subjects. Among equals, a field that joins two likes comes before one that holds a single like.
+    rank: (likes, subjects) => list.map(i => { const liked = i.likes.filter(k => likes.includes(k)), uses = i.uses.filter(u => subjects.some(s => s.includes(u))); return { i, liked, uses, score: liked.length * 4 - (i.likes.length - liked.length) * 0.5 + uses.length }; })
+      .filter(x => (likes.length ? x.liked.length : x.uses.length)).sort((a, b) => b.score - a.score || a.i.name.localeCompare(b.i.name)) };
+})();
+globalThis.IDEAS = IDEAS;

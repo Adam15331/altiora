@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8"><title>Altiora Phase 6A review</title>
+<meta name="claude:search" content="Design review for a university course finder: before and after pictures of a simpler product, measured journeys, a table of which features to keep, merge or remove, a reversible migration plan, risks and the decisions needed. Reviewers read it beside the interactive prototype. Cream page, dark green serif headings.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<style>
+:root{color-scheme:light;--bg:#fcfaf3;--ink:#103e33;--body:#50635a;--line:#dcded3;--soft:#e7ecdf;--lime:#dcf099;--ok:#1E7A40;--warn:#8A5C00}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--body);font:17px/1.55 'Helvetica Neue',Arial,sans-serif;overflow-x:clip}
+main,.in{max-width:1160px;margin:auto;padding:0 20px}
+h1,h2,h3{font-family:Georgia,'Times New Roman',serif;font-weight:400;color:var(--ink);line-height:1.1;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(34px,6vw,52px);max-width:16em}h2{font-size:clamp(27px,4vw,36px);margin:72px 0 14px}h3{font-size:21px;margin:32px 0 8px}
+p,ul,ol{max-width:66ch;margin:0 0 14px}li{margin:0 0 6px}strong,th{color:var(--ink)}a{color:var(--ink);text-underline-offset:3px}
+.top{background:#103e33;color:#dce6da;padding:52px 0 44px}.top h1{color:#fffdf9}.top p{margin-top:18px;font-size:19px}.top a.go{display:inline-block;background:var(--lime);color:#133c2d;font-weight:600;text-decoration:none;border-radius:99px;padding:13px 24px;margin-top:8px}
+nav{border-bottom:1px solid var(--line)}nav .in{display:flex;gap:4px 18px;overflow-x:auto;font-size:16px}nav a{flex:none;padding:13px 0;text-decoration:none}nav a:hover{text-decoration:underline}
+table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.45}th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid var(--line)}thead th{font-size:15px}td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}td.worse{color:var(--warn)}
+.views{display:flex;gap:8px;margin:0 0 18px}.views button,.big button{font:600 16px 'Helvetica Neue',Arial,sans-serif;min-height:44px;padding:0 18px;border:1px solid #bac5b9;border-radius:99px;background:none;color:var(--ink);cursor:pointer}.views button[aria-pressed=true]{background:#103e33;color:#fffdf9}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #985e1e;outline-offset:3px}
+.pairs{display:grid;gap:44px 40px;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))}.pairs.wide{grid-template-columns:1fr}
+figure{margin:0}figcaption{margin-bottom:12px}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.two img,.all img{width:100%;height:auto;display:block;border:1px solid var(--line)}.all button{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer}.all img{height:600px;object-fit:cover;object-position:top}.all.wide img{height:430px}.all [aria-expanded=true] img{height:auto}.two span{display:block;font-size:15px;margin-bottom:5px}
+.all{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:12px;align-items:flex-start}.all figure{flex:0 0 270px;scroll-snap-align:start}.all.wide figure{flex-basis:640px}.all figcaption{font-size:15px;margin-bottom:6px}
+.tree{display:grid;gap:26px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.tree ul{list-style:none;padding:0}.tree h3{margin-top:0}
+.act{color:var(--ink);font-weight:600;white-space:nowrap}summary{cursor:pointer;color:var(--ink);font:400 21px Georgia,serif;padding:14px 0;border-bottom:1px solid var(--line)}
+footer{margin:80px 0 40px;font-size:15px}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:first-child{color:var(--ink);font-weight:600}.stack td[data-l]:not(:empty)::before{content:attr(data-l) ': ';color:var(--ink)}td.n{text-align:left}}
+</style></head><body>
+<header class="top"><div class="in"><h1>Three places instead of five, and an answer in six taps</h1>
+<p>A working prototype of Explore, My shortlist and My plan. It uses today’s requirements, matching and saved plans. Nothing in production has changed.</p><a class="go" id="proto" href="index.html">Open the prototype</a></div></header>
+<nav aria-label="Sections"><div class="in"><a href="#decide">Decisions</a><a href="#pictures">Before and after</a><a href="#measured">Measured</a><a href="#shape">Structure</a><a href="#students">Four students</a><a href="#discover">Discovery</a><a href="#features">Features</a><a href="#retire">Removals</a><a href="#move">Migration</a><a href="#risks">Risks</a><a href="#order">Order of work</a></div></nav>
+<main>
+<h2 id="decide">Decisions we need</h2>
+<table class="stack"><thead><tr><th>Question</th><th>What we recommend</th><th>Why it’s yours</th></tr></thead><tbody id="t-decide"></tbody></table>
+
+<h2 id="pictures">Before and after</h2><p>Same student, same date, first screen only.</p>
+<div class="views" role="group" aria-label="Screen size"><button type="button" data-v="phone" aria-pressed="true">Phone</button><button type="button" data-v="desktop" aria-pressed="false">Desktop</button></div>
+<div class="pairs" id="pairs"></div>
+<h3>Every prototype screen</h3><p>Select one to see it full length.</p><div class="all" id="all" tabindex="0" aria-label="Prototype screens"></div>
+
+<h2 id="measured">Measured</h2>
+<table><thead><tr><th>Structure</th><th class="n">Live</th><th class="n">Proposed</th></tr></thead><tbody id="t-shape"></tbody></table>
+<p style="margin-top:14px">Proposed screens: the 15 built here, plus experiences, interview practice and the printed summary, which stay but aren’t in the prototype.</p>
+<h3>Shortest route to an answer, on a phone</h3>
+<table class="stack"><thead><tr><th>Journey</th><th class="n">Taps</th><th class="n">Screens</th><th class="n">Words shown</th><th>What the student gets</th></tr></thead><tbody id="t-trip"></tbody></table>
+<p style="margin-top:14px">Each is live, then proposed, for the same student from wherever Altiora opens. Words are the main text on each screen as the student leaves it. We walked the live routes ourselves, so a shorter one may exist.</p>
+<h3>Words on the main screens</h3><table><thead><tr><th>Screen</th><th class="n">Live</th><th class="n">Proposed</th></tr></thead><tbody id="t-words"></tbody></table>
+
+<h2 id="shape">Structure</h2>
+<div class="tree"><div><h3>Homepage</h3><ul><li>Check my subjects</li><li>I’m still deciding</li><li>One subject example, one discovery example</li></ul></div><div><h3>Explore</h3><ul><li><strong>Subjects</strong>: check, answer, try a change</li><li><strong>Courses</strong>: search, course</li><li><strong>Fields</strong>: what you like, field</li></ul></div><div><h3>My shortlist</h3><ul><li>Saved courses, with application and offer</li><li>Closer alternatives</li><li>Compare two</li></ul></div><div><h3>My plan</h3><ul><li><strong>This week</strong>: opens here if you have a plan</li><li><strong>Full journey</strong></li><li>Personal statement and experiences</li></ul></div><div><h3>Header</h3><ul><li>Profile: subjects, grades, year</li><li>Plan file, restore, erase</li><li>Earlier steps and records</li></ul></div></div>
+<p>Course, university and field pages keep their public addresses. University pages get no place in the menu.</p>
+
+<h2 id="students">Four students</h2><p>Choose each from the strip at the top of the prototype. The date can be changed too.</p>
+<table class="stack"><thead><tr><th>Student</th><th>Try</th><th>What happens</th></tr></thead><tbody id="t-students"></tbody></table>
+
+<h2 id="discover">Discovery</h2>
+<p>Production suggests from 11 fields, all ones it has courses for. A student who likes data and people is never shown cognitive science or linguistics.</p>
+<ul><li>The prototype lists 85 fields. Where two interests meet comes first.</li><li>Every field shows three facts, never one score: <strong>what you like</strong>, <strong>your subjects</strong> and <strong>your grades</strong>. Anything the student hasn’t told us reads “Not known yet”. Nothing is hidden because of it.</li><li>Fields without courses say “Not checked here yet” and link to UCAS, BigFuture, CAO and JUPAS. So does an empty search.</li><li>Keeping two or three fields shows the subjects that keep the most of their courses open.</li></ul>
+<p>The 85 one-line descriptions and interest links are ours, not sourced data. They need your approval. The links to school subjects say “builds on”, never “requires”.</p>
+
+<h2 id="features">All 57 features</h2><p>“Differs” marks where we disagree with the strategy document.</p><div id="t-features"></div>
+
+<h2 id="retire">What each removal touches</h2><p>No saved record is deleted. Everything below stays in the plan file and under Earlier steps and records.</p>
+<table class="stack"><thead><tr><th>Removed</th><th>Where students meet it</th><th>Made by</th><th>Saved in</th><th>Tests to change</th></tr></thead><tbody id="t-retire"></tbody></table>
+
+<h2 id="move">Migration, reversible at each step</h2>
+<ol><li><strong>Classify every kind of step.</strong> <code>keep.js</code> already sorts all of them into plan, place or retired, and its check fails if a new kind isn’t sorted.</li><li><strong>Filter once.</strong> The advice engine applies that list, so This week, the calendar file, shared copies and the printed summary all agree. Reverting one file brings everything back.</li><li><strong>Keep the saved format at version 8.</strong> Old fields are still read, kept and exported. Kept fields of study would be the only addition, as an optional version 9 field.</li><li><strong>Send old addresses to their new home.</strong> <code>?view=progress</code> and <code>checkin</code> open My plan. <code>?view=applying</code> opens My shortlist. Course, university and guide links stay as they are.</li><li><strong>Delete code last</strong>, one release after its screen has gone.</li></ol>
+<p>Shown in the prototype: saves from versions 2 to 8 open, survive every screen and export unchanged. Across seven students and 364 simulated weeks, no retired step appeared.</p>
+<p>One limit to handle: a plan holds 300 steps, and retired ones would still count towards that.</p>
+
+<h2 id="risks">Risks</h2><table class="stack"><thead><tr><th>Risk</th><th>What we’d do</th></tr></thead><tbody id="t-risks"></tbody></table>
+
+<h2 id="order">Order of work</h2><p>Separate pull requests. Each can ship, or be reverted, alone.</p><ol id="t-order"></ol>
+<h3>Before any of it: five students, on phones, without help</h3><p>Two undecided, one choosing subjects, one with ambitious courses, one applying. At least one on a real iPhone in Safari. Record the time until they can explain one useful consequence and what they’d do next, the first wrong turn, and any uncertainty they missed. A confident wrong answer stops the release. Ask again after a week what made them come back.</p>
+
+<h2 id="limits">Not shown, not tested</h2>
+<ul><li>Not in the prototype: interview practice, printed summary, calendar file, choosing a sitting, practice scores, restore, sharing, what changed since the last visit.</li><li>No real student, phone or Safari has been used. Phone results come from Chromium at 320 and 390 pixels wide.</li><li>The prototype loads all course data at once. Production would work out the homepage example when the pages are built.</li><li>The first answer draws in about 0.1 seconds here, and 0.5 on a processor slowed four times. Production should bring that down.</li></ul>
+<footer>Counts are for 2027 entry requirements, 24 December 2026.</footer>
+</main>
+<script>{
+const $=i=>document.getElementById(i),rows=(i,l,c=()=>'')=>{const h=[...$(i).closest('table').rows[0].cells].map(x=>x.textContent);$(i).innerHTML=l.map(r=>'<tr>'+r.map((v,k)=>`<td${k?` data-l="${h[k]}"`:''}${c(k,r)}>${v}</td>`).join('')+'</tr>').join('')},num=k=>k?' class="n"':'';
+rows('t-decide',[
+['Can we suggest a subject swap?','Yes, only two or more years before applying, and always naming what would be lost','“Chemistry instead of Psychology: 27 more would fit” is new advice, though it uses existing rules'],
+['Are quiet weeks acceptable?','Yes. Say nothing is due and when to come back','It is honest, but students may open Altiora less often'],
+['Are the 85 field descriptions right?','Approve or edit them in one sitting','They are editorial'],
+['Does sharing stay?','Keep the file export under Profile. Remove importing suggestions','You voted differently'],
+['Does the calendar file stay?','Yes, inside Full journey','You voted differently'],
+['Do holidays and weekly minutes go?','Yes. With so few steps there is little to schedule around','You voted differently'],
+['Should a returning student see what changed?','Later. It needs a record of what they last saw','It adds saved data']]);
+const P=[['home','Homepage'],['subjects','Year 12, comparing subjects'],['fields','Year 10, undecided'],['shortlist','Year 12, saved courses'],['week','Year 12, opening Altiora in December'],['y13','Year 13, after a test registration closed']];
+const A=[['01-home','Homepage'],['02-check','Pick subjects'],['03-answer','What they do'],['04-deciding','What do you like?'],['04a-ideas-index','Every field'],['05a-field-new','A field with no courses here'],['05-field','A field with courses'],['06-whatif-subject','Drop a subject'],['07-courses','Courses'],['08-courses-empty','Nothing found'],['09-course','Course'],['10-course-direct','Course, first visit'],['11-shortlist','Shortlist'],['13-whatif-grades','Try grades'],['14-versus','Compare two'],['15-plan-quiet','A quiet week'],['17-plan-missed','Missed registration'],['18-plan-registered','Registered'],['19-journey','Full journey'],['21-shortlist-offers','Offers'],['22-plan-offers','Waiting to hear'],['23-statement','Statement'],['24-plan-old','An old plan'],['25-older','Earlier records']];
+const show=v=>{$('pairs').className='pairs'+(v==='desktop'?' wide':'');$('all').className='all'+(v==='desktop'?' wide':'');const s=v==='phone'?'width="585" height="1266"':'width="1280" height="860"';
+$('pairs').innerHTML=P.map(([k,t])=>`<figure><figcaption><h3>${t}</h3></figcaption><div class="two"><div><span>Live</span><img ${s} loading="lazy" src="shots/before-${v}-${k}.webp" alt="Live: ${t}"></div><div><span>Proposed</span><img ${s} loading="lazy" src="shots/after-${v}-${k}.webp" alt="Proposed: ${t}"></div></div></figure>`).join('');
+$('all').innerHTML=A.map(([k,t])=>`<figure><figcaption>${t}</figcaption><button type="button" aria-expanded="false" aria-label="${t}, show full length"><img loading="lazy" src="shots/${v}-${k}.webp" alt=""></button></figure>`).join('');
+document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));};
+document.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.v)));show('phone');$('all').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')!=='true');});
+rows('t-shape',[['Places in the menu',5,3],['Tabs inside those places',16,5],['Most screens passed in one journey below',7,3],['Screens, with first questions',26,18],['Questions before the first course result',5,2],['Kinds of step that can become a task',82,28]],num);
+rows('t-trip',[
+['First visit: do my subjects work?','7 → 6','7 → 3','1,004 → 353','Live: one field, comparing example subjects. Proposed: all ten fields, for their own subjects'],
+['First visit: undecided','8 → 3','7 → 2','770 → 382','Live: 11 fields. Proposed: 85'],
+['Drop Further Maths?','4 → 3','3 → 3','854 → 305','Live: counts for one field. Proposed: every course ruled out, saved ones first'],
+['What if I got A*A*A*?','3 → 5','3 → 3','478 → 303','Two more taps, but it names their saved courses. Live gives a count for one field'],
+['Find something closer to BBB','3 → 2','2 → 2','448 → 140','The same suggestion'],
+['I missed ESAT registration','4 → 1','4 → 1','975 → 102','Which course closed, which is still open, and until when'],
+['Open Altiora in a quiet week','0 → 0','1 → 1','116 → 41','Live: “Prepare for a meeting with your teacher”. Proposed: nothing needs you, next is June']],k=>k&&k<4?' class="n"':'');
+rows('t-words',[['Homepage',358,172],['Course search, before searching',898,215],['Shortlist, two courses',332,87],['Plan, Year 12 in a quiet week',128,41],['Year 13, test question waiting',239,93]],num);
+rows('t-students',[
+['Year 10, undecided','I’m still deciding, then Data, code and People','Cognitive science, linguistics and behavioural economics lead. Keep one or two to see which subjects hold them open'],
+['Year 11, choosing subjects','Open Explore','Mathematics matters most: 88 courses stop fitting without it. Chemistry instead of Psychology opens 27 and loses none'],
+['Year 12, dropping Further Maths','Try a change, then Drop','Six courses ruled out and named. 148 still fit. The real profile hasn’t changed'],
+['Year 12, aiming high on BBB','My shortlist','Both courses ask A*A*A. Hong Kong Polytechnic asks BBB, Birmingham AAB. Neither saved course is lost'],
+['Year 13, back after a test date','Answer No','Cambridge registration has closed. Imperial is open until 21 December. The next step is sending the application'],
+['An old, full plan','My plan','Only the student’s own step remains. The rest is readable and exports']]);
+const F={'Focus':[['Subject combinations','Keep','One screen, Try a change. Names every course ruled out, opened or left to check'],['Subject rules and levels','Keep','The reason sits beside the course'],['Try different grades','Differs','Merged with subject combinations: same question, same screen'],['Personal assessment','Keep','Subjects, grades and tests stay separate'],['Evidence and freshness','Keep','Year and check date beside the facts, always visible'],['Saved shortlist','Keep','One line each. “What changed since last visit” waits'],['Side-by-side comparison','Keep','Differences first, shared facts folded'],['Shortlist balance','Keep','A named course closer to their grades, with what it avoids'],['Deadline tracking','Keep','Under This week, marked official or yours'],['Test requirements','Keep','Tied to named courses'],['Requirement maintenance','Keep','No change to the product']],
+'Retire':[['Home recommendation','Retire','Its one timely action leads This week'],['Short activities','Retire',''],['Opportunity directory','Retire',''],['Routine instruction pages','Retire','A button opens the tool, or an official page'],['Practice suggestions','Retire','Official preparation links stay with the test'],['Classroom mark diary','Retire','Old marks stay readable'],['Lost-mark diagnosis','Retire',''],['Teacher meeting prompts','Retire','A real question for school can still appear'],['Progress dashboard','Retire','Grades go to Try a change, scores to the test, drafts to My plan'],['Review imported suggestions','Retire','Restoring a plan file stays']],
+'Merge':[['Journey summary','Merge','Year and next milestone, at the top of My plan'],['Returning after a gap','Merge','Recalculated silently'],['Project ideas','Merge','Examples in field guides'],['Weekly check-in','Differs','Removed outright. A question appears only when its answer changes a live decision'],['Personal project manager','Merge','One experience record'],['Application stages','Merge','On each saved course'],['References and drafts','Differs','The reference is a step. The statement stays in My plan, because one statement goes to every UK course'],['Missed deadlines','Merge','One question, then what’s left'],['Offers and replies','Merge','On each saved course']],
+'Simplify':[['First questions','Differs','Entry year comes after the answer. It doesn’t change which subjects fit'],['Interests and strengths','Differs','Grown, not shortened, after your note on discovery'],['Field coverage totals','Simplify','Below the findings'],['Multi-year roadmap','Simplify','This week and Full journey. The 90-day view goes'],['Backward planning','Simplify','Works unseen'],['Task editing and holidays','Simplify','Move, pause and pin stay. Holidays go'],['Outcome questions','Simplify','Asked once, where it matters'],['Scores and targets','Simplify','Under the test, practice apart from official'],['Story bank','Simplify','What you did, what changed, what you learned'],['Statement review','Simplify','Length and repetition'],['Results and enrolment','Simplify','Only for students at that stage'],['Selective sharing','Simplify','File export, under Profile'],['Privacy and product guidance','Simplify','Policies unchanged. Repeated reminders go']],
+'Keep':[['Homepage and sample week','Differs','Two worked examples: one subject decision, one discovery. The sample week goes'],['Public entry points','Keep','A course link still leads back to that course after a refresh'],['Field guides','Keep','In Explore, ending on real courses'],['Grade records','Keep','Current, predicted and final stay apart'],['Course search','Keep','No profile needed'],['Public course pages','Keep',''],['University pages','Keep','Public only'],['Calendar export','Keep','In Full journey'],['Choosing a sitting','Keep',''],['Statement drafting','Keep',''],['Interview practice','Keep','Opened from the course that interviews'],['Profile and qualification changes','Keep',''],['Local data and backup','Keep',''],['Printed summary','Keep','']]};
+$('t-features').innerHTML=Object.entries(F).map(([g,l],i)=>`<details${i<2?' open':''}><summary>${g} (${l.length})</summary><table class="stack"><tbody>${l.map(([a,b,c])=>`<tr><td style="width:30%"><strong>${a}</strong></td><td class="act" style="width:12%">${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></details>`).join('');
+rows('t-retire',[
+['Short activities','Home, Plan, field pages','activities.js, counsel.js','Plan steps, answers','weekly, development, roadmap, admissions-tests; 5 browser files'],
+['Opportunity directory','Step pages','data/opportunities.js, counsel.js','Plan steps','development; 3 browser files'],
+['Practice suggestions','Home, Plan, Progress','counsel.js, progress.js','Plan steps, test attempts','development, weekly, roadmap, shared-context; 4 browser suites'],
+['Mark diary and lost marks','Progress, check-in','guide-progress.js, progress.js','Mark log','development, weekly, lifecycle; records and clarity in the browser'],
+['Teacher meetings','Home, Plan','counsel.js, guide-tasks.js','Plan steps','development, weekly; 2 browser suites'],
+['Project manager','Progress, Plan','projects.js, counsel.js','Projects','development, weekly; journeys in the browser'],
+['Weekly check-in','Plan','checkin.js','Check-in history','weekly; 5 browser suites'],
+['Imported suggestions','Profile','proposals.js','Accepted changes stay','proposals; share in the browser'],
+['Holidays','Plan','roadmap.js, timeline.js','Time available','development, roadmap, weekly; 3 browser suites'],
+['Instruction pages','Every step','guide-tasks.js','None','12 browser suites open one, so this is the largest test change']]);
+rows('t-risks',[
+['Fewer reasons to return each week','Lead with dates and decisions. Measure by asking students, not by adding tasks'],
+['A count is read as a chance of an offer','Counts say “fit your subjects”. Grades are shown as facts beside them'],
+['“Ruled out” is wrong because our rule is wrong','Only confirmed unmet rules count. Everything else reads “to check”, with the source beside it'],
+['Students miss something removed','Its records stay one tap from Profile, and the change can be reverted'],
+['Discovery outgrows our data','Coverage is stated on every field, and official search sites are linked'],
+['Tests are deleted with the features they guard','Matching, saved-data and date tests stay untouched. Assessment results must be identical before and after every step']]);
+$('t-order').innerHTML=['Filter retired steps and add the check. No visible redesign, easiest to revert.','Three-place menu. My plan replaces Home.','Check my subjects, the answer and Try a change. The homepage button points to it.','Fields, once the descriptions are approved.','Shortlist with applications and offers.','This week and Full journey.','Remove unused code, one release later.'].map(x=>`<li>${x}</li>`).join('');
+}</script></body></html>
