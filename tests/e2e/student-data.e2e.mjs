@@ -154,7 +154,7 @@ test('targets: search and add, label, reorder; a target with unchecked deciding 
   // UBC's A-Level row is not verified: flagged. It asks for "advanced mathematics", which A-Level Maths may already be, so the card says to ask, never "missing".
   assert.match(await ubc.locator('[data-target-unchecked]').innerText(), /Not yet checked against the university’s page: A-Level requirements\./);
   const ubcCard = ubc;
-  assert.match(await ubcCard.locator('[data-assessment]').first().textContent(), /One subject level to check/);
+  assert.match(await ubcCard.locator('[data-assessment]').first().textContent(), /Subject level to confirm/);
   // No grade verdict: its A-Level row is not verified, so nothing compares against it.
   assert.doesNotMatch(await ubcCard.innerText(), /Predicted grades:/);
   assert.equal(await ubcCard.locator('[data-target-check-row][data-requirement-id$=":aLevel"]').count(), 0);

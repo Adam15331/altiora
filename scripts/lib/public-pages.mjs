@@ -50,15 +50,17 @@ function requiredTests(r) {
 
 /** An offer as a figure. A published minimum says so: it is not what a university usually offers. An offer in words has no figure. @param {RequirementRecord | null} r */
 function offer(r) {
-  const v = scoreOf(r), min = v && /^(\S+) \(published minimum/.exec(v);
-  return !v ? null : min ? { value: min[1], minimum: true } : v.length <= 12 ? { value: v, minimum: false } : { words: v, minimum: false };
+  const v = scoreOf(r), min = v && /^(\S+) \(published minimum/.exec(v), e = /** @type {any} */ (r?.entry), levels = e?.boundary?.levels, two = e?.otherDegree;
+  if (v && levels) return { value: `${levels[0].need} to ${levels.at(-1).need}${e.overallScore != null ? ' points' : ''}`, kind: 'expected minimum, by programme' };
+  if (v && two) return { value: e.typicalOffer ?? `${e.overallScore} points`, kind: `${e.degree.name}. ${two.degree.name}: ${two.typicalOffer ?? `${two.overallScore} points`}` };
+  return !v ? null : min ? { value: min[1], kind: 'published minimum' } : v.length <= 12 ? { value: v, kind: '' } : { words: v, kind: '' };
 }
 
 /** What the course asks for, in the fewest facts: each with the record it came from. @param {Model} model @param {any} course */
 export function headline(model, course) {
   const at = (/** @type {string} */ id) => model.recordOf(course, id), a = at('aLevel'), ib = at('ib'), sat = at('satAct'), pre = at('subjectPrerequisites'), tests = at('admissionsTests');
   /** @type {Array<{label: string, value: string, big?: boolean, record: RequirementRecord | null}>} */ const out = [];
-  for (const [label, r] of /** @type {const} */ ([['A-level', a], ['IB', ib]])) { const o = offer(r); if (o?.value) out.push({ label: o.minimum ? `${label}, published minimum` : label, value: o.value, big: true, record: r }); else if (o?.words) out.push({ label, value: o.words, record: r }); }
+  for (const [label, r] of /** @type {const} */ ([['A-level', a], ['IB', ib]])) { const o = offer(r); if (o?.value) out.push({ label: o.kind ? `${label}, ${o.kind}` : label, value: o.value, big: true, record: r }); else if (o?.words) out.push({ label, value: o.words, record: r }); }
   if (!out.length && sat && shown(sat) !== 'unverified') { const v = String(sat.entry?.items?.[0] ?? '').split(/ — |;|:/)[0]; if (v && v.length < 60) out.push({ label: 'SAT / ACT', value: v, record: sat }); }
   const names = required(a).length ? required(a) : required(ib), first = String(pre?.entry?.items?.[0] ?? '');
   if (names.length) out.push({ label: 'Required subjects', value: names.join(', '), record: required(a).length ? a : ib });
@@ -144,7 +146,7 @@ export function courseHtml(model, course, env) {
 /** One figure in the comparison: the value, or in words why there is none. @param {RequirementRecord | null} r */
 function figure(r) {
   const o = offer(r);
-  if (o) return o.value ? `${esc(o.value)}${o.minimum ? '<small>published minimum</small>' : ''}` : '<span class="pg-none">See its page</span>';
+  if (o) return o.value ? `${esc(o.value)}${o.kind ? `<small>${esc(o.kind)}</small>` : ''}` : '<span class="pg-none">See its page</span>';
   if (!r || shown(r) === 'unverified') return '<span class="pg-none">Not verified</span>';
   return `<span class="pg-none">${esc(shown(r) === 'notApplicable' ? 'Not a route in' : (r.entry?.withheld ?? []).some((/** @type {string} */ w) => w === 'typicalOffer' || w === 'overallScore') ? 'See its page' : 'None recorded')}</span>`;
 }

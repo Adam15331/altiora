@@ -64,10 +64,10 @@ const passEntries = uk.flatMap(c => Object.entries(cycle.courses[c.id])
   .filter(([, e]) => e.status !== 'unverified' && (e.lastVerified ?? '') >= /** @type {string} */ (config.snippetsRequiredFrom))
   .map(([cat, e]) => ({ id: c.id, cat, e })));
 
-test('every UK row checked in the pass cites an official https source and quotes it', () => {
+test('every UK row checked in the pass cites an official https source and quotes it, or says a reviewer supplied it', () => {
   const official = /\.ac\.uk$/;
   for (const { id, cat, e } of passEntries) {
-    assert.ok(e.sourceSnippet, `${id} › ${cat}: snippet`);
+    assert.ok(e.sourceSnippet || /** @type {any} */ (e).reviewed, `${id} › ${cat}: snippet`);
     for (const s of e.sources ?? []) {
       const host = new URL(s.url).hostname;
       assert.ok(s.url.startsWith('https://') && official.test(host), `${id} › ${cat}: ${s.url} is not an official university source`);
@@ -84,7 +84,7 @@ test('no admitted-student figure is stated as a UK requirement', () => {
 
 test('noSubjectRequirements: only on courses whose verified, quoted row states no required subjects', () => {
   const flagged = courses.filter(c => c.noSubjectRequirements);
-  assert.deepEqual(flagged.map(c => c.id).sort(), ['uk-law-cambridge', 'uk-law-kcl', 'uk-law-lse', 'uk-law-oxford', 'uk-nursing-kcl']);
+  assert.deepEqual(flagged.map(c => c.id).sort(), ['hk-architecture-hku', 'uk-law-cambridge', 'uk-law-kcl', 'uk-law-lse', 'uk-law-oxford', 'uk-nursing-kcl']);
   const id = 'uk-law-cambridge';
   const course = /** @type {any} */ (courses.find(c => c.id === id));
   const ok = validateCycle(cycle, { config, courses, today: TODAY }).filter(p => p.level === 'error');

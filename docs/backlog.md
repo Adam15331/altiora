@@ -104,6 +104,19 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
   pages uses them, but the profile and the printed summary share some. Remove them with those two pages.
 - The course and field pages still say "Check your subjects against real courses". True, but narrower than what Altiora now is.
 
+**Found in the review of December 2026**
+
+- **P1. IB maths course.** Both Higher Level maths courses share one code, so a student taking Applications and Interpretation is told their subjects fit
+  where the page asks for Analysis and Approaches. Fixed for Glasgow Mechanical Engineering only. The wording Altiora already holds asks for Analysis and Approaches
+  on 16 more: Cambridge Computer Science, Mathematics, Natural Sciences, Engineering and Economics; Edinburgh Computer Science, Engineering and Mathematics; King’s
+  Computer Science; Manchester Computer Science and Mathematics; Warwick Mathematics and Computer Science; Durham Mathematics and Physics; Glasgow Computer Science. Each
+  needs `only` on its Higher Level subject (docs/requirements-data.md). More pages may ask for it without Altiora holding the words.
+- **P2. Forecast or actual results.** Altiora doesn’t know which a student will apply with. NUS Medicine asks for supplementary qualifications only with forecast
+  IB results, so Altiora says both and plans for neither. To plan for it, the profile would need to hold how they’ll apply, and someone would need to
+  confirm which qualifications NUS accepts.
+- **P2. Higher Level grades.** The IB prediction is one total. UCL Pharmacy and Glasgow Mechanical Engineering hold their Higher Level scores as data, so they stay amber until
+  current grades are added. Other IB courses hold them in words, and can be green with a line saying to read the conditions.
+
 ## Unable to reproduce
 
 Reported earlier and not seen again. Nothing shows they were fixed and no test covers them, so they stay open. Close one only with

@@ -36,7 +36,14 @@ test('a subject rule must be complete and quoted word for word from its own row'
   assert.match(ruleProblems(/** @type {any} */ ({ rules: [] })).join(), /non-empty/);
   // The row three qualifications share: each rule says which it is about, and the other rows never do.
   const shared = (/** @type {any} */ over) => ruleProblems(/** @type {any} */ ({ sourceSnippet: 'HKDSE Biology or Chemistry', rules: [{ take: 1, of: ['Biology', 'Chemistry'], quote: 'HKDSE Biology or Chemistry', ...over }] }), true).join();
-  assert.equal(shared({ for: ['HK_DSE'], unclear: ['Combined Science'] }), '');
+  assert.equal(shared({ for: ['HK_DSE'], unclear: ['Combined Science'], ask: 'Ask HKU whether it counts.' }), '');
+  assert.match(shared({ for: ['HK_DSE'], unclear: ['Combined Science'] }), /needs an "ask"/);
+  // No quote: the rule says who read it, or that nobody has confirmed it for this qualification, and what to ask.
+  assert.match(say({ take: 1, of }), /word for word|quote/);
+  assert.match(say({ take: 1, of, unconfirmed: 'The page says this for A-Level students' }), /needs an "ask"/);
+  assert.equal(say({ take: 1, of, unconfirmed: 'The page says this for A-Level students', ask: 'Ask the university.' }), '');
+  assert.match(say({ take: 1, of, quote, sl: true }), /"sl"/, 'levels are for the IB row only');
+  assert.equal(ruleProblems(/** @type {any} */ ({ sourceSnippet: quote, rules: [{ take: 1, of, quote, sl: true }] }), false, true).join(), '');
   assert.match(shared({}), /needs "for"/);
   assert.match(shared({ for: ['IB'] }), /must name SG_A_Level, HK_DSE, US_AP/);
   assert.match(shared({ for: ['HK_DSE'], unclear: [] }), /"unclear" must be/);

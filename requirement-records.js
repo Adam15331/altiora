@@ -56,7 +56,8 @@
  * @property {string} cycle           e.g. "2027"
  * @property {string} cycleLabel      e.g. "2027 entry"
  * @property {number | null} entryYear The entry year the source states: the cycle's, or an
- *                                    earlier one when the row says so (`sourceEntryYear`).
+ *                                    earlier one when the row says so (`sourceEntryYear`), or
+ *                                    null when the page doesn't say (`entryYearUnknown`).
  * @property {string} courseId
  * @property {string} institution     The university, as the course record names it.
  * @property {string} course          The course name.
@@ -114,26 +115,62 @@
   const joinOr = l => (l.length < 2 ? l[0] ?? '' : `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}`);
   const COUNT = ['', 'one', 'two', 'three', 'four'];
   /** @type {Record<string, string>} */
+  const IB_NAMES = { Mathematics_Advanced: 'Mathematics: Analysis and Approaches', Environmental_Science: 'Environmental Systems and Societies', Physical_Education: 'Sports, Exercise and Health Science', English: 'English Literature', Business: 'Business Management', Design_Technology: 'Design Technology' };
+  /** @type {Record<string, string>} */
   const CODE_NAMES = { Mathematics_Standard: 'Mathematics', Mathematics_Advanced: 'Further Mathematics', English: 'English Literature', Art_Design: 'Art and Design', Design_Technology: 'Design and Technology' };
   /**
    * A subject rule in plain words (docs/requirements-data.md, "Subject rules"): "Biology or Physics", "A* in Mathematics".
-   * @param {any} rule @param {boolean} [higher]  at Higher Level @param {boolean} [more]  "one more of"
+   * @param {any} rule @param {boolean} [higher]  at Higher Level @param {boolean} [more]  "one more of" @param {boolean} [ib]  use the IB's subject names
    */
-  function ruleText(rule, higher = false, more = false) {
+  function ruleText(rule, higher = false, more = false, ib = higher) {
     // Something else the source accepts, with its own grade ("AS Mathematics at A"), is said after the rest.
-    const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => / at /.test(x)), all = [...rule.of.map((/** @type {string} */ c) => CODE_NAMES[c] ?? c.replace(/_/g, ' ')), ...also.filter(x => !/ at /.test(x))];
+    const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => / at /.test(x)), all = [...rule.of.map((/** @type {string} */ c) => (ib && IB_NAMES[c]) || CODE_NAMES[c] || c.replace(/_/g, ' ')), ...also.filter(x => !/ at /.test(x))];
     const every = rule.take === all.length, g = /** @type {string[]} */ (rule.grades ?? []), mixed = new Set(g).size > 1;
     const grade = !g.length ? '' : mixed ? `${g.join('')} in ` : `${g[0]} in ${rule.take > 1 && every ? 'both ' : ''}`;
     const which = every ? joinAll(all) : `${rule.take === 1 && all.length === 2 && !more ? '' : `${COUNT[rule.take]}${more ? ' more' : ''} of `}${joinOr(all)}`;
-    return `${grade}${which}${mixed && every ? ', in either order' : ''}${higher ? ' at Higher Level' : ''}${apart.length ? `, or ${joinOr(apart)}` : ''}${rule.when ? `, ${rule.when}` : ''}`;
+    // "Is Standard Level enough?" is still open, so the rule names no level.
+    const level = !higher || rule.unclear?.some((/** @type {string} */ u) => / SL$/.test(u)) ? '' : rule.sl === true ? ' at Standard or Higher Level' : ` at Higher Level${rule.sl ? `, or ${joinOr(rule.sl)}` : ''}`;
+    return `${grade}${which}${mixed && every ? ', in either order' : ''}${level}${apart.length ? `, or ${joinOr(apart)}` : ''}${rule.when ? `, ${rule.when}` : ''}`;
   }
 
   /** The rules that apply to one qualification: a rule with "for" names its own. @param {any} entry @param {string | null} system @returns {any[]} */
   const rulesFor = (entry, system) => (entry?.rules ?? []).filter((/** @type {any} */ x) => !x.for || x.for.includes(system));
 
+  /** Higher Level scores in words. @param {any} hl */
+  const higherText = hl => [hl.total ? `${hl.total} points across three Higher Level subjects` : `${joinAll(hl.each.map(String))} at Higher Level`, ...(hl.min ? [`none below ${hl.min}`] : []),
+    ...(Object.values(hl.in ?? {}).some(g => g > Math.min(...hl.each)) ? [joinAll(Object.entries(hl.in).filter(([, g]) => g > Math.min(...hl.each)).map(([c, g]) => `at least ${g} in ${IB_NAMES[c] ?? CODE_NAMES[c] ?? c.replace(/_/g, ' ')}`))] : [])].join(', with ');
+  /** A lower boundary's levels in words: "34 points for Civil Engineering; 39 points for Robotics". @param {any} e */
+  const boundaryText = e => e.boundary.levels.map((/** @type {any} */ l) => `${l.need}${typeof l.need === 'number' ? ' points' : ''} for ${l.for}`).join('; ');
+  /** The second degree a row holds, in one line. @param {any} e */
+  const degreeText = e => [e.typicalOffer ?? `${e.overallScore} points`, ...(e.hlGrades ? [higherText(e.hlGrades)] : []), ...(e.rules?.length ? [rulesText(e, !!e.hlGrades)] : [])].join('; ');
+
   const RULE_LABEL = 'Also needed';
+  // How a page shows which qualification it is writing about.
+  /** @type {Record<string, RegExp>} */
+  const NAMES_QUALIFICATION = {
+    UK_A_Level: /\bA[- ]?levels?\b|\bGCE\b|\bA\*|\bAA[AB]\b|\bABB\b/i, IB: /\bIB\b|\bHL\b|Higher Level|International Baccalaureate/i,
+    SG_A_Level: /\bH[12]\b|Singapore/, HK_DSE: /DSE\b|Hong Kong Diploma/, US_AP: /\bAPs?\b|Advanced Placement/,
+  };
+  /** @type {Record<string, string>} */ const HOME_QUALIFICATION = { SG: 'SG_A_Level', HK: 'HK_DSE' };
+  /**
+   * Whether a course's subject row was written about this qualification. A subject one qualification asks for
+   * is not a requirement of another until the university says so: "A-level Physics" says nothing about AP.
+   * "Or equivalent" covers everyone, and so does a quote that names no qualification. A row with no quote is
+   * taken to be about the country's own school exams, and only those.
+   * @param {any} row  the subjectPrerequisites record @param {string | null} system @param {string} [country]
+   */
+  function coversQualification(row, system, country = '') {
+    const quote = [row?.entry?.sourceSnippet].flat().filter(Boolean).join(' '), all = [...(row?.entry?.items ?? []), quote].join(' ');
+    if (!system || /equivalent/i.test(all) || NAMES_QUALIFICATION[system]?.test(all)) return true;
+    return quote ? !Object.values(NAMES_QUALIFICATION).some(x => x.test(all)) : HOME_QUALIFICATION[country] === system;
+  }
+
   /** Every rule a row holds, in one line. Only an IB row states Higher Level. @param {RequirementEntry} entry */
-  const rulesText = entry => (entry.rules ?? []).map(x => ruleText(x, entry.overallScore != null || !!entry.subjects?.higherLevel)).join('; ').replace(/^\w/, c => c.toUpperCase());
+  const rulesText = (entry, ib = entry.overallScore != null || !!entry.subjects?.higherLevel) => (entry.rules ?? []).filter(x => !x.unconfirmed).map(x => ruleText(x, ib)).join('; ').replace(/^\w/, c => c.toUpperCase());
+  const ASK_LABEL = 'To confirm', BOUNDARY_LABEL = 'Expected lower boundary, not an offer';
+  /** What a row leaves the student to find out, in its own words. A rule nobody has confirmed for this qualification is only ever shown here.
+   * @param {any} entry */
+  const asksText = entry => (entry.rules ?? []).map((/** @type {any} */ x) => x.ask ?? '').filter(Boolean).join(' ');
 
   /** @param {unknown} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -143,27 +180,30 @@
   /**
    * The value of a checked row as one line, exactly as the row holds it.
    * Unchecked rows have no value: this returns null for them.
-   * @param {RequirementEntry | null | undefined} entry
+   * @param {RequirementEntry | null | undefined} entry @param {boolean} [ib]  the IB row: its rules are at Higher Level
    * @returns {string | null}
    */
-  function valueOf(entry) {
+  function valueOf(entry, ib) {
     if (!entry || entry.status === 'unverified') return null;
     if (entry.status === 'notApplicable') return `Not applicable — ${entry.note ?? NOT_APPLICABLE_TEXT}`;
     if (entry.none) return NONE_TEXT;
     if (entry.items) return entry.items.join('; ');
     const parts = [];
-    if (entry.typicalOffer) parts.push(entry.typicalOffer);
-    if (entry.overallScore != null) parts.push(`${entry.overallScore} points`);
+    if (entry.boundary) parts.push(`${BOUNDARY_LABEL}: ${boundaryText(entry)}`);
+    else if (entry.typicalOffer) parts.push(entry.typicalOffer);
+    else if (entry.overallScore != null) parts.push(`${entry.overallScore} points`);
     const subjects = /** @type {Record<string, Array<{name: string}>>} */ (entry.subjects ?? {});
     for (const [group, label] of SUBJECT_FACTS) {
       const list = subjects[group];
       if (list?.length) parts.push(`${label}: ${list.map(x => x.name).join(', ')}`);
     }
-    if (entry.rules?.length) parts.push(`${RULE_LABEL}: ${rulesText(entry)}`);
+    if (rulesText(entry)) parts.push(`${RULE_LABEL}: ${rulesText(entry, ib)}`);
+    if (asksText(entry)) parts.push(`${ASK_LABEL}: ${asksText(entry)}`);
     for (const [key, label] of TEXT_FACTS) {
       const v = entry[key];
       if (typeof v === 'string' && v) parts.push(`${label}: ${v}`);
     }
+    if (entry.otherDegree) parts.push(`${entry.otherDegree.degree.name} (${entry.otherDegree.degree.code}): ${degreeText(entry.otherDegree)}`);
     return parts.join('; ') || (entry.accepted === 'yes' ? 'Accepted' : null);
   }
 
@@ -189,14 +229,14 @@
       id: `${cycle}:${course.id}:${category.id}`,
       cycle,
       cycleLabel,
-      entryYear: Number(row?.sourceEntryYear ?? cycle) || null,
+      entryYear: row?.entryYearUnknown ? null : Number(row?.sourceEntryYear ?? cycle) || null,
       courseId: course.id,
       institution: course.university ?? '',
       course: course.name ?? '',
       category: category.id,
       categoryLabel: category.label,
       requirementType: category.requirementType ?? 'interview-portfolio-other',
-      value: checked ? valueOf(row) : null,
+      value: checked ? valueOf(row, category.id === 'ib' || undefined) : null,
       sources,
       sourceUrl: sources[0]?.url ?? null,
       sourceType: !sources.length ? null : sources.some(s => s.type === 'official') ? 'official' : 'secondary',
@@ -289,9 +329,8 @@
 
   const api = {
     toRecord, recordsFor, valueOf, displayStatus, recordProblems, courseStatus, lastCheckedOf,
-    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ruleText, rulesText, rulesFor,
-    INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT,
-  };
+    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ASK_LABEL, ruleText, rulesText, asksText, rulesFor, coversQualification,
+    INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT, higherText, boundaryText, degreeText, BOUNDARY_LABEL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraRequirementRecords = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -52,7 +52,7 @@ const AltioraDiscover = (() => {
   // A fit against another year's requirements is still a fit: the line under it says which year. A missing
   // subject keeps its year in the label, because the rule may be different for theirs.
   function fit(a) {
-    const good = ['fits', 'close'].includes(a.key), tone = a.tone === 'green' ? 'ok' : a.tone === 'red' ? 'stop' : good ? 'plain' : ['below', 'gap', 'missing'].includes(a.key) ? 'caution' : 'quiet';
+    const good = ['fits', 'close'].includes(a.key), tone = a.tone === 'green' ? 'ok' : a.tone === 'red' ? 'stop' : a.grades.part ? 'caution' : good ? 'plain' : ['below', 'confirm', 'gap', 'missing'].includes(a.key) ? 'caution' : 'quiet';
     return { tone, text: a.key === 'gap' ? a.label : a.label.replace(/ \(\d{4} entry\)$/, ''), icon: { ok: 'green', plain: 'green', stop: 'red', caution: 'amber', quiet: 'unconfirmed' }[tone] };
   }
   const fitHtml = a => { const f = fit(a); return `<p class="alt-fit alt-fit--${f.tone}" data-assessment="${a.key}">${toneIcon(f.icon, 20)}<span>${esc(f.text)}</span></p>`; };
@@ -73,14 +73,15 @@ const AltioraDiscover = (() => {
     const s = a.subjects;
     if (a.key === 'start') { const l = needs(course); return s.state === 'unknown' ? 'Not checked' : l.length ? joinAnd(l) : 'None listed'; }
     if (s.state === 'missing') return `${s.sure ? 'Needs' : 'May need'} ${joinAnd(s.missing)}`;
-    if (s.state === 'level') return `Check the level of ${joinAnd(s.level)}`;
+    if (s.state === 'level') return `Confirm the level of ${joinAnd(s.level)}`;
+    // The question itself, in its first sentence: the rest is under Requirements and sources.
+    if (s.open) return s.asks.length ? /** @type {string} */ (s.asks[0].match(/^.*?[.?](?= |$)/)?.[0] ?? s.asks[0]) : s.check.length ? `Confirm: ${s.check[0]}` : 'One requirement to confirm';
     if (s.rule === 'unread') return 'Read its advice';
-    if (s.state === 'rule' || s.rule === 'choice') return 'Has a list to check';
     return s.state === 'met' ? 'You have them' : s.state === 'none-listed' ? 'None required' : 'Not checked';
   }
   const testNames = a => a.extras.filter(e => e.kind === 'test' && !e.optional).map(e => e.name);
   const alsoNeeds = a => [...testNames(a), ...(a.extras.some(e => e.kind === 'interview') ? ['interview'] : []), ...(a.extras.some(e => e.kind === 'portfolio' && !/optional/i.test(e.text)) ? ['portfolio'] : [])];
-  const asksFor = a => a.grades.offer || (a.grades.reason === 'whole' ? 'No set grades' : 'Not compared');
+  const asksFor = a => A.offerFact(a).text || (a.grades.reason === 'whole' ? 'No set grades' : 'Not compared');
 
   const chosen = new Set();   // the courses being compared
   const MOST = 4;
@@ -90,7 +91,7 @@ const AltioraDiscover = (() => {
   /** One course, one row. The details are written when they are opened, or straight away for a saved course. */
   function rowHtml(course, { place = 0, saved = false, last = 0 } = {}) {
     const a = assessmentFor(course), also = alsoNeeds(a), yours = mine(a), tag = S.TARGET_TAGS.find(t => t.id === S.getTargetTags()[course.id]);
-    const facts = [['Asks for', asksFor(a)], ...(a.grades.offer ? [['You', yours || 'Add grades']] : []), ['Subjects', subjectFact(course, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
+    const facts = [[A.offerFact(a).label, asksFor(a)], ...(a.grades.offer ? [['You', yours || 'Add grades']] : []), ['Subjects', subjectFact(course, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
     const name = `${courseShortLabel(course)}`;
     return `<li class="alt-course" data-course="${esc(course.id)}"${saved ? ` data-target-row="${esc(course.id)}"` : ''}>
       <div class="alt-course__name"><h3><span class="alt-course__uni">${place ? `<span class="alt-course__place">${place}</span> ` : ''}${esc(course.university)}</span> <span class="alt-course__title">${esc(course.name)}</span></h3>
@@ -115,7 +116,7 @@ const AltioraDiscover = (() => {
     if (!panel) return;
     if (!c) { panel.innerHTML = `<div class="alt-wide"><h1 class="alt-heading" tabindex="-1">Course not found</h1><div class="alt-answers">${button('all-courses', 'Find a course', { kind: 'main' })}</div></div>`; return; }
     const a = assessmentFor(c), p = profile(), have = (p.subjects ?? []).length > 0, also = alsoNeeds(a), yours = mine(a), all = once(courses.filter(x => x.university === c.university)).length;
-    const facts = [['Asks for', asksFor(a)], ...(a.grades.offer && have ? [['You', yours || 'No predicted grades yet']] : []), ['Subjects', subjectFact(c, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
+    const facts = [[A.offerFact(a).label, asksFor(a)], ...(a.grades.offer && have ? [['You', yours || 'No predicted grades yet']] : []), ['Subjects', subjectFact(c, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
     panel.innerHTML = `<div class="alt-wide alt-one" data-one="${esc(c.id)}">
       <header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(c.name)}</h1><p class="alt-text alt-lead">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</p></header>
       ${have ? `<div class="alt-one__fit">${fitHtml(a)}</div>` : `<section class="alt-focus" aria-labelledby="oneAsk"><h2 class="alt-subheading" id="oneAsk">See how you compare</h2><p class="alt-text">${p.qualificationSystem ? 'Add your subjects and predicted grades.' : 'Choose your qualification, then your subjects.'}</p>${p.qualificationSystem ? button('one-edit', 'Add my subjects', { kind: 'main' }) : button('system', 'Choose my qualification', { kind: 'main' })}</section>`}
@@ -387,7 +388,7 @@ const AltioraDiscover = (() => {
     const fieldPick = select('tg-field', 'Field', `${tg.cat ? '' : '<option value="">Choose a field</option>'}${cats}`, 'data-g-change="tg-field"'), moved = changed || !pred;
     if (!tg.cat) { page(fieldPick); return; }
     const today = word(pred && !total ? map : String(now)), then = word(trial) || 'the grades you choose', year = A.yearText([...new Set([...was, ...will])].map(c => after(c).confidence), planningContext().entryYear);
-    const rows = (l, more) => `<ul class="alt-rows"${more}>${l.slice(0, 8).map(c => { const a = after(c); return `<li class="alt-row"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span><p class="alt-meta">Asks for ${esc(a.grades.offer)}. ${reach(a) ? '' : `${esc(fit(a).text)}. `}${esc(proof(a))}.</p></div>${saveBtn(c)}</li>`; }).join('')}</ul>${l.length > 8 ? `<p class="alt-meta">And ${l.length - 8} more.</p>` : ''}`;
+    const rows = (l, more) => `<ul class="alt-rows"${more}>${l.slice(0, 8).map(c => { const a = after(c); return `<li class="alt-row"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span><p class="alt-meta">${A.offerFact(a).label} ${esc(asksFor(a))}. ${reach(a) ? '' : `${esc(fit(a).text)}. `}${esc(proof(a))}.</p></div>${saveBtn(c)}</li>`; }).join('')}</ul>${l.length > 8 ? `<p class="alt-meta">And ${l.length - 8} more.</p>` : ''}`;
     page(`<div class="alt-try-grid">
       <section aria-live="polite" aria-label="What changes" data-whatif-result>
         <div class="alt-then">${pred ? `<p class="alt-big"><strong>${was.length}</strong> <span>${esc(low(tg.cat))} ${was.length === 1 ? 'course looks right' : 'courses look right'} at ${esc(today)}</span></p>` : ''}${moved ? `<p class="alt-big alt-big--new"><strong>${will.length}</strong> <span>at ${esc(then)}</span></p>` : ''}</div>
@@ -527,7 +528,7 @@ const AltioraDiscover = (() => {
     const saved = savedCourses(), s = suggestedCourses(saved);
     if (saved.length > 1) return saved.slice(0, wide.matches ? 3 : 2);
     if (saved.length) return [saved[0], ...s.list.slice(0, 1).map(x => byId(x.id))];
-    const f = kept().filter(id => CATEGORY_LABEL_MAP[id]), pool = courses.filter(c => f.includes(c.category)), good = pool.filter(c => ['fits', 'close', 'below', 'ungraded'].includes(assessmentFor(c).key));
+    const f = kept().filter(id => CATEGORY_LABEL_MAP[id]), pool = courses.filter(c => f.includes(c.category)), good = pool.filter(c => ['fits', 'close', 'below', 'ungraded', 'confirm'].includes(assessmentFor(c).key));
     return f.length ? [...good, ...pool].filter((c, i, l) => l.findIndex(x => x.university === c.university) === i).slice(0, 2) : [];
   }
   /** Start a comparison: these courses, or the best starting pair. @param {string[]} [ids] */
@@ -543,7 +544,7 @@ const AltioraDiscover = (() => {
       'Published grades': `${asksFor(a)}${named.length ? `, with ${joinAnd(named)}` : ''}`,
       'Your predicted grades': mine(a) || (predictedLabel() || 'Not added'),
       'Required subjects': `${subj}${a.key === 'start' || subj === 'Not checked' || subj === 'None listed' ? '' : `. ${subjectFact(c, a)}`}`,
-      'Admissions test': tests.length ? joinAnd(tests) : opt.length ? `${joinAnd(opt)} (optional)` : courseRequirementRecord(c, 'admissionsTests') ? 'None listed' : 'Not checked',
+      'Admissions test': tests.length ? joinAnd(tests) : opt.length ? `${joinAnd(opt)} (optional)` : a.extras.some(e => e.test) ? 'Only some applicants' : courseRequirementRecord(c, 'admissionsTests') ? 'None listed' : 'Not checked',
       'Also asks for': extra.join(' ') || 'Nothing else listed',
       Country: COUNTRY_LABELS[c.country] ?? c.country,
       'Entry year and checks': proof(a),

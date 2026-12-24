@@ -15,6 +15,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, loadConfig, loadCourses, loadCycle } from './lib/requirements-io.mjs';
+import { EVIDENCE, evidenceOf, entryYearOf } from './lib/evidence.mjs';
 
 export const REPORT_PATH = path.join(ROOT, 'docs', 'requirements-review.md');
 
@@ -102,6 +103,22 @@ export function buildReport() {
   L.push(`${courses.length} courses × ${cats.length} categories = ${courses.length * cats.length} requirement entries.`);
   L.push('');
 
+  L.push('## How each row is known');
+  L.push('');
+  L.push('What students see is decided by the row’s status. This is who read the page, and how.');
+  L.push('');
+  L.push('| Evidence | Rows |');
+  L.push('|---|---:|');
+  const rows = courses.flatMap(c => cats.map(cat => ({ c, cat, e: cycle.courses[c.id]?.[cat.id] })));
+  for (const [k, text] of Object.entries(EVIDENCE)) L.push(`| ${text} | ${rows.filter(r => evidenceOf(r.e) === k).length} |`);
+  L.push('');
+  const listed = (/** @type {typeof rows} */ l) => l.map(r => `\`${r.c.id}\` (${r.cat.label})`).join(', ') || 'none';
+  L.push(`Supplied by a reviewer: ${listed(rows.filter(r => evidenceOf(r.e) === 'reviewed'))}.`);
+  L.push('');
+  L.push(`The page names no entry year: ${listed(rows.filter(r => entryYearOf(r.e) === 'unknown'))}.`);
+  L.push('');
+  L.push(`Inferred from another qualification: ${listed(rows.filter(r => evidenceOf(r.e) === 'inferred'))}.`);
+  L.push('');
   L.push('## Partly verified');
   L.push('');
   L.push('Shown with a "Partly verified" badge and the note below.');

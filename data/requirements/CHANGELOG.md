@@ -4959,3 +4959,77 @@ Sources: [HKUMed](https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-m
   Singapore A-Level (“Biology or Chemistry”) and AP (“Grade 3 or above in AP Biology / Chemistry”), each from HKU’s own words for that
   qualification. Left as questions, because HKU doesn’t mention them: H1 Biology or Chemistry, and HKDSE Combined or Integrated Science.
   Sources: the HKUMed page above and https://admissions.hku.hk/apply/international-qualifications (choose the qualification).
+
+## 2026-12-24 — 2027 entry — Twelve records whose own fields disagreed
+
+Each was checked against the university's current page where it can be read automatically. Oxford's, UCL's and NUS's sites refuse that,
+and were not worked around.
+
+- `uk-engineering-glasgow` · Subject prerequisites, A-Level, IB: Physics required → Mathematics required, plus Physics or Design & Technology
+  (3D or Product Design only) for A-Level. The IB still needs HL Mathematics (Analysis & Approaches) and HL Physics. IB row partial → verified:
+  the BEng’s 36 with 6,6,5 confirmed. Physics is still required for Singapore A-Level and AP, from Glasgow’s own lists. Its list for Hong Kong
+  wasn’t found, so an HKDSE student is asked to check. Sources: https://www.gla.ac.uk/feeds/apex/ugEntryRequirements/253/H302 and …/H300
+- `hk-sciences-hkust` · Subject prerequisites, A-Level, IB: Chemistry required → Mathematics required, plus one of Physics, Chemistry or Biology
+  (Group A: Physics or Chemistry; Group B: Chemistry or Biology). HL Mathematics (A&A) and HL Chemistry removed: HKUST names no IB level.
+  Singapore, AP and Hong Kong DSE rules added from HKUST’s and JUPAS’s pages. The A-Level offer AAA is now withheld: it is the grades of admitted students. Source: https://join.hkust.edu.hk/admissions/international-qualifications
+- `hk-architecture-hku` · Subject prerequisites: “preferred” Mathematics and Art & Design → no specific subjects required. IB: 38 → 34, HL Mathematics
+  removed. Sources: https://admissions.hku.hk/apply/international-qualifications and
+  https://www.arch.hku.hk/programmes/arch/bachelor-of-arts-in-architectural-studies/admissions/
+- `hk-architecture-cuhk` · Subject prerequisites: “preferred” Mathematics and Art & Design → none required; English preferred for the IB (verified →
+  partial: confirmed for the IB only). IB: 38 and HL Mathematics removed; the general minimum is 30. Admissions tests: none → CUHK’s own drawing test.
+  Sources: https://www.cuhk.edu.hk/adm/intl/adm_guide/IB.pdf and https://www.arch.cuhk.edu.hk/programmes/admissions/ug-architecture-studies/
+- `sg-engineering-sutd` · Subject prerequisites, IB: Mathematics required, with HL Mathematics (A&A) and HL Physics → all recommended, none required.
+  `sg-architecture-sutd`: HL Mathematics (A&A) removed; Art & Design is no longer called preferred. Source: https://www.sutd.edu.sg/admissions/undergraduate/
+  international-baccalaureate-diploma-singapore/criteria-for-admission/
+- `sg-medicine-nus` · Subject prerequisites, IB: HL Biology no longer required by name (NUS asks for Biology or Physics), and verified → partial: NUS’s
+  site could not be read again.
+- `uk-pharmacy-ucl` · IB: HL Biology removed. No quoted source asks for it, and UCL’s A-Level wording is “either Biology, Mathematics or Physics”.
+  Still partial: UCL’s page could not be read again.
+- `uk-medicine-glasgow` · IB: read again, no change. Chemistry and Biology are both required at Higher Level.
+- `uk-biochemistry-oxford` · Subject prerequisites, A-Level, IB: read again; the source’s new address, and “another science or maths” added to the prerequisites.
+- `uk-medicine-oxford`, `uk-biochemistry-oxford`, `uk-biomedical-ucl`: the rows were right. The course note in `data/courseRequirements.js`, which
+  students don’t see, disagreed with them and has been corrected.
+- `course-assessment.js`: where grades can’t be compared and a subject rule is still open, the label is never “Subjects fit” (now “Subject requirement to confirm”: see the next entry).
+
+## 2026-12-24 — 2027 entry — Choices a university requires are held as rules
+
+Independent testing found three courses that said “Subjects fit” or “look right” while something required was missing or unknown. The same
+faults were then looked for in every record. No grade offer changed.
+
+- `sg-medicine-nus` · Subject prerequisites, IB, Other qualifications: Biology and Physics “preferred” → Chemistry and either Biology or Physics
+  required (Higher Level, or H2). Confirmed by a person on 24 December 2026. NUS’s site refuses automated checks and no quote is held, so the
+  rows stay partial. Source: https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/
+- `uk-engineering-glasgow` · A-Level: “Design and Technology” is now a question (only 3D or Product Design counts). Physics no longer “preferred”.
+  `uk-engineering-edinburgh` · A-Level: the same, because Edinburgh excludes Food Technology.
+- `uk-pharmacy-ucl`, `uk-psychology-ucl` · IB: UCL’s A-Level choice is shown as a question for the IB, which Altiora hasn’t confirmed. The
+  choices are no longer “preferred”.
+- The choice was already in the row’s own quote, or in the same page’s quote, and is now a rule: `uk-naturalsciences-cambridge`,
+  `uk-chemical-imperial`, `uk-engineering-edinburgh`, `uk-psychology-edinburgh`, `uk-law-edinburgh`, `uk-economics-glasgow`, `uk-law-glasgow`,
+  `uk-cs-standrews`, `uk-medicine-glasgow`, `uk-economics-leeds`, `uk-economics-bristol`, `ie-economics-trinity`, `ie-business-trinity`,
+  `hk-engineering-hku` (IB); `uk-pharmacy-nottingham` (A-Level); `uk-maths-bristol`, `uk-pharmacy-bath` (A-Level and IB).
+- The page asks for “a science” or “relevant subjects” without listing them, so the course asks the student to check: `uk-cs-manchester`,
+  `uk-pharmacy-nottingham`, `uk-biochemistry-oxford` (IB).
+- `uk-economics-bristol` · IB: Higher Level Mathematics no longer the only way; Bristol also takes 7 in Analysis & Approaches at Standard Level.
+- `sg-cs-ntu`, `sg-economics-ntu`, `sg-business-ntu`, `sg-medicine-ntu`, `sg-maths-ntu` · Subject prerequisites, IB, Other qualifications: read
+  again on 24 December 2026. Computing takes Mathematics, Physics or Computing; Economics and Business take Standard Level (or H1) Mathematics;
+  Medicine needs Chemistry and Biology or Physics. Subjects NTU doesn’t call preferred are no longer listed. Sources:
+  https://www.ntu.edu.sg/media/docs/default-source/undergraduate-admissions/msr/emsr_ib.pdf and …/emsr_alevel.pdf
+- `sg-cs-nus`, `sg-pharmacy-nus`, `sg-economics-nus`, `sg-business-nus`, `sg-engineering-nus`, `sg-sciences-nus` · Subject prerequisites, IB, Other
+  qualifications: verified → partial, and corrected to match Altiora’s own notes of the page. No quote is held and the site can’t be read again.
+- `uk-medicine-cambridge`, `uk-medicine-standrews`, `uk-medicine-birmingham`, `hk-sciences-hkust`: the required choice is no longer also “preferred”.
+- `hk-medicine-hku`, `hk-sciences-hkust` · Other qualifications: each open question now says what to ask. No change to the requirement.
+
+## 2026-12-24: independent review of four courses
+
+An independent reviewer read UCL’s and NUS’s official pages, which refuse automated requests, and supplied what they say. Those rows hold it as
+`reviewed`, not as a quote Altiora read. Glasgow’s and HKU’s pages were opened directly the same day.
+
+- `uk-pharmacy-ucl` · IB: partial → verified for 2027 entry. 36 points, 17 across three Higher Level subjects with none below 5, Chemistry, and one of Biology,
+  Mathematics (either course) or Physics. It was a question before. https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/pharmacy-mpharm
+- `sg-medicine-nus` · IB, Subject prerequisites, Other qualifications: NUS’s wording added, and marked as naming no entry year. Still partial.
+- `sg-medicine-nus` · Admissions tests: verified → partial. Forecast IB results need supplementary qualifications, actual results don’t, and UCAT may not be the only one. UCAT is no
+  longer listed as required. https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/
+- `uk-engineering-glasgow` · A-Level, IB, Subject prerequisites: BEng H300 and MEng H302 held separately. Higher Level Mathematics must be Analysis and Approaches.
+  https://www.gla.ac.uk/feeds/apex/ugEntryRequirements/253/H300 and …/H302
+- `hk-engineering-hku` · A-Level, IB: now an expected lower boundary for each programme, read on all eight programme pages: 34 points for four, 39 for three, 40 for the Elite Programme.
+  https://ugadmissions.engg.hku.hk/academics-overview/

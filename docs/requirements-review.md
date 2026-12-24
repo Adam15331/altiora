@@ -10,14 +10,33 @@
 |---|---:|---:|---:|---:|
 | SAT / ACT | 158 | 62 | 108 | 0 |
 | English language | 177 | 39 | 112 | 0 |
-| Admissions tests | 262 | 56 | 10 | 0 |
-| Subject prerequisites | 145 | 171 | 12 | 0 |
+| Admissions tests | 261 | 57 | 10 | 0 |
+| Subject prerequisites | 137 | 179 | 12 | 0 |
 | A-Level requirements | 156 | 93 | 79 | 0 |
-| IB requirements | 214 | 93 | 21 | 0 |
-| Other qualifications | 151 | 85 | 92 | 0 |
+| IB requirements | 210 | 98 | 20 | 0 |
+| Other qualifications | 156 | 92 | 80 | 0 |
 | Other requirements | 178 | 44 | 106 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
+
+## How each row is known
+
+What students see is decided by the row’s status. This is who read the page, and how.
+
+| Evidence | Rows |
+|---|---:|
+| Altiora opened the official page and holds its words | 1535 |
+| A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
+| Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
+| Checked, but no wording from the page is held | 298 |
+| A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 4 |
+| Not checked. Students see “Not verified” | 527 |
+
+Supplied by a reviewer: `uk-pharmacy-ucl` (IB requirements), `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements).
+
+The page names no entry year: `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements), `sg-medicine-nus` (Other qualifications).
+
+Inferred from another qualification: `uk-biochemistry-oxford` (IB requirements), `uk-psychology-ucl` (IB requirements), `uk-cs-manchester` (IB requirements), `uk-pharmacy-nottingham` (IB requirements).
 
 ## Partly verified
 
@@ -200,16 +219,15 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-biomedical-ucl` | Other requirements | The 2027 course page mentions no interview or admissions test. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-psychology-ucl` | SAT / ACT | Chain: the 2027-entry course page (offer A*AA) loads UCL’s international equivalency for its A-level band through its country selector; that data’s United States entry is shown here. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-psychology-ucl` | Admissions tests | The 2027 course page lists no additional entry test. Not re-checked automatically. Confirm this on the university’s page. |
-| `uk-psychology-ucl` | Subject prerequisites | Official (2027 entry): the A*A must come from two of Biology, Chemistry, Mathematics, Physics and Psychology. The page names no preferred subjects; the two-from-a-list rule cannot be held by the matcher, which keeps Psychology and Mathematics as preferred. |
+| `uk-psychology-ucl` | Subject prerequisites | Official (2027 entry): the A*A must come from two of Biology, Chemistry, Mathematics, Physics and Psychology. The page names no preferred subjects. |
 | `uk-psychology-ucl` | A-Level requirements | Official (2027 entry): A*AA with the A*A from two of Biology, Chemistry, Mathematics, Physics and Psychology (contextual offer A*AC). No preferred subjects are named. |
 | `uk-psychology-ucl` | IB requirements | Partly verified: checked on 28 Jun 2026 against UCL’s 2026-entry page; the 2027-entry course page’s IB tab was not captured by the r.jina.ai text reader on 19 Oct 2026. |
 | `uk-psychology-ucl` | Other qualifications | UCL’s 2027 international equivalency for the A*AA band, which the course page’s country selector loads for this course. UCL also says one year at a recognised US university or college (CGPA 3.3/4.0, around 30 semester credits) may be considered. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-psychology-ucl` | Other requirements | The 2027 course page mentions no interview or admissions test. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-pharmacy-ucl` | SAT / ACT | Chain: the 2027-entry course page (offer AAB) loads UCL’s international equivalency for its A-level band through its country selector; that data’s United States entry is shown here. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-pharmacy-ucl` | Admissions tests | This is the School of Pharmacy’s own selection test, not a national admissions test such as UCAT; the matcher holds no test. Not re-checked automatically. Confirm this on the university’s page. |
-| `uk-pharmacy-ucl` | Subject prerequisites | Official (2027 entry): Chemistry plus one of Biology, Mathematics or Physics is required. The “one of” rule cannot be held by the matcher, which keeps Chemistry essential and Biology/Mathematics preferred (Physics is not held). |
+| `uk-pharmacy-ucl` | Subject prerequisites | Official (2027 entry): Chemistry plus one of Biology, Mathematics or Physics is required. |
 | `uk-pharmacy-ucl` | A-Level requirements | Official (2027 entry): AAB with Chemistry and either Biology, Mathematics or Physics (contextual offer BBB). |
-| `uk-pharmacy-ucl` | IB requirements | Partly verified: checked on 28 Jun 2026 against UCL’s 2026-entry page; the 2027-entry course page’s IB tab was not captured by the r.jina.ai text reader on 19 Oct 2026. |
 | `uk-pharmacy-ucl` | Other qualifications | UCL’s 2027 international equivalency for the AAB band, which the course page’s country selector loads for this course. UCL also says one year at a recognised US university or college (CGPA 3.3/4.0, around 30 semester credits) may be considered. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-pharmacy-ucl` | Other requirements | Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-maths-ucl` | SAT / ACT | Chain: the 2027-entry course page (offer A*A*A) loads UCL’s international equivalency for its A-level band through its country selector; that data’s United States entry is shown here. Not re-checked automatically. Confirm this on the university’s page. |
@@ -388,7 +406,7 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-cs-bath` | IB requirements | Not confirmed by this row's snippet: the SL Mathematics: Analysis & Approaches at 7 route (36 with 7, 6, 6 or 7, 7, 5 at HL may be considered; SL Applications & Interpretations not accepted). |
 | `uk-maths-bath` | Other qualifications | Official (2027 entry): no AP requirement is published for this course yet — Bath says it is under review. Contact admissions@bath.ac.uk. |
 | `uk-economics-bath` | IB requirements | Not confirmed by this row's snippet: the SL Analysis & Approaches at 6 route (with 6, 6, 6 or 7, 6, 5 at HL may be considered). |
-| `uk-pharmacy-bath` | Subject prerequisites | The second required subject is a one-of choice the engine cannot express; only Chemistry is coded. |
+| `uk-pharmacy-bath` | Subject prerequisites | The second subject is a choice from the list. For the IB, Bath also accepts Sports, Exercise and Health Sciences. |
 | `uk-pharmacy-bath` | A-Level requirements | AAB including Chemistry and one other science or mathematics subject; only Chemistry is coded (the second subject is a one-of choice). |
 | `uk-pharmacy-bath` | IB requirements | 35 points and 6, 6, 5 at HL including Chemistry and a second science or mathematics course (either HL Mathematics, or Sports, Exercise and Health Sciences, accepted); only HL Chemistry is coded. |
 | `uk-medicine-glasgow` | SAT / ACT | Source: the “Country specific school leaver qualifications” table on the Medicine course page, for 2027 entry. It covers United States school-leaver qualifications, with required subjects Chemistry, Biology and one of Maths or Physics. UCAT and interview still apply (see Admissions tests and Other requirements). Partly verified: the SAT route is stated, but the page misprints the ACT minimum, so the ACT route is not fully confirmed. |
@@ -396,13 +414,12 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-medicine-glasgow` | A-Level requirements | UK A-level: AAA with Chemistry and one of Biology, Physics or Mathematics (GCSE English B/6; GCSE Biology B/6 if not at A-level). International A-level: AAA with Chemistry, Biology and one of Physics or Mathematics. Matching follows the UK A-level route (Chemistry required); the second-subject choice and the international Biology requirement are display-only. |
 | `uk-law-glasgow` | Subject prerequisites | Glasgow’s page says: “Additional Requirement: A-level Humanities at A” and “Additional Requirement: GCSE English at B”. Its admissions guidance lists “Arts, Humanity or Modern Language (All considered Humanities subjects)”. Altiora does not match on these, so check them on the official page. |
 | `uk-law-glasgow` | A-Level requirements | Common Law LLB M100: AAA including an A-level Humanities subject at A, GCSE English at B and the LNAT. The Humanities requirement is a one-of choice the engine cannot express. |
-| `uk-law-glasgow` | IB requirements | IB 38 (6,6,6 HL) with HL English at 6, plus the LNAT. HL English is not an ibHL tag, so it is not matched. |
+| `uk-law-glasgow` | IB requirements | IB 38 (6,6,6 HL) with HL English at 6, plus the LNAT. |
 | `uk-economics-glasgow` | Subject prerequisites | English or a Humanities subject is also required (one-of choice the engine cannot express); no preferred subjects are listed. |
 | `uk-economics-glasgow` | A-Level requirements | MA(SocSci) L150: AAB including A-level English or a Humanities subject at A/B and A-level Mathematics at B; only Mathematics is coded. |
 | `uk-economics-glasgow` | IB requirements | IB 36 (6,6,5 HL) with HL English or HL Humanities at 6 and HL Mathematics at 6; only HL Mathematics is coded. |
-| `uk-engineering-glasgow` | Subject prerequisites | Design & Technology (3D or Product Design only) may replace Physics for UK A-level applicants; the engine keeps Physics essential. Further Mathematics is not listed as preferred. |
-| `uk-engineering-glasgow` | A-Level requirements | MEng (H302): AAA with Mathematics at A and Physics or Design & Technology (3D or Product Design only) at A; BEng (H300): AAB. The engine keeps Physics essential. |
-| `uk-engineering-glasgow` | IB requirements | MEng (H302) standard entry for 2027: 38 with 6,6,6 at HL, including HL Mathematics (Analysis & Approaches) at 6 and HL Physics at 6. The BEng figures in the HL note are not confirmed by this source. |
+| `uk-engineering-glasgow` | Subject prerequisites | Physics is one of two choices for A-level applicants, so it is not required by name. Design & Technology counts only as 3D or Product Design. IB applicants need Physics at Higher Level. |
+| `uk-engineering-glasgow` | A-Level requirements | The MEng (H302) and BEng (H300) have separate requirements. MEng: AAA, with A in Mathematics and A in Physics or Design & Technology. BEng: AAB, with A in Mathematics and A or B in Physics or Design & Technology. Partly verified: a student who enters “Design and Technology” is asked which kind it is, because only 3D or Product Design counts. |
 | `uk-cs-standrews` | Subject prerequisites | A pass in one of a listed set of subjects (Further Mathematics is one option) is also required; the engine cannot express the one-of choice. |
 | `uk-cs-standrews` | A-Level requirements | Standard entry AAA, including A in Mathematics and a pass in one of Biology, Chemistry, Computing Science, Further Mathematics, Geology, Geography, Physics or Psychology; only Mathematics is coded. |
 | `uk-cs-standrews` | IB requirements | Standard entry 38 (HL 6,6,6), including HL6 in Mathematics and SL5 in one of Biology, Chemistry, Computer Science, Geography, Geology, Physics or Psychology; the page does not restrict the HL Mathematics course. |
@@ -538,12 +555,34 @@ Shown with a "Partly verified" badge and the note below.
 | `us-economics-duke` | Subject prerequisites | Official: Duke recommends four years of English and at least three years of mathematics, natural sciences, world language and social studies (recommended, not required). The Pratt-only calculus requirement does not apply: this course is in Trinity College of Arts & Sciences. |
 | `us-biomedical-jhu` | Subject prerequisites | Official: Hopkins does not require any specific courses; it recommends four years each of English, mathematics, foreign language, laboratory science and history/social science (recommendations only, not requirements). Hopkins’ admissions pages apply to all first-year applicants, including Whiting School of Engineering majors. |
 | `us-cs-jhu` | Subject prerequisites | Official: Hopkins does not require any specific courses; it recommends four years each of English, mathematics, foreign language, laboratory science and history/social science (recommendations only, not requirements). Hopkins’ admissions pages apply to all first-year applicants, including Whiting School of Engineering majors. |
+| `sg-cs-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-cs-nus` | IB requirements | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-cs-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-engineering-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-engineering-nus` | IB requirements | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-engineering-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | Admissions tests | Partly verified: an independent reviewer confirmed the International Baccalaureate lines on NUS’s page. Which supplementary qualifications count isn’t confirmed, and the last line is from Altiora’s own July 2026 reading. The page doesn’t say which entry year it’s for, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | Subject prerequisites | Partly verified: an independent reviewer confirmed the International Baccalaureate wording on NUS’s page. The Singapore A-Level line was recorded on 3 July 2026 without a quote. The page doesn’t say which entry year it’s for, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | IB requirements | Partly verified: an independent reviewer copied NUS’s wording from its page, which refuses automated checks. NUS gives no grade for “a good pass”. The page doesn’t say which entry year it’s for, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. The page doesn’t say which entry year it’s for. |
+| `sg-economics-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-economics-nus` | IB requirements | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-economics-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-business-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-business-nus` | IB requirements | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-business-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-sciences-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-sciences-nus` | IB requirements | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-sciences-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-pharmacy-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-pharmacy-nus` | IB requirements | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-pharmacy-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
 | `sg-engineering-sutd` | Admissions tests | Confirmed on the university's page for one specific qualification route — check the same applies to your qualification. |
-| `sg-engineering-sutd` | Subject prerequisites | Confirmed on the university's page for one specific qualification route — check the same applies to your qualification. |
-| `sg-engineering-sutd` | IB requirements | Confirmed on the university's page for A-Level-type applicants, not on a page for IB applicants — check it applies to IB. |
+| `sg-engineering-sutd` | Subject prerequisites | Confirmed for Singapore A-Level and IB students. SUTD has separate pages for other qualifications, so check yours. |
+| `sg-engineering-sutd` | IB requirements | Partly verified: confirmed on SUTD’s page for IB schools in Singapore. SUTD’s page for other IB schools names no subjects. |
 | `sg-architecture-sutd` | Admissions tests | Partly verified: SUTD’s list of what it looks for names no admissions test, but it doesn’t say outright that there isn’t one. |
-| `sg-architecture-sutd` | Subject prerequisites | Partly verified: Mathematics is recommended, with a science (Physics or Chemistry). The architecture page that held this before no longer exists, and no page found says Art & Design is preferred. |
-| `sg-architecture-sutd` | IB requirements | Partly verified: the score and the Mathematics and science recommendation are confirmed, on SUTD’s page for IB schools in Singapore. No page found says Visual Arts is preferred. |
+| `sg-architecture-sutd` | Subject prerequisites | Confirmed for Singapore A-Level and IB students. SUTD has separate pages for other qualifications, so check yours. |
+| `sg-architecture-sutd` | IB requirements | Partly verified: confirmed on SUTD’s page for IB schools in Singapore. SUTD’s page for other IB schools names no subjects. |
 | `hk-engineering-hku` | Admissions tests | Partly verified: the programme pages list grades, subjects and an interview and name no admissions test, but they don’t say outright that there isn’t one. |
 | `hk-cs-cuhk` | Admissions tests | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-cs-cuhk` | Subject prerequisites | The official source could only be partly confirmed for this course — check it before relying on this. |
@@ -558,6 +597,7 @@ Shown with a "Partly verified" badge and the note below.
 | `hk-psychology-cuhk` | Admissions tests | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-psychology-cuhk` | Subject prerequisites | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-psychology-cuhk` | IB requirements | The official source could only be partly confirmed for this course — check it before relying on this. |
+| `hk-architecture-cuhk` | Subject prerequisites | Confirmed for IB students. CUHK says its courses have different subject requirements for A-Level, and its admission page for this course names none. |
 | `hk-business-cityu` | Admissions tests | Partly verified: the page lists subject levels, scores and a possible interview and names no admissions test, but it doesn’t say outright that there isn’t one. |
 | `hk-business-cityu` | Subject prerequisites | Partly verified: Mathematics at Level 3 is confirmed for HKDSE applicants on all five BBA programmes. The college page that covered other qualifications has been removed, so the Mathematics requirement for A-Level and IB applicants, and the preferred subjects, are not confirmed. |
 | `hk-business-cityu` | A-Level requirements | Partly verified: the university-wide minimum of three A-Levels at grade E is confirmed for 2027. Whether Mathematics must be one of them, and the preferred subjects, are not: the college page that said so has been removed. |
@@ -1415,6 +1455,7 @@ note says why — e.g. an admitted-student figure). Replace each with the publis
 |---|---|---|
 | `hk-cs-hkust` | IB requirements | overallScore, detail |
 | `hk-engineering-hkust` | IB requirements | overallScore, detail |
+| `hk-sciences-hkust` | A-Level requirements | typicalOffer |
 | `hk-sciences-hkust` | IB requirements | overallScore, detail |
 | `hk-maths-hkust` | IB requirements | overallScore, detail |
 | `hk-engineering-polyu` | IB requirements | overallScore, detail |
@@ -1456,22 +1497,22 @@ category — check the official source; never copy a hint in as a value.
 | `us-psychology-michigan` | University of Michigan | SAT / ACT, English language, Admissions tests, Subject prerequisites, A-Level requirements, IB requirements, Other qualifications, Other requirements | SAT / ACT: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; English language: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Admissions tests: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Subject prerequisites: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; A-Level requirements: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; IB requirements: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Other qualifications: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Other requirements: Not verified: the University of Michigan’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page. |
 | `us-business-nyu` | New York University | English language | English language: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page. |
 | `us-cs-nyu` | New York University | SAT / ACT, English language, Admissions tests, Subject prerequisites, A-Level requirements, IB requirements, Other qualifications, Other requirements | notes mention SAT/ACT; notes mention IB; SAT / ACT: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; English language: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Admissions tests: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Subject prerequisites: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; A-Level requirements: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; IB requirements: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Other qualifications: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page.; Other requirements: Not verified: NYU’s admissions pages could not be opened for checking on 19 Oct 2026 — check the official page. |
-| `sg-cs-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
-| `sg-engineering-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-medicine-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
+| `sg-cs-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
+| `sg-engineering-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
+| `sg-medicine-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-psychology-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
 | `sg-law-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | notes mention an English-language test; notes mention an interview / portfolio / audition; notes mention SAT/ACT; notes mention A-Level grades; notes mention IB |
-| `sg-economics-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-business-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-sciences-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
+| `sg-economics-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
+| `sg-business-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
+| `sg-sciences-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
 | `sg-maths-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-pharmacy-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-cs-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-maths-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page; IB: no points, Higher Level or IB note held in the repo — check the university's IB entry page |
+| `sg-pharmacy-nus` | National University of Singapore | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
+| `sg-cs-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
+| `sg-maths-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page |
 | `sg-engineering-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-business-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
-| `sg-medicine-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
-| `sg-economics-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention A-Level grades |
+| `sg-business-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
+| `sg-medicine-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
+| `sg-economics-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
 | `sg-architecture-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-law-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades; notes mention IB |
 | `sg-business-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades; notes mention IB |

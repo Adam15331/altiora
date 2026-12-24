@@ -45,6 +45,7 @@
  * @typedef {object} SubjectRef
  * @property {string} name   Subject as the qualification names it (e.g. "Further Mathematics").
  * @property {string} code   Universal subject tag the matching engine uses (e.g. "Mathematics_Advanced").
+ * @property {string[]} [only]  Higher Level: the only subjects that count, by name, where two share the code.
  *
  * @typedef {object} QualificationSubjects   (every list optional; absent = none recorded)
  * @property {SubjectRef[]} [required]
@@ -59,7 +60,12 @@
  * @property {string[]} [grades]  A-Level: the grade for each subject taken, in any order.
  * @property {string[]} [also]    What the source also accepts and Altiora can't look for.
  * @property {string} [when]      When the rule applies, if it doesn't always ("if your school offers it").
- * @property {string} quote       The words it is read from, found in this entry's sourceSnippet.
+ * @property {string[]} [unclear] Subjects a student can pick that may or may not count, by name.
+ * @property {true | string[]} [sl]  IB: Standard Level counts too, for every subject or the ones named.
+ * @property {string} [ask]       What the student has to find out, when the rule can't be settled.
+ * @property {string} [quote]     The words it is read from, found in this entry's sourceSnippet. Or one of:
+ * @property {string} [read]      No quote is held: who read the page, and when. The row stays partial.
+ * @property {string} [unconfirmed]  Not read on this qualification's page: where it comes from. Never "not met".
  *
  * @typedef {object} RequirementEntry
  * @property {SubjectRule[]} [rules]
@@ -72,6 +78,12 @@
  * @property {string} [note]             Caveat; required for partial.
  * @property {number} [sourceEntryYear]  Partial only: the source states an earlier entry year than
  *                                       the cycle's (e.g. 2026). Shown to students; the note says so too.
+ * @property {{on: string, said: string[], entryYear?: number, verbatim?: true}} [reviewed]  Someone else read the
+ *                                       official page and gave this to Altiora: when, what they reported (word
+ *                                       for word if `verbatim`) and the entry year, if the page states one.
+ * @property {true} [entryYearUnknown]   Partial only: the page doesn't say which entry year it is for.
+ * @property {Record<string, string>} [conditional]  Admissions tests, partial only: by qualification, who needs one
+ *                                       when that turns on something Altiora doesn't know. Never planned for.
  * @property {string} [recorded]         Unverified only: a value previously held WITHOUT a source,
  *                                       kept so a reviewer can confirm or correct it.
  * @property {string | string[]} [sourceSnippet]  Verbatim quote (1–2 sentences) from the source
@@ -93,6 +105,11 @@
  * @property {string} [ucasTariff]       A-Level: UCAS tariff points the course accepts instead of
  *                                       grades, as published (display only — the engine does not read it).
  * @property {number} [overallScore]     IB points total as held, e.g. 39.
+ * @property {{total?: number, min?: number, each?: number[], in?: Record<string, number>}} [hlGrades]  IB Higher Level scores.
+ * @property {{by: string, levels: Array<{need: string | number, for: string}>}} [boundary]  A published lower
+ *                                       boundary, not an offer: what each programme expects, lowest first.
+ * @property {{name: string, code: string}} [degree]  Which degree the row is for, when the record holds two.
+ * @property {any} [otherDegree]         The second degree's own grades and rules (docs/requirements-data.md).
  * @property {QualificationSubjects} [subjects]
  * @property {string} [detail]           Subject-grade detail as held, verbatim (e.g. "766 at HL").
  * @property {string} [practicalEndorsement]  A-Level science practical endorsement.
