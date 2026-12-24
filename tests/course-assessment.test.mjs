@@ -379,3 +379,24 @@ test('a saved list says which year a missing subject is for, and how sure its gr
   assert.equal(listed(2027), 'Example Physics requires Physics, which you don’t take.');
   assert.equal(listed(2028), 'For 2027 entry, Example Physics requires Physics, which you don’t take.');
 });
+
+test('HKU Medicine asks for Biology or Chemistry, never both, and always says that it is taught to people who speak Chinese', () => {
+  const hku = byId('hk-medicine-hku'), SCI = /** @type {Record<string, string>} */ ({ Biology: 'Biology', Chemistry: 'Chemistry', Economics: 'Economics' });
+  const look = (/** @type {string} */ third, grade = 'A*', entryYear = 2027) => {
+    const subjects = [...MATHS, third];
+    return assess(hku, student({ subjects, predictedGrades: all(grade, subjects) }), { codes: [...CODES, SCI[third]], entryYear });
+  };
+  for (const one of ['Biology', 'Chemistry']) {
+    assert.deepEqual([look(one).key, look(one).subjects.state, look(one).grades.offer], ['fits', 'met', 'A*A*A*A*'], one);
+    assert.equal(look(one, 'A').key, 'below', `${one}: four As are below four A*s`);
+    assert.match(look(one).explanation, /also asks for “A good working knowledge of Chinese/);
+  }
+  assert.equal(look('Economics').key, 'missing');
+  assert.match(look('Economics').explanation, /^This course requires Biology or Chemistry, which you don’t take\./);
+  const ib = (/** @type {string[]} */ subjects, /** @type {string[]} */ hl) => assess(hku, student({ qualificationSystem: 'IB', subjects, predictedGrades: '44' }), { codes: subjects.map(s => CODE_OF.IB[s]), hl, entryYear: 2027 });
+  const rest = ['Mathematics: Analysis and Approaches HL', 'English A: Literature HL'];
+  assert.equal(ib([...rest, 'Biology HL'], ['Mathematics_Advanced', 'English', 'Biology']).key, 'fits');
+  const standard = ib([...rest, 'Biology SL', 'Physics HL'], ['Mathematics_Advanced', 'English', 'Physics']);
+  assert.equal(standard.key, 'missing');
+  assert.match(standard.explanation, /Biology or Chemistry at Higher Level/);
+});

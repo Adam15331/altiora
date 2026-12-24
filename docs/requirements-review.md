@@ -8,14 +8,14 @@
 
 | Category | Verified | Partly verified | Not verified | Not applicable |
 |---|---:|---:|---:|---:|
-| SAT / ACT | 157 | 62 | 109 | 0 |
-| English language | 176 | 39 | 113 | 0 |
+| SAT / ACT | 158 | 62 | 108 | 0 |
+| English language | 177 | 39 | 112 | 0 |
 | Admissions tests | 262 | 56 | 10 | 0 |
 | Subject prerequisites | 145 | 171 | 12 | 0 |
-| A-Level requirements | 155 | 93 | 80 | 0 |
+| A-Level requirements | 156 | 93 | 79 | 0 |
 | IB requirements | 214 | 93 | 21 | 0 |
-| Other qualifications | 150 | 85 | 93 | 0 |
-| Other requirements | 177 | 44 | 107 | 0 |
+| Other qualifications | 151 | 85 | 92 | 0 |
+| Other requirements | 178 | 44 | 106 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
 
@@ -1479,7 +1479,6 @@ category — check the official source; never copy a hint in as a value.
 | `sg-cs-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-engineering-sutd` | Singapore University of Technology & Design | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-architecture-sutd` | Singapore University of Technology & Design | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
-| `hk-medicine-hku` | University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; A-Level: no offer held in the repo — check the university's A-Level / international entry page |
 | `hk-cs-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |
 | `hk-maths-hku` | University of Hong Kong | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page; IB: no points, Higher Level or IB note held in the repo — check the university's IB entry page |
 | `hk-engineering-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |
