@@ -379,3 +379,39 @@ test('a saved list says which year a missing subject is for, and how sure its gr
   assert.equal(listed(2027), 'Example Physics requires Physics, which you don’t take.');
   assert.equal(listed(2028), 'For 2027 entry, Example Physics requires Physics, which you don’t take.');
 });
+
+test('several saved courses together: what they share is said once, what only one asks stays beside it', () => {
+  const list = [CAMBRIDGE, IMPERIAL, byId('uk-engineering-bristol')], { about, groups } = A.together(list.map(c => assess(c, student(), { interview: c === CAMBRIDGE ? { some: false } : null })));
+  assert.equal(groups.length, 1, 'three courses in the same position are one group');
+  assert.deepEqual(groups[0].shared, ['Your subjects are suitable for these courses.', 'Your predicted grades (BBB) are below each published offer.']);
+  assert.equal(about.filter((/** @type {string} */ t) => /2027 entry\. The ones for 2028/.test(t)).length, 1, 'the year is said once');
+  const own = Object.fromEntries(groups[0].courses.map((/** @type {any} */ c) => [c.id, c.own.join(' ')]));
+  assert.match(own[IMPERIAL.id], /A\* in Mathematics and A in Physics.*ESAT/, 'its own subject grades and test');
+  assert.equal(own[CAMBRIDGE.id], 'Also needs ESAT and an interview.');
+  assert.doesNotMatch(Object.values(own).join(' '), /2027|2028|\(BBB\)/, 'nothing shared is said again');
+});
+
+test('across every course, together says exactly what each course says alone', () => {
+  const people = [student(), student({ predictedGrades: null }), student({ subjects: ['History', 'English Literature'], predictedGrades: all('A', ['History', 'English Literature']) })];
+  // The names, grades, subjects and tests in a sentence: what must not be lost or moved to another course.
+  const facts = (/** @type {string} */ t) => [...new Set(t.match(/\b[A-Z]{3,}\b|[A-E]\*?[A-E*]+|A\*|\b(?:Mathematics|Further Mathematics|Physics|Chemistry|Biology|History|English Literature)\b|\bportfolio\b|\binterview\b/g) ?? [])];
+  people.forEach((p, n) => {
+    const codes = n === 2 ? ['History', 'English_Literature'] : CODES;
+    for (let i = 0; i < courses.length; i += 7) {
+      const set = courses.slice(i, i + 7).map(c => assess(c, p, { codes })), out = A.together(set), about = out.about.join(' ');
+      assert.equal(out.groups.reduce((/** @type {number} */ s, /** @type {any} */ g) => s + g.courses.length, 0), set.length);
+      for (const g of out.groups) for (const c of g.courses) {
+        const a = set.find(x => x.courseId === c.id), said = [g.label, ...g.shared, ...c.own].join(' '), alone = `${a.label} ${a.explanation}`;
+        const lost = facts(alone).filter(f => !said.includes(f) && f !== a.grades.offer), added = facts(said).filter(f => !alone.includes(f));
+        assert.deepEqual([lost, added], [[], []], `${c.id}: ${said} || ${alone}`);
+        if (/requires|seems to require/.test(alone)) assert.match(said, /require/, c.id);
+        if (a.confidence.forYear && a.confidence.level !== 'unchecked') assert.match(`${about} ${said}`, new RegExp(`${a.confidence.forYear} entry`), c.id);
+        assert.equal(c.level, a.confidence.level);
+      }
+      for (const g of out.groups) {
+        assert.equal(new Set(g.shared).size, g.shared.length);
+        if (g.courses.length > 1) assert.doesNotMatch(g.shared.join(' '), /[Tt]his (course|university)/, g.shared.join(' '));
+      }
+    }
+  });
+});

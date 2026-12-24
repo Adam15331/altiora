@@ -892,6 +892,11 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .sum__subjects + .alt-text { margin-top: 12px; }
 .sum__courses li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; padding: 16px 0; border-bottom: 1px solid var(--alt-line); }
 .sum__courses li:first-child, .sum__tests li:first-child { padding-top: 4px; }
+.sum__group { margin-top: 26px; }
+.sum__part > .alt-subheading + .sum__group { margin-top: 0; }
+.sum__group > h3 { margin: 0 0 4px; font: 600 1.1rem/1.35 var(--alt-reading); color: var(--alt-forest); }
+.sum__group > .alt-text { margin-bottom: 12px; }
+.sum__group .alt-status { font-size: inherit; white-space: nowrap; }
 .sum__offer { max-width: 11em; margin: 0; text-align: right; overflow-wrap: anywhere; }
 .sum__offer .alt-meta { display: block; }
 .sum__offer strong { font: 400 1.4rem/1.2 var(--alt-display); }
@@ -915,9 +920,10 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 
 /* On paper: the page alone, in points, with white behind it. A line never splits, and a heading stays with what follows. */
 @media print {
-  @page { margin: 14mm 16mm; }
+  @page { margin: 13mm 16mm; }
   .alt-foot, .stage-bar, .toast, .sum__bar, .sum__after { display: none !important; }
   html, body, main, .content { background: #fff !important; }
+  body:has(.sum) { padding: 0; margin: 0; }
   body:has(.sum) :is(main, .content, .panel, .sum) { display: block; max-width: none; min-height: 0; margin: 0; padding: 0; }
   .sum { font-size: 9.5pt; line-height: 1.4; animation: none; }
   .sum__page { padding: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -931,18 +937,22 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   .sum__name { display: block; margin: 14pt 0 0; padding-bottom: 3pt; border-bottom: .5pt solid var(--alt-outline); color: var(--alt-muted); }
   .sum__facts { grid-template-columns: repeat(4, auto); justify-content: space-between; margin-top: 12pt; padding: 0 0 10pt; border-top: 0; }
   .sum__subjects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sum__part { margin-top: 13pt; }
+  .sum__part { margin-top: 12pt; }
   .sum__part > .alt-subheading { margin-bottom: 5pt; }
-  .sum__courses li, .sum__tests li { padding: 6pt 0; }
+  .sum__group { margin-top: 10pt; }
+  .sum__group > h3 { margin-bottom: 1pt; font-size: 10.5pt; }
+  .sum__group > .alt-text { margin-bottom: 2pt; break-after: avoid; }
+  .sum__courses li, .sum__tests li { padding: 5pt 0; }
+  .sum__tests .alt-meta a { display: none; }   /* a link means nothing on paper: the line below says where to confirm */
   .sum__tests li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .sum__subjects li, .sum__talk li { padding: 4pt 0; }
   .sum__talk { margin-top: 2pt !important; }
-  .sum__talk li { max-width: none; }
+  .sum :is(.sum__talk li, .alt-text) { max-width: none; }
   .sum__foot { margin-top: 10pt; padding-top: 6pt; }
   .sum a { color: inherit; text-decoration: none; }
   .sum :is(li, .sum__head, .sum__foot, .sum__facts) { break-inside: avoid; }
-  .sum :is(h2, h3, [data-recommendation]) { break-after: avoid; }
+  .sum :is(h2, h3, h4, [data-recommendation]) { break-after: avoid; }
   .sum :is(.sum__part--whole, .sum__end) { break-inside: avoid; }
   .sum .sum__part .card-ib-hl { margin: 0; }
-  .sum__part > .alt-subheading + * > li:first-child { break-before: avoid; }
+  .sum__part > .alt-subheading + * > li:first-child, .sum__group li:first-child { break-before: avoid; }
 }

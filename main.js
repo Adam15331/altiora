@@ -1995,11 +1995,15 @@ function buildCounselorSummaryHtml() {
     if (raw != null && raw !== '') return `<strong>${esc(raw)}</strong>${gradeChecked(c, gradeKey) ? '' : ' (not verified)'}`;
     return c.holisticAdmission ? 'No set grades' : 'Not published';
   };
-  const order = saved.map(c => ({ c, a: assessmentFor(c) })).sort((x, y) => AltioraAssessment.KEYS.indexOf(x.a.key) - AltioraAssessment.KEYS.indexOf(y.a.key));
-  const list = order.length ? `<ul class="sum__courses">${order.map(({ c, a }) => `
-        <li><div><h3 class="alt-row__title">${esc(c.name)}</h3><p class="alt-meta">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</p></div>
-          <p class="sum__offer"><span class="alt-meta">Usual offer</span> ${reqFor(c)}</p>
-          <p class="sum__fit">${esc(a.explanation)}</p></li>`).join('')}</ul>` : none('No courses saved yet.');
+  // What several courses share is said once, above them. Each keeps its own offer, how far it was checked, and what only it asks.
+  const { about, groups } = AltioraAssessment.together(saved.map(c => assessmentFor(c))), byId = new Map(saved.map(c => [c.id, c]));
+  const level = l => ({ verified: ['ok', 'Verified'], partly: ['caution', 'Partly verified'], unchecked: ['none', 'Not verified'] })[l];
+  const line = ({ id, level: l, own }) => { const c = byId.get(id); return `
+        <li><div><h4 class="alt-row__title">${esc(c.name)}</h4><p class="alt-meta">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)} · <span class="alt-status alt-status--${level(l)[0]}">${level(l)[1]}</span></p></div>
+          <p class="sum__offer"><span class="alt-meta">Usual offer</span> ${reqFor(c)}</p>${own.length ? `
+          <p class="sum__fit">${esc(own.join(' '))}</p>` : ''}</li>`; };
+  const list = groups.length ? `${about.length ? none(about.join(' ')) : ''}${groups.map(g => `
+      <section class="sum__group"><h3>${esc(g.label)}</h3>${g.shared.length ? none(g.shared.join(' ')) : ''}<ul class="sum__courses">${g.courses.map(line).join('')}</ul></section>`).join('')}` : none('No courses saved yet.');
 
   /* ── Admissions tests across the saved courses (typical windows only) ── */
   const life = AltioraGuide.position().life;
@@ -2007,11 +2011,12 @@ function buildCounselorSummaryHtml() {
     .sort((a, b) => (testInfoFor(a)?.regOpensMonth ?? 98) - (testInfoFor(b)?.regOpensMonth ?? 98) || a.localeCompare(b));
   // A test reads optional only when EVERY saved course carrying it stores the optional relation (testRelationFor, as the cards do).
   const optional = t => saved.filter(c => (Array.isArray(c.admissionTests) ? c.admissionTests : []).includes(t)).every(c => testRelationFor(c, t) === 'optional-lower-offer');
+  const infos = tests.map(testInfoFor).filter(Boolean), once = infos.length > 0 && new Set(infos.map(i => testInfoCheckedHtml([i]))).size === 1;
   const testList = tests.length ? `<ul class="sum__tests">${tests.map(t => {
     const i = testInfoFor(t), say = life.tests[t] ? life.tests[t].say : i ? `Registration: ${i.typicalRegistrationWindow}` : 'Check the official site';
     return `<li><div><h3 class="alt-row__title">${esc(i?.name ?? t)}${optional(t) ? ' <span class="alt-opt">(optional, can lower the offer)</span>' : ''}</h3>${i?.fullName ? `<p class="alt-meta">${esc(i.fullName)}</p>` : ''}</div>
-          <div><p>${esc(say.charAt(0).toUpperCase() + say.slice(1))}</p>${i ? `<p class="alt-meta">${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}</p>` : ''}</div></li>`;
-  }).join('')}</ul><p class="alt-meta">Confirm every date on the test’s official site.</p>` : none(saved.length ? 'None for these courses.' : 'No courses saved, so no tests to list.');
+          <div><p>${esc(say.charAt(0).toUpperCase() + say.slice(1))}</p>${i ? `<p class="alt-meta">${once ? '' : testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}</p>` : ''}</div></li>`;
+  }).join('')}</ul><p class="alt-meta">${once ? `${testInfoCheckedHtml([infos[0]])}. ` : ''}Confirm every date on the test’s official site.</p>` : none(saved.length ? 'None for these courses.' : 'No courses saved, so no tests to list.');
 
   /* ── Activities: how many, never what they say ── */
   const entries = AltioraState.getAchievements(), inField = f => entries.filter(a => (a.fields || []).includes(f)), general = entries.filter(a => !(a.fields || []).length).length;
@@ -2023,7 +2028,8 @@ function buildCounselorSummaryHtml() {
   const bal = saved.length ? shortlistBalance(saved) : null, yrs = studentYears(), byText = new Map();
   // One line per DISTINCT piece of advice: thin fields can share the same sentence.
   pinned.forEach(f => { const { text } = storyCounsel(CATEGORY_LABEL_MAP[f], inField(f), yrs); byText.set(text, [...(byText.get(text) ?? []), CATEGORY_LABEL_MAP[f]]); });
-  const talk = [...(bal ? [`<strong>${esc(bal.headline)}</strong> ${esc(bal.advice)}`, ...bal.lines.map(esc)] : []),
+  // The balance's own lines (what is missing, what can't be compared) are the headings above the courses here.
+  const talk = [...(bal ? [`<strong>${esc(bal.headline)}</strong> ${esc(bal.advice)}`] : []),
     ...[...byText].map(([text, labels]) => esc(`${labels.some(l => text.includes(l)) ? '' : `${labels.join(' and ')}: `}${text}`))];
 
   const made = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
