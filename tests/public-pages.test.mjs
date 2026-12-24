@@ -60,7 +60,9 @@ test('a university page lists each of its courses once, with every figure it has
     assert.equal((html.match(/<th role="rowheader"/g) ?? []).length, new Set(ids).size, u.name);
     for (const c of u.courses) for (const id of ['aLevel', 'ib']) {
       const r = model.recordOf(c, id), v = r && shown(r) !== 'unverified' && model.pageOf(c) ? (id === 'ib' ? r.entry?.overallScore : r.entry?.typicalOffer) : null;
-      if (v && String(v).length <= 12) assert.match(html, new RegExp(`${String(v).replace(/[*.()+]/g, '\\$&')}${id === 'ib' ? ' points' : ''}(</td>|<small>)`), `${u.name} ${c.id} ${v}`);
+      // A lower boundary shows its whole range, and a second degree its own grades.
+      const b = r?.entry?.boundary?.levels, end = b ? `${b.length > 1 ? ` to ${b[b.length - 1].need}` : ''}${id === 'ib' ? ' points' : ''}` : id === 'ib' ? ' points' : '';
+      if (v && String(v).length <= 12) assert.ok([...(b || r?.entry?.otherDegree ? [] : ['</td>']), '<small>'].some(x => html.includes(`${v}${end}${x}`)), `${u.name} ${c.id} ${v}`);
     }
   }
 });

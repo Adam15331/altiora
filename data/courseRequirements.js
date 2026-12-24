@@ -17,8 +17,9 @@
  *   universityContext.tier / .intlFriendly / .notes
  *
  * ibHL tag semantics (IB Higher Level subject requirements):
- *   Mathematics_Advanced = HL Mathematics: Analysis and Approaches ONLY
- *   Mathematics_Standard = HL Mathematics with either AA or AI accepted
+ *   (how high the maths is, not which course: that is the IB row's `maths` in data/requirements)
+ *   Mathematics_Advanced = HL Mathematics
+ *   Mathematics_Standard = HL Mathematics
  *
  * ADDITIVE — admissionTestRelations (optional):
  *   { <testCode>: "required" | "optional-lower-offer" } per course.
@@ -54,7 +55,7 @@ const courses = [
       intlFriendly: true,
       notes: "Requires a separate college application; all courses include a rigorous interview.",
     },
-    notes: "UCAT required. A*AA. Chemistry and Biology essential. Interview essential.",
+    notes: "UCAT required. A*AA. Chemistry essential, plus at least one of Biology, Physics, Mathematics or Further Mathematics. Interview essential.",
   },
   {
     id: "uk-cs-oxford", name: "Computer Science BA",
@@ -146,7 +147,7 @@ const courses = [
       intlFriendly: true,
       notes: "Requires a separate college application; all courses include a rigorous interview.",
     },
-    notes: "A*AA. Chemistry and Biology at A-level essential.",
+    notes: "A*AA. Chemistry essential, plus another science or Mathematics.",
   },
   {
     id: "uk-economics-oxford", name: "Economics and Management BA",
@@ -177,7 +178,7 @@ const courses = [
   {
     id: "uk-medicine-cambridge", name: "Medicine MBBChir",
     university: "University of Cambridge", country: "UK", degreeLevel: "MBBChir", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Physics","Biology"], useful: ["Mathematics_Standard"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Mathematics_Standard"] },
     grades: { aLevels: "A*A*A", ib: 41, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "776 at HL" },
     admissionTests: ["UCAT"],
     universityContext: {
@@ -216,7 +217,7 @@ const courses = [
   {
     id: "uk-naturalsciences-cambridge", name: "Natural Sciences BA/MSci",
     university: "University of Cambridge", country: "UK", degreeLevel: "MSci", category: "sciences",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics","Chemistry"], useful: ["Biology"] },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Biology"] },
     grades: { aLevels: "A*A*A", ib: 41, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "776 at HL" },
     admissionTests: ["ESAT"],
     universityContext: {
@@ -321,7 +322,7 @@ const courses = [
   {
     id: "uk-chemical-imperial", name: "Chemical Engineering MEng",
     university: "Imperial College London", country: "UK", degreeLevel: "MEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard","Chemistry"], preferred: ["Physics"], useful: ["Biology"] },
+    requirements: { essential: ["Mathematics_Standard","Chemistry"], preferred: [], useful: ["Biology"] },
     grades: { aLevels: "A*A*A", ib: 41, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced", "Chemistry"], ibHLNote: "776 at HL" },
     admissionTests: ["ESAT"],
     universityContext: {
@@ -538,12 +539,12 @@ const courses = [
       intlFriendly: true,
       notes: "Large research university in central London with broad faculty coverage.",
     },
-    notes: "AAB. Biology essential; Chemistry strongly preferred.",
+    notes: "AAA. Biology and Chemistry essential; Mathematics preferred.",
   },
   {
     id: "uk-psychology-ucl", name: "Psychology BSc",
     university: "University College London", country: "UK", degreeLevel: "BSc", category: "psychology",
-    requirements: { essential: [], preferred: ["Psychology","Mathematics_Standard"], useful: ["Biology","Chemistry"] },
+    requirements: { essential: [], preferred: [], useful: ["Biology","Chemistry"] },
     grades: { aLevels: "A*AA", ib: 39, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "766 at HL" },
     admissionTests: [],
     universityContext: {
@@ -556,8 +557,8 @@ const courses = [
   {
     id: "uk-pharmacy-ucl", name: "Pharmacy MPharm",
     university: "University College London", country: "UK", degreeLevel: "MPharm", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: "AAB", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Chemistry", "Biology"], ibHLNote: "665 at HL" },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
+    grades: { aLevels: "AAB", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "17 points across three Higher Level subjects, with none below 5" },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -634,7 +635,7 @@ const courses = [
   {
     id: "uk-law-edinburgh", name: "LLB Law",
     university: "University of Edinburgh", country: "UK", degreeLevel: "LLB", category: "law",
-    requirements: { essential: [], preferred: ["English"], useful: ["Economics","Philosophy"] },
+    requirements: { essential: [], preferred: [], useful: ["Economics","Philosophy"] },
     grades: { aLevels: "A*AA", ib: 39, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "666 at HL" },
     admissionTests: [],
     universityContext: {
@@ -1006,7 +1007,7 @@ const courses = [
     id: "uk-economics-bristol", name: "Economics BSc",
     university: "University of Bristol", country: "UK", degreeLevel: "BSc", category: "economics",
     requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Statistics"] },
-    grades: { aLevels: "A*AA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: null },
+    grades: { aLevels: "A*AA", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: null },
     admissionTests: [],
     universityContext: {
       tier: "world-top-100",
@@ -1236,7 +1237,7 @@ const courses = [
     admissionTests: ["LNAT"],
     // Subject requirements the engine cannot match on, in Glasgow's own words
     // (checked against the 2027 aLevel and ib rows by npm run validate).
-    subjectNote: { aLevels: "A-level Humanities at A", ib: "HL English at 6" },
+    subjectNote: { aLevels: "A-level Humanities at A" },
     universityContext: {
       tier: "world-top-100",
       intlFriendly: true,
@@ -1260,15 +1261,15 @@ const courses = [
   {
     id: "uk-engineering-glasgow", name: "Engineering (Mechanical) BEng/MEng",
     university: "University of Glasgow", country: "UK", degreeLevel: "MEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard","Physics"], preferred: [], useful: ["Chemistry"] },
-    grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced", "Physics"], ibHLNote: "666 at HL incl HL Maths (A&A) + Physics (BEng standard AAB)" },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Chemistry"] },
+    grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced", "Physics"], ibHLNote: "666 at HL incl HL Maths (A&A) and Physics at 6 (BEng: 36 with 665)" },
     admissionTests: [],
     universityContext: {
       tier: "world-top-100",
       intlFriendly: true,
       notes: "One of Scotland's ancient universities; large international student community in a vibrant city.",
     },
-    notes: "AAB. Mathematics and Physics essential.",
+    notes: "MEng AAA, BEng AAB. Mathematics essential, plus Physics or Design & Technology (3D or Product Design only).",
   },
   {
     id: "uk-cs-standrews", name: "Computer Science BSc",
@@ -1299,7 +1300,7 @@ const courses = [
   {
     id: "uk-medicine-standrews", name: "Medicine MBChB",
     university: "University of St Andrews", country: "UK", degreeLevel: "MBChB", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
     grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "666 at HL incl Chemistry + one of Biology/Maths/Physics" },
     admissionTests: ["UCAT"],
     universityContext: {
@@ -1442,7 +1443,7 @@ const courses = [
   {
     id: "uk-pharmacy-nottingham", name: "Pharmacy MPharm",
     university: "University of Nottingham", country: "UK", degreeLevel: "MPharm", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
     grades: { aLevels: "AAA", ib: 34, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "66 in HL Chemistry and a second HL science" },
     admissionTests: [],
     universityContext: {
@@ -1455,7 +1456,7 @@ const courses = [
   {
     id: "uk-medicine-birmingham", name: "Medicine MBChB",
     university: "University of Birmingham", country: "UK", degreeLevel: "MBChB", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
     grades: { aLevels: "AAA", ib: 32, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "666 at HL incl Chemistry and a second science" },
     admissionTests: ["UCAT"],
     universityContext: {
@@ -2413,8 +2414,8 @@ const courses = [
   {
     id: "sg-cs-nus", name: "Computer Science BComp",
     university: "National University of Singapore", country: "SG", degreeLevel: "BComp", category: "cs",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics"], useful: ["Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Prerequisite: pass in HL Mathematics (AA), Physics or Computer Science (mirrors the H2 requirement). NUS does not publish an indicative IB score profile." },
+    requirements: { essential: [], preferred: [], useful: ["Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: [], ibHLNote: "Prerequisite: pass in HL Mathematics (AA), Physics or Computer Science (mirrors the H2 requirement). NUS does not publish an indicative IB score profile." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2426,7 +2427,7 @@ const courses = [
   {
     id: "sg-engineering-nus", name: "Engineering (Electrical) BEng",
     university: "National University of Singapore", country: "SG", degreeLevel: "BEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard","Physics"], preferred: ["Mathematics_Advanced"], useful: ["Chemistry","Computer_Science"] },
+    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics"], useful: ["Chemistry","Computer_Science"] },
     grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Prerequisite: pass in HL Mathematics (AA); Physics recommended but not compulsory for Electrical Engineering. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
@@ -2439,15 +2440,15 @@ const courses = [
   {
     id: "sg-medicine-nus", name: "Medicine MBBS",
     university: "National University of Singapore", country: "SG", degreeLevel: "MBBS", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Physics"], useful: ["Mathematics_Standard"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: ["Chemistry","Biology"], ibHLNote: "Prerequisite: HL Chemistry plus HL Biology or Physics. No indicative IB score profile published." },
-    admissionTests: ["UCAT (international/IB-forecast applicants only)"],
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Mathematics_Standard"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: ["Chemistry"], ibHLNote: "A good pass in Higher Level Chemistry and either Higher Level Biology or Physics" },
+    admissionTests: [],
     universityContext: {
       tier: "world-top-10",
       intlFriendly: true,
       notes: "Singapore's flagship university; actively recruits international students with competitive scholarship schemes.",
     },
-    notes: "UCAT is required only for international-qualification and IB forecast applicants; local A-Level applicants sit no admissions test. Good H2 Chemistry plus H2 Biology or Physics required; shortlisted candidates attend the FSA multiple mini-interview and all applicants submit a portfolio.",
+    notes: "Applicants with forecast IB results need supplementary qualifications; those with actual IB results don’t. UCAT may not be the only one accepted. Good H2 Chemistry plus H2 Biology or Physics required; shortlisted candidates attend the FSA multiple mini-interview and all applicants submit a portfolio.",
   },
   {
     id: "sg-psychology-nus", name: "Psychology BSocSci",
@@ -2480,8 +2481,8 @@ const courses = [
   {
     id: "sg-economics-nus", name: "Economics BSocSci",
     university: "National University of Singapore", country: "SG", degreeLevel: "BSocSci", category: "economics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "Very good H2 Mathematics pass (or SL/HL Maths equivalent) needed for the Economics major. No indicative IB score profile published." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Very good H2 Mathematics pass (or SL/HL Maths equivalent) needed for the Economics major. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2493,8 +2494,8 @@ const courses = [
   {
     id: "sg-business-nus", name: "Business Administration BBA",
     university: "National University of Singapore", country: "SG", degreeLevel: "BBA", category: "business",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Business","Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/C", hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "Mathematics prerequisite is modest: SL Mathematics pass suffices (A-Level equivalent is H1 Maths or O-Level Additional Maths). No indicative IB score profile published." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Business","Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/C", hkDse: null, ibHL: [], ibHLNote: "Mathematics prerequisite is modest: SL Mathematics pass suffices (A-Level equivalent is H1 Maths or O-Level Additional Maths). No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2506,8 +2507,8 @@ const courses = [
   {
     id: "sg-sciences-nus", name: "Science (Chemistry/Physics major) BSc (Hons)",
     university: "National University of Singapore", country: "SG", degreeLevel: "BSc", category: "sciences",
-    requirements: { essential: ["Chemistry"], preferred: ["Physics","Mathematics_Standard"], useful: ["Biology","Mathematics_Advanced"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "HL Chemistry (or Physics for the Physics major) expected for the intended major; bridging courses available if lacking. No indicative IB score profile published." },
+    requirements: { essential: [], preferred: [], useful: ["Biology","Mathematics_Advanced"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "HL Chemistry (or Physics for the Physics major) expected for the intended major; bridging courses available if lacking. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2532,8 +2533,8 @@ const courses = [
   {
     id: "sg-pharmacy-nus", name: "Pharmacy BPharm",
     university: "National University of Singapore", country: "SG", degreeLevel: "BPharm", category: "medicine",
-    requirements: { essential: ["Chemistry","Biology"], preferred: ["Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry","Biology"], ibHLNote: "Very good HL Chemistry required, plus HL Biology, Physics or Mathematics - Biology itself is not compulsory. No indicative IB score profile published." },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Very good HL Chemistry required, plus HL Biology, Physics or Mathematics - Biology itself is not compulsory. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2545,8 +2546,8 @@ const courses = [
   {
     id: "sg-cs-ntu", name: "Computer Science BComp (Hons)",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BComp", category: "cs",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics"], useful: ["Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAB/C (IGP 10th percentile, AY2025-26)", hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Pass in HL Mathematics (AA or AI) plus a pass in one HL science/Computer Science; NTU publishes no IB total — admission is competitive well above minimums" },
+    requirements: { essential: [], preferred: [], useful: ["Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAB/C (IGP 10th percentile, AY2025-26)", hkDse: null, ibHL: [], ibHLNote: "Mathematics, or Physics or Computer Science, at Higher Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -2558,8 +2559,8 @@ const courses = [
   {
     id: "sg-maths-ntu", name: "Mathematical Sciences BSc",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BSc", category: "mathematics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced"], useful: ["Physics","Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: null },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Physics","Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "Mathematics at Higher Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -2584,8 +2585,8 @@ const courses = [
   {
     id: "sg-business-ntu", name: "Business BBus (Hons) (Nanyang Business School)",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BBus", category: "business",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Business","Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/A (indicative — IGP 10th percentile of A-Level applicants offered places, AY2025-26; 90th percentile BBC/B)", hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "NTU publishes no IB total; NBS subject prerequisite is minimal (Mathematics at H1/SL standard for NBS programmes) but admission is highly competitive" },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Business","Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/A (indicative — IGP 10th percentile of A-Level applicants offered places, AY2025-26; 90th percentile BBC/B)", hkDse: null, ibHL: [], ibHLNote: "Mathematics at Standard Level, and a good grade in English at Standard Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -2597,8 +2598,8 @@ const courses = [
   {
     id: "sg-medicine-ntu", name: "Medicine MBBS (LKCMedicine)",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "MBBS", category: "medicine",
-    requirements: { essential: ["Chemistry","Biology"], preferred: ["Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry", "Biology"], ibHLNote: "655 at HL" },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Chemistry at Higher Level, plus Biology or Physics at Higher Level. NTU publishes no IB total." },
     admissionTests: ["UCAT"], // verify
     universityContext: {
       tier: "world-top-25",
@@ -2610,8 +2611,8 @@ const courses = [
   {
     id: "sg-economics-ntu", name: "Economics BSocSci",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BSocSci", category: "economics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "NTU publishes no IB total; no HL subject prerequisite confirmed for Economics as of 2026-07-03" },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "A good grade in Mathematics at Standard Level, and in English at Standard Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -2688,8 +2689,8 @@ const courses = [
   {
     id: "sg-engineering-sutd", name: "Engineering Product Development BEng",
     university: "Singapore University of Technology & Design", country: "SG", degreeLevel: "BEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics","Chemistry"], useful: ["Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced","Physics"], ibHLNote: "No minimum IB score (holistic review). HL Maths (AA or AI) plus one HL science (Physics or Chemistry) recommended, not compulsory." },
+    requirements: { essential: [], preferred: ["Mathematics_Standard","Physics","Chemistry"], useful: ["Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No minimum IB score (holistic review). HL Maths (AA or AI) plus one HL science (Physics or Chemistry) recommended, not compulsory." },
     admissionTests: [],
     universityContext: {
       tier: "national-leading",
@@ -2701,8 +2702,8 @@ const courses = [
   {
     id: "sg-architecture-sutd", name: "Architecture & Sustainable Design BSc",
     university: "Singapore University of Technology & Design", country: "SG", degreeLevel: "BSc", category: "architecture",
-    requirements: { essential: [], preferred: ["Mathematics_Standard","Art_Design"], useful: ["Physics","History"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "No minimum IB score (holistic review). University-wide recommendation of HL Maths (AA or AI) plus one HL science; not compulsory since admission is to SUTD, not to the ASD pillar." },
+    requirements: { essential: [], preferred: ["Mathematics_Standard","Physics","Chemistry"], useful: ["Art_Design","History"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No minimum IB score (holistic review). University-wide recommendation of HL Maths (AA or AI) plus one HL science; not compulsory since admission is to SUTD, not to the ASD pillar." },
     admissionTests: [],
     universityContext: {
       tier: "national-leading",
@@ -2733,15 +2734,15 @@ const courses = [
   {
     id: "hk-cs-hku", name: "Computer Science BEng(CompSc)",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BEng", category: "cs",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics"], useful: ["Computer_Science"] },
-    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Strong HL Mathematics expected; IB 36 is HKU's published expected lower boundary (indicative, excludes bonus points), competitive intake is higher." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Mathematics_Advanced","Physics","Computer_Science"] },
+    grades: { aLevels: "A*A*A", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics at Higher Level grade 6, or Standard Level grade 7, in either course. Also one of Biology, Chemistry, Physics, Economics or Computer Science at Higher Level grade 5, or Standard Level grade 6." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Admitted via HKU's Computing and Data Science scheme (JUPAS JS6999); students take BEng in Computer Science. Indicative expected lower boundary: IB 36 or A-Level AAA - real intake is competitive and higher.",
+    notes: "Admitted through HKU's Computing and Data Science scheme (JUPAS JS6999); students then take the BEng in Computer Science. HKU's indicative level is IB 38 or A-Level A*A*A, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-maths-hku", name: "Mathematics BSc",
@@ -2760,92 +2761,96 @@ const courses = [
     id: "hk-engineering-hku", name: "Engineering BEng",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BEng", category: "engineering",
     requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Mathematics_Advanced","Physics","Chemistry","Biology","Computer_Science"] },
-    grades: { aLevels: "A*AA", ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics and one science subject (Biology, Chemistry or Physics) required; IB 34 is HKU's published expected lower boundary for standard BEng streams (Elite Programme: IB 40)." },
+    grades: { aLevels: "A*AA", ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics and one science subject (Biology, Chemistry or Physics) required; HKU’s expected lower boundary is IB 34, 39 or 40, depending on the programme." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Maths and a science (Physics/Chemistry/Biology) required. Indicative expected lower boundary: IB 34 or A-Level A*AA (BEng Elite Programme IB 40); admission is competitive above these floors.",
+    notes: "Maths and a science (Physics/Chemistry/Biology) required. HKU’s expected lower boundary depends on the programme: IB 34, 39 or 40, or A-Level A*AA to A*A*A*A. It isn’t an offer.",
   },
   {
     id: "hk-law-hku", name: "Law LLB",
     university: "University of Hong Kong", country: "HK", degreeLevel: "LLB", category: "law",
-    requirements: { essential: ["English"], preferred: ["History","Economics"], useful: ["Philosophy","Mathematics_Standard"] },
-    grades: { aLevels: "A*A*A*", ib: 41, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No prescribed HL subjects; IB English A (SL or HL) noticeably strengthens an application. IB 41 is HKU's published expected lower boundary (indicative)." },
+    requirements: { essential: [], preferred: [], useful: ["English","History","Economics","Philosophy","Mathematics_Standard"] },
+    noSubjectRequirements: true,
+    grades: { aLevels: "A*A*A*", ib: 40, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No particular subjects are required. Grade 6 or above in every subject, and 19 points across three Higher Level subjects." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Very competitive, interview-assessed; no fixed subject prerequisites but strong English (IB English A) is a real advantage. Indicative expected lower boundary: IB 41 or A-Level A*A*A*.",
+    notes: "Very competitive, with an interview for shortlisted applicants. No specific subjects are required. HKU's indicative level is IB 40 or A-Level A*A*A*, not an offer.",
   },
   {
     id: "hk-economics-hku", name: "Economics BEcon/BEcon&Fin",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BEcon", category: "economics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Statistics"] },
-    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "HL Mathematics (grade 5+) expected by HKU Business School; IB 36 is the published expected lower boundary (indicative)." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Economics","Mathematics_Advanced","Statistics"] },
+    grades: { aLevels: "A*A*A*", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics: Analysis and Approaches at Higher Level grade 5 or Standard Level grade 6, or Applications and Interpretation at Higher Level grade 6 or Standard Level grade 7. Also English A at grade 5, or English B at grade 6." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Offered by HKU Business School as BEcon or BEcon&Fin (JUPAS JS6767); strong maths required (IB HL Maths 5+ or A-Level Maths A). Indicative expected lower boundary: IB 36 or A-Level AAA; selection is holistic with possible interview.",
+    notes: "Offered by HKU Business School as BEcon or BEcon&Fin (JUPAS JS6767). Mathematics is required. HKU's indicative level is IB 38 or A-Level A*A*A*, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-business-hku", name: "Business Administration BBA",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BBA", category: "business",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Business","Statistics"] },
-    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "HL Mathematics (grade 5+) required by HKU Business School; IB 36 is the published expected lower boundary (indicative)." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Economics","Mathematics_Advanced","Business","Statistics"] },
+    grades: { aLevels: "A*A*A*", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics at Higher Level grade 5, or Standard Level grade 6, in either course. Also English A at grade 5, or English B at grade 6." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "HKU Business School BBA (JUPAS JS6755); maths is load-bearing (IB HL Maths 5+ or A-Level Maths A). Indicative expected lower boundary: IB 36 or A-Level AAA; 2024 DSE median 34 (weighted Eng/Maths formula).",
+    notes: "HKU Business School BBA (JUPAS JS6755). Mathematics is required. HKU's indicative level is IB 38 or A-Level A*A*A*, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-architecture-hku", name: "Architectural Studies BA(ArchStud)",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BA", category: "architecture",
-    requirements: { essential: [], preferred: ["Mathematics_Standard","Art_Design"], useful: ["Physics","History"] },
-    grades: { aLevels: null, ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "No fixed HL subjects; IB 38 is HKU's published expected lower boundary (indicative). Portfolio quality is decisive." },
+    requirements: { essential: [], preferred: [], useful: ["Mathematics_Standard","Art_Design","Physics","History"] },
+    noSubjectRequirements: true,
+    grades: { aLevels: "A*AA", ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No specific subjects are required. A portfolio is required." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "HKU's architecture entry is the 4-year BA in Architectural Studies (JUPAS JS6004), followed by the MArch for professional qualification. Portfolio required (max 5 A4 pages, PDF); indicative expected lower boundary IB 38.",
+    notes: "HKU's architecture entry is the 4-year BA in Architectural Studies (JUPAS JS6004), followed by the MArch for professional qualification. Portfolio required (max 5 A4 pages, PDF). HKU's indicative level is IB 34 or A-Level A*AA, not an offer.",
   },
   {
     id: "hk-pharmacy-hku", name: "Pharmacy BPharm",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BPharm", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: "A*A*A", ib: 37, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "HL Chemistry compulsory; IB 37 is HKU's published expected lower boundary (indicative). HL Biology helpful but not formally required." },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Biology","Mathematics_Standard","Physics"] },
+    grades: { aLevels: "A*A*A*", ib: 39, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Chemistry at Higher Level, grade 4 or above." },
+    subjectNote: { aLevels: "A good working knowledge of Cantonese", ib: "A good working knowledge of Cantonese" },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "Chemistry essential (IB HL Chemistry compulsory). Indicative expected lower boundary: IB 37 or A-Level A*A*A; HKUMed's published 'competitive score' reflects recent successful applicants, not a cutoff.",
+    notes: "Chemistry is required (at Higher Level for the IB), and a good working knowledge of Cantonese. HKU's indicative level is IB 39 or A-Level A*A*A*, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-psychology-hku", name: "Psychology BPsych",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BPsych", category: "psychology",
-    requirements: { essential: [], preferred: ["Psychology","Mathematics_Standard"], useful: ["Biology","Chemistry"] },
-    grades: { aLevels: "AAB", ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No prescribed HL subjects; IB 34 is the published expected lower boundary for BPsych (indicative)." },
+    requirements: { essential: [], preferred: [], useful: ["Psychology","Mathematics_Standard","Biology","Chemistry"] },
+    noSubjectRequirements: true,
+    grades: { aLevels: "A*A*A", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No specific subjects are required." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "HKU's dedicated Bachelor of Psychology (JUPAS JS6705), Faculty of Social Sciences; no fixed subject prerequisites and interviews may be arranged. Indicative expected lower boundary: IB 34 or A-Level AAB (excluding English/Chinese).",
+    notes: "HKU's Bachelor of Psychology (JUPAS JS6705), in the Faculty of Social Sciences. No specific subjects are required. HKU's indicative level is IB 38 or A-Level A*A*A, not an offer: admission is competitive and considers other factors.",
   },
   {
     id: "hk-medicine-cuhk", name: "Medicine MBChB",
@@ -2941,15 +2946,15 @@ const courses = [
   {
     id: "hk-architecture-cuhk", name: "Architectural Studies BSSc",
     university: "Chinese University of Hong Kong", country: "HK", degreeLevel: "BSSc", category: "architecture",
-    requirements: { essential: [], preferred: ["Mathematics_Standard","Art_Design"], useful: ["Physics","History"] },
-    grades: { aLevels: null, ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "No published HL subject requirement; IB 38 is an indicative competitive/scholarship benchmark, formal general minimum is 30/45" },
+    requirements: { essential: [], preferred: [], useful: ["Mathematics_Standard","Art_Design","Physics","History"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No required subjects. CUHK prefers good grades in English, at Standard or Higher Level. The general minimum is 30 out of 45. Altiora found no typical score published for this course." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Bilingual Chinese-English university; broad-based entry system; strong China-related research.",
     },
-    notes: "Bachelor of Social Science in Architectural Studies (JUPAS JS4812). Design portfolio strongly encouraged; applicants complete a drawing-based admission test and shortlisted candidates are interviewed.",
+    notes: "Bachelor of Social Science in Architectural Studies (JUPAS JS4812). Design portfolio required; applicants complete a drawing-based admission test and shortlisted candidates are interviewed.",
   },
   {
     id: "hk-cs-hkust", name: "Computer Science BSc",
@@ -3006,8 +3011,8 @@ const courses = [
   {
     id: "hk-sciences-hkust", name: "Science (Physics/Chemistry) BSc",
     university: "HKUST", country: "HK", degreeLevel: "BSc", category: "sciences",
-    requirements: { essential: ["Chemistry"], preferred: ["Physics","Mathematics_Standard"], useful: ["Biology","Mathematics_Advanced"] },
-    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Advanced","Chemistry"], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics plus one senior-level science (Physics for Group A physical sciences; Chemistry/Biology for Group B). IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus), indicative." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Mathematics_Advanced"] },
+    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: [], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics plus one senior-level science (Physics for Group A physical sciences; Chemistry/Biology for Group B). IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus), indicative." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",
@@ -4559,7 +4564,7 @@ const courseVerification = {
   "uk-architecture-ucl": { status: "verified", source: "https://www.ucl.ac.uk/prospective-students/undergraduate/degrees/architecture-bsc-2026", checkedDate: "2026-06-28", notes: "Verified: A-level AAB / IB 36 (17 at HL); no specific HL subject (Maths only at GCSE). Portfolio + interview, no admissions test. UCL equivalency: 17 HL pts = AAB = 36." },
   "uk-biomedical-ucl": { status: "verified", source: "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/biomedical-sciences-bsc", checkedDate: "2026-10-19", notes: "2027 ENTRY (checked 2026-10-19, engine migrated to the official 2027-entry values): aLevels AAB→AAA; ib 36→38; ibHLNote 666 at HL→18 at HL incl 6 in Biology and Chemistry; no HL below 5. EARLIER (2026-06-28, https://www.ucl.ac.uk/prospective-students/undergraduate/degrees/biomedical-sciences-bsc-2026): AAB / IB 36 / 666 HL (6 in Biology & Chemistry) / no test confirmed." },
   "uk-psychology-ucl": { status: "verified", source: "https://www.ucl.ac.uk/prospective-students/undergraduate/degrees/psychology-bsc-2026", checkedDate: "2026-06-28", notes: "A*AA confirmed; IB 38→39 (19 at HL, 766, incl a science); no test." },
-  "uk-pharmacy-ucl": { status: "verified", source: "https://www.ucl.ac.uk/prospective-students/undergraduate/degrees/pharmacy-mpharm-2026", checkedDate: "2026-06-28", notes: "AAB / IB 36 confirmed; HL 666→665 (17 HL pts: Chemistry + one of Bio/Maths/Physics); no test." },
+  "uk-pharmacy-ucl": { status: "verified", source: "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/pharmacy-mpharm", checkedDate: "2026-06-28", notes: "IB REVIEWED 2026-12-24 for 2027 entry by an independent reviewer (not opened by Altiora): 36 points, 17 at HL, none below 5, Chemistry + one of Biology/Mathematics (AA or AI)/Physics. EARLIER: AAB / IB 36 confirmed; HL 666→665 (17 HL pts: Chemistry + one of Bio/Maths/Physics); no test." },
   "uk-maths-ucl": { status: "partial", source: "https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/mathematics-bsc", checkedDate: "2026-10-19", notes: "2027 ENTRY (checked 2026-10-19, engine migrated to the official 2027-entry values): admissionTests [STEP]→[]. Some 2027 requirements are not expressible in the engine and stay partial in data/requirements/2027.js. EARLIER (2026-06-28, https://www.ucl.ac.uk/maths/study/bscmsci-mathematics/admissions): A*A*A / IB 40 / 776 HL (7 in Maths AA) / STEP (or A*AA+STEP route) confirmed." },
   "uk-economics-warwick": { status: "partial", source: "https://warwick.ac.uk/study/undergraduate/courses/bsc-economics/", checkedDate: "2026-10-19", notes: "2027 ENTRY (checked 2026-10-19, engine migrated to the official 2027-entry values): preferred [Mathematics_Advanced]→[]. Some 2027 requirements are not expressible in the engine and stay partial in data/requirements/2027.js. EARLIER (2026-06-28, https://warwick.ac.uk/study/undergraduate/courses/bsc-economics/): A*AA (incl A in Maths) / IB 38 (6 in HL Maths) confirmed. TMUA optional (high scorers may get reduced AAA offer); no required test." },
   "uk-maths-warwick": { status: "verified", source: "https://warwick.ac.uk/study/undergraduate/applying/admissions-tests/", checkedDate: "2026-08-28", notes: "A*A*A / IB 39 / 666 HL / TMUA (or STEP grade 2) all confirmed (earlier pass, warwick.ac.uk/fac/sci/maths our-offer page, 2026-06-28). RE-VERIFIED 2026-08-28 from the official Warwick admissions-tests page (last revised 29 April 2026), read by the maintainer: the 'required' relation is CORRECT — TMUA or STEP are two routes into a required test, not an optional uplift, so no optional-lower-offer relation is set. Contextual Offer applicants are exempt; offers made to applicants without a TMUA score are conditional on grade 2 in any STEP. DELIBERATELY NOT STORED: Warwick's statement that in the 2025 cycle most maths offers went to applicants scoring 5.0+ in TMUA — an admitted-student statistic, not a requirement; it enters no grade field." },
@@ -4689,7 +4694,7 @@ const courseVerification = {
   "uk-cs-manchester": { status: "partial", source: "https://www.manchester.ac.uk/study/undergraduate/courses/2027/00560/bsc-computer-science/", checkedDate: "2026-10-19", notes: "2027 ENTRY (checked 2026-10-19, engine migrated to the official 2027-entry values): aLevels A*A*A→A*AA; preferred [Mathematics_Advanced]→[]; ib 38→37; ibHLNote 776 at HL→7 in HL Mathematics: Analysis and Approaches; 66 in two other HL subjects. Some 2027 requirements are not expressible in the engine and stay partial in data/requirements/2027.js. EARLIER (2026-06-28, https://www.manchester.ac.uk/study/undergraduate/courses/2026/00560/bsc-computer-science/): AAA→A*A*A (A* in Maths); IB 35→38 with HL 665→776 (7 HL Maths AA); no test." },
   "uk-economics-manchester": { status: "verified", source: "https://www.manchester.ac.uk/study/undergraduate/courses/2026/10224/bsc-economics/", checkedDate: "2026-06-28", notes: "AAB→AAA (incl Maths); IB 32→36 with 666 HL; no test." },
   "uk-law-manchester": { status: "partial", source: "https://www.manchester.ac.uk/study/undergraduate/courses/2027/12446/llb-law/", checkedDate: "2026-10-19", notes: "2027 ENTRY (checked 2026-10-19, engine migrated to the official 2027-entry values): aLevels AAA→A*AA. Some 2027 requirements are not expressible in the engine and stay partial in data/requirements/2027.js. EARLIER (2026-06-28, https://www.manchester.ac.uk/study/undergraduate/courses/2026/12446/llb-law/): AAA / no LNAT confirmed; IB 35→37 with HL 766." },
-  "sg-medicine-nus": { status: "verified", source: "https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/", checkedDate: "2026-07-03", notes: "Degree confirmed as Bachelor of Medicine and Bachelor of Surgery (MBBS), Yong Loo Lin School of Medicine. UCAT VERIFIED: UCAT (UK or ANZ) is required ONLY for applicants presenting international qualifications or IB forecast results (from 2023 onwards); Singapore-Cambridge A-Level / poly / NUS High applicants do NOT sit UCAT. BMAT is no longer accepted. All applicants submit a portfolio; shortlisted candidates sit the Focused Skills Assessment (FSA), an in-person MMI-style interview; the online Situational Judgement Test is discontinued from 2026. Subject prerequisites: good H2 pass in Chemistry AND H2 pass in Biology or Physics (IB: HL Chemistry and HL Biology or Physics) - stored tags list Biology as essential but officially it is Biology OR Physics. IGP indicative A-Level profile AAA/A at 10th and 90th percentiles (AY2025/26). No IB score profile published." },
+  "sg-medicine-nus": { status: "verified", source: "https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/", checkedDate: "2026-07-03", notes: "IB REVIEWED 2026-12-24 by an independent reviewer (not opened by Altiora; page names no entry year): forecast IB results need supplementary qualifications, actual results do not; UCAT not assumed to be the only one, so no longer listed as the test. EARLIER: Degree confirmed as Bachelor of Medicine and Bachelor of Surgery (MBBS), Yong Loo Lin School of Medicine. UCAT VERIFIED: UCAT (UK or ANZ) is required ONLY for applicants presenting international qualifications or IB forecast results (from 2023 onwards); Singapore-Cambridge A-Level / poly / NUS High applicants do NOT sit UCAT. BMAT is no longer accepted. All applicants submit a portfolio; shortlisted candidates sit the Focused Skills Assessment (FSA), an in-person MMI-style interview; the online Situational Judgement Test is discontinued from 2026. Subject prerequisites: good H2 pass in Chemistry AND H2 pass in Biology or Physics (IB: HL Chemistry and HL Biology or Physics) - stored tags list Biology as essential but officially it is Biology OR Physics. IGP indicative A-Level profile AAA/A at 10th and 90th percentiles (AY2025/26). No IB score profile published." },
   "sg-law-nus": { status: "verified", source: "https://law1a.nus.edu.sg/admissions/4_yrs_llb_prog.html", checkedDate: "2026-07-03", notes: "Confirmed as the 4-year LLB (Bachelor of Laws) programme, intake around 240. IGP indicative A-Level profile is AAA/A at BOTH 10th and 90th percentiles (AY2025/26; unchanged for at least 5 years). Selection: shortlisted candidates sit a written test and a panel interview. English requirement: at least B in H1 General Paper; from AY2026 H2 Knowledge & Inquiry no longer substitutes for GP (counted as a content subject instead); SAT EBRW 700 alternative exists. NUS publishes no IB score profile." },
   "sg-cs-nus": { status: "verified", source: "https://www.nus.edu.sg/oam/admissions/indicative-grade-profile", checkedDate: "2026-07-03", notes: "Degree is the Bachelor of Computing (Computer Science), BComp(CS), not a BSc. IGP (indicative, 10th percentile of Singapore-Cambridge A-Level admits, latest published table AY2025/26) is AAA/A at BOTH 10th and 90th percentiles - confirmed across two independent searches; from AY2026/27 NUS moves to a revised 70-point UAS using 3 H2 grades, and CS remains at the maximum profile. NUS explicitly states the IB/NUS High applicant sample is too small to publish an IB grade profile, so no IB total exists - confirmed from the official IGP page text. Official A-Level subject prerequisite (OAM h1-h2-sdp.pdf, Dec 2025) is 'H2 pass in Computing, Mathematics, Further Mathematics or Physics; or a good pass in H1 Mathematics' - the stored note 'H2 Maths required' is too strong. No selection test or interview for CS." },
   "sg-engineering-nus": { status: "verified", source: "https://www.nus.edu.sg/oam/admissions/indicative-grade-profile", checkedDate: "2026-08-15", notes: "RESOLVED 2026-08-15 from the official NUS Office of Admissions Indicative Grade Profile page (publication date January 2026, Table 1 = AY2025/2026 representative grade profiles, 3H2/1H1 format), read directly by the maintainer. Engineering: 10th percentile BBB/C, 90th percentile AAA/A, 1259 places for AY2025/2026. Grade C is assumed for General Paper and Project Work in deriving these. NUS states profiles vary from year to year and that meeting them does not guarantee admission. From AY2026/2027 the H1 content subject is no longer part of the University Admission Score by default, and applicants are told to use the 3 H2 grades only as an indication of competitiveness; NUS states no profile has yet been established under the revised UAS. Profiles include offers made under Aptitude Based Admissions. NUS does not publish IB profiles at all (sample size too small), so grades.ib is null as a CONFIRMED FACT, not a data gap. STORAGE: this is a distribution of admitted students, not an entry requirement, so every grade field (aLevels, ib, ap, sgALevels, hkDse) stays null — checkStatusFor reads grade fields as offers to be met, and storing a percentile there would render it to students as a cutoff." },
@@ -4711,14 +4716,14 @@ const courseVerification = {
   "sg-engineering-sutd": { status: "verified", source: "https://www.sutd.edu.sg/admissions/undergraduate/singapore-cambridge-gce-a-level/criteria-for-admission/", checkedDate: "2026-07-03", notes: "Programme exists: official degree title is Bachelor of Engineering (Engineering Product Development), confirmed on SUTD EPD pages and MOE CourseFinder (course sutd04). IMPORTANT admission model: students do NOT apply to EPD directly — they apply to SUTD as a whole, complete a common 3-term Freshmore curriculum, and select their pillar/major at the end of Term 3 (choice essentially guaranteed, no bidding). SUTD publishes NO grade cutoffs: no minimum IB score (explicitly stated, holistic 'comprehensive review'), and its A-Level 'Indicative Grade Profile' page is a descriptive profile, not a percentile IGP table — for 2025 offers: nearly 100% of Singapore-Cambridge A-Level admits took H2 Mathematics (about half scored A/B) and most took H2 Physics or H2 Chemistry; SUTD states Physics is NOT compulsory. IB: recommended HL Mathematics (AA or AI) plus at least one HL science (e.g. Physics or Chemistry); other combinations considered; good passes in at least 3 HL + 1 SL subjects plus TOK. International A-Levels: good passes in at least 3 A-Level subjects in the same sitting; strong Maths + Physics/Chemistry preferred. No admission test; shortlisted candidates are interviewed by SUTD faculty; portfolio optional; from AY2026 Singapore A-Level applicants need a pass in Project Work. Stored ibHLNote '655 at HL' is NOT published by SUTD and was removed; stored 'essential Physics' tag conflicts with SUTD's statement that Physics is not compulsory (Physics OR Chemistry preferred) — flagged but tags left to caller. Unpublished fields (aLevels, ib, ap, sgALevels, hkDse cutoffs) confirmed null as of 2026-07-03." },
   "sg-architecture-sutd": { status: "partial", source: "https://www.sutd.edu.sg/asd/education/undergraduate/curriculum/", checkedDate: "2026-12-23", notes: "RE-VERIFIED 2026-12-23 after the old address stopped existing: no minimum IB score, and Mathematics with a science recommended, both confirmed; Art and Design as a preferred subject not confirmed. Pages quoted: see data/requirements/2027.js. EARLIER (2026-07-03, https://asd.sutd.edu.sg/programme/bachelor-of-science-architecture-and-sustainable-design/): Remapped from \"Architecture & Sustainable Design BArch\" (SUTD's undergraduate architecture programme confers a Bachelor of Science (Architecture and Sustainable Design), not a BArch; the professional degree is the subsequent Master of Architecture (MArch).). CREDENTIAL CORRECTION: the degree is a Bachelor of Science (Architecture and Sustainable Design) — BSc, NOT BArch — 8 academic terms, confirmed on the official ASD pillar pages. Professional architect qualification requires continuing to SUTD's Master of Architecture (MArch). Admission model: students do NOT apply to ASD — they apply to SUTD generally, complete the common Freshmore curriculum, and select the ASD pillar at the end of Term 3. Admission criteria are therefore university-wide: no minimum IB score (holistic review); recommended HL Maths (AA or AI) + one HL science, other combinations considered; A-Level descriptive profile (nearly all admits took H2 Maths, most H2 Physics/Chemistry); no per-programme IGP published. Portfolio is explicitly OPTIONAL for undergraduate application (SUTD ASD FAQ), not required; shortlisted candidates are interviewed. Stored ibHL of [Mathematics_Standard] corrected to the university-wide HL Maths recommendation. All grade cutoff fields confirmed as not published (null) as of 2026-07-03." },
   "hk-medicine-hku": { status: "verified", source: "https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-medicine-and-bachelor-of-surgery/", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against the whole official page (2027-28 entry): Biology OR Chemistry, not both, at A-Level, IB Higher Level and HKDSE; no preferred subject; A-Level expected minimum 4A* in four subjects; IB 43, no Higher Level grade stated; fluent Chinese (Cantonese or Mandarin); UCAT optional. Not on the page any more, so removed: IB HL Chemistry minimum grade 4, the early interview for predicted 42+, the 2025 DSE median of 45. Quotes: see data/requirements/2027.js." },
-  "hk-cs-hku": { status: "verified", source: "https://www.cds.hku.hk/prospective-students/undergraduate/6999-computing-and-data-science/", checkedDate: "2026-07-03", notes: "Remapped from \"Computer Science BSc\" (HKU awards Computer Science as BEng(CompSc), not BSc; since 2024 it sits in the School of Computing and Data Science with JUPAS admission code JS6999.). Computer Science at HKU is NOT a BSc: it is the Bachelor of Engineering in Computer Science [BEng(CompSc)] under the School of Computing and Data Science, admitted via JUPAS code JS6999 'Computing and Data Science' (students choose BEng(CompSc) or BEng(AI&DataSc) after admission). International admission score reference (official brochure, surfaced via search): expected lower boundary IB 36 / GCE A-Level 3A for Computing and Data Science - indicative lower boundary, not a guarantee; stored IB 31 was the university-wide general minimum, replaced with the programme-level boundary. Good grades in Mathematics required. 2025 JUPAS DSE median for JS6999 not surfaced from an official snippet this session." },
+  "hk-cs-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
   "hk-engineering-hku": { status: "verified", source: "https://ugadmissions.engg.hku.hk/", checkedDate: "2026-12-23", notes: "RE-VERIFIED 2026-12-23 after the old page was removed: Mathematics and one science (Biology, Chemistry or Physics), not Physics itself; A-Level boundary AAA→A*AA; IB 34 unchanged, Higher Level not stated. Pages quoted: see data/requirements/2027.js. EARLIER (2026-07-03, https://ugadmissions.engg.hku.hk/admission-requirements): Real programme: Bachelor of Engineering (BEng), Faculty of Engineering; JUPAS BEng common scheme JS6963 (Civil, Computer Engineering, EE, ME etc.). Official faculty requirement: BEng applicants need good grades in Mathematics and Biology/Chemistry/Physics. Official international admission score reference (brochure, surfaced via search): standard BEng programmes (CivE, ME, Data & Systems Eng) expected lower boundary IB 34 / A-Level 3A; the BEng Elite Programme is IB 40 / 3A*. Stored IB 31 (general university minimum) replaced with the programme boundary 34, labelled indicative. Official 2025 DSE median for JS6963 not surfaced in a search snippet this session (only a third-party ~25 weighted Best 5 figure, not used)." },
-  "hk-law-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-laws", checkedDate: "2026-07-03", notes: "Real programme: Bachelor of Laws (LLB), JUPAS JS6406 (the stored guess JS6004 belongs to Architectural Studies). Official international admission score reference (brochure, surfaced via search): LLB expected lower boundary IB 41 / GCE A-Level 3A* (BA&LLB double degree: IB 40) - indicative, not a guarantee. Faculty FAQ (official): no specific subject prerequisites, but IB English A (Lang & Lit or Literature) applicants 'generally have a higher chance'; non-JUPAS assessment is academic merit + interview + supporting documents; LLB intake 92, roughly 30-40% of places open to non-JUPAS competition. DSE median for JS6406 not surfaced from an official snippet this session." },
-  "hk-economics-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-economics-bachelor-of-economics-and-finance", checkedDate: "2026-07-03", notes: "Remapped from \"Economics BA/BSocSci\" (HKU's economics degree is the Business School's BEcon/BEcon&Fin (JUPAS JS6767); it is not offered as a BA or BSocSci.). Programme name corrected: Economics at HKU is the 'Bachelor of Economics / Bachelor of Economics and Finance' (BEcon / BEcon&Fin), offered by HKU Business School, JUPAS JS6767 - not a BA/BSocSci. (JS6884 is BSc Quantitative Finance, a different programme.) Official international admission score reference (brochure, surfaced via search): BEcon&Fin/Business School cluster expected lower boundary IB 36 / A-Level 3A - indicative. Business School (official FAQ) requires strong maths (HL Mathematics grade 5+ or A-Level Maths A for business programmes) and may interview shortlisted non-JUPAS applicants; admission is holistic. DSE median for JS6767 not surfaced from an official snippet this session." },
-  "hk-business-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-business-administration", checkedDate: "2026-07-03", notes: "Real programme: Bachelor of Business Administration (BBA), HKU Business School, JUPAS JS6755 (specialised BBAs such as Acc&Fin JS6781 and IBGM JS6896 are separate codes with higher boundaries, e.g. IBGM 3A*1A). Official international admission score reference (brochure, surfaced via search): BBA expected lower boundary IB 36 / A-Level 3A (AP route: 4AP grade 5 + SAT 1470) - indicative. Business School requires HL Mathematics grade 5+ (or A-Level Maths A). Indicative DSE figure from HKU's official 2024 JUPAS admission score reference: JS6755 median 34 (formula 1.5xEng + 1.5xMath + Best 3 + 0.2x6th subject)." },
-  "hk-architecture-hku": { status: "verified", source: "https://www.arch.hku.hk/programmes/arch/bachelor-of-arts-in-architectural-studies/admissions/", checkedDate: "2026-07-03", notes: "Remapped from \"Architecture BArch\" (HKU does not offer an undergraduate BArch; the undergraduate route is BA(AS) (JS6004) followed by the postgraduate MArch.). Name corrected: HKU's undergraduate architecture degree is the Bachelor of Arts in Architectural Studies BA(AS), JUPAS JS6004 - there is no undergraduate BArch (the professional qualification is the postgraduate MArch). Portfolio requirement confirmed on the official faculty page: creative work samples in a PDF of max five A4 portrait pages, demonstrating architectural thinking, drawing and making. Official international admission score reference (brochure, surfaced via search): expected lower boundary IB 38 - stored value confirmed, labelled indicative. JUPAS guidance (official): admission chance higher if scored subjects average DSE Level 5-5* or above; exact 2025 median not surfaced in an official snippet." },
-  "hk-pharmacy-hku": { status: "verified", source: "https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-pharmacy/", checkedDate: "2026-07-03", notes: "Real programme: Bachelor of Pharmacy (BPharm), HKUMed, JUPAS JS6494. IB HL Chemistry confirmed as a requirement (official). Official international admission score reference (brochure, surfaced via search): expected lower boundary IB 37 / GCE A-Level 2A*1A - stored IB 37 confirmed, labelled indicative; HKUMed also publishes a 'competitive score' ('what most successful candidates achieved over the past few years' - explicitly not a guarantee). The previously stored Cantonese-requirement and interview details were not re-confirmed from an official snippet this session, so they are not asserted in the refreshed notes. DSE median for JS6494 not surfaced officially this session." },
-  "hk-psychology-hku": { status: "verified", source: "https://admissions.hku.hk/programmes/undergraduate-programmes/bachelor-of-psychology", checkedDate: "2026-07-03", notes: "Remapped from \"Psychology BSocSc\" (HKU introduced a standalone BPsych (JS6705); psychology is no longer one of the BSocSc (JS6717) majors, so BPsych is the correct flagship psychology entry route.). Programme re-mapped: HKU now offers a dedicated Bachelor of Psychology (BPsych), JUPAS JS6705, in the Faculty of Social Sciences - psychology is no longer taken via the BSocSc (JS6717), whose current core majors are Computational Social Science, Geography, Politics & Public Administration, Social Policy and Sociology. Official expected lower boundary (Faculty of Social Sciences / admissions pamphlet, surfaced via search): IB 34, or GCE A-Level 2A1B (excluding English and Chinese Language) - indicative reference, not a guarantee. Interviews may be arranged for selected JUPAS and non-JUPAS candidates; JUPAS preference given to first-choice applicants. No fixed subject prerequisites. DSE median for JS6705 not surfaced from an official snippet this session." },
+  "hk-law-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-economics-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-business-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-architecture-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-pharmacy-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
+  "hk-psychology-hku": { status: "verified", source: "https://admissions.hku.hk/apply/international-qualifications", checkedDate: "2026-12-24", notes: "RE-VERIFIED 2026-12-24 against HKU's own admissions standards table for 2027 entry, for every qualification Altiora supports. The figures are HKU's Expected Lower Boundary for Admissions: indicative, not an offer. Replaces values taken from an earlier brochure. Quotes: see data/requirements/2027.js." },
   "hk-medicine-cuhk": { status: "verified", source: "https://www.med.cuhk.edu.hk/study/prospective-students/undergraduate-study/programme-and-admission/mbchb-and-gps/admissions/non-jupas", checkedDate: "2026-07-03", notes: "Official CUHK Medicine non-JUPAS page (via search snippets, cross-checked across 2 queries): IB minimum final score >=42/45 with at least 6,7,7 in the three HL subjects; Chemistry OR Biology at HL required (both recommended) — matches stored data. GCE/IAL: 4 AL subjects (excluding Chinese and EPQ), Chemistry or Biology required, at least 3 AL grades cashed in within a 12-month period; specific letter grades not published as a hard cutoff. No admission test required — UCAT/MCAT etc. are optional supporting documents; selection is by panel interview, and CUHK states it selects students ranking around the top 1-2% of HKDSE or equivalent. DSE indicative (JUPAS JS4501, official faculty page): total HKDSE score of around 34 or higher on the programme scale (5**=7, 3 cores + 2-3 electives), interview required. Global Physician-Leadership Stream (GPS) is a separate JUPAS code JS4502: minimum criteria total score >=40 AND 5** in 4 subjects plus good interview performance (official JUPAS programme page). Stored IB 42 / HL 677 / no admission tests all confirmed." },
   "hk-cs-cuhk": { status: "partial", source: "https://www.cse.cuhk.edu.hk/admission/cscin/", checkedDate: "2026-07-03", notes: "Deep targeted pass 2026-07-03. Confirmed from official-domain-restricted searches (cse.cuhk.edu.hk, admission.cuhk.edu.hk, jupas.edu.hk): JS4412 Computer Science and Engineering (BCSEN) exists with department-based admission (since 2022); JUPAS selection is Best 5 HKDSE subjects with subject weighting, bonus points for 6th/7th subjects; minimum core grades Chi 3 / Eng 3 / Maths 2 / CSD 2 per programme-specific requirements page. CUHK DOES publish UQ/M/LQ admission grades in its official Admission-Grades-2025.pdf and an IB reference range in Reference_Scores.pdf, but admission.cuhk.edu.hk, all *.cuhk.edu.hk hosts and jupas.edu.hk are hard proxy-blocked (403 at CONNECT, relays also blocked) and no search snippet attributable to an official domain ever exposed the JS4412 table row. Third-party sites (BigExam/KongPaper) show LQ 40.4 / M 42.9 / UQ 44.5 for 2025 but are disallowed sources and were NOT stored. IB 30 remains the general non-JUPAS minimum (indicative), previously verified." },
   "hk-engineering-cuhk": { status: "partial", source: "https://www.erg.cuhk.edu.hk/erg/Jupas", checkedDate: "2026-07-03", notes: "Deep targeted pass 2026-07-03. Confirmed from official erg.cuhk.edu.hk snippets: Faculty of Engineering (JS4401) admits on Best 5 HKDSE subjects with subject weighting, bonus points for 6th/7th subjects; programme-based admission; total quota around 300 (JUPAS + non-JUPAS local); dedicated selection panel gives special consideration to applicants placing Engineering high in JUPAS choices, extending even to those missing the 4-core minimum. Published JS4401 UQ/M/LQ row (Admission-Grades-2025.pdf) and IB reference range (Reference_Scores.pdf) could not be surfaced: all official hosts proxy-blocked and no official-domain snippet exposed the table cells after 12+ query variants. IB 30 remains the general non-JUPAS minimum (indicative), previously verified." },

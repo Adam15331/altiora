@@ -50,8 +50,10 @@ function requiredTests(r) {
 
 /** An offer as a figure. A published minimum says so: it is not what a university usually offers. An offer in words has no figure. @param {RequirementRecord | null} r */
 function offer(r) {
-  const v = scoreOf(r), min = v && /^(\S+) \(published minimum/.exec(v);
-  return !v ? null : min ? { value: min[1], minimum: true } : v.length <= 12 ? { value: v, minimum: false } : { words: v, minimum: false };
+  const v = scoreOf(r), min = v && /^(\S+) \(published minimum/.exec(v), e = /** @type {any} */ (r?.entry), levels = e?.boundary?.levels, two = e?.otherDegree;
+  if (v && levels) return { value: `${levels.length > 1 ? `${levels[0].need} to ` : ''}${levels.at(-1).need}${e.overallScore != null ? ' points' : ''}`, kind: `indicative${levels.length > 1 ? ', by programme' : ''}` };
+  if (v && two) return { value: e.typicalOffer ?? `${e.overallScore} points`, kind: `${e.degree.name}. ${two.degree.name}: ${two.typicalOffer ?? `${two.overallScore} points`}` };
+  return !v ? null : min ? { value: min[1], kind: 'published minimum' } : v.length <= 12 ? { value: v, kind: '' } : { words: v, kind: '' };
 }
 
 /** The course's own line about subjects, where it isn't one qualification's. @param {RequirementRecord | null} pre @param {boolean} covered  a qualification above already names its subjects @returns {string | null} */
@@ -72,7 +74,7 @@ export function headline(model, course) {
   const at = (/** @type {string} */ id) => model.recordOf(course, id), sat = at('satAct'), pre = at('subjectPrerequisites'), tests = at('admissionsTests');
   const quals = /** @type {const} */ ([['aLevel', 'A-level'], ['ib', 'IB']]).map(([id, label]) => {
     const r = at(id), o = offer(r);
-    return { id, label: o?.minimum ? `${label}, published minimum` : label, name: label, value: o?.value ?? null, words: o?.words ?? null, subjects: subjectLine(r, { ib: id === 'ib' }), record: r, waiting: !r || shown(r) === 'unverified' };
+    return { id, label: o?.kind ? `${label}, ${o.kind}` : label, name: label, value: o?.value ?? null, words: o?.words ?? null, subjects: subjectLine(r, { ib: id === 'ib' }), record: r, waiting: !r || shown(r) === 'unverified' };
   });
   const known = quals.filter(q => q.value || q.words || q.subjects), named = quals.some(q => q.subjects);
   // One qualification is known and the other is not: say so, or the known one reads as the rule for everyone.
@@ -101,6 +103,9 @@ const ORDER = ['aLevel', 'ib', 'subjectPrerequisites', 'admissionsTests', 'other
 const ORDER_US = ['satAct', 'subjectPrerequisites', 'admissionsTests', 'otherRequirements', 'otherQualifications', 'ib', 'aLevel', 'englishLanguage'];
 const LABELS = /** @type {Record<string, string>} */ ({ aLevel: 'A-levels', ib: 'IB', subjectPrerequisites: 'Subjects, all qualifications', admissionsTests: 'Admissions tests', otherRequirements: 'Interviews and other requirements', englishLanguage: 'English language', otherQualifications: 'AP, Hong Kong DSE and other qualifications', satAct: 'SAT and ACT' });
 
+/** A figure in a heading: an indicative level says that it is one. @param {ReturnType<typeof offer>} o */
+const figureIn = o => (!o?.value ? '' : /^indicative/.test(o.kind) ? `${o.value}, indicative` : o.value);
+
 /** @param {Model} model @param {any} course */
 function requirementsHtml(model, course) {
   const url = officialUrl(course), recs = model.records(course);
@@ -108,7 +113,7 @@ function requirementsHtml(model, course) {
   if (rows.length !== model.config.categories.length) throw new Error(`${course.id}: a requirement category has no place on the page.`);
   const checked = rows.filter(x => shown(x.r) !== 'unverified'), not = rows.filter(x => shown(x.r) === 'unverified');
   const full = (/** @type {typeof rows[number]} */ x) => `<dl class="reqs__list">${view.rowHtml(x.cat, x.r, url).replaceAll('</a> · <a', '</a> <a')}</dl>`;
-  const short = (/** @type {RequirementRecord} */ r) => (shown(r) === 'notApplicable' ? '' : r.entry?.none ? 'None listed' : offer(r)?.value ?? '');
+  const short = (/** @type {RequirementRecord} */ r) => (shown(r) === 'notApplicable' ? '' : r.entry?.none ? 'None listed' : figureIn(offer(r)));
   return `<div class="alt-folds alt-inner">${checked.map(x => { const v = short(x.r); return fold(LABELS[x.cat.id], full(x), { note: `${v ? `${esc(v)} · ` : ''}${statusWord(shown(x.r))}` }); }).join('')}${not.length ? fold('Not verified yet', `<p class="alt-text">${UI.insufficientDataHtml()}. Altiora hasn’t checked these against an official page: ${esc(not.map(x => LABELS[x.cat.id]).join(', '))}. ${url ? `Check the <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">official course page<span class="alt-sr"> (opens in a new tab)</span></a>.` : 'Ask the university.'}</p>${not.filter(x => x.r.conditions || x.r.recorded).map(full).join('')}`, { note: `${not.length} of ${rows.length}` }) : ''}</div>`;
 }
 
@@ -164,7 +169,7 @@ export function courseHtml(model, course, env) {
 /** One figure in the comparison: the value, or in words why there is none. @param {RequirementRecord | null} r */
 function figure(r) {
   const o = offer(r);
-  if (o) return o.value ? `${esc(o.value)}${o.minimum ? '<small>published minimum</small>' : ''}` : '<span class="pg-none">See its page</span>';
+  if (o) return o.value ? `${esc(o.value)}${o.kind ? `<small>${esc(o.kind)}</small>` : ''}` : '<span class="pg-none">See its page</span>';
   if (!r || shown(r) === 'unverified') return '<span class="pg-none">Not verified</span>';
   return `<span class="pg-none">${esc(shown(r) === 'notApplicable' ? 'Not a route in' : (r.entry?.withheld ?? []).some((/** @type {string} */ w) => w === 'typicalOffer' || w === 'overallScore') ? 'See its page' : 'None recorded')}</span>`;
 }

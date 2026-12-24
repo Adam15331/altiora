@@ -26,7 +26,7 @@
 /* global $, showSubjectOnboard, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, shortUniversity, courseOfficialUrl,
    targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    showToast, showYearSelect, profileOptions, localYmd, isoToday, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
-   AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOfficialDates, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords, askSystem,
+   AltioraLifecycle, AltioraIbHl, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOfficialDates, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords, askSystem,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
 /* exported AltioraGuide */
 const AltioraGuide = (() => {
@@ -122,7 +122,7 @@ const AltioraGuide = (() => {
       const open = Time.isOpen(i), test = i.params?.test, sent = i.targetIds.length > 0 && i.targetIds.every(id => J[id]?.status === 'submitted');
       let did = true;
       if (open && i.type === 'find-course' && p.targets.length) done(i, '', { note: `Saved ${p.targets[0].name}.` });
-      else if (open && i.type === 'add-subjects' && (prof.subjects ?? []).length) done(i);
+      else if (open && i.type === 'add-subjects' && (prof.subjects ?? []).length && !(i.key === 'subjects:maths' && prof.subjects.some(s => AltioraIbHl.OLD_NAMES.includes(s)))) done(i);
       else if (open && i.type === 'test-choose' && (prof.testPlans ?? []).length) done(i);
       else if (open && i.type === 'log-grade' && markAnswers(i, p.items, log)) done(i);
       else if (open && i.type === 'test-timed' && (prof.attempts ?? []).some(a => a.test === test && a.date >= i.addedOn)) done(i);

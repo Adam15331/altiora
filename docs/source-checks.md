@@ -38,6 +38,11 @@ Oxford’s department page served two courses, so six pages cover seven rows her
 
 These go first. The likely page blocks scripts or does not say.
 
+A reviewer read UCL’s Pharmacy page and NUS’s Medicine page on 24 December 2026, for the IB only. Those rows say so (`reviewed`), and the other
+rows from the same pages still need a person. UCL’s page replaces its 2026 one, so there is one address fewer to check (110).
+
+- ☐ **NUS Medicine:** which entry year is the page for, and which supplementary qualifications does it accept with forecast IB results? <https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/>
+
 - ☐ **CityUHK Business:** is Mathematics required with A-Levels or the IB? Try <https://www.cityu.edu.hk/admo/admissions/non-jupas-year-1-admission>.
 - ☐ **HKU Engineering:** must IB Mathematics and the science be at Higher Level? Choose the programme at <https://admissions.hku.hk/apply/international-qualifications>.
 - ☐ **Oxford Economics and Management:** does the University’s own page agree with St Hugh’s? <https://www.ox.ac.uk/admissions/undergraduate/courses/course-listing/economics-and-management>
@@ -46,7 +51,7 @@ These go first. The likely page blocks scripts or does not say.
 - ☐ **CityUHK Business Economics:** Altiora shows the general HKDSE minimum (332A). JUPAS lists Level 3 in Mathematics for this
   programme (JS1012). Not changed, because it was outside this check: <https://www.jupas.edu.hk/en/programme/cityuhk/JS1012/>.
 
-## Priority 1: offers, required subjects, admissions tests and test dates (80)
+## Priority 1: offers, required subjects, admissions tests and test dates (79)
 
 Most-used pages first.
 
@@ -76,7 +81,7 @@ Most-used pages first.
 | ☐ | <https://engineering.berkeley.edu/admissions/undergraduate-admissions/prospective-freshman-faqs/> | 2 courses, UC Berkeley | subjects, other requirements |  | Refused |
 | ☐ | <https://bmundergrad.hkust.edu.hk/admissions/admission-information/international-qualifications> | Business & Management BBA, HKUST | A-Level offer, IB offer, subjects, admissions tests, other qualifications | `A*A*A*; IB 41; no test` | Certificate |
 | ☐ | <https://haas.berkeley.edu/undergrad/admissions/faq/> | Business Administration BS (Haas), UC Berkeley | subjects |  | Refused |
-| ☐ | <https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/> | Medicine MBBS, National University of Singapore | IB offer, subjects, admissions tests | `UCAT (international/IB-forecast applicants only)` | Bot check |
+| ☑ IB only | <https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/> | Medicine MBBS, National University of Singapore | IB offer, subjects, admissions tests |  | Bot check |
 | ☐ | <https://viterbiadmission.usc.edu/apply/> | Computer Science BS, University of Southern California | subjects, other requirements |  | Refused |
 | ☐ | <https://www.artsci.utoronto.ca/future/ready-apply/admission-categories/computer-science> | Computer Science BSc, University of Toronto | IB offer, subjects, admissions tests | `IB 35; no test` | Bot check |
 | ☐ | <https://www.artsci.utoronto.ca/future/ready-apply/admission-categories/life-sciences> | Life Sciences BSc (pre-med), University of Toronto | IB offer, subjects, admissions tests | `IB 28; no test` | Bot check |
@@ -118,7 +123,6 @@ Most-used pages first.
 | ☐ | <https://www.ucl.ac.uk/medical-sciences/divisions/medical-school/study/undergraduate/mbbs-admissions/entry-requirements/2027-entry> | Medicine MBBS, University College London | A-Level offer, IB offer, subjects, SAT and ACT, other qualifications, English, other requirements | `A*AA; IB 39` | Refused |
 | ☐ | <https://www.ucl.ac.uk/pharmacy/study/master-pharmacy-mpharm/applications-mpharm-pharmacy> | Pharmacy MPharm, University College London | admissions tests, other requirements |  | Refused |
 | ☐ | <https://www.ucl.ac.uk/prospective-students/undergraduate/degrees/architecture-bsc-2026> | Architecture BSc/BArch, University College London | IB offer | `IB 36` | Refused |
-| ☐ | <https://www.ucl.ac.uk/prospective-students/undergraduate/degrees/pharmacy-mpharm-2026> | Pharmacy MPharm, University College London | IB offer | `IB 36` | Refused |
 | ☐ | <https://www.ucl.ac.uk/prospective-students/undergraduate/degrees/psychology-bsc-2026> | Psychology BSc, University College London | IB offer | `IB 39` | Refused |
 | ☐ | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/architecture-bsc> | Architecture BSc/BArch, University College London | A-Level offer, subjects, admissions tests, SAT and ACT, other requirements | `AAB; no test` | Refused |
 | ☐ | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/biomedical-sciences-bsc> | Biomedical Sciences BSc, University College London | A-Level offer, IB offer, subjects, admissions tests, SAT and ACT, English, other requirements | `AAA; IB 38; no test` | Refused |
@@ -129,7 +133,7 @@ Most-used pages first.
 | ☐ | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/mathematics-bsc> | Mathematics BSc/MSci, University College London | A-Level offer, subjects, admissions tests, SAT and ACT, other requirements | `A*A*A` | Refused |
 | ☐ | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/mechanical-engineering-meng> | Mechanical Engineering MEng, University College London | A-Level offer, IB offer, subjects, admissions tests, SAT and ACT, English, other requirements | `A*AA; IB 39; TARA` | Refused |
 | ☐ | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/medicine-mbbs-bsc> | Medicine MBBS, University College London | A-Level offer, subjects, admissions tests, other requirements | `A*AA; UCAT` | Refused |
-| ☐ | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/pharmacy-mpharm> | Pharmacy MPharm, University College London | A-Level offer, subjects, admissions tests, SAT and ACT, other requirements | `AAB` | Refused |
+| ☑ IB only | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/pharmacy-mpharm> | Pharmacy MPharm, University College London | A-Level offer, subjects, admissions tests, SAT and ACT, other requirements | `AAB` | Refused |
 | ☐ | <https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/psychology-bsc> | Psychology BSc, University College London | A-Level offer, subjects, admissions tests, SAT and ACT, other requirements | `A*AA; no test` | Refused |
 | ☐ | <https://lnat.ac.uk/registration/dates-and-deadlines/> | Law applicants who sit the LNAT | booking and test dates |  | Refused |
 

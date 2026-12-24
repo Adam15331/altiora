@@ -1998,9 +1998,9 @@ function buildCounselorSummaryHtml() {
   // What several courses share is said once, above them. Each keeps its own offer, how far it was checked, and what only it asks.
   const { about, groups } = AltioraAssessment.together(saved.map(c => assessmentFor(c))), byId = new Map(saved.map(c => [c.id, c]));
   const level = l => ({ verified: ['ok', 'Verified'], partly: ['caution', 'Partly verified'], unchecked: ['none', 'Not verified'] })[l];
-  const line = ({ id, level: l, own }) => { const c = byId.get(id); return `
+  const line = ({ id, level: l, own }) => { const c = byId.get(id), g = assessmentFor(c).grades; return `
         <li><div><h4 class="alt-row__title">${esc(c.name)}</h4><p class="alt-meta">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)} · <span class="alt-status alt-status--${level(l)[0]}">${level(l)[1]}</span></p></div>
-          <p class="sum__offer"><span class="alt-meta">Usual offer</span> ${reqFor(c)}</p>${own.length ? `
+          <p class="sum__offer"><span class="alt-meta">${g.boundary ? AltioraAssessment.offerFact(assessmentFor(c)).label : 'Usual offer'}</span> ${g.boundary ? `<strong>${esc(g.offer)}</strong>` : reqFor(c)}</p>${own.length ? `
           <p class="sum__fit">${esc(own.join(' '))}</p>` : ''}</li>`; };
   const list = groups.length ? `${about.length ? none(about.join(' ')) : ''}${groups.map(g => `
       <section class="sum__group"><h3>${esc(g.label)}</h3>${g.shared.length ? none(g.shared.join(' ')) : ''}<ul class="sum__courses">${g.courses.map(line).join('')}</ul></section>`).join('')}` : none('No courses saved yet.');
@@ -3172,8 +3172,9 @@ function exportShortlistToCSV() {
   };
   const gradesOf = c => {
     const parts = [];
-    if (c.grades?.aLevels) parts.push(`A-Level ${c.grades.aLevels}`);
-    if (typeof c.grades?.ib === 'number') parts.push(`IB ${c.grades.ib}`);
+    const level = key => (isIndicative(c, key) ? ' (indicative, not an offer)' : '');
+    if (c.grades?.aLevels) parts.push(`A-Level ${c.grades.aLevels}${level('aLevels')}`);
+    if (typeof c.grades?.ib === 'number') parts.push(`IB ${c.grades.ib}${level('ib')}`);
     if (c.grades?.sgALevels) parts.push(`SG ${c.grades.sgALevels}`);
     if (c.grades?.hkDse) parts.push(`DSE ${c.grades.hkDse}`);
     return parts.join('; ');
@@ -3387,9 +3388,9 @@ function targetCheckRowHtml(c) {
     <div class="reqs__row" role="listitem" data-target-check-row data-requirement-id="${esc(c.requirementId)}">
       <p class="reqs__label">${esc(c.label)}</p>
       <div class="reqs__body">
-        <p class="reqs__text">${UI.checkStatusHtml(c.status)}</p>
+        <p class="reqs__text">${UI.checkStatusHtml(c.status, c.boundary)}</p>
         <dl class="reqs__facts">
-          <div class="reqs__fact"><dt>Requirement</dt><dd>${esc(c.required)}</dd></div>
+          <div class="reqs__fact"><dt>${c.boundary ? 'Indicative, not an offer' : 'Requirement'}</dt><dd>${esc(c.required)}</dd></div>
           <div class="reqs__fact"><dt>Yours</dt><dd>${esc(c.yours)}</dd></div>
         </dl>
       </div>
@@ -3418,8 +3419,9 @@ function targetBreakdownHtml(course, a = assessmentFor(course), result = targetC
   result.provisional.filter(c => c.status !== 'insufficient-data').forEach(c => partly.set(c.requirementId, [...(partly.get(c.requirementId) ?? []), c]));
   const T = AltioraTargetComparison;
   const rows = result.checks.map(targetCheckRowHtml).filter(Boolean);
-  const shownCounts = T.STATUSES.map(st => [st, result.checks.filter(c => c.status === st && targetCheckRowHtml(c)).length])
+  const shownCounts = T.STATUSES.map(st => [st, result.checks.filter(c => c.status === st && !c.boundary && targetCheckRowHtml(c)).length])
     .filter(([, n]) => n).map(([st, n]) => `${n} ${T.STATUS_LABEL[st].toLowerCase()}`);
+  if (result.checks.some(c => c.boundary)) shownCounts.push('1 indicative');
   const summary = [...(rows.length ? shownCounts : []), partly.size ? `${[...partly.values()].flat().length} partly checked` : ''].filter(Boolean).join(' · ') || 'nothing to compare yet';
   const noSystem = !result.system
     ? `<p class="alt-meta"><button type="button" class="alt-link alt-link--tap" data-open-profile="school">Choose your qualification</button> to compare grades.</p>` : '';
@@ -3752,7 +3754,7 @@ function proposalResultHtml() {
         <p class="alt-text">Altiora compared your saved courses again and worked out your priorities from the new details.</p>
         <h4 class="alt-row__title">What changed</h4>
         ${r.checks.length
-    ? `<ul class="alt-points" data-result-checks>${r.checks.map(c => `<li>${esc(c.targetName)}, ${esc(c.label)}: ${UI.checkStatusHtml(c.from)} → ${UI.checkStatusHtml(c.to)}
+    ? `<ul class="alt-points" data-result-checks>${r.checks.map(c => `<li>${esc(c.targetName)}, ${esc(c.label)}: ${UI.checkStatusHtml(c.from, c.boundary)} → ${UI.checkStatusHtml(c.to, c.boundary)}
           <button type="button" class="alt-link alt-link--tap" data-home-requirement="${esc(c.requirementId)}" data-home-target="${esc(c.targetId)}" aria-label="Show requirement ${esc(c.requirementId)} on your Shortlist">Show requirement</button></li>`).join('')}</ul>`
     : '<p class="alt-text" data-result-checks>No requirement changed status.</p>'}
         <h4 class="alt-row__title">Your top priorities now</h4>
@@ -4265,6 +4267,8 @@ function shortlistFactsHtml(saved) {
 // The requirement record behind each grades key, so a grade range is built
 // only from figures with a source and a last-checked date.
 const GRADE_KEY_RECORD = { aLevels: 'aLevel', ib: 'ib', sgALevels: 'otherQualifications', hkDse: 'otherQualifications' };
+// A published level the university expects, which isn't what it asks for.
+const isIndicative = (course, key) => !!(GRADE_KEY_RECORD[key] && courseRequirementRecord(course, GRADE_KEY_RECORD[key])?.entry?.boundary);
 const gradeChecked = (course, key) => !!GRADE_KEY_RECORD[key] && recordChecked(course, GRADE_KEY_RECORD[key]);
 
 function shortlistRequirementsSummary(saved) {
@@ -4292,6 +4296,9 @@ function shortlistRequirementsSummary(saved) {
   if (unchecked > 0) {
     notes.push(`${unchecked} course${unchecked === 1 ? "'s" : "s'"} ${sysLabel} figure${unchecked === 1 ? ' is' : 's are'} not checked yet — see each card`);
   }
+
+  const indicative = withFigure.filter(c => isIndicative(c, key)).length;
+  if (indicative) notes.push(`${indicative === withFigure.length ? (indicative === 1 ? 'this' : 'these') : indicative} ${indicative === 1 ? 'is an indicative level' : 'are indicative levels'}, not ${indicative === 1 ? 'an offer' : 'offers'}`);
 
   let range = null;
   if (withFigure.length) {
@@ -4492,7 +4499,8 @@ function buildSubjectPicker(systemKey) {
   const hint = $('subjectPickerHint');
   if (hint) hint.textContent = `Select at least ${MIN_SUBJECTS[systemKey] ?? 3} subjects for best results. Results update instantly.`;
 
-  const subjects = Object.keys(qualificationMappings[systemKey]?.subjects ?? {});
+  // Maths names from before 2019 don't say which course it is, so they are only listed for a plan that already has one.
+  const own = AltioraState.getProfile().subjects ?? [], subjects = Object.keys(qualificationMappings[systemKey]?.subjects ?? {}).filter(s => systemKey !== 'IB' || own.includes(s) || !AltioraIbHl.OLD_NAMES.includes(s));
   const frag = document.createDocumentFragment();
   subjects.forEach(name => {
     const label = document.createElement('label');
@@ -4512,7 +4520,8 @@ function buildSubjectPicker(systemKey) {
     const help = document.createElement('div');
     help.id = 'ibMathsHelp';
     help.className = 'ib-maths-help';
-    help.textContent = 'IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
+    const old = own.find(s => AltioraIbHl.OLD_NAMES.includes(s));
+    help.textContent = old ? `Your plan says “${old}”. Choose Analysis and Approaches or Applications and Interpretation: some courses only accept one.` : 'IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
     picker.insertAdjacentElement('afterend', help);
   }
 
@@ -5609,10 +5618,11 @@ function fieldFacts(list, sys, isQuant) {
   // “AAA including …”). An offer stated in words is counted beside it, never ranked.
   const al = list.filter(c => c.grades?.aLevels && recordChecked(c, 'aLevel')), letters = al.map(c => /^(?:A\*|[A-E]){3,4}/.exec(String(c.grades.aLevels).trim())?.[0]).filter(Boolean).sort((a, b) => aLevelOfferStrength(b) - aLevelOfferStrength(a));
   const ib = list.filter(c => typeof c.grades?.ib === 'number' && recordChecked(c, 'ib')).map(c => c.grades.ib).sort((a, b) => a - b);
+  const hint = (l, key) => { const n = l.filter(c => isIndicative(c, key)).length; return n ? `; ${n} ${n === 1 ? 'is an indicative level' : 'are indicative levels'}, not ${n === 1 ? 'an offer' : 'offers'}` : ''; };
   const span = l => (l[0] === l[l.length - 1] ? `${l[0]}` : `${l[0]}–${l[l.length - 1]}`);
   const grades = [
-    ...(letters.length && (!sys || sys === 'UK_A_Level') ? [`${span(letters)} at A-Level (${letters.length}${of(al.length)}${al.length > letters.length ? '; the rest say it in words' : ''})`] : []),
-    ...(ib.length && (!sys || sys === 'IB') ? [`${span(ib)} IB points (${ib.length} checked course${ib.length === 1 ? '' : 's'})`] : []),
+    ...(letters.length && (!sys || sys === 'UK_A_Level') ? [`${span(letters)} at A-Level (${letters.length}${of(al.length)}${al.length > letters.length ? '; the rest say it in words' : ''}${hint(al, 'aLevels')})`] : []),
+    ...(ib.length && (!sys || sys === 'IB') ? [`${span(ib)} IB points (${ib.length} checked course${ib.length === 1 ? '' : 's'}${hint(list, 'ib')})`] : []),
   ];
   const holistic = list.filter(c => c.holisticAdmission).length;
   return [

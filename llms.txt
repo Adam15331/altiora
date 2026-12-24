@@ -13,7 +13,7 @@ Altiora is a static web application. It runs entirely in the browser, has no acc
 ## How requirements are sourced
 
 - Every requirement is labelled verified, partly verified or not yet checked. Checked requirements carry the official source URL and the date they were checked; not-yet-checked ones are marked as such rather than presented as confirmed.
-- Where a source could not be fully verified, the record is marked partial rather than presented as confirmed. At the time of writing, of the 328 records, 20 are fully verified, 215 have at least one partly verified requirement and 119 have at least one requirement not yet checked; a record can be in both of the last two groups (counted from the row statuses in data/requirements/2027.js).
+- Where a source could not be fully verified, the record is marked partial rather than presented as confirmed. At the time of writing, of the 328 records, 20 are fully verified, 223 have at least one partly verified requirement and 119 have at least one requirement not yet checked; a record can be in both of the last two groups (counted from the row statuses in data/requirements/2027.js).
 - If a university does not publish a figure, Altiora does not supply one.
 
 ## Pages

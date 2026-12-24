@@ -80,7 +80,7 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   await details(t.p.locator(`[data-target-row="${IMPERIAL}"]`));
   const text = await t.p.locator('#panel-shortlist').textContent();
   assert.match(text, /Every course on your list asks for grades well above your predicted ones/);
-  assert.match(text, /Your subjects are suitable for this course, but your predicted grades \(BBB\) are below the published offer \(A\*A\*A\)\. You would also need to prepare for an admissions test \(ESAT\)/);
+  assert.match(text, /Your subjects (?:are|look) suitable for this course, but your predicted grades \(BBB\) are below the published offer \(A\*A\*A\)\. You would also need to prepare for an admissions test \(ESAT\)/);
   // My progress folds the same courses under the same line. Applications leads to them and doesn't say it again.
   await t.show('progress');
   assert.match(await t.p.locator('#panel-progress [data-ambitions] > summary').innerText(), /^Every course on your list asks for grades well above your predicted ones$/);
@@ -92,6 +92,46 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   // The button opens the comparison itself, of the two courses they saved.
   for (const id of [IMPERIAL, CAMBRIDGE]) await t.p.locator(`#panel-compare:not(.hidden) [data-compare="${id}"]`).waitFor();
   assert.match(await t.p.locator('#panel-compare [data-differences]').innerText(), /Cambridge Engineering, compared with Imperial Electrical/);
+  assert.deepEqual(t.errors, []);
+  await t.close();
+});
+
+test('the IB maths course: Applications and Interpretation is a no on every page of a course that asks for the other', async () => {
+  const AI = 'Mathematics: Applications and Interpretation HL', id = 'uk-cs-cambridge', subjects = [AI, 'Physics HL', 'Economics HL'];
+  const t = await open({ qualificationSystem: 'IB', subjects, predictedGrades: '45', yearGroup: 'Year 13', yearsUntilApplication: 0 }, [id, 'uk-economics-lse']);
+  // The labels carry the entry year, so this student's year is the one the page was checked for.
+  await t.show('shortlist');
+  const row = t.p.locator(`[data-target-row="${id}"]`), other = t.p.locator('[data-target-row="uk-economics-lse"]');
+  assert.match(clean(await row.locator('[data-assessment]').first().textContent()), /missing a required subject/);
+  assert.match(clean(await other.locator('[data-assessment]').first().textContent()), /subject requirement to confirm/);
+  await t.show('compare');
+  assert.match(clean(await t.p.locator(`#panel-compare [data-compare="${id}"] [data-assessment]`).first().textContent()), /missing a required subject/);
+  await t.show('check');
+  assert.match(clean(await (await findCourse(t.p, id, 'Cambridge Computer Science')).locator('[data-assessment]').first().textContent()), /missing a required subject/);
+  assert.deepEqual(t.errors, []);
+  await t.close();
+});
+
+test('an older plan that says “Mathematics HL” keeps it, is asked which course it is, and is right once answered', async () => {
+  const id = 'uk-cs-cambridge', AA = 'Mathematics: Analysis and Approaches HL';
+  const t = await open({ qualificationSystem: 'IB', subjects: ['Mathematics HL', 'Physics HL', 'Economics HL'], predictedGrades: '45', yearGroup: 'Year 13', yearsUntilApplication: 0 }, [id]);
+  const label = async () => { await t.show('shortlist'); return clean(await t.p.locator(`[data-target-row="${id}"] [data-assessment]`).first().textContent()); };
+  assert.match(await label(), /subject requirement to confirm/);
+  // @ts-ignore -- browser globals
+  assert.ok((await t.p.evaluate(() => AltioraState.getProfile().subjects)).includes('Mathematics HL'), 'the saved plan is not changed');
+  await t.show('home');
+  const step = t.p.locator('#panel-home [data-advice="subjects:maths"]');
+  assert.match(await step.innerText(), /Say which maths course you take/);
+  await step.locator('[data-g="advice"]').first().click();
+  assert.match(await t.p.locator('#ibMathsHelp').innerText(), /Your plan says “Mathematics HL”/);
+  assert.equal(await t.p.locator('#subjectPicker input[value="Mathematics SL"]').count(), 0, 'other old names are not offered');
+  await t.p.locator('#subjectPicker label', { has: t.p.locator(`input[value="${AA}"]`) }).click();
+  await t.p.locator('#subjectOnboardContinue').click();
+  // @ts-ignore -- browser globals
+  assert.deepEqual((await t.p.evaluate(() => AltioraState.getProfile().subjects)).filter((/** @type {string} */ s) => /^Math/.test(s)), [AA]);
+  assert.match(await label(), /looks? right|fit/);
+  await t.show('home');
+  assert.equal(await t.p.locator('#panel-home [data-advice="subjects:maths"]').count(), 0, 'not asked again');
   assert.deepEqual(t.errors, []);
   await t.close();
 });

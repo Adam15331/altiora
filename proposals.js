@@ -247,7 +247,7 @@
     const was = new Map(before.targets.flatMap(t => (t.result?.checks ?? []).map((/** @type {any} */ c) => [c.key, c.status])));
     const checks = after.targets.flatMap(t => (t.result?.checks ?? [])
       .filter((/** @type {any} */ c) => was.has(c.key) && was.get(c.key) !== c.status)
-      .map((/** @type {any} */ c) => ({ targetId: t.id, targetName: t.name, requirementId: c.requirementId, label: c.label, from: was.get(c.key), to: c.status })));
+      .map((/** @type {any} */ c) => ({ targetId: t.id, targetName: t.name, requirementId: c.requirementId, label: c.label, from: was.get(c.key), to: c.status, ...(c.boundary && { boundary: c.boundary }) })));
     const keys = (/** @type {any} */ r) => (r?.priorities ?? []).map((/** @type {any} */ p) => p.key);
     const old = keys(before.priorities);
     const now = keys(after.priorities);

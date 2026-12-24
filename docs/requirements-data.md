@@ -101,15 +101,80 @@ named one. Each rule says: take `take` of the subjects in `of`.
 | `when` | The rule only applies sometimes, in words ("if your school offers it"). |
 | `for` | Other-qualifications row only, and needed there: which of `SG_A_Level`, `HK_DSE` and `US_AP` the rule is about. |
 | `unclear` | Subjects a student can pick in Altiora that may or may not count, by name ("H1 Biology", "Combined Science"). Taking one makes it a question. |
+| `sl` | IB only: Standard Level counts too. `true` for any course at that level, or a list of the ones that do (`["Mathematics: Analysis and Approaches SL"]`). |
+| `ask` | What the student has to find out, as a sentence. Needed with `unclear` and `unconfirmed`. It leads the course's explanation while the rule is open. |
 | `quote` | Word for word from this row's own `sourceSnippet`. It must name every subject and grade in the rule. |
+| `read` | Instead of `quote`, where Altiora holds none: who read the page and when. The row must be "partial", so it is never red or green. |
+| `unconfirmed` | Instead of `quote`, where the page states the rule for another qualification, or asks for "a science" without saying which. Never "not met": always a question. |
 
 A rule with `also` or `when`, or a subject Altiora doesn't recognise, is never "not met": it becomes a question.
 Give Singapore A-Level, HKDSE or AP a rule only when the source covers that qualification, and never carry one over from A-Level or IB.
 HKU Medicine is the example: HKU states the rule for HKDSE, Singapore A-Level and AP separately, so each has its own.
 "Mathematics required, Further Mathematics preferred" needs no rule: use `subjects.required` and `subjects.preferred`.
-If the wording is unclear, add no rule. The course then keeps saying there is a rule to read. IB rules count Higher
-Level subjects only. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
+A choice the university requires is a rule, never `subjects.preferred`: a student without it would be told it was optional.
+If the wording is unclear, use `unclear` or `unconfirmed` with an `ask`. IB rules count Higher Level subjects only, unless
+they have `sl`. In a shared row, `replaces: true` says the rule stands instead of the course's
+subject list for those qualifications, because the source states them separately. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
 (`compareRules`) compares it.
+
+A course reads as one of three things, and never as two (`tests/open-requirements.test.mjs`): a required subject is
+missing; something required is still to confirm (key `confirm`, amber, "Subject requirement to confirm"); or the
+subjects are met. Nothing positive about the subjects leads while one is open.
+
+The subject list is compared with a qualification only when its source covers it: the row names the qualification or
+says "equivalent", or its quote names none. Otherwise it is **borrowed** (`coversQualification` in
+`requirement-records.js`), and the course says the subjects aren't confirmed for the student's qualification.
+
+#### Higher Level scores, lower boundaries and two degrees in one record
+
+| Field | Rule |
+|---|---|
+| `hlGrades` | IB: `{ total, min }` ("17 points across three, none below 5") or `{ each: [6,6,5], in: { Mathematics_Advanced: 6 } }`. Altiora holds the IB prediction as one total, so only current Higher Level grades can answer. Without them the course is never green. |
+| `boundary` | `{ by, levels: [{ need, for }] }`, lowest first: the level a university publishes as an indication, not an offer, for each programme. One level has no `for`. It is called "indicative" everywhere. Below it is amber, never "not eligible". Reaching it is never "meets the offer" and isn't counted among the offers a student meets. Several levels are green only when every programme's is reached. Subjects and grades the university requires stay in `subjects` and `rules`. |
+| `degree`, `otherDegree` | Where one record covers two degrees ("BEng/MEng"). The row's own values are for `degree`. `otherDegree` holds the other's grades, scores and rules. They are compared separately and never mixed. |
+| `conditional` | Admissions tests, partial only: by qualification, who needs a test when that turns on something Altiora doesn't know. Said in full, never planned for. |
+
+#### IB maths course
+
+The IB has two maths courses, Analysis and Approaches (AA) and Applications and Interpretation (AI), each at two levels. A subject code only says
+how high the maths is, so every IB row that requires maths says which course counts, in one field, `maths`. `ib-hl.js` `mathsFit()` is the only
+place it is compared with a student, so a new page or course needs no code.
+
+| `maths` | Meaning |
+|---|---|
+| `hl` | Which course counts at Higher Level: `AA`, `AI`, `either`, or `unstated` when Altiora holds nothing that says. |
+| `sl` | The same at Standard Level. Also `none`: Standard Level isn’t enough. `unclear`: Altiora hasn’t confirmed whether it is. |
+| `from` | `quote`: the page’s own words name the course. `record`: only Altiora’s notes do. Left out when nothing is named. |
+| `prefers` | `AA` or `AI`, where either counts but the page prefers one. Said to the student, never counted against them. |
+
+What a student taking the other course is told:
+
+| The row holds | Result |
+|---|---|
+| Their course excluded, from a quote | Missing a required subject. Red when the row is verified for their year, amber otherwise. |
+| Their course excluded, from notes only | A question for the university. |
+| `unstated` | A question for a student taking AI. AA is accepted, because no page Altiora holds asks for AI alone. |
+| `either` | Counts. |
+
+A plan from before the courses had these names can hold “Mathematics HL”. It counts where either course does. Anywhere else the student is asked which one they take.
+Subjects that are only preferred need no `maths`.
+
+`npm run validate` fails when a row requires maths without `maths`, when `from: quote` isn’t backed by the quote, or when a subject’s name claims more than `maths` does.
+
+#### Evidence
+
+Every row is one of these. `npm run report` counts them, from what the row holds (`scripts/lib/evidence.mjs`).
+
+| Evidence | In the data |
+|---|---|
+| Opened directly | `sourceSnippet`, the page's words |
+| Read by a reviewer and supplied | `reviewed: { on, said, entryYear, verbatim }` and no `sourceSnippet`. Students see that Altiora didn't read it itself |
+| Relayed by another service, or by a browser header | a review flag that says so. A person still has to check it |
+| Inferred from another qualification | a rule with `unconfirmed` |
+| Unresolved | `unverified`, or a rule with an `ask` |
+
+A page that names no entry year has `entryYearUnknown: true` and can only be partial, so it is never red or green. Evidence a reviewer
+supplied can be verified, but only with the entry year the page states. `npm run validate` enforces both.
 
 `notApplicable` means the official source was checked and the qualification
 is not an entry route (e.g. a graduate-entry law or medicine programme). It

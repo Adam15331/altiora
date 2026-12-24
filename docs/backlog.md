@@ -101,6 +101,8 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 - A fast double tap on one of the first questions also answers the next one, where the finger still is. Back undoes it.
 - `index.html` has no `<main>` landmark.
 
+Problems in the admissions data have their own list: [data-quality-backlog.md](data-quality-backlog.md).
+
 ## Unable to reproduce
 
 Reported earlier and not seen again. Nothing shows they were fixed and no test covers them, so they stay open. Close one only with

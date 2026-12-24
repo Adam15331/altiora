@@ -12,7 +12,7 @@
 
 /* global $, finishOnboarding, esc, state, savedCourses, courseShortLabel, plannerFields,
    adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, assessmentFor, shortlistBalance, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
-   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide, AltioraFirst, AltioraDiscover */
+   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide, AltioraFirst, AltioraDiscover, AltioraAssessment */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn, Acts = AltioraActivities, Proj = AltioraProjects;
   const profile = () => AltioraState.getProfile();
@@ -166,7 +166,7 @@
     const saved = savedCourses(), pred = p.predictedGrades;
     const now = !pred ? 'No predicted grades yet' : typeof pred === 'object' ? (p.subjects ?? []).map(s => `${s} ${pred[s] || '?'}`).join(' · ') : `${pred}${p.qualificationSystem === 'IB' ? ' points' : ''}`;
     const body = `<p class="alt-text">${pred ? 'Predicted: ' : ''}<strong>${esc(now)}</strong>${pred ? '. Only your teacher can change these' : ''}.</p>
-      ${saved.length && (p.subjects ?? []).length ? list(saved.slice(0, 5).map(c => { const a = assessmentFor(c); return `<li class="alt-row" data-ambition="${esc(c.id)}"><div><strong class="alt-row__title">${esc(courseShortLabel(c))}</strong>${a.grades.offer ? `<p class="alt-meta">Asks for ${esc(a.grades.offer)}</p>` : ''}</div><div>${AltioraDiscover.fitHtml(a)}</div></li>`; }).join('')) : ''}
+      ${saved.length && (p.subjects ?? []).length ? list(saved.slice(0, 5).map(c => { const a = assessmentFor(c); return `<li class="alt-row" data-ambition="${esc(c.id)}"><div><strong class="alt-row__title">${esc(courseShortLabel(c))}</strong>${a.grades.offer ? `<p class="alt-meta">${AltioraAssessment.offerFact(a).label} ${esc(AltioraAssessment.offerFact(a).text)}</p>` : ''}</div><div>${AltioraDiscover.fitHtml(a)}</div></li>`; }).join('')) : ''}
       <div class="alt-row__acts">${saved.length > 5 ? G.textLink('t-tool', `See all ${saved.length} courses`, 'shortlist') : saved.length ? '' : G.textLink('t-tool', 'Find a course to compare with', 'check')}${G.textLink('t-tool', 'Try other grades', 'whatif')}${G.textLink('t-tool', pred ? 'Change predicted grades' : 'Add predicted grades', 'check')}</div>`;
     // In one line, the same verdict on the list as Universities. Open only when a course needs a subject they don't take.
     const lack = saved.map(c => assessmentFor(c).subjects).filter(s => s.state === 'missing'), act = lack.length;

@@ -25,7 +25,7 @@
    retiredNoticeHtml, wireRetiredNotice, exportShortlistToCSV, privacyNoteHtml, adviceLabelHtml, moveVisibleTarget, toggleShortlist, togglePinnedField, plannerFields, planningContext, studentYears,
    CATEGORIES, CATEGORY_LABEL_MAP, COUNTRY_LABELS, STRENGTH_FIELDS, STRENGTHS_OPTIONS, FIELD_ORDER, FIELD_COMBO_TAGS, MATHS_STD, qualificationMappings,
    comboLabels, combosForDisplay, isQuantitativeCategory, requirementLabels, tagExistsInSystem, courseRequirementRecords, openFieldOverview, applyProfileSystem, askSystem, openPicker, showSubjectOnboard, hasTheSubjects, strengthFieldCourses, courseRequirementRecord,
-   AltioraState, AltioraGuide, AltioraAssessment, AltioraGradeScales, AltioraTrustUI */
+   AltioraState, AltioraIbHl, AltioraGuide, AltioraAssessment, AltioraGradeScales, AltioraTrustUI */
 /* exported AltioraDiscover */
 const AltioraDiscover = (() => {
   const G = AltioraGuide, A = AltioraAssessment, Scales = AltioraGradeScales, UI = AltioraTrustUI, S = AltioraState;
@@ -52,7 +52,7 @@ const AltioraDiscover = (() => {
   // A fit against another year's requirements is still a fit: the line under it says which year. A missing
   // subject keeps its year in the label, because the rule may be different for theirs.
   function fit(a) {
-    const good = ['fits', 'close'].includes(a.key), tone = a.tone === 'green' ? 'ok' : a.tone === 'red' ? 'stop' : good ? 'plain' : ['below', 'gap', 'missing'].includes(a.key) ? 'caution' : 'quiet';
+    const good = ['fits', 'close'].includes(a.key), tone = a.tone === 'green' ? 'ok' : a.tone === 'red' ? 'stop' : a.grades.part ? 'caution' : good ? 'plain' : ['below', 'confirm', 'gap', 'missing'].includes(a.key) ? 'caution' : 'quiet';
     return { tone, text: a.key === 'gap' ? a.label : a.label.replace(/ \(\d{4} entry\)$/, ''), icon: { ok: 'green', plain: 'green', stop: 'red', caution: 'amber', quiet: 'unconfirmed' }[tone] };
   }
   const fitHtml = a => { const f = fit(a); return `<p class="alt-fit alt-fit--${f.tone}" data-assessment="${a.key}">${toneIcon(f.icon, 20)}<span>${esc(f.text)}</span></p>`; };
@@ -73,14 +73,15 @@ const AltioraDiscover = (() => {
     const s = a.subjects;
     if (a.key === 'start') { const l = needs(course); return s.state === 'unknown' ? 'Not checked' : l.length ? joinAnd(l) : 'None listed'; }
     if (s.state === 'missing') return `${s.sure ? 'Needs' : 'May need'} ${joinAnd(s.missing)}`;
-    if (s.state === 'level') return `Check the level of ${joinAnd(s.level)}`;
+    if (s.state === 'level') return `Confirm the level of ${joinAnd(s.level)}`;
+    // The question itself, in its first sentence: the rest is under Requirements and sources.
+    if (s.open) return s.asks.length ? /** @type {string} */ (s.asks[0].match(/^.*?[.?](?= |$)/)?.[0] ?? s.asks[0]) : s.check.length ? `Confirm: ${s.check[0]}` : 'One requirement to confirm';
     if (s.rule === 'unread') return 'Read its advice';
-    if (s.state === 'rule' || s.rule === 'choice') return 'Has a list to check';
     return s.state === 'met' ? 'You have them' : s.state === 'none-listed' ? 'None required' : 'Not checked';
   }
   const testNames = a => a.extras.filter(e => e.kind === 'test' && !e.optional).map(e => e.name);
   const alsoNeeds = a => [...testNames(a), ...(a.extras.some(e => e.kind === 'interview') ? ['interview'] : []), ...(a.extras.some(e => e.kind === 'portfolio' && !/optional/i.test(e.text)) ? ['portfolio'] : [])];
-  const asksFor = a => a.grades.offer || (a.grades.reason === 'whole' ? 'No set grades' : 'Not compared');
+  const asksFor = a => A.offerFact(a).text || (a.grades.reason === 'whole' ? 'No set grades' : 'Not compared');
 
   const chosen = new Set();   // the courses being compared
   const MOST = 4;
@@ -90,7 +91,7 @@ const AltioraDiscover = (() => {
   /** One course, one row. The details are written when they are opened, or straight away for a saved course. */
   function rowHtml(course, { place = 0, saved = false, last = 0 } = {}) {
     const a = assessmentFor(course), also = alsoNeeds(a), yours = mine(a), tag = S.TARGET_TAGS.find(t => t.id === S.getTargetTags()[course.id]);
-    const facts = [['Asks for', asksFor(a)], ...(a.grades.offer ? [['You', yours || 'Add grades']] : []), ['Subjects', subjectFact(course, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
+    const facts = [[A.offerFact(a).label, asksFor(a)], ...(a.grades.offer ? [['You', yours || 'Add grades']] : []), ['Subjects', subjectFact(course, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
     const name = `${courseShortLabel(course)}`;
     return `<li class="alt-course" data-course="${esc(course.id)}"${saved ? ` data-target-row="${esc(course.id)}"` : ''}>
       <div class="alt-course__name"><h3><span class="alt-course__uni">${place ? `<span class="alt-course__place">${place}</span> ` : ''}${esc(course.university)}</span> <span class="alt-course__title">${esc(course.name)}</span></h3>
@@ -115,7 +116,7 @@ const AltioraDiscover = (() => {
     if (!panel) return;
     if (!c) { panel.innerHTML = `<div class="alt-wide"><h1 class="alt-heading" tabindex="-1">Course not found</h1><div class="alt-answers">${button('all-courses', 'Find a course', { kind: 'main' })}</div></div>`; return; }
     const a = assessmentFor(c), p = profile(), have = (p.subjects ?? []).length > 0, also = alsoNeeds(a), yours = mine(a), all = once(courses.filter(x => x.university === c.university)).length;
-    const facts = [['Asks for', asksFor(a)], ...(a.grades.offer && have ? [['You', yours || 'No predicted grades yet']] : []), ['Subjects', subjectFact(c, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
+    const facts = [[A.offerFact(a).label, asksFor(a)], ...(a.grades.offer && have ? [['You', yours || 'No predicted grades yet']] : []), ['Subjects', subjectFact(c, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
     panel.innerHTML = `<div class="alt-wide alt-one" data-one="${esc(c.id)}">
       <header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(c.name)}</h1><p class="alt-text alt-lead">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</p></header>
       ${have ? `<div class="alt-one__fit">${fitHtml(a)}</div>` : `<section class="alt-focus" aria-labelledby="oneAsk"><h2 class="alt-subheading" id="oneAsk">See how you compare</h2><p class="alt-text">${p.qualificationSystem ? 'Add your subjects and predicted grades.' : 'Choose your qualification, then your subjects.'}</p>${p.qualificationSystem ? button('one-edit', 'Add my subjects', { kind: 'main' }) : button('system', 'Choose my qualification', { kind: 'main' })}</section>`}
@@ -268,7 +269,7 @@ const AltioraDiscover = (() => {
   const nameOf = i => (cs.combos[i].length ? comboName(i) : `idea ${letter(i)}`);
   const counts = t => `${t.fits.length} look${t.fits.length === 1 ? 's' : ''} right, ${t.check.length} to check, ${t.missing.length} missing a subject`;
   function comboHtml(i, tally) {
-    const c = cs.combos[i], own = nameOf(i) === 'your subjects', all = Object.keys(subjectNames(profile().qualificationSystem));
+    const c = cs.combos[i], own = nameOf(i) === 'your subjects', all = Object.keys(subjectNames(profile().qualificationSystem)).filter(s => profile().qualificationSystem !== 'IB' || !AltioraIbHl.OLD_NAMES.includes(s));
     return `<section class="alt-combo" data-combo="${i}" aria-labelledby="combo-${i}">
       <h3 class="alt-combo__head" id="combo-${i}">${cap(nameOf(i))}</h3>
       <ul class="alt-combo__subjects">${c.map(s => `<li><span>${esc(s)}</span><button type="button" class="alt-x" data-g="cs-drop" data-id="${i}|${esc(s)}" aria-label="Remove ${esc(s)} from ${own ? 'this idea' : `idea ${letter(i)}`}">×</button></li>`).join('')}</ul>
@@ -336,8 +337,8 @@ const AltioraDiscover = (() => {
       ${fold('Courses to check', two(i => title(i) + groupsHtml(sets[i].check, c => whyText(read[i](c)), 'Nothing to check.')), 'data-uncertain')}
       ${fold('Courses missing a subject', two(i => title(i) + groupsHtml(sets[i].missing, c => whyText(read[i](c)), 'None.')), 'data-missing')}</div>`;
   }
-  // Outside the IB there is no Higher Level to take: the course wants the harder maths, say.
-  const needWords = r => joinAnd(r.need.map(x => (profile().qualificationSystem !== 'IB' && / at Higher Level$/.test(x) ? `more advanced ${x.replace(/ at Higher Level$/, '')}` : x)));
+  // Outside the IB there is no Higher Level to take: they take the subject, and the course wants the harder maths, say.
+  const needWords = r => joinAnd(r.need.map(x => (profile().qualificationSystem !== 'IB' && ((r.why === 'level' && x === 'Mathematics') || / at Higher Level$/.test(x)) ? `more advanced ${x.replace(/ at Higher Level$/, '')}` : x)));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const comboName = i => { const own = profile().subjects ?? []; return own.length && same(cs.combos[i], own) ? 'your subjects' : `idea ${letter(i)}`; };
   const col = i => (comboName(i) === 'your subjects' ? 'Yours' : cap(comboName(i)));
@@ -387,7 +388,7 @@ const AltioraDiscover = (() => {
     const fieldPick = select('tg-field', 'Field', `${tg.cat ? '' : '<option value="">Choose a field</option>'}${cats}`, 'data-g-change="tg-field"'), moved = changed || !pred;
     if (!tg.cat) { page(fieldPick); return; }
     const today = word(pred && !total ? map : String(now)), then = word(trial) || 'the grades you choose', year = A.yearText([...new Set([...was, ...will])].map(c => after(c).confidence), planningContext().entryYear);
-    const rows = (l, more) => `<ul class="alt-rows"${more}>${l.slice(0, 8).map(c => { const a = after(c); return `<li class="alt-row"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span><p class="alt-meta">Asks for ${esc(a.grades.offer)}. ${reach(a) ? '' : `${esc(fit(a).text)}. `}${esc(proof(a))}.</p></div>${saveBtn(c)}</li>`; }).join('')}</ul>${l.length > 8 ? `<p class="alt-meta">And ${l.length - 8} more.</p>` : ''}`;
+    const rows = (l, more) => `<ul class="alt-rows"${more}>${l.slice(0, 8).map(c => { const a = after(c); return `<li class="alt-row"><div><span class="alt-row__title">${esc(courseShortLabel(c))}</span><p class="alt-meta">${A.offerFact(a).label} ${esc(asksFor(a))}. ${reach(a) ? '' : `${esc(fit(a).text)}. `}${esc(proof(a))}.</p></div>${saveBtn(c)}</li>`; }).join('')}</ul>${l.length > 8 ? `<p class="alt-meta">And ${l.length - 8} more.</p>` : ''}`;
     page(`<div class="alt-try-grid">
       <section aria-live="polite" aria-label="What changes" data-whatif-result>
         <div class="alt-then">${pred ? `<p class="alt-big"><strong>${was.length}</strong> <span>${esc(low(tg.cat))} ${was.length === 1 ? 'course looks right' : 'courses look right'} at ${esc(today)}</span></p>` : ''}${moved ? `<p class="alt-big alt-big--new"><strong>${will.length}</strong> <span>at ${esc(then)}</span></p>` : ''}</div>
@@ -459,8 +460,8 @@ const AltioraDiscover = (() => {
     pool.forEach(c => { const a = assessmentFor(c); (groups[a.key] ??= []).push(c); });
     const first = kept(), rank = c => { const i = first.indexOf(c.category); return i < 0 ? 9 : i; }, gap = c => assessmentFor(c).grades.short?.steps ?? 0;
     Object.values(groups).forEach(l => l.sort((a, b) => rank(a) - rank(b) || gap(a) - gap(b) || a.university.localeCompare(b.university) || a.name.localeCompare(b.name)));
-    const within = (groups.fits?.length ?? 0) + (groups.close?.length ?? 0), ok = pool.filter(c => hasTheSubjects(assessmentFor(c))).length;
-    const compared = within + (groups.below?.length ?? 0);
+    const offers = k => (groups[k] ?? []).filter(c => !assessmentFor(c).grades.boundary).length, within = offers('fits') + offers('close'), ok = pool.filter(c => hasTheSubjects(assessmentFor(c))).length;
+    const compared = within + offers('below');
     sum.textContent = `${n(pool.length, wide || !f.length ? 'course' : `${joinAnd(f)} course`)}${wide ? '' : where}${words.length ? ` for “${state.resultSearch.trim()}”` : ''}.${have && pool.length ? ` Your subjects look right for ${ok}.${compared ? ` Your grades look right for ${within} of the ${compared} Altiora can compare.` : ''}` : ''}`;
     const out = [];
     if (beyond) out.push(`<p class="alt-text alt-beyond">${n(beyond, 'more match', 'more matches')} outside your filters. ${link('uni-reset', beyond === 1 ? 'Show it' : 'Show them')}</p>`);
@@ -528,7 +529,7 @@ const AltioraDiscover = (() => {
     const saved = savedCourses(), s = suggestedCourses(saved);
     if (saved.length > 1) return saved.slice(0, wide.matches ? 3 : 2);
     if (saved.length) return [saved[0], ...s.list.slice(0, 1).map(x => byId(x.id))];
-    const f = kept().filter(id => CATEGORY_LABEL_MAP[id]), pool = courses.filter(c => f.includes(c.category)), good = pool.filter(c => ['fits', 'close', 'below', 'ungraded'].includes(assessmentFor(c).key));
+    const f = kept().filter(id => CATEGORY_LABEL_MAP[id]), pool = courses.filter(c => f.includes(c.category)), good = pool.filter(c => ['fits', 'close', 'below', 'ungraded', 'confirm'].includes(assessmentFor(c).key));
     return f.length ? [...good, ...pool].filter((c, i, l) => l.findIndex(x => x.university === c.university) === i).slice(0, 2) : [];
   }
   /** Start a comparison: these courses, or the best starting pair. @param {string[]} [ids] */
@@ -544,7 +545,7 @@ const AltioraDiscover = (() => {
       'Published grades': `${asksFor(a)}${named.length ? `, with ${joinAnd(named)}` : ''}`,
       'Your predicted grades': mine(a) || (predictedLabel() || 'Not added'),
       'Required subjects': `${subj}${a.key === 'start' || subj === 'Not checked' || subj === 'None listed' ? '' : `. ${subjectFact(c, a)}`}`,
-      'Admissions test': tests.length ? joinAnd(tests) : opt.length ? `${joinAnd(opt)} (optional)` : courseRequirementRecord(c, 'admissionsTests') ? 'None listed' : 'Not checked',
+      'Admissions test': tests.length ? joinAnd(tests) : opt.length ? `${joinAnd(opt)} (optional)` : a.extras.some(e => e.test) ? 'Only some applicants' : courseRequirementRecord(c, 'admissionsTests') ? 'None listed' : 'Not checked',
       'Also asks for': extra.join(' ') || 'Nothing else listed',
       Country: COUNTRY_LABELS[c.country] ?? c.country,
       'Entry year and checks': proof(a),
@@ -576,7 +577,7 @@ const AltioraDiscover = (() => {
       <div aria-live="polite">${body}</div>
       ${cols.length > 1 && alike.length ? `<section class="alt-gap--small" data-alike><h2 class="alt-row__title">The same for ${cols.length === 2 ? 'both' : `all ${cols.length}`}</h2><dl class="alt-facts alt-facts--big">${alike.map(k => `<div><dt>${esc(k)}</dt><dd>${esc(cols[0].facts[k])}</dd></div>`).join('')}</dl></section>` : ''}
       <div data-step-end></div>
-      <section class="alt-try"><div><h2 class="alt-subheading">${cols.length < 2 ? 'Add a second course' : 'Compare another'}</h2>${near && chosen.size < MOST ? `<p class="alt-text" data-nearer>Grades nearer yours: ${esc(courseShortLabel(near))} asks for ${esc(asksFor(assessmentFor(near)))}. ${link('pick-near', 'Add it', near.id)}</p>` : ''}</div>${chosen.size < MOST && spare.length ? select('cmp-add', 'Add a saved or similar course', `<option value="">Choose a course</option>${spare.map(c => `<option value="${esc(c.id)}">${esc(courseShortLabel(c))}</option>`).join('')}`, 'data-g-change="cmp-add"') : ''}${button('all-courses', 'Find courses')}</section>
+      <section class="alt-try"><div><h2 class="alt-subheading">${cols.length < 2 ? 'Add a second course' : 'Compare another'}</h2>${near && chosen.size < MOST ? `<p class="alt-text" data-nearer>Grades nearer yours: ${esc(courseShortLabel(near))} ${assessmentFor(near).grades.boundary ? 'gives an indicative' : 'asks for'} ${esc(asksFor(assessmentFor(near)))}. ${link('pick-near', 'Add it', near.id)}</p>` : ''}</div>${chosen.size < MOST && spare.length ? select('cmp-add', 'Add a saved or similar course', `<option value="">Choose a course</option>${spare.map(c => `<option value="${esc(c.id)}">${esc(courseShortLabel(c))}</option>`).join('')}`, 'data-g-change="cmp-add"') : ''}${button('all-courses', 'Find courses')}</section>
       <p class="alt-meta alt-gap">Popular courses turn away many people who meet their grades. Compare what you’d study and where you’d live too.</p></div>`;
     G.stepEnd();
   }
