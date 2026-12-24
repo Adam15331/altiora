@@ -220,10 +220,10 @@ test('Year 12, only UK courses with no admission test: what to prepare, then wha
     [['University of Oxford', 'History BA'], ['London School of Economics', 'Finance BSc']]);
   await go(p, 'applications', 'applying');
   assert.deepEqual(await p.locator('#panel-applying section[data-stage] > h2').allInnerTexts(), ['Prepare', 'Send']);
-  const prepare = await p.locator('#applyingChecklist [data-app-row] .alt-row__title').allInnerTexts();
-  assert.ok(prepare.length >= 3 && prepare.some((/** @type {string} */ t) => /personal statement/.test(t)));
+  const prepare = await p.locator('#panel-applying [data-stage="prepare"] [data-app-row] .alt-row__title').allInnerTexts();
+  assert.ok(prepare.length >= 2 && prepare.some((/** @type {string} */ t) => /personal statement/.test(t)));
   assert.ok(!prepare.some((/** @type {string} */ t) => /^(Register for|Sit) /.test(t)), prepare.join(' | '));
-  assert.match((await p.locator('#applyingDeadlines [data-app-row] .alt-row__title').allInnerTexts()).join(' | '), /deadlines/);
+  assert.match((await p.locator('#panel-applying [data-stage="send"] [data-app-row] .alt-row__title').allInnerTexts()).join(' | '), /closing dates/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

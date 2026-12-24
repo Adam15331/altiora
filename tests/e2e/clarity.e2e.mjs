@@ -197,7 +197,7 @@ test('what they came for is in the first advice, and if something else leads, it
   const none = { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, subjects: [], predictedGrades: null };
   const first = async (/** @type {any} */ profile, /** @type {string} */ on) => {
     const { p, close } = await open(student({ ...none, ...profile }, { shortlist: [], planItems: [] }), { on });
-    const out = { title: await p.locator('#homeNow').innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), theirs: (await p.locator('[data-came] button').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.getAttribute('aria-label')))).join(''), all: await p.locator('#panel-home').innerText() };
+    const out = { title: await p.locator('#panel-home .alt-focus h2').first().innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), theirs: (await p.locator('[data-came] button').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.getAttribute('aria-label')))).join(''), all: await p.locator('#panel-home').innerText() };
     if (out.note && await p.locator('[data-came] button').count()) { await p.locator('[data-came] button').click(); await p.locator(':is(#panel-task, #panel-check):not(.hidden)').waitFor(); }
     await close();
     return out;
@@ -213,8 +213,8 @@ test('what they came for is in the first advice, and if something else leads, it
   assert.match(open_.title, /Register for the ESAT/);
   assert.match(open_.all, /Registration closes on 21 December 2026\. Oxford and Cambridge applicants sit in October/);
   const shut = await first(esat, '2026-12-23');
-  assert.match(shut.note, /Registration for the ESAT closed on 21 December 2026/);
-  assert.match(shut.all, /Did you register for the ESAT\?/);
+  assert.match(shut.title, /Did you register for the ESAT\?/, 'what they came for, asked first: the answer decides everything else about it');
+  assert.match(shut.all, /Registration closed on 21 December 2026/);
 });
 
 test('nothing being filled in or tabbed to is left under the top bar or the change note', async () => {

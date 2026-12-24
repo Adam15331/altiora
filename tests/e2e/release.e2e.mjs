@@ -143,6 +143,7 @@ test('Year 13: the first step is not dated after the next, and a missed closing 
 });
 test('one Year 13 plan across its dates: nothing past its date ever leads, whether they answer or not', async () => {
   const s = student({ yearGroup: 'Year 13', yearsUntilApplication: 0 }, { shortlist: ['uk-electrical-imperial'], deadlines: [{ id: 's', title: 'School reference deadline', date: '2027-01-08', courseId: null, done: false, owner: 'school' }] });
+  s.profile.testPlans = [{ id: 't', test: 'ESAT', status: 'taken', targetDate: '' }];   // the test is behind them: these are the application's own dates (tests.e2e.mjs has the test's)
   // What leads Home on each day, for someone who never answers, someone who missed both dates, and someone who met them.
   const DAYS = ['2027-01-06', '2027-01-10', '2027-01-14', '2027-01-20', '2027-02-20'];
   const paths = /** @type {[string, Record<string, string>, RegExp[]][]} */ ([

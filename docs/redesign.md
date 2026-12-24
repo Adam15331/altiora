@@ -273,8 +273,8 @@ draws Applications, Your story and interview practice.
   kind also get columns. Each column shows its value and date in words, so the chart is its own table. One result gets no chart and no trend.
   Practice and official scores, and mocks and homework, are never in the same chart. A dashed column is the student's own target.
 - **On a phone** the chart shows the last result, the one before it and the target. The rest are in the list below it.
-- **"What this means for your courses"** shows each saved course with the same assessment as Universities (`AltioraDiscover.fitHtml`). It reads the
-  predicted grades, says so, and links to change them. A mark never changes them.
+- **Your courses** are one line, the same verdict as Universities, folded under Grades. It opens by itself only when a saved course may need a
+  subject the student doesn't take. A mark never changes predicted grades.
 - **Check-in.** Tick what's finished; everything else is one fold. The suggested week shows the time planned against the time there is, and a
   reason that every change shares is said once.
 - **Applications** has four stages: Prepare, Send, Decisions, Enrol. A course sits in the stage it has reached and asks one question. Earlier
@@ -301,3 +301,23 @@ draws Applications, Your story and interview practice.
 
 Tests: `tests/e2e/records.e2e.mjs`. It opens every fold on these pages and fails on monospace, strong yellow, a left border, text under 14px or
 a control under 44px.
+
+### After the independent review of part B
+
+- **One record of each admissions test.** `lifecycle.js` works out where a test stands (`life.tests[id].stage`: before, open, ask, check, registered,
+  taken, missed, later, dropped) and one sentence for it (`say`). Home, My plan, Applications, saved courses, the printed summary and shared copies all
+  read it. The older rule in Applications, which looked only for the next time a window opens, is gone.
+  - Only a confirmed date can say "closed". A usual month can only ask the student to check, with the official link.
+  - Until the student answers, nothing suggests practice, and the sitting reads "if you registered".
+  - Each course keeps its own date. A later sitting is offered only for the courses whose own date is still ahead, and the others are named.
+  - Nothing moves a student to another entry year. A course that has answered, or is off the list, no longer brings its test in. STEP waits for an offer.
+- **A heading names the step its button opens**, with the date it is for. A test walks every recommendation across two entry years and fails on a pair that
+  shares no word. Asking for a reference opens what to say; working on a draft opens the statement.
+- **Applications** opens with one thing. Then come questions only the student can answer, what else can be done, what is coming, and what is done.
+  "Now" is gone. A closing date within 21 days is amber, and the sending list is in date order.
+- **My progress** opens with the latest improvement from the last 90 days: a mark or score that went up, or else a finished part of a project. After a result
+  is saved, that is where the page lands. Grades, Tests and Projects are a three-part row that jumps to each. A fall is never shown as an improvement.
+- **Interview practice** on a phone keeps the clock and Start in view. A question over 70 characters is set at 22px. At 375 × 667 any published question up to
+  130 characters is on the first screen whole; longer ones scroll behind the clock.
+
+Tests: `tests/admissions-tests.test.mjs` (every stage of every test, and the headings) and `tests/e2e/admissions.e2e.mjs` (every page and the shared copy agree).

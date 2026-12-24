@@ -91,11 +91,6 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
 
-- **Proposed, waiting for approval.** From late autumn, Applications still lists "Register for" a test whose registration has closed for the
-  student's own year, with next year's usual window beside it ("Usually opens ~20 July"). `cycleBucket` in `main.js` looks only at the next time
-  the window opens. My plan and Home already use the verified dates and say that registration has closed. The fix is for the checklist to use
-  the same record: once the date has passed, ask "Did you register?" in place of the task. This changes what is advised, so it wasn't part of the redesign.
-
 **P3**
 
 - Unexplained: on 23 December 2026 one automated check of the live site waited 30 seconds and Altiora never became ready. It began about

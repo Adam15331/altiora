@@ -81,8 +81,11 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   const text = await t.p.locator('#panel-shortlist').textContent();
   assert.match(text, /Every course on your list asks for grades well above your predicted ones/);
   assert.match(text, /Your subjects are suitable for this course, but your predicted grades \(BBB\) are below the published offer \(A\*A\*A\)\. You would also need to prepare for an admissions test \(ESAT\)/);
+  // My progress folds the same courses under the same line. Applications leads to them and doesn't say it again.
+  await t.show('progress');
+  assert.match(await t.p.locator('#panel-progress [data-ambitions] > summary').innerText(), /^Every course on your list asks for grades well above your predicted ones$/);
   await t.show('applying');
-  assert.match(await t.p.locator('#panel-applying').innerText(), /Every course on your list asks for grades well above your predicted ones/);
+  assert.equal(await t.p.locator('#panel-applying [data-app-go="shortlist"]').innerText(), 'See my saved courses');
   for (const mode of ['shortlist', 'check', 'reverse', 'compare', 'applying', 'home']) { await t.show(mode); assert.doesNotMatch(await t.p.locator('body').innerText(), /strong match|out of reach|good match|no verdict/i, mode); }
   assert.match(await t.p.locator('#panel-home [data-summary]').textContent(), /ambitious at BBB/);
   await t.p.locator('#panel-home [data-advice] [data-g="advice"]', { hasText: 'Compare courses' }).click();
