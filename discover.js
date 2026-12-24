@@ -337,8 +337,8 @@ const AltioraDiscover = (() => {
       ${fold('Courses to check', two(i => title(i) + groupsHtml(sets[i].check, c => whyText(read[i](c)), 'Nothing to check.')), 'data-uncertain')}
       ${fold('Courses missing a subject', two(i => title(i) + groupsHtml(sets[i].missing, c => whyText(read[i](c)), 'None.')), 'data-missing')}</div>`;
   }
-  // Outside the IB there is no Higher Level to take: the course wants the harder maths, say.
-  const needWords = r => joinAnd(r.need.map(x => (profile().qualificationSystem !== 'IB' && / at Higher Level$/.test(x) ? `more advanced ${x.replace(/ at Higher Level$/, '')}` : x)));
+  // Outside the IB there is no Higher Level to take: they take the subject, and the course wants the harder maths, say.
+  const needWords = r => joinAnd(r.need.map(x => (profile().qualificationSystem !== 'IB' && ((r.why === 'level' && x === 'Mathematics') || / at Higher Level$/.test(x)) ? `more advanced ${x.replace(/ at Higher Level$/, '')}` : x)));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const comboName = i => { const own = profile().subjects ?? []; return own.length && same(cs.combos[i], own) ? 'your subjects' : `idea ${letter(i)}`; };
   const col = i => (comboName(i) === 'your subjects' ? 'Yours' : cap(comboName(i)));

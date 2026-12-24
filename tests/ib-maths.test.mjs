@@ -136,6 +136,19 @@ test('the row, its records and its page say it in the same words', () => {
   assert.equal(Ib.mathsText({ hl: 'unstated', sl: 'none' }), 'Not confirmed. If you take Applications and Interpretation, ask the university.');
 });
 
+test('a shared copy says the same, in the published format', () => {
+  const Shared = /** @type {any} */ (require('../shared-context.js')), Schemas = /** @type {any} */ (require('../context-schema.js')), ids = ['uk-cs-cambridge', 'uk-economics-lse'];
+  const profile = { qualificationSystem: 'IB', yearGroup: 'Year 13', yearsUntilApplication: 0, subjects: [AI, ...REST], predictedGrades: '45', currentGrades: {}, testPlans: [], achievements: [], statementDrafts: {}, interests: [], applicationTasks: {} };
+  const readings = Object.fromEntries(ids.map(id => [id, read(id, profile.subjects)])), by = (/** @type {(id: string) => any} */ f) => Object.fromEntries(ids.map(id => [id, f(id)]));
+  const copy = JSON.parse(Shared.toText(Shared.buildContext({ include: Shared.SECTIONS.map((/** @type {any} */ s) => s.id), createdAt: '2026-12-24T08:00:00.000Z', profile, targets: ids.map(course),
+    records: by(id => Records.recordsFor({ config, cycle, course: course(id) })), comparisons: by(id => readings[id].result), assessments: readings })));
+  assert.deepEqual(Schemas.validate(Schemas.CONTEXT, copy), []);
+  const [no, ask] = ids.map(id => copy.gapAnalysis.find((/** @type {any} */ g) => g.courseId === id));
+  assert.equal(no.assessment.label, 'Missing a required subject');
+  assert.ok(no.checks.some((/** @type {any} */ c) => c.status === 'not-met' && /Analysis and Approaches/.test(c.required) && /Applications and Interpretation/.test(c.yours)));
+  assert.equal(ask.assessment.label, 'Subject requirement to confirm');
+});
+
 test('the data can’t claim more than its evidence', () => {
   const base = ib('uk-cs-cambridge'), errors = (/** @type {any} */ change) => { /** @type {any[]} */ const out = [], e = { ...structuredClone(base), ...change }; for (const k in e) if (e[k] === undefined) delete e[k]; validateEntry(e, 'uk-cs-cambridge.ib', '2026-12-24', out, 'qualification', { snippetsRequiredFrom: '2026-10-19', year: 2027 }); return out.map(o => o.message).join(' | '); };
   assert.deepEqual(base.maths, { hl: 'AA', sl: 'none', from: 'quote' });

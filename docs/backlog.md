@@ -104,16 +104,7 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
   pages uses them, but the profile and the printed summary share some. Remove them with those two pages.
 - The course and field pages still say "Check your subjects against real courses". True, but narrower than what Altiora now is.
 
-**Found in the review of December 2026**
-
-- **P2. IB maths course not confirmed.** 82 IB records require maths, and Altiora holds nothing from the page that says whether Applications and Interpretation counts.
-  Students taking it are asked to check, so nobody is told they fit. LSE, UCL Mathematics, Oxford Economics and Engineering, and HKUST matter most.
-  Evidence: `"hl":"unstated"` in `data/requirements/2027.js`. Each needs one line quoted from the page.
-- **P2. Forecast or actual results.** Altiora doesn’t know which a student will apply with. NUS Medicine asks for supplementary qualifications only with forecast
-  IB results, so Altiora says both and plans for neither. To plan for it, the profile would need to hold how they’ll apply, and someone would need to
-  confirm which qualifications NUS accepts.
-- **P2. Higher Level grades.** The IB prediction is one total. UCL Pharmacy and Glasgow Mechanical Engineering hold their Higher Level scores as data, so they stay amber until
-  current grades are added. Other IB courses hold them in words, and can be green with a line saying to read the conditions.
+Problems in the admissions data have their own list: [data-quality-backlog.md](data-quality-backlog.md).
 
 ## Unable to reproduce
 
