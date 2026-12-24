@@ -12,7 +12,7 @@ import { CSP, cspMeta } from '../scripts/lib/site-pages.mjs';
 
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const tracked = (/** @type {string[]} */ ...globs) => execFileSync('git', ['ls-files', '-co', '--exclude-standard', ...globs], { cwd: ROOT, encoding: 'utf8' })
-  .split('\n').filter(f => f && fs.existsSync(path.join(ROOT, f)));
+  .split('\n').filter(f => f && !f.startsWith('prototype/') && fs.existsSync(path.join(ROOT, f)));   // the site. prototype-separation.test.mjs keeps the prototype off main
 const HTML = tracked('*.html');
 // JavaScript the site serves to a browser (not the Node tooling or the tests).
 const SHIPPED_JS = tracked('*.js').filter(f => !/^(scripts|tests|node_modules|research)\//.test(f));

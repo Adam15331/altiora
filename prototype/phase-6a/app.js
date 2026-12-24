@@ -210,13 +210,18 @@
   /* ─── Interests and fields ─── */
   const need = all => { const by = {}; all.forEach(c => (c.requirements?.essential ?? []).forEach(k => { by[k] = (by[k] ?? 0) + 1; })); return Object.entries(by).filter(([, k]) => k >= all.length * 0.4).sort((x, y) => y[1] - x[1]).map(([k]) => k.replace('Mathematics_Standard', 'Mathematics').replace('Mathematics_Advanced', 'Further Mathematics').replace(/_/g, ' ')); };
   const ART = { sciences: 'natural-sciences', physics: 'physics', engineering: 'engineering', cs: 'cs', mathematics: 'mathematics', economics: 'economics', business: 'business', medicine: 'medicine', psychology: 'psychology', law: 'law', architecture: 'architecture' };
-  // Fields saved on the live site carry over until the student changes them here.
-  function ideas() {
-    let own2; try { own2 = JSON.parse(localStorage.getItem('ideas')) ?? {}; } catch { own2 = {}; }
-    const p = me();
-    return { liked: own2.liked ?? [], kept: (own2.kept ?? [...new Set([...(p.candidateFields ?? []), ...(p.interests ?? [])])]).filter(IDEAS.byId) };
+  // Saved fields have one home: candidateFields, the list the live site already reads and writes. Interests picked are kept beside it.
+  const bag = () => { try { return JSON.parse(localStorage.getItem('ideas')) ?? {}; } catch { return {}; } };
+  const ideas = () => ({ liked: bag().liked ?? [], kept: [...new Set(S.getCandidateFields())].filter(IDEAS.byId) });
+  const setLiked = liked => localStorage.setItem('ideas', JSON.stringify({ liked, carried: true }));
+  const setFields = l => S.setProfile({ candidateFields: [...new Set(l)] });   // ids this version doesn't know stay in the list
+  // Once only: fields kept in the two older places join the list. After that they are never read again, so a removed field can't return.
+  function carryFields() {
+    const { liked = [], kept, carried } = bag(); if (carried) return;
+    const now = S.getCandidateFields(), next = [...new Set(kept ?? [...now, ...(me().interests ?? []).filter(IDEAS.byId)])];
+    if (next.join() !== now.join()) setFields(next);
+    setLiked(liked);
   }
-  const setIdeas = x => localStorage.setItem('ideas', JSON.stringify({ ...ideas(), ...x }));
   const low = t => (/^English/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)), like = k => low(IDEAS.LIKES.find(x => x[0] === k)[1]);
   const keeper = i => { const on = ideas().kept.includes(i.id); return btn('keep-idea', on ? 'Saved' : 'Save', { id: i.id, kind: 'text', more: ` aria-pressed="${on}" aria-label="${on ? 'Saved' : 'Save'} field: ${esc(i.name)}"` }); };
   const ideaRow = ({ i }) => `<li class="row"><a class="row__go row__go--idea" href="#field-${i.id}"><span class="row__name">${esc(i.name)}</span><span class="row__text">${esc(i.line)}</span></a>${keeper(i)}</li>`;
@@ -440,9 +445,9 @@
     unsave: id => { const l = [...S.getShortlist()]; S.removeFromShortlist(id); say(`${E.short(E.byId(id))} removed.`, () => { S.addToShortlist(id); S.reorderTargets(l); }); draw({ keep: true }); },
     'field-courses': id => { find = { q: '', field: id, country: '', fit: false, max: 20 }; to('courses'); },
     'f-fit': () => { find.fit = !find.fit; draw({ keep: true }); }, more: () => { find.max += 20; draw({ keep: true }); }, clear: () => { find = { q: '', field: '', country: '', fit: false, max: 20 }; draw({ keep: true }); },
-    like: id => { const { liked } = ideas(); allIdeas = false; picking = true; setIdeas({ liked: liked.includes(id) ? liked.filter(x => x !== id) : [...liked, id] }); draw({ keep: true }); },
+    like: id => { const { liked } = ideas(); allIdeas = false; picking = true; setLiked(liked.includes(id) ? liked.filter(x => x !== id) : [...liked, id]); draw({ keep: true }); },
     'done-picking': () => { picking = false; draw(); }, 'pick-again': () => { picking = true; draw(); },
-    'keep-idea': id => { const { kept } = ideas(), on = kept.includes(id), put = l => setIdeas({ kept: l }); put(on ? kept.filter(x => x !== id) : [...kept, id]); say(`${IDEAS.byId(id).name} ${on ? 'removed from' : 'added to'} saved fields.`, () => put(kept)); draw({ keep: true }); },
+    'keep-idea': id => { const kept = S.getCandidateFields(), on = kept.includes(id); setFields(on ? kept.filter(x => x !== id) : [...kept, id]); say(`${IDEAS.byId(id).name} ${on ? 'removed from' : 'added to'} saved fields.`, () => setFields(kept)); draw({ keep: true }); },
     'all-ideas': () => { allIdeas = true; draw({ keep: true }); },
     forget: id => { const [kind, k] = id.split('|'), was = me()[kind].find(x => x.id === k); S.removeRecord(kind, k); say('Removed.', () => S.addRecord(kind, was)); draw({ keep: true }); },
     calendar: () => { const e = AltioraDeadlines.calendarEvents(dated(E.position())); save('altiora-dates.ics', 'text/calendar', AltioraCalendar.buildIcs(e, { now: new Date() })); },
@@ -484,6 +489,7 @@
   });
   window.addEventListener('hashchange', () => { hush(); if (holding) { holding = false; draw({ keep: true }); window.scrollTo(0, 0); $('main').focus({ preventScroll: true }); } else draw(); });
 
+  carryFields();
   strap();
   const dropped = localStorage.getItem('drop'); if (dropped) { localStorage.removeItem('drop'); trial = start(); trial.subjects = trial.subjects.filter(s => s !== dropped); draw({ keep: true }); } else draw();
 })();
