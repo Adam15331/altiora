@@ -1963,153 +1963,91 @@ function summarySubjectRows() {
 }
 
 function buildCounselorSummaryHtml() {
-  const p       = AltioraState.getProfile();
-  const sysLbl  = p.qualificationSystem
-    ? (qualificationMappings[p.qualificationSystem]?.systemLabel ?? p.qualificationSystem) : null;
-  const stage   = p.stage && STAGES[p.stage] ? STAGES[p.stage].name : null;
-  const fields  = activeCandidateFields().map(f => CATEGORY_LABEL_MAP[f]);
-  const saved   = savedCourses();
-  const none = txt => `<p class="cs-none">${esc(txt)}</p>`;
+  const p = AltioraState.getProfile(), sys = p.qualificationSystem, saved = savedCourses(), pinned = activeCandidateFields(), ctx = planningContext();
+  const none = txt => `<p class="alt-text">${esc(txt)}</p>`;
+  const part = (id, title, body, whole) => `<section class="sum__part${whole ? ' sum__part--whole' : ''}" aria-labelledby="${id}"><h2 class="alt-subheading" id="${id}">${title}</h2>${body}</section>`;
+  if (!saved.length && !(p.subjects ?? []).length) {
+    return `<div class="alt-page alt-wide"><h1 class="alt-heading">Your summary</h1>
+      <p class="alt-text">A page to print for a parent, teacher or counsellor. It starts with your subjects.</p>
+      <p class="sum__start"><button type="button" class="alt-action alt-action--main" data-open-profile="subjects">Add my subjects</button></p></div>`;
+  }
 
-  /* ── Snapshot ── */
-  const snapshot = `
-    <dl class="cs-dl">
-      <div><dt>Qualification</dt><dd>${sysLbl ? esc(sysLbl) : 'Not set'}</dd></div>
-      <div><dt>Year group</dt><dd>${p.yearGroup ? esc(p.yearGroup) : 'Not set'}</dd></div>
-      <div><dt>Stage</dt><dd>${stage ? esc(stage) : 'Not set'}</dd></div>
-      <div><dt>Fields of interest</dt><dd>${fields.length ? esc(fields.join(' · ')) : 'None kept yet'}</dd></div>
-    </dl>`;
+  /* ── Who and when ── */
+  const facts = [
+    ['Year', p.yearGroup],
+    ['Qualification', sys ? qualificationMappings[sys]?.systemLabel ?? sys : ''],
+    ['Starting university', p.entryUnsure ? 'Not sure yet' : ctx.entryYear],
+    ['Interested in', pinned.map(f => CATEGORY_LABEL_MAP[f]).join(', ')],
+  ].filter(([, v]) => v);
 
-  /* ── Subjects & predicted grades ── */
+  /* ── Subjects and predicted grades ── */
   const { rows: subjRows, note: subjNote } = summarySubjectRows();
-  const subjectsHtml = subjRows.length
-    ? `<ul class="cs-list">${subjRows.map(r =>
-        `<li><span class="cs-list__main">${esc(r.subject)}</span> <span class="cs-list__side">${r.grade ? esc(r.grade) : '—'}</span></li>`).join('')}</ul>
-       ${subjNote ? none(subjNote) : ''}`
+  const subjects = subjRows.length
+    ? `<ul class="sum__subjects">${subjRows.map(r => `<li><span>${esc(r.subject)}</span>${r.grade && sys !== 'IB' ? `<strong>${esc(r.grade)}</strong>` : ''}</li>`).join('')}</ul>
+       ${subjNote ? none(subjNote) : sys === 'IB' ? `<p class="alt-text">Predicted total: <strong>${esc(subjRows.find(r => r.grade)?.grade)} points</strong></p>` : ''}`
     : none(subjNote);
 
-  /* ── Shortlist by verdict, with each course's requirement ── */
-  const gradeKey = SYSTEM_GRADE_KEY[p.qualificationSystem];
+  /* ── Courses, each with its offer and how it compares ── */
+  const gradeKey = SYSTEM_GRADE_KEY[sys];
   const reqFor = c => {
     const raw = gradeKey ? c.grades?.[gradeKey] : null;
     // A figure without a checked record says so, as the cards do.
-    if (raw != null && raw !== '') return gradeChecked(c, gradeKey) ? String(raw) : `${raw} (not verified)`;
-    if (c.holisticAdmission) return 'holistic — no fixed offer';
-    return 'not published';
+    if (raw != null && raw !== '') return `<strong>${esc(raw)}</strong>${gradeChecked(c, gradeKey) ? '' : ' (not verified)'}`;
+    return c.holisticAdmission ? 'No set grades' : 'Not published';
   };
-  let shortlistHtml;
-  if (!saved.length) {
-    shortlistHtml = none('No courses saved yet.');
-  } else {
-    const groups = AltioraAssessment.KEYS.map(key => ({
-      label: AltioraAssessment.KINDS[key].group, items: saved.filter(c => assessmentFor(c).key === key),
-    })).filter(g => g.items.length);
-    shortlistHtml = groups.map(g => `
-      <div class="cs-group">
-        <span class="cs-group__label">${esc(g.label)} (${g.items.length})</span>
-        <ul class="cs-list">${g.items.map(c => `
-          <li>
-            <span class="cs-list__main">${esc(c.name)} — ${esc(c.university)}<span class="cs-list__sub">${esc(COUNTRY_LABELS[c.country] ?? c.country)}. ${esc(assessmentFor(c).explanation)}</span></span>
-            <span class="cs-list__side"> ${esc(reqFor(c))}</span>
-          </li>`).join('')}</ul>
-      </div>`).join('');
-    const bal = shortlistBalance(saved);
-    shortlistHtml += `
-      <p class="cs-counsel"><strong>${esc(bal.headline)}</strong> ${esc(bal.advice)} ${adviceLabelHtml()}</p>
-      ${bal.lines.map(l => `<p class="cs-none">${esc(l)}</p>`).join('')}`;
-  }
+  const order = saved.map(c => ({ c, a: assessmentFor(c) })).sort((x, y) => AltioraAssessment.KEYS.indexOf(x.a.key) - AltioraAssessment.KEYS.indexOf(y.a.key));
+  const list = order.length ? `<ul class="sum__courses">${order.map(({ c, a }) => `
+        <li><div><h3 class="alt-row__title">${esc(c.name)}</h3><p class="alt-meta">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</p></div>
+          <p class="sum__offer"><span class="alt-meta">Usual offer</span> ${reqFor(c)}</p>
+          <p class="sum__fit">${esc(a.explanation)}</p></li>`).join('')}</ul>` : none('No courses saved yet.');
 
-  /* ── Admission tests across the shortlist (typical windows only) ── */
+  /* ── Admissions tests across the saved courses (typical windows only) ── */
   const life = AltioraGuide.position().life;
   const tests = [...new Set(saved.flatMap(c => Array.isArray(c.admissionTests) ? c.admissionTests : []))]
     .sort((a, b) => (testInfoFor(a)?.regOpensMonth ?? 98) - (testInfoFor(b)?.regOpensMonth ?? 98) || a.localeCompare(b));
-  // Optional marker — the SAME wording the course cards use, via the same
-  // testRelationFor. Strict: a test reads optional here only when EVERY
-  // saved course carrying it stores the optional relation; one required
-  // carrier keeps the plain (required) rendering.
-  const testOptionalEverywhere = t => saved
-    .filter(c => (Array.isArray(c.admissionTests) ? c.admissionTests : []).includes(t))
-    .every(c => testRelationFor(c, t) === 'optional-lower-offer');
-  const testsHtml = tests.length
-    ? `<ul class="cs-list">${tests.map(t => {
-        const i = testInfoFor(t);
-        const label = i?.name ?? t;
-        const shown = testOptionalEverywhere(t) ? `${label} optional — can lower the offer` : label;
-        return `<li>
-          <span class="cs-list__main">${esc(shown)}${i?.fullName ? `<span class="cs-list__sub">${esc(i.fullName)}</span>` : ''}</span>
-          <span class="cs-list__side"> ${esc(life.tests[t] ? life.tests[t].say : i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}${i ? ` ${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}` : ''}</span>
-        </li>`;
-      }).join('')}</ul>
-      <p class="cs-none">Confirm every date on the test's official site.</p>`
-    : none(saved.length ? 'No admission tests across these courses.' : 'No courses saved, so no tests to list.');
+  // A test reads optional only when EVERY saved course carrying it stores the optional relation (testRelationFor, as the cards do).
+  const optional = t => saved.filter(c => (Array.isArray(c.admissionTests) ? c.admissionTests : []).includes(t)).every(c => testRelationFor(c, t) === 'optional-lower-offer');
+  const testList = tests.length ? `<ul class="sum__tests">${tests.map(t => {
+    const i = testInfoFor(t), say = life.tests[t] ? life.tests[t].say : i ? `Registration: ${i.typicalRegistrationWindow}` : 'Check the official site';
+    return `<li><div><h3 class="alt-row__title">${esc(i?.name ?? t)}${optional(t) ? ' <span class="alt-opt">(optional, can lower the offer)</span>' : ''}</h3>${i?.fullName ? `<p class="alt-meta">${esc(i.fullName)}</p>` : ''}</div>
+          <div><p>${esc(say.charAt(0).toUpperCase() + say.slice(1))}</p>${i ? `<p class="alt-meta">${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}</p>` : ''}</div></li>`;
+  }).join('')}</ul><p class="alt-meta">Confirm every date on the test’s official site.</p>` : none(saved.length ? 'None for these courses.' : 'No courses saved, so no tests to list.');
 
-  /* ── Story bank ── */
-  const entries = AltioraState.getAchievements();
-  const pinned  = activeCandidateFields();
-  const yrs     = studentYears();
-  let storyHtml;
-  if (!entries.length && !pinned.length) {
-    storyHtml = none('Nothing in the story bank yet.');
-  } else {
-    const perField = pinned.map(f => {
-      const tagged = entries.filter(a => (a.fields || []).includes(f));
-      return `<li>
-        <span class="cs-list__main">${esc(CATEGORY_LABEL_MAP[f])}</span>
-        <span class="cs-list__side"> ${tagged.length ? `${tagged.length} ${tagged.length === 1 ? 'entry' : 'entries'}` : 'none yet'}</span>
-      </li>`;
-    }).join('');
-    const general = entries.filter(a => !(a.fields || []).length).length;
-    // One counsel line per DISTINCT piece of advice. In the application year
-    // the thin-story counsel is field-agnostic, so two thin fields would
-    // otherwise print the identical sentence twice — merge their labels
-    // instead, and name the field so the reader knows what it refers to.
-    const byText = new Map();
-    pinned.forEach(f => {
-      const tagged = entries.filter(a => (a.fields || []).includes(f));
-      const { text } = storyCounsel(CATEGORY_LABEL_MAP[f], tagged, yrs);
-      byText.set(text, [...(byText.get(text) ?? []), CATEGORY_LABEL_MAP[f]]);
-    });
-    const counselLines = [...byText.entries()].map(([text, labels]) => {
-      // Only prefix when the sentence doesn't already name the field itself.
-      const named = labels.some(l => text.includes(l));
-      const prefix = named ? '' : `${labels.join(' & ')}: `;
-      return `<p class="cs-counsel">${esc(prefix + text)} ${adviceLabelHtml()}</p>`;
-    }).join('');
-    storyHtml = `
-      <p class="cs-lead">${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} total${general ? `, ${general} untagged` : ''}.</p>
-      ${perField ? `<ul class="cs-list">${perField}</ul>` : ''}
-      ${counselLines || (pinned.length ? '' : none('Pin fields in the planner to track a story per field.'))}`;
-  }
+  /* ── Activities: how many, never what they say ── */
+  const entries = AltioraState.getAchievements(), inField = f => entries.filter(a => (a.fields || []).includes(f)), general = entries.filter(a => !(a.fields || []).length).length;
+  const count = n => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+  const story = entries.length || pinned.length
+    ? `<p class="alt-text">${entries.length ? `${count(entries.length)} recorded.` : 'Nothing recorded yet.'}${entries.length ? ` ${[...pinned.map(f => `${CATEGORY_LABEL_MAP[f]}: ${inField(f).length || 'none yet'}`), ...(general ? [`Not linked to a field: ${general}`] : [])].join(' · ')}` : ''}</p>` : none('Nothing recorded yet.');
 
-  // Generation date: a real timestamp on a snapshot artifact is honest and
-  // necessary (it tells the reader how current the page is). It is NOT an
-  // admissions date — no deadline is ever asserted anywhere in this document.
-  const generated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  /* ── What to talk about: Altiora's advice, in one place and labelled once ── */
+  const bal = saved.length ? shortlistBalance(saved) : null, yrs = studentYears(), byText = new Map();
+  // One line per DISTINCT piece of advice: thin fields can share the same sentence.
+  pinned.forEach(f => { const { text } = storyCounsel(CATEGORY_LABEL_MAP[f], inField(f), yrs); byText.set(text, [...(byText.get(text) ?? []), CATEGORY_LABEL_MAP[f]]); });
+  const talk = [...(bal ? [`<strong>${esc(bal.headline)}</strong> ${esc(bal.advice)}`, ...bal.lines.map(esc)] : []),
+    ...[...byText].map(([text, labels]) => esc(`${labels.some(l => text.includes(l)) ? '' : `${labels.join(' and ')}: `}${text}`))];
 
+  const made = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   return `
-    <div class="cs-doc">
-      <header class="cs-doc__header">
-        <div>
-          <h1 class="cs-doc__title">Counselor summary</h1>
-          <p class="cs-doc__sub">A snapshot of this student's university planning, compiled from Altiora.</p>
-        </div>
-        <button type="button" class="cs-print-btn" data-do-print>Print / Save as PDF</button>
-      </header>
-      <p class="cs-backup-line">This page is a printed snapshot. To keep your working data,
-        <button type="button" class="cs-backup-link" data-backup-export>back it up to a file</button> —
-        it saves to your device and restores on any other.</p>
-
-      <section class="cs-section"><h2 class="cs-section__head">Snapshot</h2>${snapshot}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Subjects &amp; predicted grades</h2>${subjectsHtml}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Course shortlist</h2>${shortlistHtml}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Admission tests</h2>${testsHtml}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Story bank</h2>${storyHtml}</section>
-
-      <footer class="cs-doc__foot">
-        <p>Generated ${esc(generated)} · usealtiora.com</p>
-        <p><strong>Always verify all requirements, deadlines and test dates with universities directly.</strong>
-          Altiora matches on subjects and published typical offers; it is a planning aid, not an admissions decision.</p>
-      </footer>
+    <div class="alt-page alt-wide sum">
+      <div class="sum__bar">
+        <p class="alt-text"><strong>To print or save for a parent, teacher or counsellor.</strong> It holds what you see below: your subjects, predicted grades, saved courses, tests and how many activities you’ve recorded. Your notes, current grades, story and statement drafts are not in it.</p>
+        <button type="button" class="alt-action" data-do-print>Print or save as PDF</button>
+      </div>
+      <article class="sum__page">
+        <header class="sum__head">
+          <h1 class="alt-heading">University plan</h1>
+          <p class="alt-meta">Prepared with Altiora on ${esc(made)}</p>
+          <p class="sum__name" aria-hidden="true">Name</p>
+          <dl class="sum__facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        </header>
+        ${part('sumSubjects', 'Subjects and predicted grades', subjects)}
+        ${part('sumCourses', 'Courses I’m considering', list)}
+        ${part('sumTests', 'Admissions tests', testList)}
+        ${part('sumStory', 'Activities', story, true)}
+        <div class="sum__end">${talk.length ? part('sumTalk', 'To talk about', `${adviceLabelHtml()}<ul class="sum__talk">${talk.map(t => `<li>${t}</li>`).join('')}</ul>`, true) : ''}
+        <footer class="sum__foot"><p>Always check requirements, deadlines and test dates with each university. Altiora compares subjects and published offers. It is a planning aid, not an admissions decision. usealtiora.com</p></footer></div>
+      </article>
+      <p class="alt-meta sum__after">This is a picture of your plan today. To keep the plan itself, <button type="button" class="alt-link alt-link--tap" data-backup-export>save it to a file</button>.</p>
     </div>`;
 }
 
@@ -2404,7 +2342,7 @@ function storyCounsel(label, entries, yrs, opts = {}) {
     } else if (yrs === 1) {
       text = `Your ${label} story has room to grow — one focused project or role is worth more than many small additions.`;
     } else { // yrs === 0 — the application year
-      text = `Focus on telling the strongest version of what you already have; your reflections above are the raw material.`;
+      text = `Focus on telling the strongest version of what you already have; your reflections are the raw material.`;
     }
   }
   return { text, tone };
