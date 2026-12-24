@@ -288,16 +288,16 @@ draws Applications, Your story and interview practice.
 
 | Phone, 390 × 844 | Words before | Words after | Height before | Height after |
 |---|---|---|---|---|
-| My progress, nothing logged | 110 | 77 | 1484 | 1518 |
-| My progress, filled in | 244 | 218 | 3235 | 3219 |
+| My progress, nothing logged | 110 | 85 | 1484 | 1544 |
+| My progress, filled in | 244 | 208 | 3235 | 3064 |
 | Check-in | 73 | 69 | 1306 | 1282 |
 | Check-in, suggested week | 225 | 163 | 1787 | 1761 |
-| Applications, a year early | 399 | 170 | 2815 | 2341 |
-| Applications, applying now | 421 | 178 | 3258 | 2350 |
+| Applications, a year early | 399 | 167 | 2815 | 2095 |
+| Applications, applying now | 421 | 185 | 3258 | 2447 |
 | Your story, empty | 387 | 170 | 3215 | 2415 |
 | Your story, filled in | 515 | 207 | 4645 | 2784 |
 | Your story, statement reviewed | 603 | 294 | 5348 | 3547 |
-| Interview practice | 340 | 81 | 2780 | 1672 |
+| Interview practice | 340 | 65 | 2780 | 1545 |
 
 Tests: `tests/e2e/records.e2e.mjs`. It opens every fold on these pages and fails on monospace, strong yellow, a left border, text under 14px or
 a control under 44px.
