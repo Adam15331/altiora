@@ -17,7 +17,7 @@ None open.
 
 ## S2
 
-- **IB maths course not confirmed on 82 records.** The page’s own words aren’t held, so students taking Applications and Interpretation are asked to check. LSE, UCL Mathematics,
+- **IB maths course not confirmed on 79 records.** The page’s own words aren’t held, so students taking Applications and Interpretation are asked to check. LSE, UCL Mathematics,
   Oxford Economics and Engineering, and HKUST matter most. Evidence: `"hl":"unstated"` in `data/requirements/2027.js`.
 - **HKUST Computer Science, Engineering and Mathematics, A-Level AAA.** The IB figures beside them were withdrawn because they describe students who got in, and the A-Level ones may too. No quote is held.
 - **Verified without a quote.** 66 IB and 24 A-Level rows are marked verified and were checked by a person before quotes were required. They can’t be checked again without opening the page.
