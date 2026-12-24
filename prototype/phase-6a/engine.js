@@ -5,12 +5,10 @@
  * saved profile to those modules (assessorFor, planningContext, position).
  * What is new is a filter: week() keeps a suggestion only when keep.js says
  * its kind belongs in a plan and its time has come. */
-/* global courses, qualificationMappings, admissionTestInfo, KEEP, AltioraRequirementsConfig, AltioraRequirementCycles, AltioraRequirementRecords, AltioraRequirementsView, AltioraTargetComparison, AltioraAssessment,
+/* global IDEAS, courses, qualificationMappings, admissionTestInfo, KEEP, AltioraRequirementsConfig, AltioraRequirementCycles, AltioraRequirementRecords, AltioraRequirementsView, AltioraTargetComparison, AltioraAssessment,
    AltioraGradeScales, AltioraOfficialDates, AltioraTestSittings, AltioraDeadlines, AltioraInterviewData, AltioraInterviewView, AltioraRoadmap, AltioraCounsel, AltioraState */
 const Engine = (() => {
   const A = AltioraAssessment, S = AltioraState, Scales = AltioraGradeScales;
-  const FIELDS = [['engineering', 'Engineering'], ['cs', 'Computer science'], ['mathematics', 'Mathematics'], ['economics', 'Economics and finance'], ['business', 'Business'], ['sciences', 'Natural sciences'],
-    ['medicine', 'Medicine'], ['psychology', 'Psychology'], ['law', 'Law'], ['architecture', 'Architecture']];
   const COUNTRY = { UK: 'UK', US: 'US', CA: 'Canada', SG: 'Singapore', HK: 'Hong Kong', IE: 'Ireland', ES: 'Spain' };
   const START = { SG_A_Level: 1 };
   const list = [...new Map(courses.map(c => [`${c.university}|${c.name}`, c])).values()];
@@ -78,9 +76,13 @@ const Engine = (() => {
     return options.filter(s => !p.subjects.includes(s)).map(s => { const of = assessor({ ...p, subjects: [...p.subjects, s] }); return { subject: s, courses: out.filter(c => A.standing(of(c)).kind === 'fits') }; })
       .filter(x => x.courses.length).sort((x, y) => y.courses.length - x.courses.length);
   }
-  const inField = (l, f) => l.filter(c => c.category === f);
-  const fields = (of = assess) => FIELDS.map(([id, name]) => { const all = inField(list, id), k = kind => all.filter(c => A.standing(of(c)).kind === kind); return { id, name, all, fits: k('fits'), check: k('check'), missing: k('missing') }; })
-    .sort((a, b) => b.fits.length / b.all.length - a.fits.length / a.all.length || a.missing.length / a.all.length - b.missing.length / b.all.length);
+  // How the checked courses are grouped on screen. Economics and psychology are shown apart from the other social sciences.
+  const ALONE = ['economics', 'psychology'], groupOf = c => { const i = IDEAS.byId(IDEAS.home(c)); return ALONE.includes(i.id) ? i.id : `all-${i.area}`; };
+  const GROUPS = [...new Set(list.map(groupOf))].map(id => [id, id.startsWith('all-') ? IDEAS.areas.find(a => `all-${a.id}` === id).name : IDEAS.byId(id).name]);
+  // A group, or one field with the wider degrees that offer it.
+  const inField = (l, f) => { if (f.startsWith('all-')) return l.filter(c => groupOf(c) === f || `all-${IDEAS.areaOf(IDEAS.byId(IDEAS.home(c))).id}` === f); const i = IDEAS.byId(f), of = IDEAS.every(i, list); return l.filter(c => of.includes(c)); };
+  const fields = (of = assess) => GROUPS.map(([id, name]) => { const all = list.filter(c => groupOf(c) === id), k = kind => all.filter(c => A.standing(of(c)).kind === kind); return { id, name, all, fits: k('fits'), check: k('check'), missing: k('missing') }; })
+    .sort((a, b) => b.fits.length - a.fits.length || b.all.length - a.all.length);
 
   /* ─── The shortlist ─── */
   const saved = () => S.getShortlist().map(byId).filter(Boolean);
@@ -88,7 +90,7 @@ const Engine = (() => {
   function closer(l) {
     const target = l.find(c => ['below', 'missing', 'gap'].includes(assess(c).key)) ?? l[0];
     if (!target || !S.getProfile().predictedGrades) return null;
-    const ids = new Set(l.map(c => c.id)), found = A.alternatives({ target: wrap(target), courses: inField(list, target.category).filter(c => !ids.has(c.id)).map(c => wrap(c)) });
+    const ids = new Set(l.map(c => c.id)), found = A.alternatives({ target: wrap(target), courses: list.filter(c => c.category === target.category).filter(c => !ids.has(c.id)).map(c => wrap(c)) });
     return { target, ...found };
   }
 
@@ -142,7 +144,7 @@ const Engine = (() => {
     }
   }
 
-  return { FIELDS, COUNTRY, list, byId, cycle, uni, degree, short, records, url, interview, planning, assessor, assess, wrap, difference, weights, additions, fields, inField, saved, review, closer, position, week, apply, Scales, A, S,
+  return { GROUPS, groupOf, COUNTRY, list, byId, cycle, uni, degree, short, records, url, interview, planning, assessor, assess, wrap, difference, weights, additions, fields, inField, saved, review, closer, position, week, apply, Scales, A, S,
     get today() { return today; }, set today(d) { today = d; }, offers: () => AltioraRequirementsView };
 })();
 globalThis.Engine = Engine;

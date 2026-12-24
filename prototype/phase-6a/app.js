@@ -7,7 +7,7 @@
  *
  * Each function returns HTML. Judgements come from engine.js, which asks the
  * live site's modules. Nothing here is linked from the live site. */
-/* global IDEAS, Engine, STUDENTS, KEEP, AltioraState, AltioraAssessment, AltioraGradeScales, AltioraDeadlines, qualificationMappings, fieldProfiles, window, document, location, localStorage, Blob, URL, setTimeout, clearTimeout */
+/* global IDEAS, Engine, STUDENTS, KEEP, AltioraState, AltioraAssessment, AltioraGradeScales, AltioraDeadlines, qualificationMappings, window, document, location, localStorage, IntersectionObserver, Blob, URL, setTimeout, clearTimeout */
 (() => {
   const S = AltioraState, E = Engine, A = AltioraAssessment;
   const $ = id => document.getElementById(id);
@@ -33,7 +33,7 @@
   let trial = null, find = { q: '', field: '', country: '', fit: false, max: 20 }, pair = [], allIdeas = false, moreSubjects = false, undo = null;
 
   const me = () => S.getProfile(), subjects = () => me().subjects ?? [], has = () => subjects().length >= 2;
-  const field = id => E.FIELDS.find(f => f[0] === id)?.[1] ?? id;
+  const field = id => E.GROUPS.find(g => g[0] === id)?.[1] ?? IDEAS.byId(id)?.name ?? IDEAS.areas.find(a => `all-${a.id}` === id)?.name ?? id;
   const isSaved = id => S.isInShortlist(id);
 
   /* ─── One course in one line ─── */
@@ -72,13 +72,13 @@
   /* ─── Public homepage ─── */
   function home() {
     const base = { ...me(), qualificationSystem: 'UK_A_Level', predictedGrades: null, subjects: ['Mathematics', 'Further Mathematics', 'Physics', 'Economics'] }, d = E.difference(base, { ...base, subjects: base.subjects.filter(s => s !== 'Further Mathematics') });
-    return `<section class="hero"><h1>Your next step <br>to <em>university.</em></h1><p>See which courses your subjects keep open.</p>
-      <div class="acts">${go('check', 'Check my subjects', 'main')}${go('deciding', 'I’m still deciding')}</div>
+    return `<section class="hero"><h1>Your next step <br>to <em>university.</em></h1><p>Find what to study, and where you could study it.</p>
+      <div class="acts">${go('deciding', 'Start with my interests', 'main')}${go('check', 'Start with my subjects', 'main')}${go('courses', 'Find a course', 'main')}</div>
       <picture class="hero__art"><source media="(max-width: 700px)" srcset="../../images/campus-narrow-1230.webp"><img src="../../images/campus-wide-2172.webp" alt="" width="2172" height="1086"></picture></section>
     <div class="wrap wrap--two"><section><h2>Dropping Further Maths?</h2><p>With Maths, Physics and Economics left:</p>
       <dl class="facts"><div><dt>Rules out ${d.noLonger.length}</dt><dd>${esc(named(d.noLonger, 3))}</dd></div><div><dt>Leaves ${d.toCheck.length} to check</dt><dd>${esc(named(d.toCheck, 3))}</dd></div><div><dt>Changes nothing for ${d.same.length}</dt><dd>${esc(named(d.same, 3))}</dd></div></dl>
       ${btn('example', 'Try it with your subjects', { kind: 'link' })}</section>
-      <section><h2>Like both data and people?</h2><p>Some fields join them.</p><ul class="rows">${IDEAS.rank(['da', 'pe'], []).filter(x => x.liked.length > 1).slice(0, 4).map(x => `<li class="row"><a class="row__go row__go--idea" href="#field-${x.i.id}"><span class="row__name">${esc(x.i.name)}</span><span class="row__text">${esc(x.i.line)}</span></a></li>`).join('')}</ul>${go('deciding', 'Start from what you like', 'link')}</section></div><div class="wrap wrap--foot">
+      <section><h2>Like computers and people?</h2><ul class="rows">${IDEAS.pick(IDEAS.rank(['co', 'mi'], []), 4, 0).top.map(ideaRow).join('')}</ul>${go('deciding', 'Try your own interests', 'link')}</section></div><div class="wrap wrap--foot">
     <section><h2>From the universities’ own pages</h2><p>${E.list.length} courses in the UK, US, Canada, Ireland, Spain, Hong Kong and Singapore. Each one links to its source and says when it was checked.</p><p>Free. No account. Your answers stay on your device.</p>${go('courses', 'Find a course', 'link')}</section></div>`;
   }
 
@@ -86,7 +86,7 @@
   function check() {
     const p = me(), sys = p.qualificationSystem, all = Object.keys(qualificationMappings[sys]?.subjects ?? {});
     const top = `<h1>${sys ? 'Pick your subjects' : 'What are you studying?'}</h1><div class="chips" role="group" aria-label="Qualification">${SYSTEMS.map(([id, t]) => `<button type="button" class="chip" data-act="system" data-id="${id}" aria-pressed="${sys === id}">${t}</button>`).join('')}</div>`;
-    if (!sys) return `<div class="wrap">${top}</div>`;
+    if (!sys) return `<div class="wrap">${tabs('answer')}${top}</div>`;
     let list;
     if (sys === 'IB') {
       const names = [...new Set(all.filter(s => / (HL|SL)$/.test(s)).map(s => s.replace(/ (HL|SL)$/, '')))], shown = names.filter(b => moreSubjects || COMMON.IB.includes(b) || subjects().some(s => s.startsWith(`${b} `))).sort((a, b) => (COMMON.IB.indexOf(a) + 99) % 99 - (COMMON.IB.indexOf(b) + 99) % 99);
@@ -96,7 +96,7 @@
       list = `<div class="chips chips--subjects" role="group" aria-label="Subjects">${shown.map(s => `<button type="button" class="chip" data-act="subject" data-id="${esc(s)}" aria-pressed="${subjects().includes(s)}">${esc(s.replace(/^AP /, ''))}</button>`).join('')}</div>`;
     }
     const of = has() ? E.assessor(p) : null, fit = of ? E.list.filter(c => A.standing(of(c)).kind === 'fits').length : 0;
-    return `<div class="wrap">${top}${list}${moreSubjects ? '' : btn('more-subjects', 'More subjects', { kind: 'link' })}</div>
+    return `<div class="wrap">${tabs('answer')}${top}${list}${moreSubjects ? '' : btn('more-subjects', 'More subjects', { kind: 'link' })}</div>
       <div class="dock" aria-live="polite">${of ? `<span><strong>${fit}</strong> courses fit</span>${go('answer', 'See which', 'main')}` : `<span>${subjects().length ? 'One more to see courses' : 'Pick two or more'}</span>`}</div>`;
   }
 
@@ -121,7 +121,8 @@
       <ul class="rows">${f.map(x => `<li class="row"><a class="row__go row__go--count" href="#courses" data-act="field-courses" data-id="${x.id}"><span class="row__name">${esc(x.name)}</span><span>${x.fits.length} of ${x.all.length}${x.missing.length ? `<span class="row__under">${x.missing.length} ruled out</span>` : ''}</span></a></li>`).join('')}</ul>
       <p class="fine">${total('check')} more have a rule to check. ${yearLine()}</p>
       ${E.planning().entryYear == null ? select('entry', 'When would you start university?', [['', 'Choose a year'], ...[1, 2, 3, 4].map(k => [y + k, y + k]), ['unsure', 'Not sure']], p.entryUnsure ? 'unsure' : '', { seen: true }) : ''}
-      <div class="acts">${btn('try', 'Try a change', { kind: 'main' })}${go('deciding', 'Fields these lead to')}</div></div>`;
+      <div class="acts">${btn('try', 'Try a change', { kind: 'main' })}</div>
+      <section><h2>What you could study</h2><ul class="rows">${IDEAS.pick(IDEAS.rank([], subjects()), 5, 0).top.map(ideaRow).join('')}</ul>${go('deciding', 'More ideas', 'link')}</section></div>`;
   }
 
   /* ─── What if: subjects and grades, one screen ─── */
@@ -132,7 +133,7 @@
     const groups = new Map(); list.forEach(c => { const k = why2(c); groups.set(k, [...(groups.get(k) ?? []), c]); });
     return `<details class="moved"${open ? ' open' : ''}><summary>${esc(title)} <span>${list.length}</span></summary>${[...groups].sort((a, b) => b[1].length - a[1].length).map(([k, l]) => `<p>${k ? `<strong>${esc(k)}</strong>` : ''}${spread(l, 60).map(c => `<a href="#course-${c.id}">${esc(E.short(c))}</a>`).join('')}</p>`).join('')}</details>`;
   }
-  const byField = c => field(c.category);
+  const byField = c => field(E.groupOf(c));
   function whatif() {
     if (!has()) return check();
     trial ??= start();
@@ -151,14 +152,18 @@
   /* ─── Courses ─── */
   function courses() {
     const q = find.q.toLowerCase().split(/\s+/).filter(Boolean), of = E.assess, rank = { fits: 0, check: 1, missing: 2 };
-    let list = E.list.filter(c => (!find.field || c.category === find.field) && (!find.country || c.country === find.country) && q.every(w => `${c.university} ${c.name} ${field(c.category)} ${E.COUNTRY[c.country]}`.toLowerCase().includes(w)));
+    let list = E.list.filter(c => (!find.field || E.inField(E.list, find.field).includes(c)) && (!find.country || c.country === find.country) && q.every(w => `${c.university} ${c.name} ${field(IDEAS.home(c))} ${E.COUNTRY[c.country]}`.toLowerCase().includes(w)));
     if (has()) { if (find.fit) list = list.filter(c => A.standing(of(c)).kind === 'fits' && of(c).grades.state !== 'below'); list = [...list].sort((a, b) => rank[A.standing(of(a)).kind] - rank[A.standing(of(b)).kind] || (of(a).grades.state === 'below') - (of(b).grades.state === 'below')); }
     return `<div class="wrap">${tabs('courses')}<h1 class="vh">Courses</h1><label class="search"><span class="vh">University or course</span><input type="search" id="q" data-act="q" placeholder="University or course" value="${esc(find.q)}" autocomplete="off"></label>
-      <div class="filters">${select('f-field', 'Field', [['', 'Any field'], ...E.FIELDS], find.field)}${select('f-country', 'Country', [['', 'Any country'], ...Object.entries(E.COUNTRY)], find.country)}${has() ? `<button type="button" class="chip" data-act="f-fit" aria-pressed="${find.fit}">Fits me</button>` : ''}</div>
-      <div id="found">${found(list)}</div></div>`;
+      <div class="filters">${pickField()}${select('f-country', 'Country', [['', 'Any country'], ...Object.entries(E.COUNTRY)], find.country)}${has() ? `<button type="button" class="chip" data-act="f-fit" aria-pressed="${find.fit}">Fits me</button>` : ''}</div>
+      <div id="found">${ideasFor(find.q)}${found(list)}</div></div>`;
   }
+  // Every field with a checked course, under its area.
+  const pickField = () => `<label class="pick pick--bare"><span class="vh">Field</span><select data-act="f-field"><option value="">Any field</option>${IDEAS.areas.map(a => [a, a.fields.filter(i => IDEAS.every(i, E.list).length)]).filter(([, l]) => l.length).map(([a, l]) => `<optgroup label="${esc(a.name)}">${options([...(l.length > 1 ? [[`all-${a.id}`, `All ${low(a.name)}`]] : []), ...l.map(i => [i.id, i.name])], find.field)}</optgroup>`).join('')}</select></label>`;
+  // A search that names a field shows the field first, so a subject Altiora hasn't checked is never a dead end.
+  const ideasFor = q => { const l = IDEAS.find(q).slice(0, 3); return l.length ? `<ul class="rows rows--lead">${l.map(i => ideaRow({ i })).join('')}</ul>` : ''; };
   const found = list => (list.length ? `<p class="fine">${n(list.length, 'course')}. ${yearLine()}</p><ul class="rows">${list.slice(0, find.max).map(c => row(c, E.assess, { save: true })).join('')}</ul>${list.length > find.max ? btn('more', `Show ${Math.min(20, list.length - find.max)} more`) : ''}`
-    : `<p>Nothing here matches. Altiora has only checked ${E.list.length} courses, so it may still be open to you.</p>${finders()}${btn('clear', 'Clear filters', { kind: 'link' })}`);
+    : `<p>None of the ${E.list.length} courses checked here match. Universities offer many more.</p>${finders()}${btn('clear', 'Clear filters', { kind: 'link' })}`);
 
   function course(id) {
     const c = E.byId(id);
@@ -172,7 +177,7 @@
       ...(by('interview').length ? [['Interview', by('interview').map(e => e.text).join(' '), '']] : []),
     ];
     const extra = [...by('portfolio'), ...by('condition'), ...by('language')].map(e => `<li>${esc(e.text)}</li>`).join('');
-    return `<div class="wrap wrap--read"><h1>${esc(E.degree(c))}</h1><p class="under">${esc(c.university)}, ${esc(E.COUNTRY[c.country])}</p>
+    return `<div class="wrap wrap--read"><h1>${esc(E.degree(c))}</h1><p class="under">${esc(c.university)}, ${esc(E.COUNTRY[c.country])}</p><p class="under">${go(`field-${IDEAS.home(c)}`, `About ${low(field(IDEAS.home(c)))}`, 'link')}</p>
             <dl class="facts">${facts.map(([t, v, u, k = '', kv = '']) => `<div><dt>${t}</dt><dd>${kv ? `<span class="tone--${kv}">${esc(v)}</span>` : esc(v)}${u ? `<span${k ? ` class="tone--${k}"` : ''}>${esc(u)}</span>` : ''}</dd></div>`).join('')}</dl>
       <p class="fine">For ${a.confidence.forYear ?? E.cycle} entry${y && y !== E.cycle ? `. ${y} isn’t checked yet` : ''}. ${a.confidence.level === 'verified' ? 'Verified' : a.confidence.level === 'partly' ? 'Partly verified' : 'Not verified'}${a.confidence.lastChecked ? `, ${day(a.confidence.lastChecked)}` : ''}.${E.url(c) ? ` <a class="link" href="${esc(E.url(c))}" target="_blank" rel="noopener">Official page</a>` : ''}</p>
       ${extra ? `<details class="moved"><summary>Also asks for</summary><ul class="plain">${extra}</ul></details>` : ''}
@@ -181,12 +186,12 @@
   }
 
   /* ─── Still deciding ─── */
-  const need = id => { const all = E.inField(E.list, id), by = {}; all.forEach(c => (c.requirements?.essential ?? []).forEach(k => { by[k] = (by[k] ?? 0) + 1; })); return Object.entries(by).filter(([, k]) => k >= all.length * 0.4).sort((a, b) => b[1] - a[1]).map(([k]) => k.replace('Mathematics_Standard', 'Mathematics').replace('Mathematics_Advanced', 'Further Mathematics').replace(/_/g, ' ')); };
+  const need = all => { const by = {}; all.forEach(c => (c.requirements?.essential ?? []).forEach(k => { by[k] = (by[k] ?? 0) + 1; })); return Object.entries(by).filter(([, k]) => k >= all.length * 0.4).sort((x, y) => y[1] - x[1]).map(([k]) => k.replace('Mathematics_Standard', 'Mathematics').replace('Mathematics_Advanced', 'Further Mathematics').replace(/_/g, ' ')); };
   let _best = { key: '', value: null };
   function keepOpen(ids, sys) {
     const key = `${ids}|${sys}`;
     if (_best.key === key) return _best.value;
-    const pool = sys === 'IB' ? COMMON.IB.slice(0, 11).map(s => `${s} HL`) : COMMON[sys], groups = ids.map(f => E.inField(E.list, f)), p = { ...me(), qualificationSystem: sys, predictedGrades: null };
+    const pool = sys === 'IB' ? COMMON.IB.slice(0, 11).map(s => `${s} HL`) : COMMON[sys], groups = ids.map(f => own(IDEAS.byId(f))), p = { ...me(), qualificationSystem: sys, predictedGrades: null };
     const count = l => { const of = E.assessor({ ...p, subjects: l }); return groups.map(g => g.filter(c => A.standing(of(c)).kind === 'fits').length); };
     const score = k => Math.min(...k.map((x, i) => x / groups[i].length)) * 1000 + k.reduce((a, b) => a + b, 0) / 1000;
     let best = null;
@@ -201,47 +206,54 @@
     _best = { key, value: { list: best.l, free: 3 - best.l.length, less: best.l.includes('Further Mathematics') ? count(best.l.filter(x => x !== 'Further Mathematics')) : null, got: ids.map((f, i) => ({ id: f, fits: best.got[i], all: groups[i].length })) } };
     return _best.value;
   }
-  const art = id => ({ sciences: 'natural-sciences' })[id] ?? id;
+  const ART = { sciences: 'natural-sciences', physics: 'physics', engineering: 'engineering', cs: 'cs', mathematics: 'mathematics', economics: 'economics', business: 'business', medicine: 'medicine', psychology: 'psychology', law: 'law', architecture: 'architecture' };
   const ideas = () => { try { return { liked: [], kept: [], ...JSON.parse(localStorage.getItem('ideas')) }; } catch { return { liked: [], kept: [] }; } };
   const setIdeas = x => localStorage.setItem('ideas', JSON.stringify({ ...ideas(), ...x }));
-  const low = t => (/^(Middle|Greece)/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)), like = k => low(IDEAS.LIKES.find(x => x[0] === k)[1]);
-  const inIdea = i => IDEAS.courses(i, E.list);
-  // Three separate things, never one score: what they like, what their subjects allow, and what grades are asked for.
+  const low = t => (/^English/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1)), like = k => low(IDEAS.LIKES.find(x => x[0] === k)[1]), own = i => IDEAS.courses(i, E.list).own;
   const keeper = i => { const on = ideas().kept.includes(i.id); return btn('keep-idea', on ? 'Kept' : 'Keep', { id: i.id, kind: 'text', more: ` aria-pressed="${on}" aria-label="${on ? 'Kept' : 'Keep'}: ${esc(i.name)}"` }); };
-  const ideaRow = x => { const k = inIdea(x.i).length; return `<li class="row"><a class="row__go row__go--idea" href="#field-${x.i.id}"><span class="row__name">${esc(x.i.name)}</span><span class="row__text">${esc(x.i.line)}</span><span class="row__under">${k ? `${n(k, 'course')} here` : 'Not checked here yet'}</span></a>${keeper(x.i)}</li>`; };
+  const ideaRow = ({ i }) => `<li class="row"><a class="row__go row__go--idea" href="#field-${i.id}"><span class="row__name">${esc(i.name)}</span><span class="row__text">${esc(i.line)}</span></a>${keeper(i)}</li>`;
+  const ideaRows = l => `<ul class="rows">${l.map(ideaRow).join('')}</ul>`;
   const links = l => `<p class="index">${l.map(i => `<a href="#field-${i.id}">${esc(i.name)}</a>`).join('')}</p>`;
-  const finders = () => `<p class="index">${IDEAS.FINDERS.map(([where, name, url]) => `<a href="${url}" target="_blank" rel="noopener">${name}, ${where}</a>`).join('')}</p>`;
+  const outside = l => `<p class="index">${l.map(([where, name, url]) => `<a href="${esc(url)}" target="_blank" rel="noopener">${where}: ${name}</a>`).join('')}</p>`;
+  const finders = () => outside(IDEAS.FINDERS);
+  // Broad areas first. A specialism sits under the subject it usually belongs to.
+  const tree = () => IDEAS.areas.map(a => `<details class="moved" name="areas"><summary>${esc(a.name)}</summary><ul class="tree">${a.fields.filter(i => !i.parent || IDEAS.byId(i.parent).area !== a.id).map(i => { const kids = IDEAS.under(i).filter(k => k.area === a.id); return `<li><a href="#field-${i.id}">${esc(i.name)}</a>${kids.length ? `<ul>${kids.map(k => `<li><a href="#field-${k.id}">${esc(k.name)}</a></li>`).join('')}</ul>` : ''}</li>`; }).join('')}</ul></details>`).join('');
   function deciding() {
-    const { liked, kept } = ideas(), mine = has() ? subjects() : [], ranked = IDEAS.rank(liked, mine).filter(x => !kept.includes(x.i.id)), two = liked.length > 1, first2 = x => (two ? x.liked.length > 1 : x.i.likes.length === 1), max = allIdeas ? ranked.length : 6, here = kept.map(IDEAS.byId).filter(Boolean);
-    const sys = me().qualificationSystem ?? 'UK_A_Level', open = [...new Set(here.map(i => (typeof i.here === 'string' ? i.here : inIdea(i)[0]?.category)).filter(Boolean))].slice(0, 3), r = open.length ? keepOpen(open, sys) : null;
-    return `<div class="wrap">${tabs('deciding')}<h1>What do you like?</h1>
-      <div class="chips" role="group" aria-label="What do you like?">${IDEAS.LIKES.map(([id, t]) => `<button type="button" class="chip" data-act="like" data-id="${id}" aria-pressed="${liked.includes(id)}">${t}</button>`).join('')}</div>
-      ${here.length ? `<section class="keep"><h2>Kept</h2><ul class="rows">${here.map(i => ideaRow({ i, liked: i.likes.filter(k => liked.includes(k)), uses: [] })).join('')}</ul>
-        ${r ? `<h3>${esc(and(r.list))}${r.free ? `, plus ${r.free === 1 ? 'one' : 'two'} you enjoy` : ''}</h3><p>${open.length > 1 ? 'Keeps the most open' : 'Keeps it widest open'}: ${esc(and(r.got.map(x => `${x.fits} of ${x.all} ${field(x.id).toLowerCase()} courses`)))}.${r.less ? ` Without Further Mathematics: ${and(r.less.map(String))}.` : ''}</p>
+    const { liked, kept } = ideas(), mine = has() ? subjects() : [], ranked = IDEAS.rank(liked, mine).filter(x => !kept.includes(x.i.id)), { top, wider, rest } = IDEAS.pick(ranked), here = kept.map(IDEAS.byId).filter(Boolean);
+    const sys = me().qualificationSystem ?? 'UK_A_Level', open = here.map(i => (own(i).length > 4 ? i : IDEAS.nearby(i, E.list).find(x => own(x).length > 4))?.id).filter((x, k, l) => x && l.indexOf(x) === k).slice(0, 3), r = open.length ? keepOpen(open, sys) : null;
+    return `<div class="wrap">${tabs('deciding')}<h1>What do you enjoy?</h1>
+      <div class="chips" role="group" aria-label="Interests">${IDEAS.LIKES.map(([id, t]) => `<button type="button" class="chip" data-act="like" data-id="${id}" aria-pressed="${liked.includes(id)}">${t}</button>`).join('')}</div>
+      ${here.length ? `<section class="keep"><h2>Kept</h2>${ideaRows(here.map(i => ({ i })))}
+        ${r ? `<h3>${esc(and(r.list))}${r.free ? `, plus ${r.free === 1 ? 'one' : 'two'} you enjoy` : ''}</h3><p>These subjects fit ${esc(and(r.got.map(x => `${x.fits} of the ${x.all} ${low(field(x.id))} courses checked here`)))}.${r.less ? ` Without Further Mathematics: ${and(r.less.map(String))}.` : ''}</p>
         <div class="acts">${btn('take', 'Look at this combination', { id: r.list.join('|'), kind: 'main' })}${mine.length ? '' : select('sys', 'Qualification', SYSTEMS, sys)}</div>` : ''}</section>` : ''}
-      <div aria-live="polite">${ranked.length ? `<section>${(liked.length ? [[two ? 'Where they meet' : 'Straight into it', ranked.filter(first2)], [two ? 'One of them' : 'Mixed with something else', ranked.filter(x => !first2(x))]] : [[`From ${and(mine)}`, ranked]]).filter(([, l]) => l.length).map(([t, l]) => `<h2>${esc(t)}</h2><ul class="rows">${l.slice(0, max).map(ideaRow).join('')}</ul>`).join('')}${!allIdeas && ranked.length > 12 ? btn('all-ideas', `Show all ${ranked.length}`) : ''}</section>` : ''}</div>
-      ${ranked.length ? `<details class="moved"><summary>Every field <span>${IDEAS.list.length}</span></summary>${IDEAS.GROUPS.map(([t, l]) => `<h3>${t}</h3>${links(l)}`).join('')}</details>` : IDEAS.GROUPS.map(([t, l]) => `<section class="group"><h2>${t}</h2>${links(l)}</section>`).join('')}
-      <p class="fine">Universities teach many more. Altiora has only checked ${E.list.length} courses, so one that isn’t here may still be open to you.</p>${finders()}</div>`;
+      <div id="ideas" aria-live="polite">${ranked.length ? `<h2>${liked.length ? 'Closest to what you enjoy' : `From ${esc(and(IDEAS.used(mine)))}`}</h2>${ideaRows(top)}${wider.length ? `<h2>You might not have thought of</h2>${ideaRows(wider)}` : ''}${rest.length ? (allIdeas ? ideaRows(rest) : btn('all-ideas', `Show ${rest.length} more`)) : ''}` : ''}</div>
+      <section class="all"><h2>All areas</h2>${tree()}</section></div>
+      ${liked.length ? `<div class="dock dock--jump" id="jump"><span><strong>${ranked.length}</strong> ideas</span>${btn('see-ideas', 'See them', { kind: 'main' })}</div>` : ''}`;
   }
-  const first = (t, k = 1) => String(t ?? '').replace(/\*\*[^*]*\*\*\s*/g, '').split(/(?<=[.!?])\s+/).slice(0, k).join(' ');
+  // Interests, subjects and grades are three separate facts, never one score. School subjects listed for a field are background, and say so.
   function fieldPage(id) {
     const i = IDEAS.byId(id);
     if (!i) return deciding();
-    const { liked } = ideas(), all = inIdea(i), whole = typeof i.here === 'string', f = whole ? fieldProfiles[art(id)] ?? fieldProfiles[id] : null, k = whole ? need(id) : [], ok = has(), of = ok ? E.assess : null, kind = x => all.filter(c => A.standing(of(c)).kind === x).length, g = grades(), state2 = x => all.filter(c => of(c).grades.state === x).length;
-    const match = i.likes.filter(x => liked.includes(x)), uses = i.uses.filter(u => subjects().some(s => s.includes(u))), tests = all.filter(c => (of ?? E.assessor({ ...me(), qualificationSystem: 'UK_A_Level', subjects: [] }))(c).extras.some(e => e.kind === 'test' && !e.optional)).length;
+    const { own: all, inside } = IDEAS.courses(i, E.list), wide = inside.filter(c => !all.includes(c)), every = [...all, ...wide], near = every.length ? [] : IDEAS.nearby(i, E.list), art = ART[id], ok = has(), of = E.assess, g = grades(), up = i.parent ? IDEAS.byId(i.parent) : null;
+    const kind = x => every.filter(c => A.standing(of(c)).kind === x).length, by = x => every.filter(c => of(c).grades.state === x).length, k = all.length > 2 ? need(all) : [], kept = ideas().kept.includes(id), match = [...i.strong, ...i.also].filter(x => ideas().liked.includes(x));
+    const order = l => (ok ? [...l].sort((a, b) => ['fits', 'check', 'missing'].indexOf(A.standing(of(a)).kind) - ['fits', 'check', 'missing'].indexOf(A.standing(of(b)).kind)) : l), show = (l, m) => `<ul class="rows">${spread(order(l), m).map(c => row(c, E.assess, { save: true })).join('')}</ul>`;
     const facts = [
-      ['What you like', match.length ? cap(and(match.map(like))) : liked.length ? `Closer to ${and(i.likes.map(like))}` : 'Not known yet', ''],
-      ['Your subjects', !ok ? 'Not known yet' : all.length ? [kind('fits') && `${kind('fits')} of ${all.length} courses fit`, kind('check') && `${kind('check')} to check`, kind('missing') && `${kind('missing')} ruled out`].filter(Boolean).join(', ') : uses.length ? `Builds on your ${and(uses)}` : 'No entry rules checked here yet', k.length ? `Often required: ${and(k)}` : ok && uses.length && !all.length ? 'No entry rules checked here yet' : ok ? '' : `Builds on ${and(i.uses)}`],
-      ['Your grades', !all.length || !g ? 'Not known yet' : [state2('meets') && `${state2('meets')} ask for ${g} or less`, state2('below') && `${state2('below')} ask for more`].filter(Boolean).join(', ') || 'Not known yet', tests ? `${tests} of ${all.length} need an admissions test` : ''],
-      ...(f ? [['Not like school', first(f.degreeVsSchool), '']] : []),
+      ['Related school subjects', IDEAS.school(i).map((x, n2) => (n2 ? x : cap(x))).join(', '), 'Useful background, not entry requirements'],
+      ...(i.later ? [[`In ${i.later}`, 'Usually studied after a first degree', '']] : []),
+      ...(match.length ? [['Your interests', cap(and(match.map(like))), '']] : []),
+      ...(k.length ? [['Often required', and(k), 'By the courses checked here']] : []),
+      ...(ok && every.length ? [['Your subjects', cap([kind('fits') && `${kind('fits')} of ${every.length} fit`, kind('check') && `${kind('check')} to check`, kind('missing') && `${kind('missing')} ruled out`].filter(Boolean).join(', ')), '']] : []),
+      ...(g && by('meets') + by('below') ? [['Your grades', [by('meets') && `${by('meets')} ask for ${g} or less`, by('below') && `${by('below')} ask for more`].filter(Boolean).join(', '), 'What they ask for, not your chances']] : []),
     ];
-    const near = IDEAS.list.filter(x => x !== i).map(x => ({ x, s: x.likes.filter(l => i.likes.includes(l)).length * 2 + x.uses.filter(u => i.uses.includes(u)).length })).sort((a, b) => b.s - a.s).slice(0, 5).map(x => x.x);
-    const some = ok ? [...all].sort((a, b) => ['fits', 'check', 'missing'].indexOf(A.standing(of(a)).kind) - ['fits', 'check', 'missing'].indexOf(A.standing(of(b)).kind)) : all;
-    return `<div class="wrap wrap--read">${tabs('deciding')}${whole ? `<img class="art" src="../../images/fields/${art(id)}.webp" alt="" width="720" height="450">` : ''}<h1>${esc(i.name)}</h1><p class="lead">${esc(i.line)}</p>
+    return `<div class="wrap wrap--read">${tabs('deciding')}${art ? `<img class="art" src="../../images/fields/${art}.webp" alt="" width="720" height="450">` : ''}<h1>${esc(i.name)}</h1><p class="lead">${esc(i.line)}</p>
+      ${up ? `<p class="index"><span>Often studied within</span><a href="#field-${up.id}">${esc(low(up.name))}</a></p>` : ''}
+      <div class="acts">${btn('keep-idea', kept ? 'Kept' : 'Keep', { id, kind: 'main', more: ` aria-pressed="${kept}"` })}${ok ? '' : go('check', 'Add my subjects')}</div>
       <dl class="facts">${facts.map(([t, v, u]) => `<div><dt>${t}</dt><dd>${esc(v)}${u ? `<span>${esc(u)}</span>` : ''}</dd></div>`).join('')}</dl>
-      <div class="acts">${btn('keep-idea', ideas().kept.includes(id) ? 'Kept' : 'Keep', { id, kind: 'main', more: ` aria-pressed="${ideas().kept.includes(id)}"` })}${ok ? '' : go('check', 'Add my subjects')}${liked.length ? '' : go('deciding', 'Say what I like', 'link')}</div>
-      ${all.length ? `<section><h2>${n(all.length, 'course')} here</h2><ul class="rows">${spread(some, 5).map(c => row(c, E.assess, { save: true })).join('')}</ul>${all.length > 5 && whole ? btn('field-courses', `See all ${all.length}`, { id }) : ''}<p class="fine">Other universities teach it too.</p>${finders()}</section>` : `<section><h2>Courses not checked here yet</h2><p>Universities do teach it. Search:</p>${finders()}</section>`}
-      <section><h2>Close to it</h2>${links(near)}</section></div>`;
+      ${all.length ? `<section><h2>${n(all.length, 'course')} checked here</h2>${show(all, 5)}${all.length > 5 ? btn('field-courses', `See all ${all.length}`, { id }) : ''}</section>` : ''}
+      ${wide.length ? `<section><h2>Inside a wider degree</h2><p>These universities offer it as a branch or option. Check how you choose it.</p>${show(wide, 5)}${wide.length > 5 ? btn('field-courses', `See all ${every.length}`, { id }) : ''}</section>` : ''}
+      <section><h2>${every.length ? 'Find more courses' : 'Find courses'}</h2>${every.length ? '' : '<p>Altiora hasn’t checked any yet. These official sites list them:</p>'}${outside(IDEAS.searches(i))}</section>
+      ${near.length ? `<section><h2>Related degrees checked here</h2><p>Not ${esc(low(i.name))}, but close to it.</p>${near.map(x => `<h3>${go(`field-${x.id}`, x.name, 'link')}</h3>${show(own(x), 2)}`).join('')}</section>` : ''}
+      <section><h2>${IDEAS.under(i).length ? 'Specialisms and similar fields' : 'Similar fields'}</h2>${links([...new Set([...IDEAS.under(i), ...i.near.map(IDEAS.byId)])])}</section></div>`;
   }
 
   /* ─── My shortlist ─── */
@@ -336,7 +348,7 @@
   }
 
   /* ─── Frame ─── */
-  const tabs = now => `<div class="tabs" role="navigation" aria-label="Explore">${[['answer', 'Subjects'], ['courses', 'Courses'], ['deciding', 'Fields']].map(([id, t]) => `<a href="#${id === 'answer' && !has() ? 'check' : id}"${now === id ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>`;
+  const tabs = now => `<div class="tabs" role="navigation" aria-label="Explore">${[['deciding', 'Interests'], ['answer', 'Subjects'], ['courses', 'Courses']].map(([id, t]) => `<a href="#${id === 'answer' && !has() ? 'check' : id}"${now === id ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>`;
   const VIEWS = { home, check, answer, whatif, courses, deciding, shortlist, versus, plan, journey, statement, older: olderPage, profile };
   const PLACE = { shortlist: 'shortlist', versus: 'shortlist', plan: 'plan', journey: 'plan', statement: 'plan', older: 'plan', profile: '' };
   const back = () => !!(S.getShortlist().length || S.getPlanItems().length);
@@ -347,11 +359,14 @@
     const r = route(), [, kind, id] = r.match(/^(course|field)-(.+)$/) ?? [], name = kind ?? (VIEWS[r] ? r : 'home'), place = PLACE[name] ?? 'explore', pub = name === 'home', at = document.activeElement, mark = keep && at?.dataset?.act ? [at.dataset.act, at.dataset.id ?? ''] : null;
     if (name !== 'whatif' && !keep) trial = name === 'course' ? trial : null;
     $('main').innerHTML = kind === 'course' ? course(id) : kind === 'field' ? fieldPage(id) : VIEWS[name]();
-    document.body.dataset.view = name;
-    $('bar').innerHTML = `<a class="logo" href="#${pub || !back() ? 'home' : 'plan'}"><svg viewBox="0 0 88 88" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/></svg>Altiora</a>${pub && !back() ? '' : `<nav aria-label="Main">${[['explore', has() ? 'answer' : 'check', 'Explore'], ['shortlist', 'shortlist', 'My shortlist'], ['plan', 'plan', 'My plan']].map(([p, to, t]) => `<a href="#${to}"${place === p && !pub ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`}${pub ? go('courses', 'Courses', 'link') : go('profile', 'Profile', 'link')}`;
+    document.body.dataset.view = name; watch();
+    $('bar').innerHTML = `<a class="logo" href="#${pub || !back() ? 'home' : 'plan'}"><svg viewBox="0 0 88 88" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/></svg>Altiora</a>${pub && !back() ? '' : `<nav aria-label="Main">${[['explore', has() ? 'answer' : 'deciding', 'Explore'], ['shortlist', 'shortlist', 'My shortlist'], ['plan', 'plan', 'My plan']].map(([p, to, t]) => `<a href="#${to}"${place === p && !pub ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</nav>`}${pub ? '' : go('profile', 'Profile', 'link')}`;
     if (mark) [...$('main').querySelectorAll('[data-act]')].find(e => e.dataset.act === mark[0] && (e.dataset.id ?? '') === mark[1])?.focus({ preventScroll: true });
     if (!keep) { window.scrollTo(0, 0); if (at && at !== document.body) $('main').focus({ preventScroll: true }); }
   }
+  // The jump to the ideas goes away once they are on screen.
+  let _eye = null;
+  function watch() { _eye?.disconnect(); const at = $('ideas'), jump = $('jump'); if (!at || !jump) return; _eye = new IntersectionObserver(([e]) => { jump.hidden = e.isIntersecting || e.boundingClientRect.top < 0; }, { rootMargin: '0px 0px -160px' }); _eye.observe(at); }
   let _said = 0;
   function say(text, back2 = null) { undo = back2; $('said').innerHTML = `<span>${esc(text)}</span>${back2 ? btn('undo', 'Undo', { kind: 'text' }) : ''}`; clearTimeout(_said); _said = setTimeout(() => { $('said').innerHTML = ''; }, 6000); }
   const to = h => { if (location.hash.slice(1) === h) draw(); else location.hash = h; };
@@ -396,6 +411,7 @@
     'f-fit': () => { find.fit = !find.fit; draw({ keep: true }); }, more: () => { find.max += 20; draw({ keep: true }); }, clear: () => { find = { q: '', field: '', country: '', fit: false, max: 20 }; draw({ keep: true }); },
     like: id => { const { liked } = ideas(); allIdeas = false; setIdeas({ liked: liked.includes(id) ? liked.filter(x => x !== id) : [...liked, id] }); draw({ keep: true }); },
     'keep-idea': id => { const { kept } = ideas(); setIdeas({ kept: kept.includes(id) ? kept.filter(x => x !== id) : [...kept, id] }); draw({ keep: true }); },
+    'see-ideas': () => { $('ideas').scrollIntoView({ block: 'start' }); },
     'all-ideas': () => { allIdeas = true; draw({ keep: true }); },
     take: id => { if (!me().qualificationSystem) S.setProfile({ qualificationSystem: 'UK_A_Level' }); setSubjects(id.split('|')); to(has() ? 'answer' : 'check'); },
     up: id => { S.moveTarget(id, -1); draw({ keep: true }); },

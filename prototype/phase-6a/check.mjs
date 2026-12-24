@@ -1,6 +1,6 @@
 /* Phase 6A prototype: proves what the documents claim, in a real browser.
  * Run from the repo root:  CHROMIUM_PATH=/path/to/chromium node prototype/phase-6a/check.mjs */
-/* global document, localStorage, location, KEEP, STUDENTS, Engine, AltioraState */
+/* global document, localStorage, location, KEEP, STUDENTS, IDEAS, Engine, AltioraState */
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,7 +22,7 @@ async function open(id, view = '') {
   let taps = 0; const screens = new Set([await page.evaluate(() => document.body.dataset.view)]);
   page.tap_ = async (sel, value) => {
     const was = await page.evaluate(() => document.body.dataset.view);
-    if (value == null) await page.locator(sel).first().click(); else await page.locator(sel).first().selectOption(value);
+    if (value == null) await page.locator(sel).first().click(); else if (sel === '#q') await page.locator(sel).fill(value); else await page.locator(sel).first().selectOption(value);
     if (sel.includes('href="#')) await page.waitForFunction(v => document.body.dataset.view !== v, was);   // a link draws its screen a moment after the tap
     taps += 1; screens.add(await page.evaluate(() => document.body.dataset.view)); };
   page.cost = () => ({ taps, screens: screens.size });
@@ -45,8 +45,11 @@ await Promise.all([
   journey('Trying grades: straight A*s, without touching the profile', 'y12b', 'shortlist', ['[data-act=try]', ['select[data-id=Mathematics]', 'A*'], ['select[data-id="Further Mathematics"]', 'A*'], ['select[data-id=Physics]', 'A*']], ['Was: Asks A*A*A. You: BBB', 'Asks A*A*A. You: A*A*A*']),
   journey('Back after a missed test date: asked once, then what is still open', 'y13', '', ['[data-id$="|no"]'], ['Cambridge Engineering', 'Imperial Electrical', '21 December 2026', '4 to 8 January 2027']),
   journey('Opening on a quiet week', 'y12b', '', [], ['Nothing needs you this week.', 'June to September 2027']),
-  journey('Undecided Year 10: two interests, the fields between them, and subjects that keep a choice open', 'y10', '', ['a[href="#deciding"]', '[data-id=da]', '[data-id=pe]', '[data-act=keep-idea][data-id=cognitive-science]', '[data-act=all-ideas]', '[data-act=keep-idea][data-id=psychology]'], ['Where they meet', 'Linguistics', 'Not checked here yet', 'may still be open to you', 'Keeps it widest open']),
-  journey('A field with no courses here never reads as closed', 'y12b', 'field-linguistics', [], ['Not known yet', 'Courses not checked here yet', 'Universities do teach it', 'UCAS']),
+  journey('I know my interests: two of them, fields from several areas, one kept, and subjects that keep it open', 'new', '', ['a[href="#deciding"]', '[data-id=co]', '[data-id=mi]', '[data-act=keep-idea][data-id=psychology]', '[data-act=keep-idea][data-id=cognitive-science]', 'a[href="#field-cognitive-science"]'], ['Cognitive science', 'Useful background, not entry requirements', 'Discover Uni', 'College Navigator', 'Related degrees checked here', 'Linguistics']),
+  journey('I know my subjects: what they fit, and what they could lead to', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Biology]', '[data-id=Chemistry]', '[data-id=Geography]', 'a[href="#answer"]', 'a[href="#deciding"]'], ['From Biology, Chemistry and Geography', 'You might not have thought of', 'All areas']),
+  journey('I know what I want: search, open, save, see it on the shortlist', 'y12b', 'courses', [['#q', 'mechanical'], '#found a[href="#field-mechanical"]', '[data-act=save]', 'nav a[href="#shortlist"]'], ['Mechanical Engineering', 'Cambridge Engineering']),
+  journey('A field with no courses here never reads as closed', 'y12b', 'field-microbiology', [], ['Altiora hasn’t checked any yet', 'Discover Uni', 'Related degrees checked here', 'Not microbiology, but close to it']),
+  journey('A specialism names the subject it belongs to', 'new', 'field-computational-linguistics', [], ['Often studied within', 'linguistics']),
   journey('A course link, with no profile, then back to that course', 'new', 'course-uk-economics-lse', ['[data-act=against]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', 'a[href="#answer"]'], ['LSE Economics', 'Mathematics matters most']),
 ]);
 
@@ -71,6 +74,31 @@ await Promise.all([
   });
   report(!r.unknown.length && !r.extra.length, 'Every step kind Altiora can make is classified', [...r.unknown, ...r.extra].join(', '));
   report(!r.bad.length, 'No retired step appears', `${r.weeks} weeks checked, ${r.quiet} quiet, at most ${r.most} items ${r.bad.join(', ')}`);
+  await page.context().close();
+}
+{ // Every field page, with and without a profile: somewhere to go next, and background never shown as a requirement.
+  for (const who of ['new', 'y12b']) {
+    const page = await open(who, 'deciding'), r = await page.evaluate(async () => {
+      const bad = [], ids = IDEAS.list.map(i => i.id); let words = 0;
+      for (const id of ids) {
+        location.hash = `field-${id}`; await new Promise(ok => { setTimeout(ok, 15); });
+        const m = document.querySelector('main'), t = m.innerText, out = m.querySelectorAll('a[target=_blank]').length, near = m.querySelectorAll('a[href^="#field-"]').length;
+        if (m.querySelector('h1').textContent !== IDEAS.byId(id).name || !out || near < 2 || !t.includes('Useful background, not entry requirements') || /undefined|NaN|\bnull\b|0 courses/.test(t)) bad.push(id);
+        words += t.split(/\s+/).length;
+      }
+      return { bad, words: Math.round(words / ids.length), n: ids.length };
+    });
+    report(!r.bad.length && !page.errors.length, `Every field page leads somewhere (${who === 'new' ? 'no profile' : 'with subjects'})`, `${r.n} pages, ${r.words} words on average ${r.bad.join(', ')}${page.errors.join('; ')}`);
+    await page.context().close();
+  }
+}
+{ // Grouping courses by field changes no assessment and loses no course.
+  const page = await open('y12b', 'courses'), r = await page.evaluate(() => {
+    const groups = Engine.fields(Engine.assess), all = groups.flatMap(g => g.all.map(c => c.id)), kinds = groups.reduce((k, g) => k + g.fits.length + g.check.length + g.missing.length, 0);
+    const options = [...document.querySelectorAll('[data-act=f-field] option')].map(o => o.value).filter(Boolean), empty = options.filter(o => !Engine.inField(Engine.list, o).length);
+    return { total: Engine.list.length, all: all.length, unique: new Set(all).size, kinds, options: options.length, empty };
+  });
+  report(r.total === r.all && r.all === r.unique && r.kinds === r.total && !r.empty.length, 'Every course is in one group, and every field filter finds courses', `${r.total} courses, ${r.options} filters ${r.empty.join(', ')}`);
   await page.context().close();
 }
 for (const v of [2, 3, 4, 5, 6, 7, 8]) { // Old saves open, survive a tour of every screen, and export the same plan.
