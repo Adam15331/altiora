@@ -696,6 +696,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .alt-facts-list dd { margin: 2px 0 0; color: var(--alt-body); font: 400 1rem/1.5 var(--alt-reading); }
 .alt-parts--wide { max-width: none; margin: 0 0 10px; }
 .alt-parts--wide > span { height: 12px; border-radius: 6px; box-shadow: none; background: linear-gradient(var(--alt-forest), var(--alt-forest)) 0 / var(--w, 0%) 100% no-repeat, var(--alt-active); }
+.alt-load__bar, .alt-parts--wide > span { transition: background-size 320ms var(--alt-ease); }
 .alt-over { color: var(--alt-stop); font-weight: 600; }
 .alt-draft { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 20px clamp(24px, 4vw, 52px); }
 .alt-draft textarea { min-height: 170px; margin-top: 14px; resize: vertical; }
