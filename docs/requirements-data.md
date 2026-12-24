@@ -113,7 +113,8 @@ HKU Medicine is the example: HKU states the rule for HKDSE, Singapore A-Level an
 "Mathematics required, Further Mathematics preferred" needs no rule: use `subjects.required` and `subjects.preferred`.
 A choice the university requires is a rule, never `subjects.preferred`: a student without it would be told it was optional.
 If the wording is unclear, use `unclear` or `unconfirmed` with an `ask`. IB rules count Higher Level subjects only, unless
-they have `sl`. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
+they have `sl`. In a shared row, `replaces: true` says the rule stands instead of the course's
+subject list for those qualifications, because the source states them separately. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
 (`compareRules`) compares it.
 
 A course reads as one of three things, and never as two (`tests/open-requirements.test.mjs`): a required subject is
@@ -129,7 +130,7 @@ says "equivalent", or its quote names none. Otherwise it is **borrowed** (`cover
 | Field | Rule |
 |---|---|
 | `hlGrades` | IB: `{ total, min }` ("17 points across three, none below 5") or `{ each: [6,6,5], in: { Mathematics_Advanced: 6 } }`. Altiora holds the IB prediction as one total, so only current Higher Level grades can answer. Without them the course is never green. |
-| `boundary` | `{ by, levels: [{ need, for }] }`, lowest first: a published lower boundary for each programme. It is worded as one everywhere, never as an offer, and is green only when every programme's is reached. |
+| `boundary` | `{ by, levels: [{ need, for }] }`, lowest first: the level a university publishes as an indication, not an offer, for each programme. One level has no `for`. It is called "indicative" everywhere. Below it is amber, never "not eligible". Reaching it is never "meets the offer" and isn't counted among the offers a student meets. Several levels are green only when every programme's is reached. Subjects and grades the university requires stay in `subjects` and `rules`. |
 | `degree`, `otherDegree` | Where one record covers two degrees ("BEng/MEng"). The row's own values are for `degree`. `otherDegree` holds the other's grades, scores and rules. They are compared separately and never mixed. |
 | `conditional` | Admissions tests, partial only: by qualification, who needs a test when that turns on something Altiora doesn't know. Said in full, never planned for. |
 

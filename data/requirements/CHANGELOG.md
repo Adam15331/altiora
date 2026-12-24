@@ -5045,3 +5045,24 @@ the row’s own quote or notes, and is `unstated` where neither says. Dates of c
 - `uk-engineering-manchester`, `ca-cs-mcmaster` · IB: the subject was named Analysis and Approaches although the row’s own words accept either. Corrected.
 - Names that a script had filled in from a code, with no words behind them, now say only “Mathematics” (36 rows, such as LSE, HKUST, Waterloo and Calgary).
 - Standard Level: 14 Canadian rows whose notes accept Analysis and Approaches at Standard Level no longer count it as missing. `uk-economics-durham` takes Standard Level too, as its quote says.
+
+## 2026-12-24: HKU’s indicative grades, seven courses
+
+The independent review found that seven HKU courses held out-of-date figures and compared them as offers. It pointed to HKU’s 2027 international admissions
+PDF, which returned “page not found” when opened here. Every value below was read from HKU’s own live table instead, and its IB figures match the review’s:
+https://admissions.hku.hk/apply/international-qualifications (“Expected Lower Boundary for Admissions”, 2027 entry).
+
+Each figure is now a `boundary`: indicative, not an offer. IB, then A-Level:
+
+- `hk-cs-hku`: 36 → 38, AAA → A*A*A. Needs Mathematics, and one of Biology, Chemistry, Physics, Economics or Computer Science, which was not held before.
+- `hk-business-hku`, `hk-economics-hku`: 36 → 38, AAA → A*A*A*. Mathematics at A for A-Level. The IB also needs English A or English B, which was not held before.
+- `hk-law-hku`: 41 → 40, A*A*A* unchanged. English is no longer listed as required: HKU says “No specific subject requirements”. IB: 19 points across three Higher Level subjects, none below 6.
+- `hk-pharmacy-hku`: 37 → 39, A*A*A → A*A*A*. Chemistry as before. A good working knowledge of Cantonese is now said.
+- `hk-psychology-hku`: 34 → 38, AAB → A*A*A.
+- `hk-architecture-hku`: 34 unchanged, A-Level A*AA added.
+- All seven · IB maths: Standard Level counts where HKU accepts it, at a stated grade, so it is a question and no longer “missing”.
+- All seven · SAT/ACT, Other qualifications: unverified → verified, from the same table. AP levels, and the formal minimums for Singapore A-Level (BBB at H2) and Hong Kong DSE.
+- All seven · Subject prerequisites: “preferred” subjects removed, because HKU lists none.
+- `hk-pharmacy-hku` · Other requirements, DSE English: from HKUMed’s own page, https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-pharmacy/
+- `hk-pharmacy-hku`, `hk-architecture-hku` · Other requirements: unverified → verified (Cantonese and interview; portfolio and interview).
+- `hk-engineering-hku`: values unchanged. Its wording now says “indicative” too.

@@ -160,7 +160,7 @@ test('(f) requirements for another year say which, and are never green for a lat
 
 test('a portfolio is asked for only where the record asks for one', () => {
   const asked = courses.filter(c => /need to prepare[^.]*a portfolio/.test(assess(c).explanation)).map(c => c.id).sort();
-  assert.deepEqual(asked, ['es-architecture-ie', 'uk-architecture-ucl']);
+  assert.deepEqual(asked, ['es-architecture-ie', 'hk-architecture-hku', 'uk-architecture-ucl']);
   for (const id of ['us-cs-cmu', 'us-maths-berkeley']) assert.ok(!assess(byId(id)).extras.some((/** @type {any} */ e) => e.kind === 'portfolio'), `${id} does not accept portfolios`);
 });
 

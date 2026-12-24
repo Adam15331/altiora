@@ -59,7 +59,7 @@ test('a university page lists each of its courses once, with every figure it has
     for (const c of u.courses) for (const id of ['aLevel', 'ib']) {
       const r = model.recordOf(c, id), v = r && shown(r) !== 'unverified' && model.pageOf(c) ? (id === 'ib' ? r.entry?.overallScore : r.entry?.typicalOffer) : null;
       // A lower boundary shows its whole range, and a second degree its own grades.
-      const b = r?.entry?.boundary?.levels, end = b ? ` to ${b[b.length - 1].need}${id === 'ib' ? ' points' : ''}` : id === 'ib' ? ' points' : '', close = b || r?.entry?.otherDegree ? '<small>' : '</td>';
+      const b = r?.entry?.boundary?.levels, end = b ? `${b.length > 1 ? ` to ${b[b.length - 1].need}` : ''}${id === 'ib' ? ' points' : ''}` : id === 'ib' ? ' points' : '', close = b || r?.entry?.otherDegree ? '<small>' : '</td>';
       if (v && String(v).length <= 12) assert.ok(html.includes(`${v}${end}${close}`), `${u.name} ${c.id} ${v}`);
     }
   }

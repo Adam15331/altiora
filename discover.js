@@ -460,8 +460,8 @@ const AltioraDiscover = (() => {
     pool.forEach(c => { const a = assessmentFor(c); (groups[a.key] ??= []).push(c); });
     const first = kept(), rank = c => { const i = first.indexOf(c.category); return i < 0 ? 9 : i; }, gap = c => assessmentFor(c).grades.short?.steps ?? 0;
     Object.values(groups).forEach(l => l.sort((a, b) => rank(a) - rank(b) || gap(a) - gap(b) || a.university.localeCompare(b.university) || a.name.localeCompare(b.name)));
-    const within = (groups.fits?.length ?? 0) + (groups.close?.length ?? 0), ok = pool.filter(c => hasTheSubjects(assessmentFor(c))).length;
-    const compared = within + (groups.below?.length ?? 0);
+    const offers = k => (groups[k] ?? []).filter(c => !assessmentFor(c).grades.boundary).length, within = offers('fits') + offers('close'), ok = pool.filter(c => hasTheSubjects(assessmentFor(c))).length;
+    const compared = within + offers('below');
     sum.textContent = `${n(pool.length, wide || !f.length ? 'course' : `${joinAnd(f)} course`)}${wide ? '' : where}${words.length ? ` for “${state.resultSearch.trim()}”` : ''}.${have && pool.length ? ` Your subjects look right for ${ok}.${compared ? ` Your grades look right for ${within} of the ${compared} Altiora can compare.` : ''}` : ''}`;
     const out = [];
     if (beyond) out.push(`<p class="alt-text alt-beyond">${n(beyond, 'more match', 'more matches')} outside your filters. ${link('uni-reset', beyond === 1 ? 'Show it' : 'Show them')}</p>`);
@@ -576,7 +576,7 @@ const AltioraDiscover = (() => {
       <div aria-live="polite">${body}</div>
       ${cols.length > 1 && alike.length ? `<section class="alt-gap--small" data-alike><h2 class="alt-row__title">The same for ${cols.length === 2 ? 'both' : `all ${cols.length}`}</h2><dl class="alt-facts alt-facts--big">${alike.map(k => `<div><dt>${esc(k)}</dt><dd>${esc(cols[0].facts[k])}</dd></div>`).join('')}</dl></section>` : ''}
       <div data-step-end></div>
-      <section class="alt-try"><div><h2 class="alt-subheading">${cols.length < 2 ? 'Add a second course' : 'Compare another'}</h2>${near && chosen.size < MOST ? `<p class="alt-text" data-nearer>Grades nearer yours: ${esc(courseShortLabel(near))} asks for ${esc(asksFor(assessmentFor(near)))}. ${link('pick-near', 'Add it', near.id)}</p>` : ''}</div>${chosen.size < MOST && spare.length ? select('cmp-add', 'Add a saved or similar course', `<option value="">Choose a course</option>${spare.map(c => `<option value="${esc(c.id)}">${esc(courseShortLabel(c))}</option>`).join('')}`, 'data-g-change="cmp-add"') : ''}${button('all-courses', 'Find courses')}</section>
+      <section class="alt-try"><div><h2 class="alt-subheading">${cols.length < 2 ? 'Add a second course' : 'Compare another'}</h2>${near && chosen.size < MOST ? `<p class="alt-text" data-nearer>Grades nearer yours: ${esc(courseShortLabel(near))} ${assessmentFor(near).grades.boundary ? 'gives an indicative' : 'asks for'} ${esc(asksFor(assessmentFor(near)))}. ${link('pick-near', 'Add it', near.id)}</p>` : ''}</div>${chosen.size < MOST && spare.length ? select('cmp-add', 'Add a saved or similar course', `<option value="">Choose a course</option>${spare.map(c => `<option value="${esc(c.id)}">${esc(courseShortLabel(c))}</option>`).join('')}`, 'data-g-change="cmp-add"') : ''}${button('all-courses', 'Find courses')}</section>
       <p class="alt-meta alt-gap">Popular courses turn away many people who meet their grades. Compare what you’d study and where you’d live too.</p></div>`;
     G.stepEnd();
   }

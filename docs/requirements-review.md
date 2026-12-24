@@ -8,14 +8,14 @@
 
 | Category | Verified | Partly verified | Not verified | Not applicable |
 |---|---:|---:|---:|---:|
-| SAT / ACT | 158 | 62 | 108 | 0 |
+| SAT / ACT | 165 | 62 | 101 | 0 |
 | English language | 177 | 39 | 112 | 0 |
 | Admissions tests | 261 | 57 | 10 | 0 |
 | Subject prerequisites | 137 | 179 | 12 | 0 |
-| A-Level requirements | 156 | 93 | 79 | 0 |
+| A-Level requirements | 157 | 93 | 78 | 0 |
 | IB requirements | 210 | 98 | 20 | 0 |
-| Other qualifications | 156 | 92 | 80 | 0 |
-| Other requirements | 178 | 44 | 106 | 0 |
+| Other qualifications | 163 | 92 | 73 | 0 |
+| Other requirements | 180 | 44 | 104 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
 
@@ -25,12 +25,12 @@ What students see is decided by the row’s status. This is who read the page, a
 
 | Evidence | Rows |
 |---|---:|
-| Altiora opened the official page and holds its words | 1535 |
+| Altiora opened the official page and holds its words | 1570 |
 | A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
 | Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
-| Checked, but no wording from the page is held | 298 |
+| Checked, but no wording from the page is held | 280 |
 | A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 4 |
-| Not checked. Students see “Not verified” | 527 |
+| Not checked. Students see “Not verified” | 510 |
 
 Supplied by a reviewer: `uk-pharmacy-ucl` (IB requirements), `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements).
 
@@ -1520,15 +1520,15 @@ category — check the official source; never copy a hint in as a value.
 | `sg-cs-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-engineering-sutd` | Singapore University of Technology & Design | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-architecture-sutd` | Singapore University of Technology & Design | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
-| `hk-cs-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |
+| `hk-cs-hku` | University of Hong Kong | English language, Other requirements |  |
 | `hk-maths-hku` | University of Hong Kong | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page; IB: no points, Higher Level or IB note held in the repo — check the university's IB entry page |
 | `hk-engineering-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |
-| `hk-law-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
-| `hk-economics-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
-| `hk-business-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention SAT/ACT |
-| `hk-architecture-hku` | University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; A-Level: no offer held in the repo — check the university's A-Level / international entry page |
-| `hk-pharmacy-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
-| `hk-psychology-hku` | University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements | notes mention an interview / portfolio / audition |
+| `hk-law-hku` | University of Hong Kong | English language, Other requirements | notes mention an interview / portfolio / audition |
+| `hk-economics-hku` | University of Hong Kong | English language, Other requirements |  |
+| `hk-business-hku` | University of Hong Kong | English language, Other requirements |  |
+| `hk-architecture-hku` | University of Hong Kong | English language |  |
+| `hk-pharmacy-hku` | University of Hong Kong | English language |  |
+| `hk-psychology-hku` | University of Hong Kong | English language, Other requirements |  |
 | `hk-medicine-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `hk-cs-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page |
 | `hk-engineering-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, Other qualifications, Other requirements |  |

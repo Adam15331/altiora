@@ -66,7 +66,7 @@ export function scoreOf(r) {
   if (!entry || shown(r) === 'unverified' || shown(r) === 'notApplicable') return null;
   // A lower boundary is never shown as an offer, or a record's first degree as its only one.
   const e = /** @type {any} */ (entry), levels = e.boundary?.levels, of = (/** @type {any} */ d) => d.typicalOffer ?? `${d.overallScore} points`;
-  if (levels) return `${levels[0].need} to ${levels.at(-1).need}${entry.overallScore != null ? ' points' : ''} (expected minimum, by programme)`;
+  if (levels) return `${levels.length > 1 ? `${levels[0].need} to ` : ''}${levels.at(-1).need}${entry.overallScore != null ? ' points' : ''} (indicative${levels.length > 1 ? ', by programme' : ''})`;
   if (e.otherDegree) return `${of(e)} (${e.degree.name}), ${of(e.otherDegree)} (${e.otherDegree.degree.name})`;
   if (entry.typicalOffer) return String(entry.typicalOffer);
   if (entry.overallScore != null) return `${entry.overallScore} points`;

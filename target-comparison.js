@@ -149,13 +149,13 @@
           gap = { kind: 'grades', subjects: Scales.shortfalls(system, profile.currentGrades, subjects, offer) };
         }
       }
-      checks.push({ ...check(r, 'offer', `${rule.label} offer`, status, offerText, yours, gap), ...levelsOf(e, need => Scales.compareGrades(system, predicted, Scales.parseOffer(system, need) ?? []) === 'met') });
+      checks.push({ ...check(r, 'offer', `${rule.label} ${e.boundary ? 'indicative grades' : 'offer'}`, status, offerText, yours, gap), ...levelsOf(e, need => Scales.compareGrades(system, predicted, Scales.parseOffer(system, need) ?? []) === 'met') });
     } else if (rule.offer?.kind === 'points') {
       const need = e[rule.offer.field];
       if (typeof need !== 'number') return;
       const pts = Scales.parsePoints(system, profile.predictedGrades);
       const status = Scales.comparePoints(pts, need);
-      checks.push({ ...check(r, 'offer', `${rule.label} points`, status, `${need} points`,
+      checks.push({ ...check(r, 'offer', `${rule.label} ${e.boundary ? 'indicative score' : 'points'}`, status, `${need} points`,
         pts == null ? 'No predicted total entered' : `Predicted ${pts} points`,
         status === 'not-met' ? { kind: 'points', have: /** @type {number} */ (pts), need } : null), ...levelsOf(e, n => pts != null && pts >= Number(n)) });
     }
@@ -389,7 +389,7 @@
     // With no checked row for the student's own qualification that lists subjects,
     // the course's subject row says which ones it needs. A row written about other qualifications is only a sign of it.
     const own = rule ? records.find(r => r.category === rule.recordCategory) : null, prereq = (records ?? []).find(r => r.category === 'subjectPrerequisites');
-    const ownLists = own && ['aLevel', 'ib'].includes(own.category) && (isVerified(own) || isPartly(own));
+    const ownLists = own && (isVerified(own) || isPartly(own)) && (['aLevel', 'ib'].includes(own.category) || Records.rulesFor(own.entry, system).some((/** @type {any} */ x) => x.replaces));
     const essential = target?.requirements?.essential ?? [], borrowed = !!prereq && !ownLists && essential.length > 0 && !Records.coversQualification(prereq, system, target?.country);
     if (system && !ownLists && prereq && essential.length && (isVerified(prereq) || isPartly(prereq))) {
       const named = (/** @type {string} */ code) => (records ?? []).flatMap(r => Object.values(r.entry?.subjects ?? {}).flat()).find((/** @type {any} */ s) => s.code === code)?.name ?? code.replace(/_(Standard|Advanced)$/, '').replace(/_/g, ' ');

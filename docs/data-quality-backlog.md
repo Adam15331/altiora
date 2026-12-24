@@ -13,11 +13,7 @@ Each entry says what is wrong, what a student sees, and the evidence. Add new on
 
 ## S1
 
-- **Seven HKU courses call an indicative minimum “the published offer”.** Computer Science, Law, Business, Economics, Pharmacy, Psychology and Architectural Studies.
-  - A student with IB 36 sees “Subjects and grades fit” in green, and “meets the published offer (36 points)”, for Computer Science.
-  - Evidence: those rows’ own notes call the number HKU’s “expected lower boundary (indicative)”, and the Computer Science note adds that “competitive intake is higher”. Six of the
-    seven hold no quote for it. Architecture’s quote says “Expected Lower Boundary for Admissions 34”.
-  - The fix exists: HKU Engineering already marks its number as a boundary and shows amber. It needs the same field on these rows, and a look at their A-Level grades, which may be boundaries too.
+None open.
 
 ## S2
 
@@ -27,6 +23,9 @@ Each entry says what is wrong, what a student sees, and the evidence. Add new on
 - **Verified without a quote.** 66 IB and 24 A-Level rows are marked verified and were checked by a person before quotes were required. They can’t be checked again without opening the page.
 - **Maths conditions held only as words.** Leeds asks for different grades in the two maths courses. Durham, Bristol and Bath accept Standard Level only at a stated grade. The
   student is told to read the conditions.
+- **HKU Medicine, IB 43 and A-Level A\*A\*A\*A\*.** HKU publishes these as an “expected lower boundary” too, and the record’s note says so, but it is still compared as an offer.
+  It needs the `boundary` field the seven other HKU courses now have.
+- **Subjects HKU leaves out of A-Level grades.** Languages, the Extended Project and General Studies don’t count. The rows say so, but a student who takes one still has its grade compared.
 - **UCL Pharmacy, A-Level.** Its new page has been read for the IB only. The A-Level row is from the page it replaced.
 - **UCL Psychology, IB.** Whether its subject rule applies to the IB isn’t confirmed. It shows as a question.
 - **Glasgow Medicine.** The page has a separate rule for applicants from outside the UK. It is in the row’s note, not compared.
@@ -43,5 +42,7 @@ Each entry says what is wrong, what a student sees, and the evidence. Add new on
 
 ## Closed
 
+- **HKU’s indicative scores, 24 December 2026.** Seven courses no longer call an out-of-date minimum “the published offer”. All seven hold HKU’s 2027 figures, marked as indicative
+  (`tests/hku-indicative.test.mjs`).
 - **IB maths course, 24 December 2026.** 18 courses that ask for Analysis and Approaches no longer tell a student taking Applications and Interpretation that their subjects fit
   (`tests/ib-maths.test.mjs`).

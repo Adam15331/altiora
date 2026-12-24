@@ -42,7 +42,7 @@
   const NOT_APPLICABLE_TEXT = Records.NOT_APPLICABLE_TEXT;
   const NOT_RECORDED_TEXT = 'Not recorded';
   const WITHHELD_TEXT = 'Not shown — see note';
-  const { SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, MATHS_LABEL, ASK_LABEL, BOUNDARY_LABEL, rulesText, asksText, boundaryText, degreeText } = Records;
+  const { SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, MATHS_LABEL, ASK_LABEL, boundaryLabel, rulesText, asksText, boundaryText, degreeText } = Records;
 
   /** @param {string} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -122,7 +122,7 @@
    */
   function scoreFact(category, entry) {
     const label = category.scoreLabel ?? 'Grades';
-    if (entry.boundary) return factHtml(BOUNDARY_LABEL, esc(boundaryText(entry)));
+    if (entry.boundary) return factHtml(boundaryLabel(entry), esc(boundaryText(entry)));
     if (entry.typicalOffer) return factHtml(label, esc(entry.typicalOffer));
     if (entry.overallScore != null) return factHtml(label, `${esc(entry.overallScore)} points`);
     const withheld = (entry.withheld ?? []).some(w => w === 'typicalOffer' || w === 'overallScore');

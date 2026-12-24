@@ -86,7 +86,7 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
 }
 
 // How a source may write a subject, where that isn't the code's own words.
-const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
+const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math|calculus/i, Mathematics_Advanced: /further math|calculus bc/i, Computer_Science: /comput|\bICT\b/i, Economics: /economics/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
 // The qualifications the "other qualifications" row covers.
 const SHARED_ROW = ['SG_A_Level', 'HK_DSE', 'US_AP'];
 const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
@@ -104,11 +104,12 @@ export function ruleProblems(e, shared = false, ib = false) {
   const snippets = [e.sourceSnippet, /** @type {any} */ (e).reviewed?.said].flat().filter(isNonEmptyString);
   e.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     const say = (/** @type {string} */ m) => out.push(`rules[${i}] ${m}`);
-    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'quote'].includes(k));
+    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'replaces', 'quote'].includes(k));
     if (extra.length) say(`has unknown field ${extra.map(k => `"${k}"`).join(', ')}`);
     if (!isNonEmptyStringArray(r?.of) || new Set(r.of).size !== r.of.length) { say('needs "of": subject codes, each once'); return; }
     if (!Number.isInteger(r.take) || r.take < 1 || r.take > Math.min(4, r.of.length)) say('needs "take": how many of them, from 1 to 4');
     if ('grades' in r && !(isNonEmptyStringArray(r.grades) && r.grades.length === r.take && r.grades.every((/** @type {string} */ g) => RULE_GRADES.includes(g)))) say('"grades" must give one A-Level grade for each subject taken');
+    if ('replaces' in r && !(r.replaces === true && r.for?.length)) say('"replaces" must be true, on a rule with "for"');
     if ('also' in r && !isNonEmptyStringArray(r.also)) say('"also" must be a non-empty array of strings');
     if ('when' in r && !isNonEmptyString(r.when)) say('"when" must be a non-empty string');
     if ('unclear' in r && !isNonEmptyStringArray(r.unclear)) say('"unclear" must be a non-empty array of subject names');
@@ -192,7 +193,7 @@ function validateOfferShape(e, err, ib) {
   if (e.hlGrades) hl(e.hlGrades, '"hlGrades"');
   if (e.boundary) {
     const l = e.boundary.levels;
-    if (!isNonEmptyString(e.boundary.by) || !Array.isArray(l) || l.length < 2 || !l.every((/** @type {any} */ x) => x.need && isNonEmptyString(x.for))) err('"boundary" needs "by" and at least two "levels", each with "need" and "for"');
+    if (!isNonEmptyString(e.boundary.by) || !Array.isArray(l) || !l.length || !l.every((/** @type {any} */ x) => x.need && (l.length === 1 ? !('for' in x) : isNonEmptyString(x.for)))) err('"boundary" needs "by" and "levels", each with "need", and with "for" when there is more than one');
     else if (l[0].need !== e[own]) err(`"boundary" must start at the row’s own ${own}`);
     if (!/guarantee/.test(e.note ?? '')) err('"note" must say a lower boundary doesn’t guarantee an offer');
   }
