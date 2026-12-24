@@ -70,6 +70,7 @@ test('profile: create, edit and delete with the network off; nothing is requeste
   assert.match(await panel.locator('[data-privacy-note]').innerText(), /stay on this device\. Altiora never sends them to a server\./);
   // Grades come from the curriculum's own list: the select offers exactly that list.
   const physics = panel.locator('[data-current-grade="Physics"]');
+  await unfold(physics);
   assert.deepEqual(await physics.locator('option').allInnerTexts(), ['Current grade: not set', 'A*', 'A', 'B', 'C', 'D', 'E']);
   await physics.selectOption('B');
   await unfold(panel.locator('#testAddTest'));
@@ -125,7 +126,7 @@ test('profile: create, edit and delete with the network off; nothing is requeste
   assert.deepEqual((await savedState(p)).profile.testPlans, []);
   await panel.locator('[data-plan-erase]').click();
   await p.locator('#planDialog[open]').waitFor();
-  assert.equal(await p.locator('#planDialogTitle').innerText(), 'Erase your plan from this device?');
+  assert.equal(await p.locator('#planDialogTitle').innerText(), 'Delete your plan from this device?');
   await ctx.setOffline(false);   // the erase reloads the page
   await Promise.all([p.waitForEvent('load'), p.click('#planDialog [data-plan-confirm]')]);
   const after = await savedState(p);
@@ -256,7 +257,7 @@ test('restore: the preview lists the new parts and replaces only on confirm; a f
   await writeFile(planPath, file);
   await other.p.setInputFiles('#backupImportFile', planPath);
   await other.p.locator('#planDialog[open]').waitFor();
-  const rows = Object.fromEntries(await other.p.locator('#planDialog .plan-dialog__list div').evaluateAll(
+  const rows = Object.fromEntries(await other.p.locator('#planDialog .alt-dialog__list div').evaluateAll(
     (/** @type {Element[]} */ els) => els.map(el => [el.querySelector('dt')?.textContent, el.querySelector('dd')?.textContent])));
   assert.equal(rows['Current grades'], '1 set');
   assert.equal(rows['Test plans'], '1 test');

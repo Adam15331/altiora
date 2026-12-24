@@ -167,7 +167,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   });
   await flow('profile and targets', async () => {
     await openProfile();
-    await p.locator('[data-current-grade="Physics"]').selectOption('A');
+    await (await unfold(p.locator('[data-current-grade="Physics"]'))).selectOption('A');
     await (await unfold(p.locator('#testAddTest'))).selectOption('TMUA');
     await p.locator('#testAddDate').fill('2026-10-15');
     await p.click('[data-test-add]');
@@ -207,16 +207,16 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
   await flow('erase plan', async () => {
     await p.evaluate(() => sessionStorage.setItem('openStrengthsMode', 'true'));   // the marker must go too
     await openProfile();
-    assert.deepEqual(await p.locator('#panel-profile .plan-keep').first().locator('button').allInnerTexts(),
-      ['Save my plan to a file', 'Restore my plan from a file', 'Delete my profile and plan from this device']);
-    assert.match(await p.locator('#panel-profile .plan-keep').first().innerText(), /On a shared or school computer, delete your plan when you finish\./);
+    assert.deepEqual(await p.locator('#panel-profile .pf-data').locator('button').allInnerTexts(),
+      ['Save my plan to a file', 'Restore my plan from a file', 'Share or review suggestions', 'Delete my profile and plan from this device']);
+    assert.match(await p.locator('#panel-profile .pf-data').innerText(), /On a shared or school computer, delete your plan when you finish\./);
     await p.click('#panel-profile [data-plan-erase]');
     await p.locator('#planDialog[open]').waitFor();
-    assert.equal(await p.locator('#planDialogTitle').innerText(), 'Erase your plan from this device?');
+    assert.equal(await p.locator('#planDialogTitle').innerText(), 'Delete your plan from this device?');
     assert.equal((await p.locator('#planDialogBody').innerText()).trim(),
-      'This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, plan steps, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.');
-    assert.deepEqual(await p.locator('#planDialog .plan-dialog__actions button:visible').allInnerTexts(), ['Cancel', 'Erase everything']);
-    assert.equal(await p.evaluate(() => document.activeElement?.hasAttribute('data-plan-cancel')), true, 'focus starts on Cancel');
+      'This deletes everything Altiora has saved in this browser: your profile, grades, saved courses, plan, dates, notes, story and statement drafts. It can’t be undone.\n\nSave a copy to a file first');
+    assert.deepEqual(await p.locator('#planDialog .alt-dialog__actions button:visible').allInnerTexts(), ['Keep my plan', 'Delete everything']);
+    assert.equal(await p.evaluate(() => document.activeElement?.hasAttribute('data-plan-cancel')), true, 'focus starts on the safe choice');
     // Cancel changes nothing.
     await p.click('#planDialog [data-plan-cancel]');
     assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem('altiora_state_v1') ?? '{}').shortlist), ['uk-cs-oxford']);

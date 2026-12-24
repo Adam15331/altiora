@@ -160,7 +160,7 @@ const VIEWS = [
     async (/** @type {any} */ p) => p.evaluate(() => document.querySelectorAll('#panel-shortlist [data-target-breakdown]').forEach((/** @type {any} */ d) => { d.open = true; })),
     `${visible('#panel-shortlist [data-target-check-row]')} && ${visible('#panel-shortlist [data-target-unverified]')}`],
   ['Shortlist (nothing saved)', '/app.html', Y13_EMPTY, 'shortlist', null, visible('#panel-shortlist .shortlist-empty')],
-  ['Your profile', '/app.html', PROFILE_FILLED, 'profile', unfold('#panel-profile [data-pf="pfTestsHead"]'), `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
+  ['Your profile', '/app.html', PROFILE_FILLED, 'profile', unfold('#panel-profile [data-pf="tests"]'), `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
   ['Share a copy (everything ticked, preview open)', '/app.html', PROFILE_FILLED, 'share', shareAll, `${appView('share')} && ${visible('#panel-share [data-share-text]')}`],
   ['Review suggestions (each kind of change)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => openSuggestions(p), `${visible('#panel-share [data-proposal-state="ready"]')} && ${visible('#panel-share [data-proposal-state="blocked"]')}`],
   ['Review suggestions (after applying)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await openSuggestions(p); await p.locator('[data-proposal-choice][value="accept"]').first().check(); await p.click('[data-proposal-apply]'); }, visible('#panel-share [data-proposal-result]')],

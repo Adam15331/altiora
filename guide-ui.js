@@ -701,7 +701,7 @@ const AltioraGuide = (() => {
       if (!terms.has(t.id)) terms.set(t.id, { ...t, entries: [] });
       terms.get(t.id).entries.push(e);
     }
-    if (!terms.size) return '<p class="alt-text">Choose an entry year in Your profile to see the way there.</p>';
+    if (!terms.size) return '<p class="alt-text"><button type="button" class="alt-link alt-link--tap" data-open-profile="entry">Choose when you’d start</button> to see the way there.</p>';
     return `<ol class="alt-line">${[...terms.values()].map(t => {
       const end = t.to || t.entries.map(e => e.step?.to ?? e.endDate ?? e.date).sort().pop(), now = t.from <= p.today;
       return stopHtml(p, { ...t, name: upper(t.label), span: months(now ? p.today : t.from, end), phase: p.life.phase.label }, then, { now });

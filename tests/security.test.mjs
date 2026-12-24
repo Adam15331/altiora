@@ -150,12 +150,12 @@ test('erase my plan: the wipe removes every key the site owns and the session ma
 
 test('erase my plan: the control on Your profile, its note and the confirmation wording', () => {
   const main = read('main.js');
-  assert.match(main, /data-plan-save>Save my plan to a file<\/button>\s*<button[^>]*data-plan-restore>Restore my plan from a file<\/button>\s*<button[^>]*data-plan-erase>Delete my profile and plan from this device<\/button>/);
+  assert.match(main, /data-plan-save>Save my plan to a file<\/button>[\s\S]{1,120}data-plan-restore>Restore my plan from a file<\/button>[\s\S]{1,400}data-plan-erase>Delete my profile and plan from this device<\/button>/);
   assert.ok(main.includes('On a shared or school computer, delete your plan when you finish.'));
   assert.match(read('app.html'), /<input id="backupImportFile"/);
-  assert.ok(main.includes("title: 'Erase your plan from this device?'"));
-  assert.ok(main.includes("confirmLabel: 'Erase everything'"));
-  assert.ok(main.includes('This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, plan steps, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.'));
+  assert.ok(main.includes("title: 'Delete your plan from this device?'"));
+  assert.ok(main.includes("confirmLabel: 'Delete everything'"));
+  assert.ok(main.includes('This deletes everything Altiora has saved in this browser: your profile, grades, saved courses, plan, dates, notes, story and statement drafts. It can’t be undone.'));
   assert.match(read('privacy.html'), /You can also erase your plan on the website itself: open Profile and choose “Delete my profile and plan from this device”\./);
   // The policy no longer mentions Google Fonts (self-hosted). It does say what opening a Google Calendar link sends.
   assert.doesNotMatch(read('privacy.html'), /Google Fonts|fonts\.google/);

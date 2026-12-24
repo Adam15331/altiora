@@ -823,3 +823,49 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   .alt-seg { padding-inline: 10px; }
 }
 @media (max-width: 340px) { .alt-seg { padding-inline: 8px; font-size: var(--alt-small); } }
+
+/* ─── Your profile: what Altiora has, a line at a time; each opens its own editor ─── */
+.pf { max-width: 780px; }
+.pf > header { margin-bottom: 40px; }
+.pf > header .alt-text { margin-top: 12px; }
+.pf .alt-part { margin-bottom: 52px; }
+.pf .alt-folds { margin: 0; }
+.alt-page .pf-row > summary { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr) auto; gap: 2px 18px; min-height: 60px; font-size: 1rem; }
+.pf-row__value { font-weight: 400; color: var(--alt-body); overflow-wrap: anywhere; }
+.pf-row > .alt-more__body { padding: 6px 0 28px; }
+.pf .alt-part > .alt-text { margin-bottom: 16px; }
+.pf-grades { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+.pf-grades :is(th, td) { padding: 13px 12px 13px 0; border-bottom: 1px solid var(--alt-line); text-align: left; font: 500 1rem/1.4 var(--alt-reading); overflow-wrap: anywhere; }
+.pf-grades :is(td, thead th:not(:first-child)) { width: 6em; }
+.pf-grades td { font: 400 1.35rem/1.2 var(--alt-display); }
+.pf-grades thead th { padding-block: 0 8px; font-weight: 400; font-size: var(--alt-small); color: var(--alt-muted); }
+.pf .alt-part > p + .alt-folds { margin-top: 24px; }
+.pf-items { margin: 0; padding: 0; list-style: none; }
+.pf-item { margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--alt-line); }
+.pf-done { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; }
+.pf-done input { width: 22px; height: 22px; accent-color: var(--alt-forest); }
+.pf .alt-rows + .alt-fields { margin-top: 26px; }
+.pf-data .alt-rows > li { border-bottom: 1px solid var(--alt-line); }
+.pf-data .alt-link--tap { width: 100%; min-height: 54px; }
+.pf-erase { color: var(--alt-stop); }
+@media (max-width: 560px) {
+  .alt-page .pf-row > summary { grid-template-columns: minmax(0, 1fr) auto; }
+  .pf-row > summary::after { grid-column: 2; grid-row: 1 / 3; }
+  .pf-grades :is(td, thead th:not(:first-child)) { width: 5em; }
+}
+
+/* ─── A question before something is replaced or deleted. Keeping things as they are is the button that stands out. ─── */
+.alt-dialog { width: min(520px, calc(100vw - 32px)); margin: auto; max-height: calc(100dvh - 32px); padding: clamp(24px, 6vw, 36px); border: 0; border-radius: var(--alt-radius); background: var(--alt-paper); color: var(--alt-forest); overflow: auto; }
+.alt-dialog::backdrop { background: #103e3380; }
+.alt-dialog[open] { animation: alt-in 220ms var(--alt-ease); }
+.alt-dialog .alt-subheading { margin: 0 0 14px; }
+.alt-dialog .alt-text + .alt-text { margin-top: 12px; }
+.alt-dialog__list { margin: 14px 0; }
+.alt-dialog__list > div { display: flex; justify-content: space-between; gap: 18px; padding: 10px 0; border-bottom: 1px solid var(--alt-line); }
+.alt-dialog__list dt { color: var(--alt-body); }
+.alt-dialog__list dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.alt-dialog__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.alt-dialog__actions > [hidden] { display: none; }
+.alt-dialog__risk { color: var(--alt-stop); }
+@media (max-width: 480px) { .alt-dialog__actions .alt-action { flex: 1 1 100%; } }
+@media (prefers-reduced-motion: reduce) { .alt-dialog[open] { animation: none; } }

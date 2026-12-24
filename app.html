@@ -33,7 +33,7 @@
   <link rel="preload" as="script" href="first-questions.js?v=c4b0992f" />
   <link rel="stylesheet" href="tokens.css?v=ae09804b" />
   <link rel="stylesheet" href="styles.css?v=f068e2c3" />
-  <link rel="stylesheet" href="design.css?v=e92f505a" />
+  <link rel="stylesheet" href="design.css?v=0bcc322a" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -302,9 +302,9 @@
       </div><!-- /panel-story -->
 
       <!-- ═══════════════════════════════════════════════════════
-           Panel — Counselor summary (printable one-page snapshot)
+           Panel — Counsellor summary (printable one-page snapshot)
            ═══════════════════════════════════════════════════════ -->
-      <div id="panel-summary" class="panel hidden" role="region" aria-label="Counselor summary">
+      <div id="panel-summary" class="panel hidden" role="region" aria-label="Your summary to print">
         <!-- rendered by JS (renderCounselorSummary) -->
       </div><!-- /panel-summary -->
 
@@ -324,12 +324,12 @@
   </footer>
 
   <!-- Plan restore (what the file holds) and plan erase: the explicit confirmation -->
-  <dialog id="planDialog" class="plan-dialog" aria-labelledby="planDialogTitle">
-    <h2 id="planDialogTitle" class="plan-dialog__title"></h2>
+  <dialog id="planDialog" class="alt-page alt-dialog" aria-labelledby="planDialogTitle">
+    <h2 id="planDialogTitle" class="alt-subheading"></h2>
     <div id="planDialogBody"></div>
-    <div class="plan-dialog__actions">
-      <button type="button" class="home-next__btn" data-plan-cancel>Cancel</button>
-      <button type="button" class="home-next__btn home-next__btn--primary" data-plan-confirm>Replace my plan</button>
+    <div class="alt-dialog__actions">
+      <button type="button" class="alt-action" data-plan-cancel>Keep my plan</button>
+      <button type="button" class="alt-action alt-action--plain alt-dialog__risk" data-plan-confirm>Replace my plan</button>
     </div>
   </dialog>
 
@@ -385,10 +385,10 @@
   <script defer src="counsel.js?v=af331942"></script>
   <script defer src="checkin.js?v=ed5e6aa5"></script>
   <script defer src="strengths-param.js?v=3b4c1333"></script>
-  <script defer src="guide-ui.js?v=8cc4835b"></script>
+  <script defer src="guide-ui.js?v=349a3d40"></script>
   <script defer src="guide-tasks.js?v=548da2d1"></script>
-  <script defer src="guide-progress.js?v=50c588ca"></script>
+  <script defer src="guide-progress.js?v=38b8d374"></script>
   <script defer src="discover.js?v=e906b753"></script>
-  <script defer src="main.js?v=ef238bdd"></script>
+  <script defer src="main.js?v=ff61e95e"></script>
 </body>
 </html>
