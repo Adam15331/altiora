@@ -164,6 +164,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   .pg-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pg-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding: 18px 0; border-bottom: 1px solid var(--alt-line); }
   .pg-table tbody :is(th, td) { width: auto; padding: 0; border: 0; }
+  .pg-table td:not(.pg-table__wide) { min-width: 0; white-space: normal; }
   .pg-table tbody th, .pg-table .pg-table__wide { grid-column: 1 / -1; }
   .pg-table td:only-of-type { grid-column: 1 / -1; }
   .pg-table td::before { content: attr(data-label); display: block; font: 400 var(--alt-small)/1.4 var(--alt-reading); letter-spacing: 0; color: var(--alt-muted); }

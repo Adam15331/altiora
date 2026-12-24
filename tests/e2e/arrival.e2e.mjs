@@ -10,7 +10,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -166,3 +166,14 @@ test('the summary on paper: no menus or buttons, offers whole, every page used, 
   assert.doesNotMatch(await p.locator('.sum__page').innerText(), /PRIVATE-NOTE|A\*$/m);
   assert.match(await p.locator('.sum__bar').innerText(), /Your notes, current grades, story and statement drafts are not in it/);
 }, Y12));
+
+test('every university page fits a 320px screen, also where grades are a range', () => visit(async p => {
+  await p.setViewportSize({ width: 320, height: 700 });
+  const pages = (await readdir(join(ROOT, 'universities'))).filter(f => f.endsWith('.html')), wide = [];
+  for (const f of pages) {
+    await p.goto(`${base}/universities/${f}`, { waitUntil: 'domcontentloaded' });
+    const over = await p.evaluate(() => document.documentElement.scrollWidth) - 320;
+    if (over > 0) wide.push(`${f}: ${over}px`);
+  }
+  assert.deepEqual(wide, []);
+}, null));
