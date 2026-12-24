@@ -116,9 +116,9 @@
 
   /**
    * The offer in the student's own curriculum record.
-   * @param {any} r @param {any} profile @param {any} target @param {string} system @param {Check[]} checks @param {NotCompared[]} notCompared
+   * @param {any} r @param {any} profile @param {any} target @param {string} system @param {Check[]} checks @param {NotCompared[]} notCompared @param {Record<string, string>} [codeOf]
    */
-  function compareOffer(r, profile, target, system, checks, notCompared) {
+  function compareOffer(r, profile, target, system, checks, notCompared, codeOf = {}) {
     const rule = Scales.ruleFor(system);
     const e = r.entry ?? {};
     const subjects = Array.isArray(profile.subjects) ? profile.subjects : [];
@@ -149,26 +149,46 @@
           gap = { kind: 'grades', subjects: Scales.shortfalls(system, profile.currentGrades, subjects, offer) };
         }
       }
-      checks.push(check(r, 'offer', `${rule.label} offer`, status, offerText, yours, gap));
+      checks.push({ ...check(r, 'offer', `${rule.label} offer`, status, offerText, yours, gap), ...levelsOf(e, need => Scales.compareGrades(system, predicted, Scales.parseOffer(system, need) ?? []) === 'met') });
     } else if (rule.offer?.kind === 'points') {
       const need = e[rule.offer.field];
       if (typeof need !== 'number') return;
       const pts = Scales.parsePoints(system, profile.predictedGrades);
       const status = Scales.comparePoints(pts, need);
-      checks.push(check(r, 'offer', `${rule.label} points`, status, `${need} points`,
+      checks.push({ ...check(r, 'offer', `${rule.label} points`, status, `${need} points`,
         pts == null ? 'No predicted total entered' : `Predicted ${pts} points`,
-        status === 'not-met' ? { kind: 'points', have: /** @type {number} */ (pts), need } : null));
+        status === 'not-met' ? { kind: 'points', have: /** @type {number} */ (pts), need } : null), ...levelsOf(e, n => pts != null && pts >= Number(n)) });
     }
     // A further written condition: IB Higher Level grades cannot be checked
     // (the profile holds one predicted total); anything else is listed.
     if (typeof e.detail === 'string' && e.detail.trim()) {
-      if (system === 'IB' && /\bHL\b|Higher Level/i.test(e.detail)) {
+      if (system === 'IB' && e.hlGrades) {
+        checks.push(check(r, 'hl-grades', 'Higher Level grades', ...compareHigher(e.hlGrades, profile, codeOf)));
+      } else if (system === 'IB' && /\bHL\b|Higher Level/i.test(e.detail)) {
         checks.push(check(r, 'hl-grades', 'Higher Level grades', 'insufficient-data', e.detail.trim(),
           'Altiora holds your IB prediction as one total, not your Higher Level grades'));
       } else {
         notCompared.push({ ...listed(r), text: `Further condition: ${e.detail.trim()}` });
       }
     }
+  }
+
+  /** A published lower boundary, programme by programme, and which ones the student reaches. @param {any} e @param {(need: any) => boolean} reaches */
+  const levelsOf = (e, reaches) => (e.boundary ? { boundary: { by: e.boundary.by, levels: e.boundary.levels.map((/** @type {any} */ l) => ({ ...l, met: reaches(l.need) })) } } : {});
+
+  /**
+   * Higher Level scores (docs/requirements-data.md, "Higher Level scores"). The prediction is one total, so only the
+   * student's current grades can answer: low ones put the offer at risk, and without them it stays a question.
+   * @param {any} hl @param {any} profile @param {Record<string, string>} codeOf @returns {[CheckStatus, string, string]}
+   */
+  function compareHigher(hl, profile, codeOf) {
+    const higher = (Array.isArray(profile.subjects) ? profile.subjects : []).filter(isHigher), graded = higher.map((/** @type {string} */ s) => ({ s, g: Number(profile.currentGrades?.[s]) })).filter((/** @type {any} */ x) => x.g >= 1);
+    const best = graded.map((/** @type {any} */ x) => x.g).sort((/** @type {number} */ a, /** @type {number} */ b) => b - a).slice(0, 3), sum = best.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0);
+    const each = hl.each ?? (hl.min ? [hl.min, hl.min, hl.min] : []), all = graded.length === higher.length && best.length === 3;
+    // With three subjects, one low grade can't be made up for by another. With more, it can, so every grade is needed first.
+    const low = graded.some((/** @type {any} */ x) => x.g < (hl.in?.[codeOf[x.s]] ?? 0)) || ((all || higher.length === 3) && best.some((/** @type {number} */ g, /** @type {number} */ i) => (all ? g < each[i] : g < Math.min(...each, 7)))) || (all && !!hl.total && sum < hl.total);
+    const yours = graded.length ? `Current Higher Level grades: ${graded.map((/** @type {any} */ x) => `${x.g} in ${x.s.replace(/ HL$/, '')}`).join(', ')}` : 'Altiora holds your IB prediction as one total. Add your current Higher Level grades to compare them';
+    return [low ? 'at-risk' : all ? 'met' : 'insufficient-data', Records.higherText(hl), yours];
   }
 
   /** What an AP requirement asks for besides scores. @param {any} target @returns {string[]} */
@@ -201,10 +221,13 @@
       const satisfied = IbHl.satisfiedHLTags(hlCodes);
       for (const s of subs.higherLevel ?? []) {
         if (!s?.code) continue;
-        const status = !entered ? 'insufficient-data' : satisfied.has(s.code) ? 'met' : 'not-met';
+        // Both IB maths courses share a code. Where the page asks for one of them, the other doesn't count.
+        const has = satisfied.has(s.code) && (!s.only || profile.subjects.some((/** @type {string} */ n) => s.only.includes(n)));
+        const instead = !has && s.only ? profile.subjects.find((/** @type {string} */ n) => isHigher(n) && n.split(':')[0] === s.only[0].split(':')[0]) : '';
+        const status = !entered ? 'insufficient-data' : has ? 'met' : 'not-met';
         checks.push(check(r, `hl:${s.code}`, `Higher Level: ${s.name}`, status, `${s.name} at Higher Level`,
-          !entered ? 'No subjects entered' : satisfied.has(s.code) ? 'In your Higher Level subjects' : 'Not among your Higher Level subjects',
-          status === 'not-met' ? { kind: 'subject', code: s.code, name: s.name, higherLevel: true } : null));
+          !entered ? 'No subjects entered' : has ? 'In your Higher Level subjects' : instead ? `You take ${instead}, which isn’t the one it asks for` : 'Not among your Higher Level subjects',
+          status === 'not-met' ? { kind: 'subject', code: s.code, name: s.name, higherLevel: true, ...(instead ? { instead } : {}) } : null));
       }
     }
   }
@@ -249,7 +272,7 @@
       if (short > 0) {
         const have = joinAnd([...mine.map(m => m.subject), ...unsure]), left = rule.of.filter((/** @type {string} */ c) => !best.has(c));
         if (open) add('insufficient-data', `${have ? `You take ${have}` : 'None of these are in your subjects'}. Altiora can’t tell whether that’s enough`);
-        else add('not-met', have ? `You take ${have}` : 'None of these are in your subjects', { kind: 'subject', code: rule.of.length === 1 ? rule.of[0] : '', from: left, take: short, name: Records.ruleText({ ...rule, take: short, of: left, grades: undefined, also: undefined, when: undefined }, !!rule.sl, mine.length > 0, ib), higherLevel: ib && !rule.sl });
+        else add('not-met', have ? `You take ${have}` : 'None of these are in your subjects', { kind: 'subject', code: rule.of.length === 1 ? rule.of[0] : '', from: left, take: short, name: Records.ruleText({ ...rule, take: short, of: left, grades: undefined, also: undefined, when: undefined }, !!rule.sl, mine.length > 0, ib), higherLevel: ib && !rule.sl && !rule.unclear?.some((/** @type {string} */ u) => / SL$/.test(u)) });
         continue;
       }
       if (!rule.grades?.length || scale?.predicted !== 'per-subject') { add('met', `You take ${joinAnd(mine.map(m => m.subject))}`); continue; }
@@ -318,7 +341,7 @@
         if (isPartly(r)) {
           if (r.category === 'admissionsTests') compareTests(r, profile, target, provisional, []);
           else if (rule && r.category === rule.recordCategory && rule.offer) {
-            compareOffer(r, profile, target, /** @type {string} */ (system), provisional, []);
+            compareOffer(r, profile, target, /** @type {string} */ (system), provisional, [], codeOf);
             if (system === 'US_AP') apConditions(target).forEach(text => notCompared.push({ ...listed(r), text }));
             compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, provisional);
             compareRules(r, profile, /** @type {string} */ (system), hlCodes, codeOf, provisional);
@@ -329,7 +352,7 @@
       if (r.category === 'admissionsTests') {
         compareTests(r, profile, target, checks, notCompared);
       } else if (rule && r.category === rule.recordCategory && rule.offer) {
-        compareOffer(r, profile, target, /** @type {string} */ (system), checks, notCompared);
+        compareOffer(r, profile, target, /** @type {string} */ (system), checks, notCompared, codeOf);
         if (system === 'US_AP') apConditions(target).forEach(text => notCompared.push({ ...listed(r), text }));
         if (rule.offer.from === 'course') notCompared.push({ ...listed(r), text: 'Stated in words: read it on the source.' });
         compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, checks);
@@ -351,7 +374,10 @@
         profile, '', codes, hlCodes, isVerified(prereq) && !borrowed ? checks : provisional, true);
     }
     const counts = /** @type {Record<CheckStatus, number>} */ (Object.fromEntries(STATUSES.map(s => [s, checks.filter(c => c.status === s).length])));
-    return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts, borrowed };
+    // One record can hold two degrees with their own requirements ("BEng/MEng"). Each is compared by itself, never mixed.
+    const second = own?.entry?.otherDegree, apart = second ? records.map(r => (r === own ? { ...r, entry: { ...r.entry, ...second, degree: second.degree, otherDegree: undefined } } : r)) : null;
+    const other = apart ? { records: apart, result: compareTarget({ profile, target, records: apart, studentCodes, studentHLCodes, codeOf }) } : null;
+    return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts, borrowed, ...(other ? { other } : {}) };
   }
 
   const api = { compareTarget, STATUS_LABEL, STATUSES };

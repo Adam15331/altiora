@@ -124,6 +124,31 @@ The subject list is compared with a qualification only when its source covers it
 says "equivalent", or its quote names none. Otherwise it is **borrowed** (`coversQualification` in
 `requirement-records.js`), and the course says the subjects aren't confirmed for the student's qualification.
 
+#### Higher Level scores, lower boundaries and two degrees in one record
+
+| Field | Rule |
+|---|---|
+| `hlGrades` | IB: `{ total, min }` ("17 points across three, none below 5") or `{ each: [6,6,5], in: { Mathematics_Advanced: 6 } }`. Altiora holds the IB prediction as one total, so only current Higher Level grades can answer. Without them the course is never green. |
+| `subjects.higherLevel[].only` | The subjects that count, by name, where two share a code. Both IB Higher Level maths courses are `Mathematics_Advanced`, so a page that asks for Analysis and Approaches needs this. |
+| `boundary` | `{ by, levels: [{ need, for }] }`, lowest first: a published lower boundary for each programme. It is worded as one everywhere, never as an offer, and is green only when every programme's is reached. |
+| `degree`, `otherDegree` | Where one record covers two degrees ("BEng/MEng"). The row's own values are for `degree`. `otherDegree` holds the other's grades, scores and rules. They are compared separately and never mixed. |
+| `conditional` | Admissions tests, partial only: by qualification, who needs a test when that turns on something Altiora doesn't know. Said in full, never planned for. |
+
+#### Evidence
+
+Every row is one of these. `npm run report` counts them, from what the row holds (`scripts/lib/evidence.mjs`).
+
+| Evidence | In the data |
+|---|---|
+| Opened directly | `sourceSnippet`, the page's words |
+| Read by a reviewer and supplied | `reviewed: { on, said, entryYear, verbatim }` and no `sourceSnippet`. Students see that Altiora didn't read it itself |
+| Relayed by another service, or by a browser header | a review flag that says so. A person still has to check it |
+| Inferred from another qualification | a rule with `unconfirmed` |
+| Unresolved | `unverified`, or a rule with an `ask` |
+
+A page that names no entry year has `entryYearUnknown: true` and can only be partial, so it is never red or green. Evidence a reviewer
+supplied can be verified, but only with the entry year the page states. `npm run validate` enforces both.
+
 `notApplicable` means the official source was checked and the qualification
 is not an entry route (e.g. a graduate-entry law or medicine programme). It
 needs `accepted: "no"`, a source, a date and a `note`, and carries no values.

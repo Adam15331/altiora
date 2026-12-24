@@ -10,14 +10,33 @@
 |---|---:|---:|---:|---:|
 | SAT / ACT | 158 | 62 | 108 | 0 |
 | English language | 177 | 39 | 112 | 0 |
-| Admissions tests | 262 | 56 | 10 | 0 |
+| Admissions tests | 261 | 57 | 10 | 0 |
 | Subject prerequisites | 137 | 179 | 12 | 0 |
 | A-Level requirements | 156 | 93 | 79 | 0 |
-| IB requirements | 209 | 99 | 20 | 0 |
+| IB requirements | 210 | 98 | 20 | 0 |
 | Other qualifications | 156 | 92 | 80 | 0 |
 | Other requirements | 178 | 44 | 106 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
+
+## How each row is known
+
+What students see is decided by the row’s status. This is who read the page, and how.
+
+| Evidence | Rows |
+|---|---:|
+| Altiora opened the official page and holds its words | 1535 |
+| A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
+| Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
+| Checked, but no wording from the page is held | 298 |
+| A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 4 |
+| Not checked. Students see “Not verified” | 527 |
+
+Supplied by a reviewer: `uk-pharmacy-ucl` (IB requirements), `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements).
+
+The page names no entry year: `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements), `sg-medicine-nus` (Other qualifications).
+
+Inferred from another qualification: `uk-biochemistry-oxford` (IB requirements), `uk-psychology-ucl` (IB requirements), `uk-cs-manchester` (IB requirements), `uk-pharmacy-nottingham` (IB requirements).
 
 ## Partly verified
 
@@ -209,7 +228,6 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-pharmacy-ucl` | Admissions tests | This is the School of Pharmacy’s own selection test, not a national admissions test such as UCAT; the matcher holds no test. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-pharmacy-ucl` | Subject prerequisites | Official (2027 entry): Chemistry plus one of Biology, Mathematics or Physics is required. |
 | `uk-pharmacy-ucl` | A-Level requirements | Official (2027 entry): AAB with Chemistry and either Biology, Mathematics or Physics (contextual offer BBB). |
-| `uk-pharmacy-ucl` | IB requirements | Partly verified: checked on 28 Jun 2026 against UCL’s 2026-entry page. UCL’s 2027 page asks A-Level students for Chemistry and one of Biology, Mathematics or Physics. Altiora couldn’t confirm which second subject UCL asks for at Higher Level, so check it on UCL’s page. |
 | `uk-pharmacy-ucl` | Other qualifications | UCL’s 2027 international equivalency for the AAB band, which the course page’s country selector loads for this course. UCL also says one year at a recognised US university or college (CGPA 3.3/4.0, around 30 semester credits) may be considered. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-pharmacy-ucl` | Other requirements | Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-maths-ucl` | SAT / ACT | Chain: the 2027-entry course page (offer A*A*A) loads UCL’s international equivalency for its A-level band through its country selector; that data’s United States entry is shown here. Not re-checked automatically. Confirm this on the university’s page. |
@@ -401,7 +419,7 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-economics-glasgow` | A-Level requirements | MA(SocSci) L150: AAB including A-level English or a Humanities subject at A/B and A-level Mathematics at B; only Mathematics is coded. |
 | `uk-economics-glasgow` | IB requirements | IB 36 (6,6,5 HL) with HL English or HL Humanities at 6 and HL Mathematics at 6; only HL Mathematics is coded. |
 | `uk-engineering-glasgow` | Subject prerequisites | Physics is one of two choices for A-level applicants, so it is not required by name. Design & Technology counts only as 3D or Product Design. IB applicants need Physics at Higher Level. |
-| `uk-engineering-glasgow` | A-Level requirements | MEng (H302): AAA with Mathematics at A and Physics or Design & Technology (3D or Product Design only) at A. BEng (H300): AAB. Partly verified: a student who enters “Design and Technology” is asked which kind it is, because only 3D or Product Design counts. |
+| `uk-engineering-glasgow` | A-Level requirements | The MEng (H302) and BEng (H300) have separate requirements. MEng: AAA, with A in Mathematics and A in Physics or Design & Technology. BEng: AAB, with A in Mathematics and A or B in Physics or Design & Technology. Partly verified: a student who enters “Design and Technology” is asked which kind it is, because only 3D or Product Design counts. |
 | `uk-cs-standrews` | Subject prerequisites | A pass in one of a listed set of subjects (Further Mathematics is one option) is also required; the engine cannot express the one-of choice. |
 | `uk-cs-standrews` | A-Level requirements | Standard entry AAA, including A in Mathematics and a pass in one of Biology, Chemistry, Computing Science, Further Mathematics, Geology, Geography, Physics or Psychology; only Mathematics is coded. |
 | `uk-cs-standrews` | IB requirements | Standard entry 38 (HL 6,6,6), including HL6 in Mathematics and SL5 in one of Biology, Chemistry, Computer Science, Geography, Geology, Physics or Psychology; the page does not restrict the HL Mathematics course. |
@@ -543,9 +561,10 @@ Shown with a "Partly verified" badge and the note below.
 | `sg-engineering-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
 | `sg-engineering-nus` | IB requirements | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
 | `sg-engineering-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
-| `sg-medicine-nus` | Subject prerequisites | Partly verified: a person confirmed this on NUS’s page on 24 December 2026. The site refuses automated checks, so Altiora holds no quote and can’t say which entry year the page is for. Confirm it on NUS’s page. |
-| `sg-medicine-nus` | IB requirements | Partly verified: a person confirmed this on NUS’s page on 24 December 2026. The site refuses automated checks, so Altiora holds no quote and can’t say which entry year the page is for. Confirm it on NUS’s page. |
-| `sg-medicine-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | Admissions tests | Partly verified: an independent reviewer confirmed the International Baccalaureate lines on NUS’s page. Which supplementary qualifications count isn’t confirmed, and the last line is from Altiora’s own July 2026 reading. The page doesn’t say which entry year it’s for, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | Subject prerequisites | Partly verified: an independent reviewer confirmed the International Baccalaureate wording on NUS’s page. The Singapore A-Level line was recorded on 3 July 2026 without a quote. The page doesn’t say which entry year it’s for, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | IB requirements | Partly verified: an independent reviewer copied NUS’s wording from its page, which refuses automated checks. NUS gives no grade for “a good pass”. The page doesn’t say which entry year it’s for, so confirm it on NUS’s page. |
+| `sg-medicine-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 3 July 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. The page doesn’t say which entry year it’s for. |
 | `sg-economics-nus` | Subject prerequisites | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
 | `sg-economics-nus` | IB requirements | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |
 | `sg-economics-nus` | Other qualifications | Partly verified: recorded from NUS’s page on 15 August 2026, without a quote. The site refuses automated checks, so confirm it on NUS’s page. |

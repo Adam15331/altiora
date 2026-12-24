@@ -40,7 +40,7 @@
   const NOT_APPLICABLE_TEXT = Records.NOT_APPLICABLE_TEXT;
   const NOT_RECORDED_TEXT = 'Not recorded';
   const WITHHELD_TEXT = 'Not shown — see note';
-  const { SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ASK_LABEL, rulesText, asksText } = Records;
+  const { SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ASK_LABEL, BOUNDARY_LABEL, rulesText, asksText, boundaryText, degreeText } = Records;
 
   /** @param {string} url */
   const isUrl = url => typeof url === 'string' && /^https?:\/\//i.test(url);
@@ -75,7 +75,7 @@
   /** Card footer: badge, date and sources for a checked record. @param {RequirementRecord} r */
   function metaHtml(r) {
     const sources = UI.sourceLinksHtml(r.sources);
-    return `<div class="reqs__meta">${UI.statusBadgeHtml(shownStatus(r), { hasSource: !!r.sourceUrl })}${UI.lastCheckedHtml(r.lastChecked, { prefix: '' })}${r.entry?.sourceEntryYear ? `<span class="reqs__date" data-source-year>The source is for ${esc(r.entry.sourceEntryYear)} entry</span>` : ''}${sources ? `<span class="reqs__sources">${sources}</span>` : ''}</div>`;
+    return `<div class="reqs__meta">${UI.statusBadgeHtml(shownStatus(r), { hasSource: !!r.sourceUrl })}${UI.lastCheckedHtml(r.lastChecked, { prefix: '' })}${r.entry?.reviewed ? '<span class="reqs__date" data-source-reviewed>Read on the official page by an independent reviewer, not by Altiora</span>' : ''}${r.entry?.entryYearUnknown ? '<span class="reqs__date" data-source-year>The page doesn’t say which entry year it’s for</span>' : ''}${r.entry?.sourceEntryYear ? `<span class="reqs__date" data-source-year>The source is for ${esc(r.entry.sourceEntryYear)} entry</span>` : ''}${sources ? `<span class="reqs__sources">${sources}</span>` : ''}</div>`;
   }
 
   /** Split on "; " outside parentheses, so "(min 720 RW; 650 M)" stays whole. @param {string} s */
@@ -120,6 +120,7 @@
    */
   function scoreFact(category, entry) {
     const label = category.scoreLabel ?? 'Grades';
+    if (entry.boundary) return factHtml(BOUNDARY_LABEL, esc(boundaryText(entry)));
     if (entry.typicalOffer) return factHtml(label, esc(entry.typicalOffer));
     if (entry.overallScore != null) return factHtml(label, `${esc(entry.overallScore)} points`);
     const withheld = (entry.withheld ?? []).some(w => w === 'typicalOffer' || w === 'overallScore');
@@ -141,6 +142,7 @@
       if (typeof v === 'string' && v) facts.push(factHtml(label, esc(v)));
       else if (key === 'detail' && entry.withheld?.includes('detail')) facts.push(factHtml(label, WITHHELD_TEXT, true));
     }
+    if (entry.otherDegree) facts.push(factHtml(`${entry.otherDegree.degree.name} (${entry.otherDegree.degree.code})`, esc(degreeText(entry.otherDegree))));
     return `<dl class="reqs__facts">${facts.join('')}</dl>`;
   }
 

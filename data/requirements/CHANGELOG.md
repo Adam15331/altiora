@@ -5018,3 +5018,18 @@ faults were then looked for in every record. No grade offer changed.
   qualifications: verified → partial, and corrected to match Altiora’s own notes of the page. No quote is held and the site can’t be read again.
 - `uk-medicine-cambridge`, `uk-medicine-standrews`, `uk-medicine-birmingham`, `hk-sciences-hkust`: the required choice is no longer also “preferred”.
 - `hk-medicine-hku`, `hk-sciences-hkust` · Other qualifications: each open question now says what to ask. No change to the requirement.
+
+## 2026-12-24: independent review of four courses
+
+An independent reviewer read UCL’s and NUS’s official pages, which refuse automated requests, and supplied what they say. Those rows hold it as
+`reviewed`, not as a quote Altiora read. Glasgow’s and HKU’s pages were opened directly the same day.
+
+- `uk-pharmacy-ucl` · IB: partial → verified for 2027 entry. 36 points, 17 across three Higher Level subjects with none below 5, Chemistry, and one of Biology,
+  Mathematics (either course) or Physics. It was a question before. https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/pharmacy-mpharm
+- `sg-medicine-nus` · IB, Subject prerequisites, Other qualifications: NUS’s wording added, and marked as naming no entry year. Still partial.
+- `sg-medicine-nus` · Admissions tests: verified → partial. Forecast IB results need supplementary qualifications, actual results don’t, and UCAT may not be the only one. UCAT is no
+  longer listed as required. https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/
+- `uk-engineering-glasgow` · A-Level, IB, Subject prerequisites: BEng H300 and MEng H302 held separately. Higher Level Mathematics must be Analysis and Approaches.
+  https://www.gla.ac.uk/feeds/apex/ugEntryRequirements/253/H300 and …/H302
+- `hk-engineering-hku` · A-Level, IB: now an expected lower boundary for each programme, read on all eight programme pages: 34 points for four, 39 for three, 40 for the Elite Programme.
+  https://ugadmissions.engg.hku.hk/academics-overview/

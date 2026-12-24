@@ -21,11 +21,11 @@ const records = createRequire(import.meta.url)('../../requirement-records.js');
  */
 
 export const STATUSES = ['verified', 'partial', 'unverified', 'notApplicable'];
-const COMMON_KEYS = ['sourceEntryYear', 'status', 'sources', 'lastVerified', 'note', 'recorded', 'sourceSnippet', 'reviewFlag'];
-const LIST_KEYS = ['items', 'none', 'codes'];
+const COMMON_KEYS = ['sourceEntryYear', 'status', 'sources', 'lastVerified', 'note', 'recorded', 'sourceSnippet', 'reviewFlag', 'reviewed', 'entryYearUnknown'];
+const LIST_KEYS = ['items', 'none', 'codes', 'conditional'];
 // Qualification categories (A-Level, IB): structured fields, no items.
 const QUAL_VALUE_KEYS = ['typicalOffer', 'ucasTariff', 'overallScore', 'subjects', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
-const QUAL_KEYS = ['accepted', 'withheld', 'rules', ...QUAL_VALUE_KEYS];
+const QUAL_KEYS = ['accepted', 'withheld', 'rules', 'hlGrades', 'boundary', 'degree', 'otherDegree', ...QUAL_VALUE_KEYS];
 const QUAL_TEXT_KEYS = ['typicalOffer', 'ucasTariff', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
 export const SUBJECT_GROUPS = ['required', 'preferred', 'excluded', 'higherLevel', 'standardLevel'];
 const WITHHOLDABLE = ['typicalOffer', 'overallScore', 'detail'];
@@ -80,13 +80,13 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
     else if (Array.isArray(sn) && Array.isArray(e.sources) && sn.length !== e.sources.length) {
       err(`"sourceSnippet" has ${sn.length} quotes for ${e.sources.length} sources — give one per source, in order`);
     }
-  } else if (snippetsRequiredFrom && isIsoDate(e.lastVerified ?? '') && /** @type {string} */ (e.lastVerified) >= snippetsRequiredFrom) {
+  } else if (!e.reviewed && snippetsRequiredFrom && isIsoDate(e.lastVerified ?? '') && /** @type {string} */ (e.lastVerified) >= snippetsRequiredFrom) {
     err(`checked on ${e.lastVerified} but has no "sourceSnippet" — quote the source (required from ${snippetsRequiredFrom})`);
   }
 }
 
 // How a source may write a subject, where that isn't the code's own words.
-const SAID = /** @type {Record<string, RegExp>} */ ({ Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
+const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
 // The qualifications the "other qualifications" row covers.
 const SHARED_ROW = ['SG_A_Level', 'HK_DSE', 'US_AP'];
 const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
@@ -101,7 +101,7 @@ const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
 export function ruleProblems(e, shared = false, ib = false) {
   if (!Array.isArray(e.rules) || !e.rules.length) return ['"rules" must be a non-empty array'];
   /** @type {string[]} */ const out = [];
-  const snippets = [e.sourceSnippet].flat().filter(isNonEmptyString);
+  const snippets = [e.sourceSnippet, /** @type {any} */ (e).reviewed?.said].flat().filter(isNonEmptyString);
   e.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     const say = (/** @type {string} */ m) => out.push(`rules[${i}] ${m}`);
     const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'quote'].includes(k));
@@ -132,6 +132,53 @@ export function ruleProblems(e, shared = false, ib = false) {
 }
 
 /**
+ * Evidence someone else read on the official page and gave to Altiora, and a page that names no entry year.
+ * Supplied evidence is never stored as Altiora's own quote, and counts as verified only when it says which year it is for.
+ * @param {any} e @param {(m: string) => void} err @param {number} [year]  the cycle's entry year
+ */
+function validateEvidence(e, err, year) {
+  if ('reviewed' in e) {
+    const r = e.reviewed, extra = Object.keys(r ?? {}).filter(k => !['on', 'said', 'entryYear', 'verbatim'].includes(k));
+    if (!isIsoDate(r?.on ?? '') || r.on !== e.lastVerified) err('"reviewed.on" must be the date it was supplied, and the same as "lastVerified"');
+    if (!isNonEmptyStringArray(r?.said)) err('"reviewed.said" must list what the reviewer reported');
+    if (extra.length) err(`"reviewed" has unknown field ${extra.join(', ')}`);
+    if ('verbatim' in (r ?? {}) && r.verbatim !== true) err('"reviewed.verbatim" is true or left out');
+    if ('sourceSnippet' in e) err('has both "reviewed" and "sourceSnippet": wording a reviewer supplied is not a quote Altiora read');
+    if (e.status === 'verified' && (!Number.isInteger(r?.entryYear) || (year && r.entryYear !== year))) err('evidence supplied by a reviewer is verified only when "reviewed.entryYear" is this cycle’s year');
+    if (!/reviewer/.test(e.note ?? '')) err('"note" must say that a reviewer supplied this');
+  }
+  if ('entryYearUnknown' in e) {
+    if (e.entryYearUnknown !== true) err('"entryYearUnknown" is true or left out');
+    if (e.status !== 'partial') err('a page that names no entry year can only be partial');
+    if (e.reviewed?.entryYear || 'sourceEntryYear' in e) err('names an entry year and says it is unknown');
+  }
+}
+
+/** Higher Level scores, a published lower boundary and a second degree. @param {any} e @param {(m: string) => void} err @param {boolean} ib */
+function validateOfferShape(e, err, ib) {
+  const grade = (/** @type {any} */ n) => Number.isInteger(n) && n >= 1 && n <= 7, own = ib ? 'overallScore' : 'typicalOffer';
+  const hl = (/** @type {any} */ h, /** @type {string} */ where) => {
+    if (!ib) err(`${where} is for IB rows`);
+    else if (!(h.each || h.total) || Object.keys(h).some(k => !['total', 'min', 'each', 'in'].includes(k)) || (h.total && !(h.total >= 3 && h.total <= 21)) || (h.min && !grade(h.min)) || (h.each && !(h.each.length === 3 && h.each.every(grade))) || !Object.values(h.in ?? {}).every(grade)) err(`${where} needs "total" with "min", or three grades in "each", and grades from 1 to 7`);
+  };
+  if (e.hlGrades) hl(e.hlGrades, '"hlGrades"');
+  if (e.boundary) {
+    const l = e.boundary.levels;
+    if (!isNonEmptyString(e.boundary.by) || !Array.isArray(l) || l.length < 2 || !l.every((/** @type {any} */ x) => x.need && isNonEmptyString(x.for))) err('"boundary" needs "by" and at least two "levels", each with "need" and "for"');
+    else if (l[0].need !== e[own]) err(`"boundary" must start at the row’s own ${own}`);
+    if (!/guarantee/.test(e.note ?? '')) err('"note" must say a lower boundary doesn’t guarantee an offer');
+  }
+  if ('degree' in e !== 'otherDegree' in e) err('"degree" and "otherDegree" go together');
+  if (e.otherDegree) {
+    const o = e.otherDegree;
+    for (const d of [e.degree, o.degree]) if (!isNonEmptyString(d?.name) || !isNonEmptyString(d?.code)) err('each degree needs a "name" and a course "code"');
+    if (o[own] == null) err(`"otherDegree" needs its own ${own}`);
+    if (o.hlGrades) hl(o.hlGrades, '"otherDegree.hlGrades"');
+    if (o.rules) for (const m of ruleProblems({ ...e, rules: o.rules }, false, ib)) err(`otherDegree ${m}`);
+  }
+}
+
+/**
  * The structured fields of a qualification entry (A-Level, IB).
  * @param {RequirementEntry} e @param {(m: string) => void} err @param {boolean} [catIsIb]
  */
@@ -149,11 +196,13 @@ function validateQualificationFields(e, err, catIsIb = false) {
         if (!Array.isArray(list) || list.length === 0) { err(`subjects.${group} must be a non-empty array (leave the group out when there are none)`); continue; }
         list.forEach((x, i) => {
           if (!x || !isNonEmptyString(x.name) || !isNonEmptyString(x.code)) err(`subjects.${group}[${i}] needs a non-empty "name" and "code"`);
+          if (x && 'only' in x && !(group === 'higherLevel' && isNonEmptyStringArray(x.only))) err(`subjects.${group}[${i}].only lists the Higher Level subjects that count, by name`);
         });
       }
     }
   }
   if ('rules' in e) for (const m of ruleProblems(e, false, catIsIb)) err(m);
+  validateOfferShape(e, err, catIsIb);
   if ('withheld' in e) {
     if (!Array.isArray(e.withheld) || !e.withheld.length || !e.withheld.every(w => WITHHOLDABLE.includes(w))) {
       err(`"withheld" must be a non-empty array of ${WITHHOLDABLE.join(', ')}`);
@@ -168,7 +217,7 @@ function validateQualificationFields(e, err, catIsIb = false) {
  * Validate one entry. Pushes onto `out`.
  * @param {RequirementEntry} e @param {string} where @param {string} todayIso @param {Problem[]} out
  * @param {'list' | 'qualification'} [kind]  the category's kind (default 'list')
- * @param {{snippetsRequiredFrom?: string}} [opts]
+ * @param {{snippetsRequiredFrom?: string, year?: number}} [opts]
  */
 export function validateEntry(e, where, todayIso, out, kind = 'list', opts = {}) {
   const err = (/** @type {string} */ message) => out.push({ level: 'error', where, message });
@@ -224,6 +273,8 @@ export function validateEntry(e, where, todayIso, out, kind = 'list', opts = {})
   }
 
   validateProvenance(e, where, todayIso, out, opts.snippetsRequiredFrom);
+  validateEvidence(e, err, opts.year);
+  if ('conditional' in e && (e.status !== 'partial' || !Object.values(/** @type {any} */ (e).conditional).every(isNonEmptyString))) err('"conditional" says, for each qualification, who needs the test. The entry must be partial');
   if (e.status === 'partial' && !isNonEmptyString(e.note)) err('a partial entry must say what is unconfirmed in "note"');
 }
 
@@ -319,7 +370,7 @@ export function validateCycle(cycle, { config, courses, today, officialHosts }) 
     for (const cat of catIds) if (!(cat in rec)) err(at(cid, cat), 'missing required category');
     for (const cat of Object.keys(rec)) if (!catIds.includes(cat)) err(at(cid, cat), 'unknown category (add it to config.categories first)');
     for (const cat of config.categories) {
-      if (cat.id in rec) validateEntry(rec[cat.id], at(cid, cat.id), today, out, cat.kind ?? 'list', { snippetsRequiredFrom: config.snippetsRequiredFrom });
+      if (cat.id in rec) validateEntry(rec[cat.id], at(cid, cat.id), today, out, cat.kind ?? 'list', { snippetsRequiredFrom: config.snippetsRequiredFrom, year: Number(id) });
     }
 
     // Cross-check against the matching engine's copy (current cycle only):

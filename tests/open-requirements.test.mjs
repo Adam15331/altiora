@@ -43,7 +43,7 @@ test('NUS Medicine: Higher Level Chemistry and either Biology or Physics', () =>
   for (const second of ['Biology HL', 'Physics HL']) {
     const yes = ib('sg-medicine-nus', ['Chemistry HL', second, 'Economics HL']);
     assert.deepEqual([yes.subjects.state, yes.subjects.missing, yes.subjects.preferred], ['met', [], []], second);
-    assert.notEqual(yes.tone, 'green', 'Altiora holds no quote from NUS, so it is never confirmed');
+    assert.notEqual(yes.tone, 'green', 'NUS’s page names no entry year, so it is never confirmed');
   }
   // The same rule for a Singapore student, from the Singapore A-Level record.
   assert.equal(at('sg-medicine-nus', 'SG_A_Level', ['H2 Chemistry', 'H2 History', 'H2 Economics'], 'A').key, 'gap');
@@ -63,15 +63,14 @@ test('Glasgow Mechanical Engineering: Design and Technology counts only once the
   assert.match(uk(id, ['Mathematics', 'Design and Technology', 'Economics'], 'C').label, /^Grades look below the offer\. Subject to confirm/);
 });
 
-test('UCL Pharmacy: what is known, then what isn’t, for an IB student without a second science', () => {
-  const open = ib('uk-pharmacy-ucl', ['Chemistry HL', 'History HL', 'Economics HL']);
-  assert.deepEqual([open.key, open.tone, open.label], ['confirm', 'amber', 'Subject requirement to confirm']);
-  assert.match(open.explanation, /^UCL asks A-Level students for Biology, Mathematics or Physics as well as Chemistry\. Altiora hasn’t confirmed the rule for the IB\. .*you may not be eligible, so ask UCL first\. You take Chemistry at Higher Level/);
-  assert.doesNotMatch(`${open.label} ${open.explanation}`, POSITIVE);
-  assert.equal(ib('uk-pharmacy-ucl', ['Chemistry HL', 'Biology HL', 'Economics HL']).key, 'fits');
-  assert.equal(ib('uk-pharmacy-ucl', ['Biology HL', 'History HL', 'Economics HL']).key, 'gap');
-  // For A-Level, UCL's page is confirmed, so the same gap is stated outright.
-  assert.equal(uk('uk-pharmacy-ucl', ['Chemistry', 'History', 'Economics']).subjects.state, 'missing');
+test('UCL Pharmacy: once the IB rule is confirmed, a missing second subject is missing, not a question', () => {
+  // tests/reviewed-requirements.test.mjs has the grades. Until the review, this student was asked to confirm the rule.
+  const no = ib('uk-pharmacy-ucl', ['Chemistry HL', 'History HL', 'Economics HL']);
+  assert.deepEqual([no.key, no.tone, no.label], ['missing', 'red', 'Missing a required subject']);
+  assert.doesNotMatch(`${no.label} ${no.explanation}`, POSITIVE);
+  assert.equal(ib('uk-pharmacy-ucl', ['Chemistry HL', 'Biology HL', 'Economics HL']).subjects.state, 'met');
+  // A-Level is a separate record, and still only partly verified.
+  assert.deepEqual([uk('uk-pharmacy-ucl', ['Chemistry', 'History', 'Economics']).subjects.state, uk('uk-pharmacy-ucl', ['Chemistry', 'History', 'Economics']).key], ['missing', 'gap']);
 });
 
 test('missing, still to confirm and met are three different answers, each with its own label, icon and opening', () => {
@@ -149,8 +148,8 @@ test('every rule left open says what the student has to find out', () => {
 test('the requirement rows never state a rule that isn’t confirmed for that qualification', () => {
   const value = (/** @type {string} */ id, /** @type {string} */ category) => /** @type {any} */ (recordsOf.get(id)).find((/** @type {any} */ r) => r.category === category).value;
   const ucl = value('uk-pharmacy-ucl', 'ib');
-  assert.match(ucl, /To confirm: UCL asks A-Level students for/);
-  assert.doesNotMatch(ucl, /Also needed/);
+  assert.match(ucl, /Also needed: One of Biology, Mathematics or Physics at Higher Level/);
+  assert.doesNotMatch(ucl, /To confirm/);
   assert.match(value('uk-pharmacy-ucl', 'aLevel'), /Also needed: One of Biology, Mathematics or Physics/);
   assert.match(value('uk-engineering-glasgow', 'aLevel'), /Also needed: .*To confirm: Glasgow accepts Design and Technology only as 3D Design or Product Design/);
   assert.match(value('sg-cs-ntu', 'ib'), /Also needed: One of Mathematics, Physics or Computer Science at Higher Level/);

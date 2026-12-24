@@ -157,7 +157,7 @@ test('nothing is marked accepted without data: rows with no engine data are unve
     if (!g.aLevels && !fromPass(a)) assert.ok(['unverified', 'notApplicable'].includes(a.status), c.id);
     if (g.ib == null && !(g.ibHL ?? []).length && !g.ibHLNote && !fromPass(ib)) assert.ok(['unverified', 'notApplicable'].includes(ib.status), c.id);
     // A pass row never claims acceptance the source does not state outright.
-    for (const e of [a, ib]) if (fromPass(e) && e.status !== 'unverified') assert.ok(e.sourceSnippet, c.id);
+    for (const e of [a, ib]) if (fromPass(e) && e.status !== 'unverified') assert.ok(e.sourceSnippet || e.reviewed?.said.length, c.id);
   }
 });
 
