@@ -2,6 +2,7 @@
 
 24 December 2026. Prototype only. Nothing on the live site, in the admissions data or in saved plans has changed.
 
+- Preview, no login: [open the prototype](https://rawcdn.githack.com/Adam15331/altiora/8892245bd0cb36eff3b26b97e73989019f114036/prototype/phase-6a/index.html). GitHack shows a notice first: choose “Open the page”
 - Screens: [revision-shots](revision-shots) (13 phone, 5 desktop)
 - Saved data: [migration.md](migration.md)
 - Student testing: [testing-protocol.md](testing-protocol.md)
@@ -94,6 +95,7 @@
 | Migration forward, back and with today's live build, versions 2 to 8 | Pass |
 | Accessibility, target size, text size and overflow at 320, 390 and 1280px | 0 problems |
 | Assessment results against the live site, five systems | Identical |
+| Repository unit tests on this branch | 609 of 613 pass. The 4 failures are site-wide scans that also read this `prototype/` folder. They failed the same way before this revision and pass on main. **They must be resolved before anything here is merged** |
 
 ## 6. Course mapping review
 
