@@ -784,15 +784,14 @@ const AltioraGuide = (() => {
 
   function availabilityHtml(p, where) {
     const a = p.profile.availability ?? { minutes: null, blocks: [] }, id = k => `ga-${where}-${k}`;
-    return `<div class="achv__form" data-availability>
-      <label class="achv__label" for="${id('min')}">Time for this each week<div class="select-wrap"><select id="${id('min')}" class="achv__select" data-g-change="minutes">${minutesOptions(a.minutes, 'Not sure: Altiora plans about 2 hours')}</select></div></label>
-      ${a.blocks.length ? `<ul class="home-list-plain">${a.blocks.map(b => `<li class="achv-card"><div><p class="applying-task__label">${esc(b.title || BLOCKS.find(x => x.id === b.kind)?.label)}</p><p class="achv-card__meta">${esc(fmt(b.from))} to ${esc(fmt(b.to))}</p></div><div class="achv-card__actions"><button type="button" class="achv-card__btn" data-g="block-remove" data-id="${esc(b.id)}" aria-label="Remove ${esc(b.title || b.kind)}">Remove</button></div></li>`).join('')}</ul>` : ''}
-      <form data-g-form="block" class="achv__form-row">
-        <label class="achv__label" for="${id('kind')}">Weeks you can’t work<div class="select-wrap"><select id="${id('kind')}" name="kind" class="achv__select">${profileOptions(BLOCKS, 'exams')}</select></div></label>
-        <label class="achv__label" for="${id('from')}">From<input id="${id('from')}" name="from" type="date" class="achv__input" required></label>
-        <label class="achv__label" for="${id('to')}">To<input id="${id('to')}" name="to" type="date" class="achv__input" required></label>
-        <p class="achv__error hidden" role="alert"></p>
-        <div class="achv__form-actions"><button type="submit" class="fo-btn">Add these weeks</button></div></form></div>`;
+    const F = AltioraGuide.fields;
+    return `<div class="alt-fields" data-availability>
+      ${F.select(id('min'), 'Time for this each week', minutesOptions(a.minutes, 'Not sure: Altiora plans about 2 hours'), 'data-g-change="minutes"')}
+      ${a.blocks.length ? `<ul class="alt-rows">${a.blocks.map(b => `<li class="alt-row"><div><p class="alt-row__title">${esc(b.title || BLOCKS.find(x => x.id === b.kind)?.label)}</p><p class="alt-meta">${esc(fmt(b.from))} to ${esc(fmt(b.to))}</p></div><button type="button" class="alt-link alt-link--tap" data-g="block-remove" data-id="${esc(b.id)}" aria-label="Remove ${esc(b.title || b.kind)}">Remove</button></li>`).join('')}</ul>` : ''}
+      <form data-g-form="block" class="alt-fields">
+        <div class="alt-fields__row">${F.select(id('kind'), 'Weeks you can’t work', profileOptions(BLOCKS, 'exams'), 'name="kind"')}${F.input(id('from'), 'From', 'name="from" type="date" required')}${F.input(id('to'), 'To', 'name="to" type="date" required')}</div>
+        <p class="alt-error achv__error hidden" role="alert"></p>
+        <button type="submit" class="alt-action alt-action--quiet">Add these weeks</button></form></div>`;
   }
 
   function exportHtml(p) {

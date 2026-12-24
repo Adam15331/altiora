@@ -321,3 +321,26 @@ a control under 44px.
   130 characters is on the first screen whole; longer ones scroll behind the clock.
 
 Tests: `tests/admissions-tests.test.mjs` (every stage of every test, and the headings) and `tests/e2e/admissions.e2e.mjs` (every page and the shared copy agree).
+
+## Phase 5, checkpoint: public pages, Profile and the printed summary
+
+Four public pages are in the new design so that it can be reviewed before all of them change: `courses/uk-maths-durham.html`,
+`universities/durham-university.html`, `fields/engineering.html` and `how-altiora-works.html`. `NEW_LOOK` in `scripts/lib/public-pages.mjs` lists them.
+Every other page still uses `styles.css` and `course-pages.css`, which stay until nothing needs them. Tests already run every course, university and field
+through the new templates.
+
+- **From a public page to an answer.** A link carries `?course=<id>`, `?university=<slug>` or `?guide=<field>`. Someone new answers three questions
+  (qualification, year, subjects) and then sees that course, that university or that field. Someone with a plan goes straight there.
+  - The address holds it through a refresh and Back. `profile.arrivedFrom` holds it if the visit is cut short, and is cleared once the questions end.
+  - Nothing is added to the student's saved courses or interests.
+  - A course that doesn't exist, or has been retired, opens the ordinary first question or Home.
+- **A course page** opens with the course, the university, the entry year, the checked offers and the required subjects, then one button. Anything
+  unverified says so beside it, and never appears as a plain offer.
+- **Profile** says what Altiora has, a line at a time. Each line opens the editor for that one thing. `data-open-profile="<part>"` on any button opens
+  Profile at that editor (`school`, `year`, `entry`, `reason`, `time`, `grades`, `tests`, `dates`, `notes`), or the subject picker (`subjects`).
+- **Questions before something is replaced or deleted** (`#planDialog`): keeping the plan is the filled button and has the focus. The other choice is plain
+  red text. Deleting offers a copy first.
+- **The summary** is one page for two courses on A4 and US Letter. An offer never splits, a heading stays with its text, and the closing lines never stand
+  alone on a page. The screen says what is in it, and that notes, current grades, story and drafts are not.
+
+Tests: `tests/public-pages.test.mjs` and `tests/e2e/arrival.e2e.mjs`.

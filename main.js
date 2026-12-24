@@ -2995,7 +2995,7 @@ function wireStatementDrafting() {
     if (e.target.closest?.('[data-stmt-open-fields]')) { switchMode('strengths'); window.scrollTo(0, 0); return; }
     // "Set your year": the profile pill popover, where the year lives.
     if (e.target.closest?.('[data-stmt-open-profile]')) {
-      openProfile('school');
+      openProfile('year');
     }
   });
   // Flush a pending draft if the page is being left inside the debounce window.
@@ -3952,11 +3952,12 @@ function renderProfilePanel() {
 function openProfile(part) {
   if (part === 'subjects') { showSubjectOnboard({ then: 'profile', grades: true, edit: true }); window.scrollTo(0, 0); return; }
   switchMode('profile');
-  const row = part && $('panel-profile').querySelector(`[data-pf="${part}"]`);
+  const year = part === 'year' && !!AltioraState.getProfile().qualificationSystem;   // the year needs a qualification first
+  const row = part && $('panel-profile').querySelector(`[data-pf="${part === 'year' ? 'school' : part}"]`);
   if (!row) return;
   row.open = true;
   row.scrollIntoView({ block: 'center' });
-  AltioraGuide.refocus(row.querySelector('select, input, textarea'));
+  AltioraGuide.refocus(row.querySelector(year ? '#pfYear' : 'select, input, textarea'));
 }
 
 function wireProfilePanel(panel) {

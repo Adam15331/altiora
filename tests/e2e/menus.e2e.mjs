@@ -11,6 +11,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unfold } from './nav.mjs';
 import { createRequire } from 'node:module';
 
 const ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -91,7 +92,7 @@ test('on an iPhone, no menu opens again after a choice, on any screen', async ()
   // Adding a test puts the student back at the menu without opening it.
   await show(p, 'profile');
   await p.evaluate(() => { /** @type {any} */ (window).__opened = []; });
-  await p.locator('[data-test-add]').click();
+  await (await unfold(p.locator('[data-test-add]'))).click();
   assert.deepEqual(await p.evaluate(() => /** @type {any} */ (window).__opened), []);
   assert.deepEqual(errors, []);
   await close();
