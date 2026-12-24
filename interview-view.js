@@ -165,7 +165,7 @@
             ${factList('Number and length', v.length)}
             ${factList('How to prepare', v.prep)}
           </dl>${practise && interviews(v) ? `
-          <button type="button" class="home-next__btn iv-practise-link" data-iv-practise="${esc(v.courseId)}">Practise for the ${esc(v.universityTerm)}</button>` : ''}`;
+          <button type="button" class="alt-action alt-action--quiet" data-iv-practise="${esc(v.courseId)}">Practise for the ${esc(v.universityTerm)}</button>` : ''}`;
     } else if (!v.available) {
       // Never implies there is no interview: we could not read the university's page.
       const check = fallbackUrl && /^https?:\/\//i.test(fallbackUrl)
@@ -180,7 +180,7 @@
             ${factList('Number and length', v.length)}
             ${factList('How to prepare', v.prep)}
           </dl>${practise && interviews(v) ? `
-          <button type="button" class="home-next__btn iv-practise-link" data-iv-practise="${esc(v.courseId)}">Practise interview questions</button>` : ''}`;
+          <button type="button" class="alt-action alt-action--quiet" data-iv-practise="${esc(v.courseId)}">Practise interview questions</button>` : ''}`;
     }
     return `
       <div class="reqs__row reqs__row--interview" data-req-category="interview">

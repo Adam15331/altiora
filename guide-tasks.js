@@ -22,27 +22,27 @@
   let _justDone = false; // show what comes next
 
   /* ─── Small form pieces ─── */
-  const area = (it, key, label, { rows = 2, hint = '' } = {}) => `<label class="achv__label" for="t-${key}">${esc(label)}${hint ? ` <span class="achv__opt">${esc(hint)}</span>` : ''}
-    <textarea id="t-${key}" class="achv__input achv__textarea" rows="${rows}" maxlength="1000" data-t-field="${key}">${esc(it.data[key] ?? '')}</textarea></label>`;
-  const line = (it, key, label, { type = 'text', hint = '' } = {}) => `<label class="achv__label" for="t-${key}">${esc(label)}${hint ? ` <span class="achv__opt">${esc(hint)}</span>` : ''}
-    <input id="t-${key}" class="achv__input" type="${type}" maxlength="300" data-t-field="${key}" value="${esc(it.data[key] ?? '')}"></label>`;
+  const area = (it, key, label, { rows = 2, hint = '' } = {}) => `<label class="alt-pick" for="t-${key}"><span>${esc(label)}${hint ? ` <span class="alt-opt">${esc(hint)}</span>` : ''}</span>
+    <textarea id="t-${key}" class="alt-field" rows="${rows}" maxlength="1000" data-t-field="${key}">${esc(it.data[key] ?? '')}</textarea></label>`;
+  const line = (it, key, label, { type = 'text', hint = '' } = {}) => `<label class="alt-pick" for="t-${key}"><span>${esc(label)}${hint ? ` <span class="alt-opt">${esc(hint)}</span>` : ''}</span>
+    <input id="t-${key}" class="alt-field" type="${type}" maxlength="300" data-t-field="${key}" value="${esc(it.data[key] ?? '')}"></label>`;
   // A choice from a list: the only answers about difficulty that Altiora reads. Free text is kept, never interpreted.
-  const choice = (it, key, label, list, { hint = '', blank = 'Choose one' } = {}) => `<label class="achv__label" for="t-${key}">${esc(label)}${hint ? ` <span class="achv__opt">${esc(hint)}</span>` : ''}<div class="select-wrap"><select id="t-${key}" class="achv__select" data-t-field="${key}">${profileOptions(list, it.data[key] ?? '', blank)}</select></div></label>`;
+  const choice = (it, key, label, list, { hint = '', blank = 'Choose one' } = {}) => `<label class="alt-pick" for="t-${key}"><span>${esc(label)}${hint ? ` <span class="alt-opt">${esc(hint)}</span>` : ''}</span><span class="alt-pick__box"><select id="t-${key}" class="alt-field" data-t-field="${key}">${profileOptions(list, it.data[key] ?? '', blank)}</select></span></label>`;
   const subjectChoice = it => { const l = AltioraState.getProfile().subjects ?? []; return l.length ? choice(it, 'subject', 'Subject', l.map(s => ({ id: s, label: s }))) : line(it, 'subject', 'Subject'); };
   const projectOf = it => AltioraState.getProfile().projects.find(x => x.id === it.params.project) ?? null;
   const logHtml = p => (p.log.length ? `<ul class="reqs__items">${p.log.slice(-6).reverse().map(x => `<li><strong>${esc(Proj.LOG.find(l => l.id === x.kind)?.label ?? '')}</strong>, ${esc(G.fmt(x.on))}${x.text ? `: ${esc(x.text)}` : ''}</li>`).join('')}</ul>` : '');
-  const followUp = it => `<label class="achv__label" for="t-follow">Look at this again on <span class="achv__opt">(optional)</span><input id="t-follow" class="achv__input" type="date" min="${isoToday()}" data-t-follow value="${esc(it.followUp)}"></label>`;
+  const followUp = it => `<label class="alt-pick" for="t-follow"><span>Look at this again on <span class="alt-opt">(optional)</span></span><input id="t-follow" class="alt-field" type="date" min="${isoToday()}" data-t-follow value="${esc(it.followUp)}"></label>`;
   const targetsOf = it => it.targetIds.map(id => courses.find(c => c.id === id)).filter(Boolean);
   const official = (url, label) => (url ? `<p class="reqs__meta"><span class="reqs__sources">${UI.sourceLinkHtml({ url, label })}</span></p>` : '');
-  const testSource = id => { const t = Pr.pagesFor(id); return t ? `<p class="reqs__meta"><span class="reqs__sources">${UI.sourceLinksHtml([t.source, t.practice].filter(Boolean))}</span>${UI.lastCheckedHtml(t.checked)}</p>` : `<p class="card-uni-note">Use the ${esc(id)}’s own official site for practice and dates.</p>`; };
+  const testSource = id => { const t = Pr.pagesFor(id); return t ? `<p class="reqs__meta"><span class="reqs__sources">${UI.sourceLinksHtml([t.source, t.practice].filter(Boolean))}</span>${UI.lastCheckedHtml(t.checked)}</p>` : `<p class="alt-meta">Use the ${esc(id)}’s own official site for practice and dates.</p>`; };
 
   // Someone who chose the SAT or ACT for reasons of their own can stop as easily.
-  const pauseTest = it => { const t = it.params.test; return AltioraTestSittings.SOURCES[t] && !G.position().targets.some(x => x.satAct) ? `<div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-pause-test" data-id="${esc(t)}">I don’t need the ${esc(t)}</button></div><p class="card-uni-note">Your scores stay saved. You can plan it again from Your profile.</p>` : ''; };
+  const pauseTest = it => { const t = it.params.test; return AltioraTestSittings.SOURCES[t] && !G.position().targets.some(x => x.satAct) ? `<div class="alt-answers"><button type="button" class="alt-action alt-action--quiet" data-g="t-pause-test" data-id="${esc(t)}">I don’t need the ${esc(t)}</button></div><p class="alt-meta">Your scores stay saved. You can plan it again from Your profile.</p>` : ''; };
 
   /* ─── Bodies by kind ─── */
   const agendaText = it => [`Meeting about: ${it.params.subjects || 'my subjects'}`, '', `1. Last piece of work: ${it.data.piece1 || ''}`, `2. The one before: ${it.data.piece2 || ''}`, `What went wrong in both: ${it.data.pattern || ''}`, `Question 1: ${it.data.q1 || ''}`, `Question 2: ${it.data.q2 || ''}`].join('\n');
   function meetingRecord(it) {
-    return `<div class="achv__form"><h2 class="home-card__title">After you’ve met</h2>
+    return `<div class="alt-fields"><h2 class="alt-row__title">After you’ve met</h2>
       ${line(it, 'topic', 'The one topic to improve first')}
       ${choice(it, 'difficulty', 'What makes it hard?', Pr.DIFFICULTIES, { hint: '(this decides what to practise)', blank: 'Not sure' })}
       ${line(it, 'action', 'What you agreed to do next', { hint: '(optional)' })}
@@ -53,87 +53,87 @@
   const BODY = {
     agenda: it => {
       const meeting = AltioraState.getPlanItems().find(i => i.type === 'meeting' && i.priorityKey === it.priorityKey);
-      return `<div class="achv__form"><h2 class="home-card__title">Your agenda${it.params.subjects ? `: ${esc(it.params.subjects)}` : ''}</h2>
+      return `<div class="alt-fields"><h2 class="alt-row__title">Your agenda${it.params.subjects ? `: ${esc(it.params.subjects)}` : ''}</h2>
         ${line(it, 'piece1', 'Your last marked piece of work', { hint: '(title and mark)' })}${line(it, 'piece2', 'The one before it', { hint: '(title and mark)' })}
         ${area(it, 'pattern', 'What went wrong in both')}
         ${area(it, 'q1', 'First question to ask', { hint: '(for example, “Which topic would gain me the most marks?”)' })}${area(it, 'q2', 'Second question', { hint: '(for example, “What would show you I’m ready for a higher prediction?”)' })}
-        <div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-copy">Copy my agenda</button></div></div>
-        <p class="card-uni-note">${meeting ? `${G.link('task', 'Already met? Record what you agreed', meeting.id)}` : 'After you’ve met, record what you agreed in the next step.'}</p>`;
+        <div class="alt-answers"><button type="button" class="alt-action alt-action--quiet" data-g="t-copy">Copy my agenda</button></div></div>
+        <p class="alt-meta">${meeting ? `${G.link('task', 'Already met? Record what you agreed', meeting.id)}` : 'After you’ve met, record what you agreed in the next step.'}</p>`;
     },
     meeting: meetingRecord,
-    'log-grade': it => `<p class="card-uni-note">Saving a mark finishes this step.</p>${G.gradeForm('task', { subject: (it.text.match(/^Add your next (.+) mark$/) ?? [])[1] ?? '' })}`,
-    'error-pattern': it => `<div class="achv__form">${subjectChoice(it)}${choice(it, 'group', 'The reason that came up most', Pr.DIFFICULTIES, { hint: '(this decides what to practise)', blank: 'Not sure' })}${line(it, 'topic', 'The topic it came up in', { hint: '(optional)' })}${area(it, 'pattern', 'One example', { hint: '(optional)' })}</div>`,
-    practice: it => { const m = AltioraState.getPlanItems().filter(i => i.type === 'meeting' && i.priorityKey === it.priorityKey && i.data.action).pop(); return `${m ? `<p class="card-uni-note" data-agreed><strong>You agreed to:</strong> ${esc(m.data.action)}</p>` : ''}<div class="achv__form">${area(it, 'note', 'What came of it?', { hint: '(optional)', rows: 3 })}</div>`; },
+    'log-grade': it => `<p class="alt-meta">Saving a mark finishes this step.</p>${G.gradeForm('task', { subject: (it.text.match(/^Add your next (.+) mark$/) ?? [])[1] ?? '' })}`,
+    'error-pattern': it => `<div class="alt-fields">${subjectChoice(it)}${choice(it, 'group', 'The reason that came up most', Pr.DIFFICULTIES, { hint: '(this decides what to practise)', blank: 'Not sure' })}${line(it, 'topic', 'The topic it came up in', { hint: '(optional)' })}${area(it, 'pattern', 'One example', { hint: '(optional)' })}</div>`,
+    practice: it => { const m = AltioraState.getPlanItems().filter(i => i.type === 'meeting' && i.priorityKey === it.priorityKey && i.data.action).pop(); return `${m ? `<p class="alt-meta" data-agreed><strong>You agreed to:</strong> ${esc(m.data.action)}</p>` : ''}<div class="alt-fields">${area(it, 'note', 'What came of it?', { hint: '(optional)', rows: 3 })}</div>`; },
     'source-check': it => {
       const c = targetsOf(it)[0];
       if (!c) return '';
       const recs = courseRequirementRecords(c).filter(r => it.requirementIds.includes(r.id)), url = courseOfficialUrl(c);
       const LAB = { '': 'Not looked at yet', same: 'Same as Altiora shows', diff: 'Different', none: 'Not published yet for my year' };
-      const sel = (k, name, note) => `<label class="achv__label" for="t-${k}">${esc(name)}${note ? `<span class="card-uni-note">${esc(note)}</span>` : ''}<div class="select-wrap"><select id="t-${k}" class="achv__select" data-t-field="${k}">${Object.entries(LAB).map(([v, l]) => `<option value="${v}"${(it.data[k] ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div></label>`;
+      const sel = (k, name, note) => `<label class="alt-pick" for="t-${k}"><span>${esc(name)}${note ? `<span class="alt-meta">${esc(note)}</span>` : ''}</span><span class="alt-pick__box"><select id="t-${k}" class="alt-field" data-t-field="${k}">${Object.entries(LAB).map(([v, l]) => `<option value="${v}"${(it.data[k] ?? '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></span></label>`;
       const list = recs.map((r, i) => sel(`c${i}`, r.categoryLabel, r.value ? `Altiora shows: ${r.value}` : 'Altiora has nothing checked here.'));
-      return `<div class="achv__form"><h2 class="home-card__title">${esc(courseShortLabel(c))}</h2>${official(url, 'Official course page')}
+      return `<div class="alt-fields"><h2 class="alt-row__title">${esc(courseShortLabel(c))}</h2>${official(url, 'Official course page')}
         ${list.length ? list.join('') : sel('c0', 'Entry requirements', `Altiora’s are for ${currentRequirementsCycle()?.label ?? 'another year'}.`)}
         ${area(it, 'note', 'What the page says for your entry year')}${followUp(it)}
-        <p class="card-uni-note">This is your own note. It doesn’t change what Altiora shows as checked.</p></div>`;
+        <p class="alt-meta">This is your own note. It doesn’t change what Altiora shows as checked.</p></div>`;
     },
     // The comparison itself is Compare courses. This page keeps the reasons.
     compare: it => {
       const ids = comparing(it).map(c => c.id), kept = [...savedCourses().map(c => c.id), ...ids].filter((id, i, l) => l.indexOf(id) === i);
-      return kept.length ? `<div class="achv__form">${kept.map(id => line(it, `why-${id.replace(/[^\w-]/g, '')}`.slice(0, 40), `Why ${courseShortLabel(courses.find(c => c.id === id))}?`)).join('')}</div>` : '<p>Save a course first, then come back to compare.</p>';
+      return kept.length ? `<div class="alt-fields">${kept.map(id => line(it, `why-${id.replace(/[^\w-]/g, '')}`.slice(0, 40), `Why ${courseShortLabel(courses.find(c => c.id === id))}?`)).join('')}</div>` : '<p>Save a course first, then come back to compare.</p>';
     },
     'final-check': it => (targetsOf(it).length ? targetsOf(it) : savedCourses()).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join(''),
     activity: it => {
       const a = Acts.find(it.params.activity)?.item;
       if (!a?.steps) return '';
       const has = AltioraState.getProfile().projects.some(p => p.activity === a.id || p.title === a.title);
-      return `<ol class="alt-steps">${a.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="card-uni-note"><strong>What you’ll have:</strong> ${esc(a.output)}</p>
-        <div class="achv__form">${area(it, 'note', 'What happened', { rows: 3 })}${area(it, 'reflect', a.reflect)}</div>
-        <div class="home-next__actions">${has ? '<span class="reqs__date">Saved as a project</span>' : '<button type="button" class="home-next__btn" data-g="t-project">Keep going: make this a project</button>'}</div>`;
+      return `<ol class="alt-steps">${a.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol><p class="alt-meta"><strong>What you’ll have:</strong> ${esc(a.output)}</p>
+        <div class="alt-fields">${area(it, 'note', 'What happened', { rows: 3 })}${area(it, 'reflect', a.reflect)}</div>
+        <div class="alt-answers">${has ? '<span class="reqs__date">Saved as a project</span>' : '<button type="button" class="alt-action alt-action--quiet" data-g="t-project">Keep going: make this a project</button>'}</div>`;
     },
-    reflect: it => `<div class="achv__form">${line(it, 'prefer', 'Which one would you do again?')}${area(it, 'note', 'Why, and what you’d try next')}</div>`,
+    reflect: it => `<div class="alt-fields">${line(it, 'prefer', 'Which one would you do again?')}${area(it, 'note', 'Why, and what you’d try next')}</div>`,
     'project-start': it => { const x = Acts.find(it.params.activity); return x ? projectIdeaHtml(x.item) : ''; },
-    'project-aim': it => { const p = projectOf(it); return p ? `<div class="achv__form"><label class="achv__label" for="t-goal">What it’s for<textarea id="t-goal" class="achv__input achv__textarea" rows="2" maxlength="300" data-t-project="goal" data-id="${esc(p.id)}">${esc(p.goal)}</textarea></label>
-      <label class="achv__label" for="t-outcome">What finished would look like <span class="achv__opt">(optional)</span><textarea id="t-outcome" class="achv__input achv__textarea" rows="2" maxlength="300" data-t-project="outcome" data-id="${esc(p.id)}">${esc(p.outcome)}</textarea></label></div>
-      <p class="card-uni-note">You can add parts and dates in My progress. If you don’t, Altiora suggests one next step at a time.</p>` : ''; },
+    'project-aim': it => { const p = projectOf(it); return p ? `<div class="alt-fields"><label class="alt-pick" for="t-goal"><span>What it’s for</span><textarea id="t-goal" class="alt-field" rows="2" maxlength="300" data-t-project="goal" data-id="${esc(p.id)}">${esc(p.goal)}</textarea></label>
+      <label class="alt-pick" for="t-outcome"><span>What finished would look like <span class="alt-opt">(optional)</span></span><textarea id="t-outcome" class="alt-field" rows="2" maxlength="300" data-t-project="outcome" data-id="${esc(p.id)}">${esc(p.outcome)}</textarea></label></div>
+      <p class="alt-meta">You can add parts and dates in My progress. If you don’t, Altiora suggests one next step at a time.</p>` : ''; },
     'project-first': it => projectNote(it, 'What you made, and what it can’t do yet'),
-    'project-step': it => { const p = projectOf(it), m = p?.milestones.find(x => x.id === it.params.milestone); return m ? `${p.goal ? `<p class="card-uni-note"><strong>What it’s for:</strong> ${esc(p.goal)}</p>` : ''}${projectNote(it, 'What you did or found')}` : ''; },
+    'project-step': it => { const p = projectOf(it), m = p?.milestones.find(x => x.id === it.params.milestone); return m ? `${p.goal ? `<p class="alt-meta"><strong>What it’s for:</strong> ${esc(p.goal)}</p>` : ''}${projectNote(it, 'What you did or found')}` : ''; },
     ...Object.fromEntries(['needs', 'assume', 'improve', 'measure', 'write'].map(k => [`project-${k}`, it => projectNote(it, Proj.move(k, projectOf(it) ?? {}, Number(it.params.round) || 0)?.ask ?? 'What you found')])),
-    'project-review': it => { const p = projectOf(it); return p ? `${p.goal ? `<p class="card-uni-note"><strong>What it’s for:</strong> ${esc(p.goal)}</p>` : ''}${p.log.length ? `<h2 class="home-card__title">What you’ve recorded</h2>${logHtml(p)}` : ''}${projectNote(it, 'What’s different because of it')}` : ''; },
-    'project-next': it => { const p = projectOf(it); return p ? `${p.reflection ? `<p class="card-uni-note"><strong>What you learned:</strong> ${esc(p.reflection)}</p>` : ''}${logHtml(p)}` : ''; },
+    'project-review': it => { const p = projectOf(it); return p ? `${p.goal ? `<p class="alt-meta"><strong>What it’s for:</strong> ${esc(p.goal)}</p>` : ''}${p.log.length ? `<h2 class="alt-row__title">What you’ve recorded</h2>${logHtml(p)}` : ''}${projectNote(it, 'What’s different because of it')}` : ''; },
+    'project-next': it => { const p = projectOf(it); return p ? `${p.reflection ? `<p class="alt-meta"><strong>What you learned:</strong> ${esc(p.reflection)}</p>` : ''}${logHtml(p)}` : ''; },
     opportunity: it => opportunitiesHtml(it.params.field),
     'project-feedback': it => projectBody(it, 'feedback', 'What they did, and what confused them'),
     'project-change': it => projectBody(it, 'change', 'The problem, what you changed, and what happened next'),
     'project-reflect': it => `${projectBody(it, 'reflection', 'What you set out to do, what went wrong and what you’d do differently')}
-      <label class="applying-task"><input type="checkbox" class="applying-task__box" id="t-consent"><span class="applying-task__body"><span class="applying-task__label">Also save this to my story bank</span><span class="applying-task__detail">Only if you want to use it later. You can edit or delete it there.</span></span></label>`,
+      <label class="alt-check"><input type="checkbox" id="t-consent"><span><span>Also save this to my story bank</span><span class="alt-meta">Only if you want to use it later. You can edit or delete it there.</span></span></label>`,
     'test-sections': it => { const a = AltioraState.getProfile().attempts.find(x => x.id === it.params.attempt); return a ? G.attemptForm(a, { quiet: true }) : G.attemptForm({ test: it.params.test }, { quiet: true }); },
-    'test-timed': it => `<p class="card-uni-note">Saving an attempt finishes this step.</p>${testSource(it.params.test)}${G.attemptForm({ test: it.params.test }, { quiet: true })}`,
-    'test-try': it => `${testSource(it.params.test)}<div class="achv__form">${line(it, 'weak', 'The topics you found hardest', { hint: '(use the test’s own names, with commas between them)' })}${area(it, 'note', 'Anything else you noticed', { hint: '(optional)' })}</div>${pauseTest(it)}`,
-    'test-choose': () => `<div class="achv__form"><label class="achv__label" for="t-which">The test you’re preparing for<div class="select-wrap"><select id="t-which" class="achv__select">${profileOptions(AltioraState.TESTS, '', 'Choose one')}</select></div></label></div>
-      <div class="home-next__actions">${G.btn('t-which', 'Save my test', { primary: true })}</div><p class="card-uni-note">${G.link('t-tool', 'Look at courses and the tests they name', 'check')}</p>`,
-    'test-check': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${testSource(it.params.test)}<div class="achv__form">${area(it, 'note', 'Does your entry year need it?')}${followUp(it)}</div>`,
-    'test-book': it => `${testSource(it.params.test)}${G.sittingsHtml(it.params.test, true)}<div class="achv__form">${line(it, 'sitting', 'Your test date', { type: 'date' })}<p class="card-uni-note">Registering, booking, sitting and getting results are separate dates. Add each one you find in My plan.</p></div>`,
-    'test-review': it => `${testSource(it.params.test)}<div class="achv__form">${line(it, 'topic', 'The topic with the most mistakes', { hint: '(Altiora uses this name in your next steps)' })}${choice(it, 'group', 'Why most of those marks went', Pr.DIFFICULTIES, { hint: '(this decides how to practise it)', blank: 'Not sure' })}${area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 })}</div>`,
-    'test-topic': it => `${testSource(it.params.test)}<div class="achv__form">${area(it, 'note', 'What you still miss', { hint: '(optional)', rows: 3 })}</div>`,
-    'test-again': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${testSource(it.params.test)}<p class="card-uni-note">A higher score doesn’t guarantee a place anywhere. Your scores stay saved whichever you choose.</p>`,
-    'test-reason': it => `<div class="achv__form">${area(it, 'note', 'Any other reason to keep it?')}</div><div class="home-next__actions"><button type="button" class="home-next__btn" data-g="t-pause-test" data-id="${esc(it.params.test)}">Pause my ${esc(it.params.test)} steps</button></div><p class="card-uni-note">Your scores stay saved. You can bring the steps back.</p>`,
+    'test-timed': it => `<p class="alt-meta">Saving an attempt finishes this step.</p>${testSource(it.params.test)}${G.attemptForm({ test: it.params.test }, { quiet: true })}`,
+    'test-try': it => `${testSource(it.params.test)}<div class="alt-fields">${line(it, 'weak', 'The topics you found hardest', { hint: '(use the test’s own names, with commas between them)' })}${area(it, 'note', 'Anything else you noticed', { hint: '(optional)' })}</div>${pauseTest(it)}`,
+    'test-choose': () => `<div class="alt-fields"><label class="alt-pick" for="t-which"><span>The test you’re preparing for</span><span class="alt-pick__box"><select id="t-which" class="alt-field">${profileOptions(AltioraState.TESTS, '', 'Choose one')}</select></span></label></div>
+      <div class="alt-answers">${G.btn('t-which', 'Save my test', { primary: true })}</div><p class="alt-meta">${G.link('t-tool', 'Look at courses and the tests they name', 'check')}</p>`,
+    'test-check': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${testSource(it.params.test)}<div class="alt-fields">${area(it, 'note', 'Does your entry year need it?')}${followUp(it)}</div>`,
+    'test-book': it => `${testSource(it.params.test)}${G.sittingsHtml(it.params.test, true)}<div class="alt-fields">${line(it, 'sitting', 'Your test date', { type: 'date' })}<p class="alt-meta">Registering, booking, sitting and getting results are separate dates. Add each one you find in My plan.</p></div>`,
+    'test-review': it => `${testSource(it.params.test)}<div class="alt-fields">${line(it, 'topic', 'The topic with the most mistakes', { hint: '(Altiora uses this name in your next steps)' })}${choice(it, 'group', 'Why most of those marks went', Pr.DIFFICULTIES, { hint: '(this decides how to practise it)', blank: 'Not sure' })}${area(it, 'note', 'Your notes', { hint: '(optional)', rows: 3 })}</div>`,
+    'test-topic': it => `${testSource(it.params.test)}<div class="alt-fields">${area(it, 'note', 'What you still miss', { hint: '(optional)', rows: 3 })}</div>`,
+    'test-again': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${testSource(it.params.test)}<p class="alt-meta">A higher score doesn’t guarantee a place anywhere. Your scores stay saved whichever you choose.</p>`,
+    'test-reason': it => `<div class="alt-fields">${area(it, 'note', 'Any other reason to keep it?')}</div><div class="alt-answers"><button type="button" class="alt-action alt-action--quiet" data-g="t-pause-test" data-id="${esc(it.params.test)}">Pause my ${esc(it.params.test)} steps</button></div><p class="alt-meta">Your scores stay saved. You can bring the steps back.</p>`,
     'ask-school': () => `${G.ownDateForm('task', G.position(), 'Add your school’s date', 'It goes in your plan next to the university’s date. Altiora plans from whichever is earlier.')}`,
-    'date-check': it => `${official(it.params.url, 'Official source')}${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${G.ownDateForm('task', G.position(), 'Add the date you found', 'It’s saved as added by you. Choose who set it.')}<div class="achv__form">${followUp(it)}</div>`,
+    'date-check': it => `${official(it.params.url, 'Official source')}${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}${G.ownDateForm('task', G.position(), 'Add the date you found', 'It’s saved as added by you. Choose who set it.')}<div class="alt-fields">${followUp(it)}</div>`,
     'results-check': () => resultsForm('Your results day', 'Altiora then asks on that day, and not before.'),
     'results-help': () => `<div class="alt-answers">${G.textLink('results-now', 'I have them now')}</div>${resultsForm('Did they give you a day?', 'Altiora will ask again then.')}`,
-    'exam-dates': () => `<form data-g-form="block" data-where="task" class="achv__form"><input type="hidden" name="kind" value="finals"><div class="achv__form-row">
-      <label class="achv__label" for="t-from">First exam<input id="t-from" name="from" type="date" class="achv__input" required></label>
-      <label class="achv__label" for="t-to">Last exam<input id="t-to" name="to" type="date" class="achv__input" required></label></div>
-      <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn">Save my exam dates</button></div></form>`,
+    'exam-dates': () => `<form data-g-form="block" data-where="task" class="alt-fields"><input type="hidden" name="kind" value="finals"><div class="alt-fields__row">
+      <label class="alt-pick" for="t-from"><span>First exam</span><input id="t-from" name="from" type="date" class="alt-field" required></label>
+      <label class="alt-pick" for="t-to"><span>Last exam</span><input id="t-to" name="to" type="date" class="alt-field" required></label></div>
+      <p class="alt-error hidden" role="alert"></p><div class="alt-answers"><button type="submit" class="alt-action alt-action--quiet">Save my exam dates</button></div></form>`,
     'interview-check': it => targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join(''),
-    submit: it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}<div class="achv__form">${line(it, 'sent', 'The day you sent it', { type: 'date', hint: '(leave blank for today)' })}</div>`,
-    'offer-conditions': it => `<div class="achv__form">${area(it, 'conditions', 'What the offer asks for', { rows: 3 })}${line(it, 'replyBy', 'Reply by', { type: 'date' })}</div>`,
-    'test-late': it => `${testSource(it.params.test)}<div class="achv__form">${area(it, 'note', 'What they told you')}</div>`,
-    'subject-check': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}<div class="achv__form">${area(it, 'note', 'What the page says, and what your school said')}</div>`,
+    submit: it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}<div class="alt-fields">${line(it, 'sent', 'The day you sent it', { type: 'date', hint: '(leave blank for today)' })}</div>`,
+    'offer-conditions': it => `<div class="alt-fields">${area(it, 'conditions', 'What the offer asks for', { rows: 3 })}${line(it, 'replyBy', 'Reply by', { type: 'date' })}</div>`,
+    'test-late': it => `${testSource(it.params.test)}<div class="alt-fields">${area(it, 'note', 'What they told you')}</div>`,
+    'subject-check': it => `${targetsOf(it).map(c => official(courseOfficialUrl(c), `${courseShortLabel(c)}: official page`)).join('')}<div class="alt-fields">${area(it, 'note', 'What the page says, and what your school said')}</div>`,
   };
-  const resultsForm = (label, note) => `<form data-g-form="results" class="achv__form"><label class="achv__label" for="t-results">${label} <span class="achv__opt">(optional)</span><input id="t-results" name="date" type="date" class="achv__input" required></label><p class="card-uni-note">${note}</p>
-      <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn">Save this day</button></div></form>`;
+  const resultsForm = (label, note) => `<form data-g-form="results" class="alt-fields"><label class="alt-pick" for="t-results"><span>${label} <span class="alt-opt">(optional)</span></span><input id="t-results" name="date" type="date" class="alt-field" required></label><p class="alt-meta">${note}</p>
+      <p class="alt-error hidden" role="alert"></p><div class="alt-answers"><button type="submit" class="alt-action alt-action--quiet">Save this day</button></div></form>`;
   // Something written about one project step. It joins the project's own record when the step is finished.
-  const projectNote = (it, label) => `<div class="achv__form">${area(it, 'note', label, { rows: 3 })}</div><p class="card-uni-note">It’s added to your project’s record in My progress.</p>`;
+  const projectNote = (it, label) => `<div class="alt-fields">${area(it, 'note', label, { rows: 3 })}</div><p class="alt-meta">It’s added to your project’s record in My progress.</p>`;
   const projectIdeaHtml = G.projectIdeaHtml = a => `<p class="alt-text"><strong>What it’s for:</strong> ${esc(a.goal)}</p><p class="alt-text"><strong>What you’d have:</strong> ${esc(a.outcome)}</p><p class="alt-meta">${a.weeks >= 10 ? 'About a term' : `About ${a.weeks} weeks`}. You’d need: ${esc(a.needs.charAt(0).toLowerCase() + a.needs.slice(1))}.</p>
     <ol class="alt-steps">${a.parts.map(([x, m]) => `<li>${esc(x)} <span class="alt-opt">(${G.mins(m)})</span></li>`).join('')}</ol><p class="alt-meta">An idea, not a requirement. Change any of it.</p>`;
   const opportunitiesHtml = G.opportunitiesHtml = field => `<ul class="alt-rows">${AltioraOpportunities.forField(field).map(o => `<li class="alt-row"><div><strong class="alt-row__title">${esc(o.title)}</strong><p class="alt-meta">${esc(AltioraOpportunities.KINDS[o.kind])}${o.free ? ' · Free' : ''}</p><p class="alt-text">${esc(o.what)}${o.who ? ` ${esc(o.who)}` : ''}</p><p class="reqs__meta">${UI.lastCheckedHtml(o.checked)}<span class="reqs__sources">${UI.sourceLinkHtml({ url: o.url, label: o.title })}</span></p></div></li>`).join('')}</ul>
@@ -141,8 +141,8 @@
   function projectBody(it, key, label) {
     const p = AltioraState.getProfile().projects.find(x => x.id === it.params.project);
     if (!p) return '';
-    return `<div class="achv__form">${p.feedback && key !== 'feedback' ? `<p class="card-uni-note"><strong>What confused them:</strong> ${esc(p.feedback)}</p>` : ''}${p.change && key === 'reflection' ? `<p class="card-uni-note"><strong>What you changed:</strong> ${esc(p.change)}</p>` : ''}
-      <label class="achv__label" for="t-project">${esc(label)}<textarea id="t-project" class="achv__input achv__textarea" rows="4" maxlength="1000" data-t-project="${key}" data-id="${esc(p.id)}">${esc(p[key])}</textarea></label></div>`;
+    return `<div class="alt-fields">${p.feedback && key !== 'feedback' ? `<p class="alt-meta"><strong>What confused them:</strong> ${esc(p.feedback)}</p>` : ''}${p.change && key === 'reflection' ? `<p class="alt-meta"><strong>What you changed:</strong> ${esc(p.change)}</p>` : ''}
+      <label class="alt-pick" for="t-project"><span>${esc(label)}</span><textarea id="t-project" class="alt-field" rows="4" maxlength="1000" data-t-project="${key}" data-id="${esc(p.id)}">${esc(p[key])}</textarea></label></div>`;
   }
   // The two saved courses at the top of the list, or one of them and what the step suggests. The page offers one more.
   const comparing = it => {
@@ -235,7 +235,7 @@
       ${g?.evidence ? `<p class="alt-text" data-evidence><strong>You’re done when you have:</strong> ${esc(g.evidence.charAt(0).toLowerCase() + g.evidence.slice(1))}</p>` : ''}
       ${it.outcome ? `<p class="alt-meta" data-outcome-now>Last time: ${esc(Out.label(it))}.</p>` : ''}
       ${ask ? `<section class="alt-step-page__ask" aria-labelledby="tAsk" data-outcome><h2 class="alt-subheading" id="tAsk" tabindex="-1">${esc(ask.ask)}</h2><div class="alt-answers" role="group" aria-labelledby="tAsk">${ask.options.map(o => G.act('t-answer', o.label, { id: o.id })).join('')}</div><p class="alt-meta">${ask.options.every(o => o.again) ? 'It comes back later.' : 'One answer finishes this step. Waiting or unclear keeps it open.'}</p></section>` : ''}
-      <div class="alt-answers">${ask ? '' : G.act('done', 'Done', { id: it.id, kind: tool || body.includes('fo-btn--primary') ? 'quiet' : '' })}${small ? '' : G.act('t-help', 'I need help', { id: it.id })}</div>
+      <div class="alt-answers">${ask ? '' : G.act('done', 'Done', { id: it.id, kind: tool || body.includes('class="alt-action"') ? 'quiet' : '' })}${small ? '' : G.act('t-help', 'I need help', { id: it.id })}</div>
       <p class="alt-meta" role="status" data-t-status></p>
       <div class="alt-row__acts">${G.textLink('move', 'Move', it.id)}${G.textLink('t-drop', 'Not relevant', it.id)}</div>
       <div class="alt-inner hidden" data-move-slot="${esc(it.id)}"></div>
@@ -257,8 +257,8 @@
       <header class="alt-top"><h1 class="alt-heading" tabindex="-1">${_justDone ? 'Done' : 'Finished'}: ${esc(it.text)}</h1><p class="alt-meta">${esc(G.fmt(it.doneOn || it.dueDate))}</p></header>
       ${Out.label(it) ? `<p class="alt-text" data-outcome-done><strong>${esc(Out.OUTCOMES[it.type].ask)}</strong> ${esc(Out.label(it))}.${Out.option(it.type, it.outcome)?.then ? ` ${esc(Out.option(it.type, it.outcome).then)}` : ''}</p>` : ''}
       ${follows ? `<section class="alt-focus" data-follows><p class="alt-eyebrow">Next${follows.minutes ? ` · ${G.mins(follows.minutes)}` : ''}</p><h2 class="alt-subheading">${esc(follows.text)}</h2><p class="alt-meta">${esc(cap(G.when(follows, p.today)))}</p>${G.act('task', 'Open next step', { id: follows.id, kind: '' })}</section>` : ''}
-      ${wrote ? `<div class="alt-inner"><dl class="home-card__dl">${Object.entries(it.data).filter(([k, v]) => !['small', 'asked', 'since'].includes(k) && v).map(([k, v]) => `<div><dt>${esc(({ topic: 'Topic', feedback: 'What was said', pattern: 'The pattern', note: 'Your note', prefer: 'You’d do again', reflect: 'Your answer', weak: 'Weakest topic', conditions: 'The offer asks for', replyBy: 'Reply by', sent: 'Sent on', sitting: 'Your test date', proof: 'How you’ll know', group: 'Why the marks went', difficulty: 'What makes it hard', subject: 'Subject', action: 'You agreed to' })[k] ?? 'You wrote')}</dt><dd>${esc(words(k, v))}</dd></div>`).join('')}</dl></div>`
-      : reflectOn ? `<div class="alt-inner"><div class="achv__form" data-reflect>${area(it, 'note', 'What came of it?', { hint: '(optional, one line is plenty)' })}</div><p class="alt-meta">Altiora doesn’t assume anything improved. Your next mark will show that.</p></div>` : ''}
+      ${wrote ? `<div class="alt-inner"><dl class="alt-facts-list">${Object.entries(it.data).filter(([k, v]) => !['small', 'asked', 'since'].includes(k) && v).map(([k, v]) => `<div><dt>${esc(({ topic: 'Topic', feedback: 'What was said', pattern: 'The pattern', note: 'Your note', prefer: 'You’d do again', reflect: 'Your answer', weak: 'Weakest topic', conditions: 'The offer asks for', replyBy: 'Reply by', sent: 'Sent on', sitting: 'Your test date', proof: 'How you’ll know', group: 'Why the marks went', difficulty: 'What makes it hard', subject: 'Subject', action: 'You agreed to' })[k] ?? 'You wrote')}</dt><dd>${esc(words(k, v))}</dd></div>`).join('')}</dl></div>`
+      : reflectOn ? `<div class="alt-inner"><div class="alt-fields" data-reflect>${area(it, 'note', 'What came of it?', { hint: '(optional, one line is plenty)' })}</div><p class="alt-meta">Altiora doesn’t assume anything improved. Your next mark will show that.</p></div>` : ''}
       ${it.followUp ? `<p class="alt-text">You’ll come back to this on ${esc(G.fmt(it.followUp))}.</p>` : ''}
       <div class="alt-answers">${G.act('go-home', 'Back to Home', { kind: follows ? 'quiet' : '' })}</div>
       <div class="alt-row__acts">${G.textLink('undone', 'Not done after all', it.id)}</div>

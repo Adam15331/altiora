@@ -54,7 +54,7 @@
   //   green  confirmed for the student's own entry year, and met
   //   red    confirmed for the student's own entry year, and an essential subject isn't taken
   //   amber  everything in between: a grade short, a possible gap, or something not confirmed
-  /** @type {Record<Key, {tone: string, icon: string, group: string}>} tone: a card-status modifier in styles.css */
+  /** @type {Record<Key, {tone: string, icon: string, group: string}>} tone: an .alt-status modifier in design.css */
   const KINDS = {
     // A group holds fully and partly checked courses, so its name says “look”. Each course says how sure it is.
     fits:     { tone: 'green', icon: '✓', group: 'Your subjects and grades look right' },

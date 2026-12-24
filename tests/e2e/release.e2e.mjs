@@ -328,7 +328,7 @@ test('Altiora is ready once: opening, then ready or failed, and nothing after th
   // An error afterwards is not a loading error.
   await p.evaluate(() => { window.dispatchEvent(new ErrorEvent('error', { message: 'x', filename: location.origin + '/main.js' })); window.dispatchEvent(new Event('load')); });
   assert.equal(await state(), 'ready');
-  assert.equal(await p.locator('[role="alert"].data-error-banner').count(), 0);
+  assert.equal(await p.locator('.alt-stopped[role="alert"]').count(), 0);
   await close();
   // A file near the start fails and main.js still runs to its end: it stays failed.
   const bad = await open(null, { route: r => (/strengths-param\.js/.test(r.request().url()) ? r.abort() : r.continue()) });
@@ -394,7 +394,7 @@ test('a browser that refuses to remember where the questions are still takes the
   await p.goto(base + '/app.html', { waitUntil: 'commit' });
   await answer('reasonSelect', 'Improve my grades');
   await answer('systemSelect', 'UK A-Levels');
-  assert.equal(await p.locator('[role="alert"].data-error-banner').count(), 0);
+  assert.equal(await p.locator('.alt-stopped[role="alert"]').count(), 0);
   release(); await opened();
   assert.deepEqual(await p.evaluate(() => { const q = AltioraState.getProfile(); return [q.visitReason, q.qualificationSystem]; }), ['improve', 'UK_A_Level']);
   assert.deepEqual(errors, []);

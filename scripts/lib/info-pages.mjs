@@ -49,7 +49,7 @@ const privacy = {
     { head: 'The short version',
       // Audit: zero cookies on every page type; app state only in localStorage;
       // third-party hosts are static.cloudflareinsights.com and
-      // cloudflareinsights.com only (fonts are served from /fonts).
+      // cloudflareinsights.com only (no page downloads a font).
       body: list([
         'There are no accounts. You never give us a name, email address or password to use Altiora.',
         'Altiora does not use cookies.',

@@ -47,14 +47,14 @@ test('the last-checked date is a <time> with its ISO date; no date says "Not yet
 
 test('"What this means" is a native disclosure explaining the status', () => {
   const one = UI.whatThisMeansHtml('partial');
-  assert.match(one, /^<details class="card-uni-info" data-what-this-means><summary>What this means<\/summary>/);
+  assert.match(one, /^<details class="alt-more alt-more--small" data-what-this-means><summary>What this means<\/summary>/);
   assert.match(one, /part of it could not be confirmed/);
   const all = UI.whatThisMeansHtml();
   for (const label of ['Verified', 'Partly verified', 'Not verified', 'Not applicable']) assert.match(all, new RegExp(`<strong>${label}:</strong>`));
 });
 
 test('the recommendation label reads "Recommendation, not a requirement", with an optional basis link', () => {
-  assert.match(UI.recommendationLabelHtml(), /data-recommendation><span class="card-ib-chip">Recommendation, not a requirement<\/span><\/span>$/);
+  assert.match(UI.recommendationLabelHtml(), /data-recommendation><span>Recommendation, not a requirement<\/span><\/span>$/);
   const withBasis = UI.recommendationLabelHtml({ basis: { url: 'https://usealtiora.com/how-altiora-works.html#suggestions', label: 'How Altiora suggests this' } });
   assert.match(withBasis, /How Altiora suggests this<\/a>/);
 });

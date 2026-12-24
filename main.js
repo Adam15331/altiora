@@ -3138,13 +3138,13 @@ function retiredNoticeHtml(retired) {
   const one = retired.length === 1;
   const lead = `${retired.length} course${one ? '' : 's'} on your list ${one ? 'is' : 'are'} no longer on Altiora`;
   const body = one
-    ? `<p class="maths-warning-banner__msg">${esc(`${lead}: ${retiredLabel(retired[0])}`)}</p>`
-    : `<p class="maths-warning-banner__msg">${esc(lead)}:</p>
-       ${retired.map(r => `<p class="maths-warning-banner__msg mt-8" data-retired-course>${esc(retiredLabel(r))}</p>`).join('')}`;
+    ? `<p>${esc(`${lead}: ${retiredLabel(retired[0])}`)}</p>`
+    : `<p>${esc(lead)}:</p>
+       ${retired.map(r => `<p data-retired-course>${esc(retiredLabel(r))}</p>`).join('')}`;
   return `
-    <div class="maths-warning-banner" role="status" data-retired-notice>
+    <div class="alt-notice" role="status" data-retired-notice>
       ${body}
-      <button type="button" class="export-csv-btn mt-8" data-retired-dismiss>Dismiss</button>
+      <button type="button" class="alt-link alt-link--tap" data-retired-dismiss>Dismiss</button>
     </div>`;
 }
 function wireRetiredNotice(panel) {
@@ -3299,7 +3299,7 @@ function targetCheckLineHtml(course, check = targetCheckFor(course)) {
   const labels = check.uncheckedRows
     .map(id => (requirementsConfig()?.categories ?? []).find(cat => cat.id === id)?.label ?? id);
   const flag = check.verdictAllowed ? '' : `
-    <p class="card-unverified" data-target-unchecked><span aria-hidden="true">⚠</span> Not yet checked against the university’s page: ${esc(labels.join(' and '))}.</p>`;
+    <p class="alt-text alt-status alt-status--caution" data-target-unchecked>Not yet checked against the university’s page: ${esc(labels.join(' and '))}.</p>`;
   const source = courseSourceLink(course);
   return `<p class="reqs__meta" data-target-check>${UI.statusBadgeHtml(check.status, { hasSource: !!source })}${UI.lastCheckedHtml(check.lastChecked)}${source ? `<span class="reqs__sources">${UI.sourceLinkHtml(source, { short: true })}</span>` : ''}</p>${flag}`;
 }
@@ -3338,13 +3338,13 @@ const TONE_PATHS = {
 };
 const toneIcon = (tone, size = 13) => TONE_PATHS[tone]
   ? `<svg aria-hidden="true" focusable="false" width="${size}" height="${size}" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${TONE_PATHS[tone]}</svg>` : '';
-const assessmentTextHtml = a => `<p class="reqs__text mt-8" data-assessment-text>${esc(a.explanation)}</p>`;
+const assessmentTextHtml = a => `<p class="reqs__text" data-assessment-text>${esc(a.explanation)}</p>`;
 // Where a course lists no required subjects, Altiora's own idea of what to
 // ask about. A labelled suggestion: it never changes the assessment.
 function fieldTipHtml(course, a) {
   if (a.subjects.state !== 'none-listed' || a.subjects.preferred.length || course.noSubjectRequirements || a.extras.some(e => e.kind === 'note')) return '';
   const field = fieldRelevance(course.category, tagsFromProfile());
-  return field && field.satisfied < field.total && FIELD_CORE_REASON[field.category] ? `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="card-field-core">${esc(FIELD_CORE_REASON[field.category])}</p></div>` : '';
+  return field && field.satisfied < field.total && FIELD_CORE_REASON[field.category] ? `<div data-advice="field-check">${adviceLabelHtml(MATCHING_BASIS)}<p class="alt-text">${esc(FIELD_CORE_REASON[field.category])}</p></div>` : '';
 }
 // ── Target comparison (target-comparison.js) ─────────────────────────
 // The student's own profile against one target's VERIFIED requirement
@@ -3388,12 +3388,12 @@ function targetCheckRowHtml(c) {
       <p class="reqs__label">${esc(c.label)}</p>
       <div class="reqs__body">
         <p class="reqs__text">${UI.checkStatusHtml(c.status)}</p>
-        <dl class="reqs__facts mt-8">
+        <dl class="reqs__facts">
           <div class="reqs__fact"><dt>Requirement</dt><dd>${esc(c.required)}</dd></div>
           <div class="reqs__fact"><dt>Yours</dt><dd>${esc(c.yours)}</dd></div>
         </dl>
       </div>
-      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(c.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="applying-task__link" data-goto-requirement="${esc(c.requirementId)}" aria-label="Show requirement ${esc(c.requirementId)} in this course’s entry requirements">Requirement ${esc(c.requirementId)}</button></div>
+      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(c.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="alt-link alt-link--tap" data-goto-requirement="${esc(c.requirementId)}" aria-label="Show requirement ${esc(c.requirementId)} in this course’s entry requirements">Requirement ${esc(c.requirementId)}</button></div>
     </div>`;
 }
 
@@ -3422,22 +3422,22 @@ function targetBreakdownHtml(course, a = assessmentFor(course), result = targetC
     .filter(([, n]) => n).map(([st, n]) => `${n} ${T.STATUS_LABEL[st].toLowerCase()}`);
   const summary = [...(rows.length ? shownCounts : []), partly.size ? `${[...partly.values()].flat().length} partly checked` : ''].filter(Boolean).join(' · ') || 'nothing to compare yet';
   const noSystem = !result.system
-    ? `<p class="card-uni-note"><button type="button" class="alt-link alt-link--tap" data-open-profile="school">Choose your qualification</button> to compare grades.</p>` : '';
+    ? `<p class="alt-meta"><button type="button" class="alt-link alt-link--tap" data-open-profile="school">Choose your qualification</button> to compare grades.</p>` : '';
   const unverified = result.unverified.length ? `
-      <p class="reqs__label mt-8">Not fully checked: confirm these on the official page</p>
+      <p class="reqs__label">Not fully checked: confirm these on the official page</p>
       <ul class="reqs__items" data-target-unverified>${result.unverified.map(x => targetListedHtml(x, course, partly.get(x.requirementId))).join('')}</ul>` : '';
   const words = result.notCompared.length ? `
-      <p class="reqs__label mt-8">Not compared: read these on the source</p>
+      <p class="reqs__label">Not compared: read these on the source</p>
       <ul class="reqs__items" data-target-not-compared>${result.notCompared.map(x => targetListedHtml(x, course)).join('')}</ul>` : '';
   return `
-    <details class="card-uni-info" data-target-breakdown="${esc(course.id)}">
-      <summary>Your profile against each requirement: ${esc(summary)} ${CARD_CHEVRON_ICON}</summary>
+    <details class="alt-more alt-more--small" data-target-breakdown="${esc(course.id)}">
+      <summary>Your profile against each requirement: ${esc(summary)}</summary>
       <div>
-        <p class="card-uni-note">Facts from your profile next to this course’s requirements. Not a prediction of an offer.</p>
+        <p class="alt-meta">Facts from your profile next to this course’s requirements. Not a prediction of an offer.</p>
         ${noSystem}
-        ${rows.length ? `<div class="reqs__list" role="list" aria-label="Requirement checks for ${esc(course.name)}, ${esc(course.university)}">${rows.join('')}</div>` : `<p class="card-uni-note">${AltioraTrustUI.insufficientDataHtml()}: no verified requirement for your curriculum to compare.</p>`}
+        ${rows.length ? `<div class="reqs__list" role="list" aria-label="Requirement checks for ${esc(course.name)}, ${esc(course.university)}">${rows.join('')}</div>` : `<p class="alt-meta">${AltioraTrustUI.insufficientDataHtml()}: no verified requirement for your curriculum to compare.</p>`}
         ${unverified}${words}
-        <p class="card-uni-note mt-8"><a class="reqs__link" href="how-altiora-works.html#comparison">How Altiora compares your profile</a></p>
+        <p class="alt-meta"><a class="reqs__link" href="how-altiora-works.html#comparison">How Altiora compares your profile</a></p>
       </div>
     </details>`;
 }
@@ -3637,7 +3637,7 @@ function shareSummaryRows(c) {
     gaps: () => n(checks, 'comparison', 'comparisons'),
     priorities: () => n((c.priorities?.items ?? []).length, 'priority', 'priorities'),
     journey: () => [c.journey?.phase, n((c.journey?.milestones ?? []).length, 'milestone', 'milestones')].filter(Boolean).join(', '),
-    progress: () => [n((c.progress?.finished ?? []).length, 'finished step', 'finished steps'), n((c.progress?.applications ?? []).length, 'application', 'applications'), n((c.progress?.unresolved ?? []).length, 'open question', 'open questions')].join(', '),
+    progress: () => [n((c.progress?.finished ?? []).length, 'finished step', 'finished steps'), n((c.progress?.applications ?? []).length, 'application', 'applications'), n((c.progress?.unresolved ?? []).length, 'open question', 'open questions')].filter(x => x !== 'None').join(', ') || 'None',
     plan: () => n((c.plan ?? []).length, 'step', 'steps'),
     deadlines: () => n((c.deadlines ?? []).length, 'date', 'dates'),
   };
@@ -3649,12 +3649,11 @@ function shareChoicesHtml() {
   return AltioraSharedContext.SECTIONS.map(s => {
     const missing = AltioraSharedContext.missingNeeds(s.id, _shareChosen);
     return `
-        <label class="applying-task">
-          <input type="checkbox" class="applying-task__box" id="share-${s.id}" data-share-section="${s.id}"${_shareChosen.has(s.id) ? ' checked' : ''}${missing.length ? ' disabled' : ''}>
-          <span class="applying-task__body">
-            <span class="applying-task__label">${esc(s.label)}${s.personal ? ' (personal)' : ''}</span>
-            <span class="applying-task__detail">${esc(s.detail)}</span>
-            ${missing.length ? `<span class="applying-task__detail" data-share-needs>To include this, first tick: ${esc(missing.map(label).join('; '))}.</span>` : ''}
+        <label class="alt-check">
+          <input type="checkbox" id="share-${s.id}" data-share-section="${s.id}"${_shareChosen.has(s.id) ? ' checked' : ''}${missing.length ? ' disabled' : ''}>
+          <span>${esc(s.label)}${s.personal ? ' (personal)' : ''}
+            <span class="alt-meta">${esc(s.detail)}</span>
+            ${missing.length ? `<span class="alt-meta" data-share-needs>To include this, first tick: ${esc(missing.map(label).join('; '))}.</span>` : ''}
           </span>
         </label>`;
   }).join('');
@@ -3664,15 +3663,15 @@ function sharePreviewHtml() {
   if (!_sharePreview) return '';
   const { context, text } = _sharePreview;
   return `
-      <div data-share-preview>
-        <h3 class="home-card__title mt-8" id="sharePreviewHead" tabindex="-1">Preview: exactly what you will share</h3>
-        <dl class="plan-dialog__list">${shareSummaryRows(context).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-        <p class="achv__note">The full text is below. The download and the copy are this text, with nothing added.</p>
+      <div class="share-preview" data-share-preview>
+        <h3 class="alt-subheading" id="sharePreviewHead" tabindex="-1">Exactly what you’ll share</h3>
+        <dl class="alt-dialog__list">${shareSummaryRows(context).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        <p class="alt-text">This is the full text. The file and the copy hold this, with nothing added.</p>
         <pre class="share-text" tabindex="0" role="region" aria-label="The full text you will share" data-share-text>${esc(text)}</pre>
-        <p class="card-uni-note mt-8">Whoever you give this to can read and keep it. If you put it into an AI assistant or another website, that company’s privacy rules apply, not Altiora’s. If you’re not sure, ask a parent, guardian or teacher first.</p>
-        <div class="home-next__actions mt-8">
-          <button type="button" class="home-next__btn home-next__btn--primary" data-share-download>Download this copy</button>
-          <button type="button" class="home-next__btn" data-share-copy>Copy this text</button>
+        <p class="alt-text">Whoever you give this to can read and keep it. If you put it into an AI assistant or another website, that company’s privacy rules apply, not Altiora’s. If you’re not sure, ask a parent, guardian or teacher first.</p>
+        <div class="alt-answers">
+          <button type="button" class="alt-action" data-share-download>Download this copy</button>
+          <button type="button" class="alt-action alt-action--quiet" data-share-copy>Copy this text</button>
         </div>
       </div>`;
 }
@@ -3707,25 +3706,21 @@ function readProposal(text) {
 
 function proposalItemHtml(r) {
   const choice = _proposalChoice[r.id];
-  const radio = (value, text) => `
-          <label class="applying-task">
-            <input type="radio" class="applying-task__box" name="proposal-${esc(r.id)}" value="${value}" data-proposal-choice="${esc(r.id)}"${choice === value ? ' checked' : ''}>
-            <span class="applying-task__body"><span class="applying-task__label">${text}</span></span>
-          </label>`;
+  const radio = (value, text) => `<label class="alt-chip"><input type="radio" name="proposal-${esc(r.id)}" value="${value}" data-proposal-choice="${esc(r.id)}"${choice === value ? ' checked' : ''}>${text}<span class="alt-sr">: ${esc(r.title)}</span></label>`;
   const outcome = r.state === 'blocked' ? `Can’t be applied. ${r.problem}` : r.state === 'no-change' ? 'Nothing to change: your plan already says this.' : '';
   return `
-      <li class="achv-card" data-proposal-item="${esc(r.id)}" data-proposal-state="${r.state}">
-        <fieldset class="share-fieldset">
-          <legend class="home-card__title">${esc(r.title)}</legend>
+      <li data-proposal-item="${esc(r.id)}" data-proposal-state="${r.state}">
+        <fieldset class="alt-ticks">
+          <legend class="alt-row__title">${esc(r.title)}</legend>
           ${r.rows.map(x => `
-          <p class="reqs__item-label mt-8">${esc(x.label)}</p>
-          <dl class="reqs__facts">
-            <div class="reqs__fact"><dt>Now</dt><dd>${esc(x.before)}</dd></div>
-            <div class="reqs__fact"><dt>Suggested</dt><dd><strong>${esc(x.after)}</strong></dd></div>
+          <p class="alt-meta">${esc(x.label)}</p>
+          <dl class="alt-facts">
+            <div><dt>Now</dt><dd>${esc(x.before)}</dd></div>
+            <div><dt>Suggested</dt><dd><strong>${esc(x.after)}</strong></dd></div>
           </dl>`).join('')}
-          ${r.reason ? `<p class="card-uni-note mt-8">Their reason, not checked by Altiora: ${esc(r.reason)}</p>` : ''}
-          ${r.stale ? `<p class="card-uni-note mt-8" data-proposal-stale>${esc(r.stale)}</p>` : ''}
-          ${outcome ? `<p class="card-uni-note mt-8"><strong>${esc(outcome)}</strong></p>` : `<div class="share-choice">${radio('accept', 'Accept')}${radio('reject', 'Reject')}</div>`}
+          ${r.reason ? `<p class="alt-text">Their reason, not checked by Altiora: ${esc(r.reason)}</p>` : ''}
+          ${r.stale ? `<p class="alt-text" data-proposal-stale>${esc(r.stale)}</p>` : ''}
+          ${outcome ? `<p class="alt-text"><strong>${esc(outcome)}</strong></p>` : `<div class="alt-chips">${radio('accept', 'Accept')}${radio('reject', 'Reject')}</div>`}
         </fieldset>
       </li>`;
 }
@@ -3735,14 +3730,14 @@ function proposalReviewHtml() {
   const src = _proposal.source;
   return `
       <div data-proposal-review>
-        <h3 class="home-card__title mt-8" id="proposalHead" tabindex="-1">${items.length} suggested change${items.length === 1 ? '' : 's'} from “${esc(src.name)}”</h3>
-        ${src.note ? `<p class="card-uni-note">Their message: ${esc(src.note)}</p>` : ''}
-        <p class="achv__note">Altiora hasn’t checked who wrote this, or whether it is right. Nothing changes until you accept a change and apply it. Accept a grade only if it is really yours.</p>
-        <ul class="home-list-plain">${items.map(proposalItemHtml).join('')}</ul>
-        <p id="proposalApplyNote" class="achv__note" role="status"></p>
-        <div class="home-next__actions mt-8">
-          ${items.some(r => r.state === 'ready') ? '<button type="button" class="home-next__btn home-next__btn--primary" data-proposal-apply>Apply the changes I accepted</button>' : ''}
-          <button type="button" class="home-next__btn" data-proposal-discard>Discard all suggestions</button>
+        <h3 class="alt-row__title" id="proposalHead" tabindex="-1">${items.length} suggested change${items.length === 1 ? '' : 's'} from “${esc(src.name)}”</h3>
+        ${src.note ? `<p class="alt-text">Their message: ${esc(src.note)}</p>` : ''}
+        <p class="alt-text">Altiora hasn’t checked who wrote this, or whether it is right. Nothing changes until you accept a change and apply it. Accept a grade only if it is really yours.</p>
+        <ul class="share-items">${items.map(proposalItemHtml).join('')}</ul>
+        <p id="proposalApplyNote" class="alt-text" role="status"></p>
+        <div class="alt-answers">
+          ${items.some(r => r.state === 'ready') ? '<button type="button" class="alt-action" data-proposal-apply>Apply the changes I accepted</button>' : ''}
+          <button type="button" class="alt-link alt-link--tap" data-proposal-discard>Discard all suggestions</button>
         </div>
       </div>`;
 }
@@ -3753,18 +3748,18 @@ function proposalResultHtml() {
   const count = `${r.applied} change${r.applied === 1 ? '' : 's'} applied${r.left ? `, ${r.left} left out` : ''}.`;
   return `
       <div data-proposal-result>
-        <h3 class="home-card__title mt-8" id="proposalResultHead" tabindex="-1">${count}</h3>
-        <p class="achv__note">Altiora compared your targets again and worked out your priorities from the new details.</p>
-        <p class="reqs__item-label mt-8">Gap analysis</p>
+        <h3 class="alt-row__title" id="proposalResultHead" tabindex="-1">${count}</h3>
+        <p class="alt-text">Altiora compared your saved courses again and worked out your priorities from the new details.</p>
+        <h4 class="alt-row__title">What changed</h4>
         ${r.checks.length
-    ? `<ul class="reqs__items" data-result-checks>${r.checks.map(c => `<li>${esc(c.targetName)}, ${esc(c.label)}: ${UI.checkStatusHtml(c.from)} → ${UI.checkStatusHtml(c.to)}
-          <button type="button" class="applying-task__link" data-home-requirement="${esc(c.requirementId)}" data-home-target="${esc(c.targetId)}" aria-label="Show requirement ${esc(c.requirementId)} on your Shortlist">Requirement ${esc(c.requirementId)}</button></li>`).join('')}</ul>`
-    : '<p class="card-uni-note" data-result-checks>No requirement changed status.</p>'}
-        <p class="reqs__item-label mt-8">Your top priorities now</p>
-        ${r.priorities.length ? `${adviceLabelHtml(PRIORITIES_BASIS)}<ol class="home-list-plain mt-8" data-result-priorities>${r.priorities.map((p, i) => `<li>${i + 1}. ${esc(p.title)}${p.isNew ? ' (new)' : ''}</li>`).join('')}</ol>`
-    : '<p class="card-uni-note" data-result-priorities>Nothing is ranked right now. Home says why.</p>'}
-        ${r.dropped.length ? `<p class="card-uni-note" data-result-dropped>No longer in your top priorities: ${esc(r.dropped.map(p => p.title).join('; '))}.</p>` : ''}
-        <div class="home-next__actions mt-8"><button type="button" class="home-next__btn home-next__btn--primary" data-share-home>See your priorities on Home</button></div>
+    ? `<ul class="alt-points" data-result-checks>${r.checks.map(c => `<li>${esc(c.targetName)}, ${esc(c.label)}: ${UI.checkStatusHtml(c.from)} → ${UI.checkStatusHtml(c.to)}
+          <button type="button" class="alt-link alt-link--tap" data-home-requirement="${esc(c.requirementId)}" data-home-target="${esc(c.targetId)}" aria-label="Show requirement ${esc(c.requirementId)} on your Shortlist">Requirement ${esc(c.requirementId)}</button></li>`).join('')}</ul>`
+    : '<p class="alt-text" data-result-checks>No requirement changed status.</p>'}
+        <h4 class="alt-row__title">Your top priorities now</h4>
+        ${r.priorities.length ? `${adviceLabelHtml(PRIORITIES_BASIS)}<ol class="alt-points" data-result-priorities>${r.priorities.map(p => `<li>${esc(p.title)}${p.isNew ? ' (new)' : ''}</li>`).join('')}</ol>`
+    : '<p class="alt-text" data-result-priorities>Nothing is ranked right now. Home says why.</p>'}
+        ${r.dropped.length ? `<p class="alt-text" data-result-dropped>No longer in your top priorities: ${esc(r.dropped.map(p => p.title).join('; '))}.</p>` : ''}
+        <div class="alt-answers"><button type="button" class="alt-action" data-share-home>See your priorities on Home</button></div>
       </div>`;
 }
 
@@ -3772,39 +3767,37 @@ function renderSharePanel() {
   const panel = $('panel-share');
   if (!panel || typeof AltioraSharedContext === 'undefined' || typeof AltioraProposals === 'undefined') return;
   panel.innerHTML = `
-    <div class="applying profile">
-      <header class="applying__header">
-        <h1 class="applying__title">Share or review suggestions</h1>
-        <p class="applying__sub">Give a copy of your plan to someone you choose, such as a counsellor or an AI assistant, and check any changes they suggest.</p>
+    <div class="alt-page alt-wide share">
+      <header>
+        <h1 class="alt-heading" tabindex="-1">Share your plan</h1>
+        <p class="alt-text alt-lead">Give a copy to someone you choose, such as a counsellor or an AI assistant.</p>
+        <p class="alt-text" data-privacy-note>Altiora sends nothing. You make the copy, and you decide who gets it. ${AltioraTrustUI.sourceLinkHtml({ url: 'privacy.html#sharing', label: 'What sharing a copy means' })}</p>
       </header>
-      <p class="plan-keep__text" data-privacy-note><span aria-hidden="true">🔒</span> Altiora sends nothing. You make the copy, and you decide who gets it. ${AltioraTrustUI.sourceLinkHtml({ url: 'privacy.html#sharing', label: 'What sharing a copy means' })}</p>
-      <section class="applying-section" aria-labelledby="shareHead">
-        <h2 id="shareHead" class="plan-keep__head">Share a copy</h2>
-        <p class="achv__note">Tick only what you want to share. Nothing is ticked for you. Your story, statement drafts and checklist are never part of a copy.</p>
-        <fieldset class="share-fieldset"><legend class="reqs__item-label">What to include</legend>${shareChoicesHtml()}</fieldset>
-        <p id="shareError" class="achv__error hidden" role="alert"></p>
-        <div class="home-next__actions mt-8"><button type="button" class="home-next__btn${_sharePreview ? '' : ' home-next__btn--primary'}" data-share-make>Preview the copy</button></div>
+      <section class="alt-gap" aria-labelledby="shareHead">
+        <h2 id="shareHead" class="alt-subheading">Choose what to include</h2>
+        <p class="alt-text">Nothing is ticked for you. Your story, statement drafts and checklist are never part of a copy.</p>
+        <fieldset class="alt-ticks"><legend class="alt-sr">What to include</legend>${shareChoicesHtml()}</fieldset>
+        <p id="shareError" class="alt-error hidden" role="alert"></p>
+        <div class="alt-answers"><button type="button" class="alt-action${_sharePreview || _proposal ? ' alt-action--quiet' : ''}" data-share-make>Preview the copy</button></div>
         ${sharePreviewHtml()}
       </section>
-      <section class="applying-section" aria-labelledby="suggestHead">
-        <h2 id="suggestHead" class="plan-keep__head">Review suggestions</h2>
+      <section class="alt-gap" aria-labelledby="suggestHead">
+        <h2 id="suggestHead" class="alt-subheading">Suggestions from someone else</h2>
         ${_proposal ? proposalReviewHtml() : `
         ${_proposalResult ? proposalResultHtml() : ''}
-        <p class="achv__note mt-8">Open a suggestions file, or paste its text. You’ll see each change next to what you have now, and accept or reject it. Suggestions can change your grades, test plans, own deadlines and plan steps. They can’t change requirements or official dates.</p>
-        <label class="achv__label" for="proposalText">Suggestions text
-          <textarea id="proposalText" class="achv__input achv__textarea" rows="4" spellcheck="false" autocomplete="off"></textarea>
-        </label>
+        <p class="alt-text">You’ll see each change next to what you have now, and accept or reject it. Suggestions can change your grades, test plans, own deadlines and plan steps. They can’t change requirements or official dates.</p>
         <div id="proposalErrors" tabindex="-1" role="alert" class="${_proposalErrors.length ? '' : 'hidden'}">
-          <p class="achv__error">These suggestions can’t be used. Nothing has been changed.</p>
-          <ul class="reqs__items">${_proposalErrors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
+          <p class="alt-error">These suggestions can’t be used. Nothing has been changed.</p>
+          <ul class="alt-points">${_proposalErrors.map(e => `<li>${esc(e)}</li>`).join('')}</ul>
         </div>
-        <div class="home-next__actions mt-8">
-          <button type="button" class="home-next__btn" data-proposal-read>Check this text</button>
-          <button type="button" class="home-next__btn" data-proposal-open>Open a suggestions file</button>
-          <input id="proposalFile" type="file" accept="application/json,.json" class="hidden" aria-hidden="true" tabindex="-1">
-        </div>`}
+        <div class="alt-answers"><button type="button" class="alt-action alt-action--quiet" data-proposal-open>Open a suggestions file</button></div>
+        <input id="proposalFile" type="file" accept="application/json,.json" class="hidden" aria-hidden="true" tabindex="-1">
+        <details class="alt-more alt-more--small" data-proposal-paste${_proposalErrors.length ? ' open' : ''}><summary>Paste the text instead</summary><div class="alt-more__body alt-fields">
+          <label class="alt-pick" for="proposalText"><span>Suggestions text</span><textarea id="proposalText" class="alt-field" rows="4" spellcheck="false" autocomplete="off"></textarea></label>
+          <button type="button" class="alt-action alt-action--quiet" data-proposal-read>Check this text</button>
+        </div></details>`}
       </section>
-      <p class="card-uni-note">${AltioraTrustUI.sourceLinkHtml({ url: 'how-altiora-works.html#sharing', label: 'How the two file formats work' })}</p>
+      <p class="alt-meta alt-gap">${AltioraTrustUI.sourceLinkHtml({ url: 'how-altiora-works.html#sharing', label: 'How the two file formats work' })}</p>
     </div>`;
 }
 
@@ -3908,7 +3901,7 @@ function downloadText(text, name, type) {
 
 // Stage 3 scaffold, off (feature-flags.js): renders nothing.
 const syncScaffoldHtml = () => (typeof AltioraFlags !== 'undefined' && AltioraFlags.isEnabled('accountSync')
-  ? '<section class="plan-keep" aria-labelledby="syncHead" data-sync-scaffold><h2 id="syncHead" class="plan-keep__head">Sync between devices</h2><p class="plan-keep__text">Not available yet.</p></section>' : '');
+  ? '<section class="alt-part" aria-labelledby="syncHead" data-sync-scaffold><h2 id="syncHead" class="alt-subheading">Sync between devices</h2><p class="alt-text">Not available yet.</p></section>' : '');
 
 const _pfOpen = new Set();   // sections of the profile left open while it re-renders
 function renderProfilePanel() {
@@ -4057,16 +4050,16 @@ function renderLoadProblemBanner() {
     ? 'It was saved by a newer version of Altiora. Reloading the page may fetch that version.'
     : 'It may be damaged.';
   const banner = document.createElement('div');
-  banner.className = 'maths-warning-banner';
+  banner.className = 'alt-page alt-notice';
   banner.setAttribute('role', 'alert');
   banner.dataset.loadProblem = '';
   banner.innerHTML = `
-    <p class="maths-warning-banner__msg"><strong>Altiora couldn’t read the plan saved in this browser.</strong> ${esc(why)} It has not been changed or deleted. Until you choose below, nothing you do here is saved.</p>
-    <p class="maths-warning-banner__msg mt-8">
-      <button type="button" class="export-csv-btn" data-load-download>Download the saved data</button>
-      <button type="button" class="export-csv-btn" data-plan-restore>Restore my plan from a file</button>
-      <button type="button" class="export-csv-btn" data-load-start-again>Start again</button>
-    </p>`;
+    <p><strong>Altiora couldn’t read the plan saved in this browser.</strong> ${esc(why)} It has not been changed or deleted. Until you choose below, nothing you do here is saved.</p>
+    <div class="alt-answers">
+      <button type="button" class="alt-action" data-load-download>Download the saved data</button>
+      <button type="button" class="alt-action alt-action--quiet" data-plan-restore>Restore my plan from a file</button>
+      <button type="button" class="alt-link alt-link--tap" data-load-start-again>Start again</button>
+    </div>`;
   document.querySelector('main')?.prepend(banner);
   banner.querySelector('[data-load-download]')?.addEventListener('click', downloadDamagedSave);
   banner.querySelector('[data-load-start-again]')?.addEventListener('click', askStartAgain);
@@ -4192,16 +4185,16 @@ function shortlistFactsHtml(saved) {
   const reqEntries  = sortCounts(reqCounts);
   const optEntries  = sortCounts(optCounts);
   const testTags = entries => entries.map(([t, n]) =>
-    `<span class="shortlist-insight-tag">${esc(t)} (${n} course${n === 1 ? '' : 's'})</span>`).join(' ');
+    `${esc(t)} (${n} course${n === 1 ? '' : 's'})`).join(', ');
   // Only-optional shortlists must NOT render the "you'll need" line at all;
   // with no tests anywhere the existing None line stays as before.
   const needLine = (reqEntries.length || !optEntries.length)
-    ? `<li><span class="shortlist-insight-label">Admission tests you'll need:</span> ${reqEntries.length
+    ? `<li><strong>Admissions tests you’ll need:</strong> ${reqEntries.length
         ? testTags(reqEntries)
-        : `<span class="text-secondary">None across your saved courses</span>`}</li>`
+        : `none`}</li>`
     : '';
   const optLine = optEntries.length
-    ? `<li><span class="shortlist-insight-label">Optional tests that can lower an offer:</span> ${testTags(optEntries)}</li>`
+    ? `<li><strong>Optional tests that can lower an offer:</strong> ${testTags(optEntries)}</li>`
     : '';
 
   // Registration windows for the tests on the list (static verified data).
@@ -4214,7 +4207,7 @@ function shortlistFactsHtml(saved) {
   const regBits = regInfos
     .map(i => `${esc(i.name)}: ${esc(life.tests[i.id] ? life.tests[i.id].say : i.regShort)}${testInfoSourceHtml(i)}`);
   const regLine = regBits.length
-    ? `<li><span class="shortlist-insight-label">Test registration:</span> <span class="shortlist-reg-windows">${regBits.join(' · ')}</span> ${testInfoCheckedHtml(regInfos)}</li>`
+    ? `<li><strong>Test registration:</strong> ${regBits.join(' · ')} ${testInfoCheckedHtml(regInfos)}</li>`
     : '';
 
   // What the saved courses ask for — in the STUDENT'S system, honestly.
@@ -4224,13 +4217,13 @@ function shortlistFactsHtml(saved) {
     const bits = [];
     if (req.range) bits.push(`<strong>${esc(req.sysLabel)}: ${esc(req.range)}</strong>`);
     req.notes.forEach(n => bits.push(esc(n)));
-    gradeHtml = `<li><span class="shortlist-insight-label">What your saved courses ask for:</span> ${bits.join(' · ')}</li>`;
+    gradeHtml = `<li><strong>What your saved courses ask for:</strong> ${bits.join(' · ')}</li>`;
   } else if (req.fallbackRows.length) {
     // Nothing on the list is expressible in the student's system — show what
     // IS published, honestly labelled, rather than nothing or a fake figure.
-    gradeHtml = `<li><span class="shortlist-insight-label">What your saved courses ask for:</span>
-        <span class="text-secondary">no ${esc(req.sysLabel)} figures published — shown as the universities state them:</span>
-        <ul class="shortlist-grade-rows">
+    gradeHtml = `<li><strong>What your saved courses ask for:</strong>
+        no ${esc(req.sysLabel)} figures published, so these are as the universities state them.
+        <ul class="alt-points">
           ${req.fallbackRows.map(r => `<li><strong>${esc(r.label)}:</strong> ${esc(r.range)}</li>`).join('')}
         </ul></li>`;
   }
@@ -4247,12 +4240,12 @@ function shortlistFactsHtml(saved) {
       const otherTxt = others.length > 1
         ? `${others.slice(0, -1).join(', ')} and ${others[others.length - 1]}`
         : others[0];
-      countryNote = `<li class="shortlist-country-note">All your choices are in ${esc(COUNTRY_LABELS[only] ?? only)} —
+      countryNote = `<li>All your choices are in ${esc(COUNTRY_LABELS[only] ?? only)} —
         if that's deliberate, great; if not, your subjects open courses in ${esc(otherTxt)} too. ${adviceLabelHtml()}</li>`;
     }
   }
 
-  return `<ul class="shortlist-insights__list">
+  return `<ul class="alt-points">
         <li><strong>${plural(saved.length, 'course', 'courses')}</strong> saved across
             <strong>${plural(unis.size, 'university', 'universities')}</strong> in
             <strong>${plural(countries.size, 'country', 'countries')}</strong></li>
@@ -4601,9 +4594,8 @@ function showMathsWarningBanner(imply) {
   }
   banner = document.createElement('div');
   banner.id = 'mathsWarningBanner';
-  banner.className = 'maths-warning-banner';
-  banner.innerHTML =
-    `<span class="maths-warning-banner__msg">ℹ️ ${esc(imply.standard)} is required alongside ${esc(imply.advanced)} — we've added it for you.</span>`;
+  banner.className = 'alt-notice';
+  banner.innerHTML = `<p>${esc(imply.advanced)} needs ${esc(imply.standard)} too, so Altiora added it.</p>`;
   pickerSection.parentNode.insertBefore(banner, pickerSection);
 }
 
@@ -5095,7 +5087,6 @@ function requirementText(course, categoryId) {
  * surface that renders course cards (Check, shortlist, Course Finder).
  * ═══════════════════════════════════════════════════════════════ */
 
-const CARD_CHEVRON_ICON  = `<svg aria-hidden="true" focusable="false" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg>`;
 const CARD_EXTERNAL_ICON = `<svg aria-hidden="true" focusable="false" width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4h5v5M15 4l-7 7M9 5H5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-4"/></svg>`;
 
 // Grade requirement line: a pill only when the string reads like a grade
@@ -5128,9 +5119,7 @@ function cardMoreHtml(course) {
   if (fp) {
     const catLabel = CATEGORY_LABEL_MAP[course.category] ?? course.category;
     sections.push(`
-      <p class="card-more__guide">What's a ${esc(catLabel)} degree actually like?
-        <button type="button" class="card-more__guide-link" data-field-guide="${esc(course.category)}">Read the field guide →</button>
-      </p>`);
+      <p><button type="button" class="alt-link alt-link--tap" data-field-guide="${esc(course.category)}">What ${esc(catLabel)} is like to study</button></p>`);
   }
 
   // 2. course.notes is not shown: it is free text with no source or check
@@ -5139,7 +5128,7 @@ function cardMoreHtml(course) {
 
   // 3. The generic US explainer — stated once here for those who want it.
   if (course.country === 'US' && course.usAdmissions) {
-    sections.push(`<p class="card-more__us"><span aria-hidden="true">🇺🇸</span> US admissions is holistic — there is no fixed grade cutoff.</p>`);
+    sections.push(`<p class="alt-text">US universities read your whole application. There is no fixed grade cutoff.</p>`);
   }
 
   // 4. University info (unified here from the old "About this university").
@@ -5148,24 +5137,24 @@ function cardMoreHtml(course) {
   let uniLinkShown = false;
   if (uniProfile) {
     const cityPart = uniProfile.city ? ` · ${esc(uniProfile.city)}` : '';
-    const tagLine  = uniProfile.tagline           ? `<p class="card-uni-tagline">${esc(uniProfile.tagline)}</p>` : '';
-    const noteLine = uniProfile.internationalNote ? `<p class="card-uni-note">${esc(uniProfile.internationalNote)}</p>` : '';
+    const tagLine  = uniProfile.tagline           ? `<p class="alt-text">${esc(uniProfile.tagline)}</p>` : '';
+    const noteLine = uniProfile.internationalNote ? `<p class="alt-meta">${esc(uniProfile.internationalNote)}</p>` : '';
     const webLink  = uniWebsite
-      ? `<a class="card-uni-link" href="${esc(uniWebsite)}" target="_blank" rel="noopener noreferrer">${CARD_EXTERNAL_ICON} Visit website</a>`
+      ? `<a class="alt-link alt-link--tap" href="${esc(uniWebsite)}" target="_blank" rel="noopener noreferrer">${CARD_EXTERNAL_ICON} Visit website</a>`
       : '';
     uniLinkShown = !!webLink;
     if (tagLine || noteLine || webLink) {
       sections.push(`
-        <div class="card-more__uni">
-          <span class="card-more__head">About ${esc(course.university)}${cityPart}</span>
+        <div>
+          <h4 class="alt-row__title">About ${esc(course.university)}${cityPart}</h4>
           ${tagLine}${noteLine}${webLink}
         </div>`);
     }
   } else if (course.universityContext?.notes) {
     sections.push(`
-      <div class="card-more__uni">
-        <span class="card-more__head">About ${esc(course.university)}</span>
-        <p class="card-uni-note">${esc(course.universityContext.notes)}</p>
+      <div>
+        <h4 class="alt-row__title">About ${esc(course.university)}</h4>
+        <p class="alt-meta">${esc(course.universityContext.notes)}</p>
       </div>`);
   }
 
@@ -5180,18 +5169,16 @@ function cardMoreHtml(course) {
   const srcIsUrl = typeof src === 'string' && /^https?:\/\//i.test(src);
   const srcOk = (course.verification?.sourceStatus ?? 'ok') === 'ok';
   if (srcIsUrl && srcOk) {
-    sections.push(`<a class="card-uni-link card-more__official" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${CARD_EXTERNAL_ICON} Official course page</a>`);
+    sections.push(`<a class="alt-link alt-link--tap" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${CARD_EXTERNAL_ICON} Official course page</a>`);
   } else if (srcIsUrl && !srcOk && uniWebsite && !uniLinkShown) {
-    sections.push(`<a class="card-uni-link card-more__official" href="${esc(uniWebsite)}" target="_blank" rel="noopener noreferrer">${CARD_EXTERNAL_ICON} University website</a>`);
+    sections.push(`<a class="alt-link alt-link--tap" href="${esc(uniWebsite)}" target="_blank" rel="noopener noreferrer">${CARD_EXTERNAL_ICON} University website</a>`);
   }
 
   if (!sections.length) return '';
-  // Wears .card-uni-info too: same expander interaction/styling as the old
-  // "About this university" details, now unified into one detail area.
   return `
-    <details class="card-uni-info card-more">
-      <summary>More about this course ${CARD_CHEVRON_ICON}</summary>
-      <div class="card-uni-info__body card-more__body">${sections.join('')}</div>
+    <details class="alt-more alt-more--small">
+      <summary>More about this course</summary>
+      <div class="alt-more__body alt-about">${sections.join('')}</div>
     </details>`;
 }
 
@@ -5210,7 +5197,7 @@ function wireCardMore(card) {
 function courseDetailsHtml(course, a, { saved = false } = {}) {
   const sys = AltioraState.getProfile().qualificationSystem;
   const ibHL = sys === 'IB' ? course.grades?.ibHL ?? [] : [], ibNote = sys === 'IB' ? course.grades?.ibHLNote : null;
-  const ib = ibHL.length || ibNote ? `<div class="card-ib-hl">${ibHL.length ? `<span class="card-ib-chip">HL: ${ibHL.map(t => esc(hlTagLabel(t))).join(', ')}</span>` : ''}${ibNote ? `<span class="card-ib-chip card-ib-chip--note">${esc(ibNote)}</span>` : ''}</div>` : '';
+  const ib = `${ibHL.length ? `<p class="alt-text">HL: ${ibHL.map(t => esc(hlTagLabel(t))).join(', ')}</p>` : ''}${ibNote ? `<p class="alt-text">${esc(ibNote)}</p>` : ''}`;
   const ap = sys === 'US_AP' ? apNoteHtml(course) : '';
   return `${assessmentTextHtml(a)}${fieldTipHtml(course, a)}${targetCheckLineHtml(course)}
     ${saved ? targetBreakdownHtml(course, a) : ''}
@@ -5223,7 +5210,7 @@ function courseDetailsHtml(course, a, { saved = false } = {}) {
 // An AP that doesn't count is said of this course, never of the subject.
 function apNoteHtml(course) {
   const ar = course.apRequirement;
-  if (ar == null) return '<p class="card-ap-note">AP entry requirements not held for this course.</p>';
+  if (ar == null) return '<p class="alt-text">AP entry requirements not held for this course.</p>';
   const lines = [];
   if (typeof ar.gpaMin === 'number') lines.push(`GPA minimum: ${ar.gpaMin}`);
   if (typeof ar.count === 'number') lines.push(`AP exams: ${ar.count}`);
@@ -5232,8 +5219,8 @@ function apNoteHtml(course) {
   (Array.isArray(ar.mustIncludeOneOf) ? ar.mustIncludeOneOf : []).forEach(set => { if (Array.isArray(set) && set.length) lines.push(`One of: ${set.join(' or ')}`); });
   (Array.isArray(ar.excluded) ? ar.excluded : []).forEach(x => lines.push(`${x} does not count towards this course's requirement.`));
   if (ar.note) lines.push(ar.note);
-  return lines.map(l => `<p class="card-ap-note">${esc(l)}</p>`).join('')
-    + (ar.sourceStatus === 'partial' ? '<p class="card-unverified">Some requirements not yet verified. Confirm with the university before relying on these.</p>' : '');
+  return lines.map(l => `<p class="alt-text">${esc(l)}</p>`).join('')
+    + (ar.sourceStatus === 'partial' ? '<p class="alt-text alt-status alt-status--caution">Some requirements not yet verified. Confirm with the university before relying on these.</p>' : '');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -5264,10 +5251,11 @@ function legacyCopyText(text) {
 // Last-resort fallback: reveal a read-only textarea pre-filled and selected so
 // the user can copy manually. Reused (one per card) across repeated clicks.
 function showManualCopyBox(card, text) {
-  let box = card.querySelector('.copy-fallback');
+  let box = card.querySelector('[data-copy-box]');
   if (!box) {
     box = document.createElement('textarea');
-    box.className = 'copy-fallback';
+    box.className = 'alt-field';
+    box.dataset.copyBox = '';
     box.setAttribute('readonly', '');
     box.setAttribute('aria-label', 'Course requirements — select all and copy');
     box.rows = 5;
@@ -5666,14 +5654,12 @@ function init() {
     const main = document.querySelector('main');
     if (main) {
       main.innerHTML = `
-        <div class="data-error-banner" role="alert" aria-live="assertive">
-          <p class="data-error-banner__msg">
-            <span aria-hidden="true">⚠️</span> Failed to load course data. Please check your internet connection and refresh the page.
-            If the problem persists, <a href="mailto:support@usealtiora.com">contact support</a>.
-          </p>
-          <button type="button" class="data-error-banner__retry">↺ Retry</button>
+        <div class="alt-page alt-stopped" role="alert">
+          <h1 class="alt-heading">The courses didn’t load</h1>
+          <p class="alt-text">Check your connection, then try again. Anything you’ve saved is still on this device. If it keeps happening, <a class="alt-link" href="mailto:support@usealtiora.com">tell us</a>.</p>
+          <button type="button" class="alt-action" data-try-again>Try again</button>
         </div>`;
-      main.querySelector('.data-error-banner__retry')?.addEventListener('click', () => window.location.reload());
+      main.querySelector('[data-try-again]')?.addEventListener('click', () => window.location.reload());
     }
     return;
   }

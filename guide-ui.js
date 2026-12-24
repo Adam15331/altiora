@@ -25,7 +25,7 @@
 
 /* global $, showSubjectOnboard, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, shortUniversity, courseOfficialUrl,
    targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
-   showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
+   showToast, showYearSelect, profileOptions, localYmd, isoToday, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
    AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOfficialDates, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords, askSystem,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraCheckIn, AltioraTrustUI, AltioraDeadlines, AltioraCalendar, AltioraRequirementsView */
 /* exported AltioraGuide */
@@ -51,10 +51,10 @@ const AltioraGuide = (() => {
   const monthOf = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const mins = m => (m ? AltioraCheckIn.hours(m).replace(/^(\d+) minutes$/, '$1 min') : '');
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-  const fold = (title, body, attrs = '') => `<details class="card-uni-info" ${attrs}><summary>${title} ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">${body}</div></details>`;
+  const fold = (title, body, attrs = '') => `<details class="alt-more alt-more--small" ${attrs}><summary>${title}</summary><div class="alt-more__body">${body}</div></details>`;
   const btn = (act, text, { id = '', primary = false, label = '' } = {}) =>
-    `<button type="button" class="home-next__btn${primary ? ' home-next__btn--primary' : ''}" data-g="${act}"${id ? ` data-id="${esc(id)}"` : ''}${label ? ` aria-label="${esc(label)}"` : ''}>${esc(text)}</button>`;
-  const link = (act, text, id = '', label = '') => `<button type="button" class="applying-task__link" data-g="${act}"${id ? ` data-id="${esc(id)}"` : ''}${label ? ` aria-label="${esc(label)}"` : ''}>${esc(text)}</button>`;
+    `<button type="button" class="alt-action${primary ? '' : ' alt-action--quiet'}" data-g="${act}"${id ? ` data-id="${esc(id)}"` : ''}${label ? ` aria-label="${esc(label)}"` : ''}>${esc(text)}</button>`;
+  const link = (act, text, id = '', label = '') => `<button type="button" class="alt-link alt-link--tap" data-g="${act}"${id ? ` data-id="${esc(id)}"` : ''}${label ? ` aria-label="${esc(label)}"` : ''}>${esc(text)}</button>`;
 
   // The same three on a screen that has moved to the new design (design.css). The date and the time are never inside a button.
   const act = (name, text, { id = '', kind = 'quiet', label = '', attrs = '' } = {}) =>
@@ -380,15 +380,15 @@ const AltioraGuide = (() => {
   function whyHtml(c, reason = false, how = '') {
     const p = c.points, rows = c.links.map(sourceRow).filter(Boolean);
     return more('Why this, and how sure?', `<div class="alt-inner">${reason ? `<p>${esc(c.why)}</p>` : ''}${how}
-      <dl class="home-card__dl">
+      <dl class="alt-facts-list">
         <div><dt>How sure</dt><dd><strong>${esc(CLAIM[c.claim.kind] ?? CLAIM.altiora)}.</strong> ${esc(c.claim.text)}</dd></div>
         <div><dt>Useful either way</dt><dd>${esc(c.either)}</dd></div>
         ${c.objective && !c.key.startsWith('project') ? `<div data-objective><dt>Working towards</dt><dd>${esc(c.objective)}${c.milestone ? ` Next milestone: ${esc(c.milestone.title)}, ${esc(when1(c.milestone))}.` : ''}</dd></div>` : ''}
         ${c.goals.length ? `<div><dt>Helps with</dt><dd>${esc(c.goals.join('; '))}</dd></div>` : ''}
         <div><dt>What would change this</dt><dd>${esc(c.change)}</dd></div>
       </dl>
-      ${rows.length ? `<ul class="reqs__list home-list-plain">${rows.join('')}</ul>` : ''}
-      <p class="card-uni-note">Order: consequence ${p.consequence} × 3, time ${p.time} × 2, goals ${p.goals}, unlocks ${p.unlocks}, quick start ${p.quick}, what you came for ${p.reason}${p.waited ? `, waited −${p.waited}` : ''}. Total ${c.score}. This only sorts the list. It isn’t a grade or a chance.</p></div>`, 'data-why');
+      ${rows.length ? `<ul class="alt-rows">${rows.join('')}</ul>` : ''}
+      <p class="alt-meta">Order: consequence ${p.consequence} × 3, time ${p.time} × 2, goals ${p.goals}, unlocks ${p.unlocks}, quick start ${p.quick}, what you came for ${p.reason}${p.waited ? `, waited −${p.waited}` : ''}. Total ${c.score}. This only sorts the list. It isn’t a grade or a chance.</p></div>`, 'data-why');
   }
 
   /* ─── The step to open for a piece of advice ─── */
@@ -448,7 +448,7 @@ const AltioraGuide = (() => {
   // Why the first step isn't the one they came for, and a way straight to theirs.
   const cameHtml = m => (m ? `<p class="alt-text" data-came>You came to ${esc(m.to)}. ${esc(m.why)}${m.key ? ` ${textLink('advice', 'Do mine instead', m.key, `Do mine instead: ${m.title}`)}` : ''}</p>` : '');
   // What each part of the work is for now, and its next milestone.
-  const streamsHtml = p => `<dl class="home-card__dl">${p.life.streams.filter(x => x.state === 'now').map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.objective)}${x.next ? ` Next: ${esc(x.next.title)}, ${esc(when1(x.next))}.` : ''}</dd></div>`).join('')}</dl>`;
+  const streamsHtml = p => `<dl class="alt-facts-list">${p.life.streams.filter(x => x.state === 'now').map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.objective)}${x.next ? ` Next: ${esc(x.next.title)}, ${esc(when1(x.next))}.` : ''}</dd></div>`).join('')}</dl>`;
   // Only what Altiora can’t work out. Each answer is one tap, and all can be left.
   const answersHtml = (q, by, kind = 'quiet') => `<div class="alt-answers" role="group" aria-labelledby="${by}">${q.options.map(o => `<button type="button" class="alt-action alt-action--${kind}" data-g="answer" data-id="${esc(q.id)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div>${q.link?.url ? `<a class="alt-link alt-link--tap" href="${esc(q.link.url)}" target="_blank" rel="noopener noreferrer">${esc(q.link.label)}</a>` : ''}`;
   // One is open. A second is one tap below, so leaving the first never hides it.
@@ -571,24 +571,24 @@ const AltioraGuide = (() => {
       <p class="alt-meta" data-home-privacy data-privacy-note>Saved on this device only. ${UI.sourceLinkHtml({ url: 'privacy.html#never-sent', label: 'Your data' })}</p>
     </div>`;
   }
-  const areasHtml = list => `<dl class="home-card__dl">${list.map(x => `<div><dt>${esc(x.label)}</dt><dd>${[
+  const areasHtml = list => `<dl class="alt-facts-list">${list.map(x => `<div><dt>${esc(x.label)}</dt><dd>${[
     x.strength ? `Going well: ${x.strength}` : '', x.concern ? `Watch: ${x.concern}` : '', x.missing ? `Not known yet: ${x.missing}` : '', x.next ? `Next: ${x.next}.` : '', x.done ? `${plural(x.done, 'step')} finished.` : '',
   ].filter(Boolean).map(esc).join('<br>') || 'Nothing to do here now.'}</dd></div>`).join('')}</dl>`;
 
   /* ─── Dates the student adds ─── */
   function ownDateForm(where, p, title, sub) {
     const id = k => `gd-${where}-${k}`;
-    return `<form class="achv__form home-card" data-g-form="date" data-where="${where}">
-      <h2 class="home-card__title">${esc(title)}</h2><p>${esc(sub)}</p>
-      <label class="achv__label" for="${id('title')}">What is it?<input id="${id('title')}" name="title" class="achv__input" maxlength="${AltioraState.DEADLINE_TITLE_MAX}" required></label>
-      <div class="achv__form-row">
-        <label class="achv__label" for="${id('date')}">Date<input id="${id('date')}" name="date" type="date" class="achv__input" required></label>
-        <label class="achv__label" for="${id('owner')}">Who set it?<div class="select-wrap"><select id="${id('owner')}" name="owner" class="achv__select">
-          <option value="school">My school</option><option value="university">A university or application site</option><option value="me">Me</option></select></div></label>
-        ${p.targets.length ? `<label class="achv__label" for="${id('course')}">Course <span class="achv__opt">(optional)</span><div class="select-wrap"><select id="${id('course')}" name="course" class="achv__select">${profileOptions(p.targets.map(t => ({ id: t.id, label: t.name })), '', 'All, or none in particular')}</select></div></label>` : ''}
+    return `<form class="alt-fields" data-g-form="date" data-where="${where}">
+      <h2 class="alt-row__title">${esc(title)}</h2><p>${esc(sub)}</p>
+      <label class="alt-pick" for="${id('title')}"><span>What is it?</span><input id="${id('title')}" name="title" class="alt-field" maxlength="${AltioraState.DEADLINE_TITLE_MAX}" required></label>
+      <div class="alt-fields__row">
+        <label class="alt-pick" for="${id('date')}"><span>Date</span><input id="${id('date')}" name="date" type="date" class="alt-field" required></label>
+        <label class="alt-pick" for="${id('owner')}"><span>Who set it?</span><span class="alt-pick__box"><select id="${id('owner')}" name="owner" class="alt-field">
+          <option value="school">My school</option><option value="university">A university or application site</option><option value="me">Me</option></select></span></label>
+        ${p.targets.length ? `<label class="alt-pick" for="${id('course')}"><span>Course <span class="alt-opt">(optional)</span></span><span class="alt-pick__box"><select id="${id('course')}" name="course" class="alt-field">${profileOptions(p.targets.map(t => ({ id: t.id, label: t.name })), '', 'All, or none in particular')}</select></span></label>` : ''}
       </div>
-      <p class="achv__error hidden" role="alert"></p>
-      <div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Add this date</button></div></form>`;
+      <p class="alt-error hidden" role="alert"></p>
+      <div class="alt-answers"><button type="submit" class="alt-action">Add this date</button></div></form>`;
   }
 
   /* ─── My plan ─── */
@@ -607,7 +607,7 @@ const AltioraGuide = (() => {
     const it = e.item, note = t => `<p class="alt-meta">${t}</p>`;
     return `<li class="alt-row alt-task" data-task-row="${esc(it.id)}">
       ${it.done ? '' : `<button type="button" class="alt-tick" data-g="done" data-id="${esc(it.id)}" aria-label="Done: ${esc(it.text)}"></button>`}
-      <div><button type="button" class="alt-row__title alt-open week-open" data-g="task" data-id="${esc(it.id)}">${esc(it.text)}</button>
+      <div><button type="button" class="alt-row__title alt-open" data-g="task" data-id="${esc(it.id)}">${esc(it.text)}</button>
       <p class="alt-meta">${it.done ? `Finished ${esc(fmt(it.doneOn || it.dueDate))}${Out.label(it) ? `. ${esc(Out.label(it))}` : ''}` : [mins(e.minutes), e.late ? '' : whenLine(it, p)].filter(Boolean).map(esc).join(' · ')}</p>
       ${e.late ? note(`<span data-late>${plural(Time.daysBetween(it.dueDate, p.today), 'day')} late. Do it, move it or drop it.</span>`) : ''}
       ${it.type === 'suggested' && it.priorityTitle ? note(esc(it.priorityTitle)) : ''}
@@ -625,12 +625,12 @@ const AltioraGuide = (() => {
     if (!T || plan?.status === 'taken') return '';
     const range = r => (r.endDate ? `${Number(r.date.slice(8))} to ${fmt(r.endDate)}` : fmt(r.date));
     const on = r => !!plan?.targetDate && r.date <= plan.targetDate && plan.targetDate <= (r.endDate ?? r.date);
-    return `<details class="week-month" data-sittings="${esc(test)}"${open ? ' open' : ''}><summary>${esc(test)} dates you could choose</summary>
-      ${T.sittings.length ? `<ul class="home-list-plain">${T.sittings.map(r => `<li class="achv-card" data-sitting="${esc(r.id)}"><div><p class="applying-task__label">${esc(range(r))}</p>
-        <p class="achv-card__meta">${r.status === 'published' ? `Official date · Register by ${esc(fmt(r.register < p.today ? r.late : r.register))}${r.register < p.today ? ' (late, costs extra)' : ''}` : `Expected, not official · ${esc(src.maker)} calls it “${esc(src.expected)}”`}${T.sitting?.id === r.id && !T.own ? ' · Altiora’s suggestion' : ''}</p></div>
-        <div class="achv-card__actions">${on(r) ? '<span class="reqs__date">Your date</span>' : `<button type="button" class="achv-card__btn" data-g="sit-on" data-id="${esc(test)}|${esc(r.date)}" aria-label="Plan for the ${esc(test)} on ${esc(range(r))}">Plan for this</button>`}</div></li>`).join('')}</ul>` : `<p class="card-uni-note">${T.sitEnd < p.today ? 'No date is left whose score would arrive before applications usually close.' : 'No dates are published this far ahead.'}</p>`}
-      <p class="card-uni-note">${esc(src.where)} Not every centre runs every date.</p>
-      <p class="reqs__meta">${UI.lastCheckedHtml(src.lastVerified)}<span class="reqs__sources">${UI.sourceLinkHtml(src)}</span></p></details>`;
+    return `<details class="alt-more alt-more--small" data-sittings="${esc(test)}"${open ? ' open' : ''}><summary>${esc(test)} dates you could choose</summary><div class="alt-more__body">
+      ${T.sittings.length ? `<ul class="alt-rows">${T.sittings.map(r => `<li class="alt-row" data-sitting="${esc(r.id)}"><div><p class="alt-row__title">${esc(range(r))}</p>
+        <p class="alt-meta">${r.status === 'published' ? `Official date · Register by ${esc(fmt(r.register < p.today ? r.late : r.register))}${r.register < p.today ? ' (late, costs extra)' : ''}` : `Expected, not official · ${esc(src.maker)} calls it “${esc(src.expected)}”`}${T.sitting?.id === r.id && !T.own ? ' · Altiora’s suggestion' : ''}</p></div>
+        ${on(r) ? '<span class="reqs__date">Your date</span>' : `<button type="button" class="alt-action alt-action--quiet" data-g="sit-on" data-id="${esc(test)}|${esc(r.date)}" aria-label="Plan for the ${esc(test)} on ${esc(range(r))}">Plan for this</button>`}</li>`).join('')}</ul>` : `<p class="alt-meta">${T.sitEnd < p.today ? 'No date is left whose score would arrive before applications usually close.' : 'No dates are published this far ahead.'}</p>`}
+      <p class="alt-meta">${esc(src.where)} Not every centre runs every date.</p>
+      <p class="reqs__meta">${UI.lastCheckedHtml(src.lastVerified)}<span class="reqs__sources">${UI.sourceLinkHtml(src)}</span></p></div></details>`;
   }
   // What a step is for: something a date depends on, or a choice.
   const needs = s => (s.major ? '' : s.core ? ' · Needed' : ' · Helpful, your choice');
@@ -772,11 +772,11 @@ const AltioraGuide = (() => {
         if (d.slice(0, 7) !== m) return '<td></td>';
         const fixed = on.filter(e => e.kind === 'fixed').length, tasks = on.length - fixed;
         const name = `${day(d)}${on.length ? `: ${[fixed ? plural(fixed, 'date') : '', tasks ? plural(tasks, 'step') : ''].filter(Boolean).join(', ')}` : ''}`;
-        return `<td${d === p.today ? ' aria-current="date"' : ''}>${on.length ? `<button type="button" class="week-cal__day" data-g="cal-day" data-id="${d}" aria-label="${esc(name)}" aria-pressed="${ui.pick === d}">${n}<span aria-hidden="true">${fixed ? '◆' : ''}${tasks ? '•' : ''}</span></button>` : `<span class="week-cal__day">${n}</span>`}</td>`;
+        return `<td${d === p.today ? ' aria-current="date"' : ''}>${on.length ? `<button type="button" class="alt-month__day" data-g="cal-day" data-id="${d}" aria-label="${esc(name)}" aria-pressed="${ui.pick === d}">${n}<span aria-hidden="true">${fixed ? '◆' : ''}${tasks ? '•' : ''}</span></button>` : `<span class="alt-month__day">${n}</span>`}</td>`;
       }).join('')}</tr>`;
     }
     const picked = ui.pick.slice(0, 7) === m ? by.get(ui.pick) ?? [] : [];
-    return `<div class="week-cal"><div class="week-cal__head">${textLink('cal-prev', 'Earlier', '', 'Earlier month')}<h2 class="alt-row__title" aria-live="polite">${esc(monthOf(first))}</h2>${textLink('cal-next', 'Later', '', 'Later month')}</div>
+    return `<div class="alt-month"><div class="alt-month__head">${textLink('cal-prev', 'Earlier', '', 'Earlier month')}<h2 class="alt-row__title" aria-live="polite">${esc(monthOf(first))}</h2>${textLink('cal-next', 'Later', '', 'Later month')}</div>
       <table><thead><tr>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<th scope="col">${d}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
       <p class="alt-meta">◆ a date someone else set · • a step in your plan. Choose a day to see it.</p>
       ${picked.length ? `<h3 class="alt-row__title">${esc(day(ui.pick))}</h3>${rows(picked, p)}` : ''}</div>`;
@@ -790,22 +790,22 @@ const AltioraGuide = (() => {
       ${a.blocks.length ? `<ul class="alt-rows">${a.blocks.map(b => `<li class="alt-row"><div><p class="alt-row__title">${esc(b.title || BLOCKS.find(x => x.id === b.kind)?.label)}</p><p class="alt-meta">${esc(fmt(b.from))} to ${esc(fmt(b.to))}</p></div><button type="button" class="alt-link alt-link--tap" data-g="block-remove" data-id="${esc(b.id)}" aria-label="Remove ${esc(b.title || b.kind)}">Remove</button></li>`).join('')}</ul>` : ''}
       <form data-g-form="block" class="alt-fields">
         <div class="alt-fields__row">${F.select(id('kind'), 'Weeks you can’t work', profileOptions(BLOCKS, 'exams'), 'name="kind"')}${F.input(id('from'), 'From', 'name="from" type="date" required')}${F.input(id('to'), 'To', 'name="to" type="date" required')}</div>
-        <p class="alt-error achv__error hidden" role="alert"></p>
+        <p class="alt-error hidden" role="alert"></p>
         <button type="submit" class="alt-action alt-action--quiet">Add these weeks</button></form></div>`;
   }
 
   function exportHtml(p) {
     const fixed = p.entries.filter(e => e.kind === 'fixed' && e.status === 'open' && (e.endDate ?? e.date) >= p.today), tasks = p.entries.filter(e => e.kind === 'task' && e.status === 'open' && e.date >= p.today);
     const next = AltioraState.getReview().nextOn;
-    if (!fixed.length && !tasks.length && !next) return '<p class="card-uni-note">Nothing with a date yet.</p>';
-    const box = (id, on, label, note) => `<label class="applying-task"><input type="checkbox" class="applying-task__box" data-cal-pick="${esc(id)}"${on ? ' checked' : ''}><span class="applying-task__body"><span class="applying-task__label">${esc(label)}</span><span class="applying-task__detail">${esc(note)}</span></span></label>`;
-    return `<fieldset class="week-pick"><legend class="applying-task-group__label">Choose what goes in the file</legend>
+    if (!fixed.length && !tasks.length && !next) return '<p class="alt-meta">Nothing with a date yet.</p>';
+    const box = (id, on, label, note) => `<label class="alt-check"><input type="checkbox" data-cal-pick="${esc(id)}"${on ? ' checked' : ''}><span><span>${esc(label)}</span><span class="alt-meta">${esc(note)}</span></span></label>`;
+    return `<fieldset class="alt-ticks"><legend class="alt-row__title">Choose what goes in the file</legend>
       ${fixed.map(e => box(e.id, true, e.title, `${fmt(e.date)} · ${e.deadline.sourceType === 'official' ? `official date, checked ${fmt(e.lastChecked)}` : 'added by you'}`)).join('')}
       ${next ? box('checkin', false, 'My next check-in', fmt(next)) : ''}
       ${tasks.length ? box('tasks', false, `Suggested steps (${tasks.length})`, 'Their titles start with “Suggested”, so they never look like deadlines') : ''}</fieldset>
-      <div class="home-next__actions"><button type="button" class="home-next__btn" data-g="cal-export" data-cal-add>Download calendar file (.ics)</button></div>
-      <p class="card-uni-note">The file is a copy of today’s plan, not a live subscription. Altiora can’t change your calendar, and it can’t remind you while you’re away from the website. If something changes, download it again: most calendars update the same events, and some add a second copy you’ll need to delete. Expected windows are never in it.</p>
-      ${fixed.length ? fold('Google Calendar links', `<p class="card-uni-note">Opening a link sends that event’s title, date and details to Google.</p><span class="applying-task__links">${AltioraDeadlines.calendarEvents(fixed.map(e => e.deadline)).map(e => `<a class="applying-task__link" href="${esc(AltioraCalendar.googleCalendarUrl(e))}" target="_blank" rel="noopener noreferrer">${esc(e.summary)} →</a>`).join('')}</span>`, 'data-google') : ''}`;
+      <div class="alt-answers"><button type="button" class="alt-action alt-action--quiet" data-g="cal-export" data-cal-add>Download calendar file (.ics)</button></div>
+      <p class="alt-meta">The file is a copy of today’s plan, not a live subscription. Altiora can’t change your calendar, and it can’t remind you while you’re away from the website. If something changes, download it again: most calendars update the same events, and some add a second copy you’ll need to delete. Expected windows are never in it.</p>
+      ${fixed.length ? fold('Google Calendar links', `<p class="alt-meta">Opening a link sends that event’s title, date and details to Google.</p><span class="alt-answers">${AltioraDeadlines.calendarEvents(fixed.map(e => e.deadline)).map(e => `<a class="alt-link alt-link--tap" href="${esc(AltioraCalendar.googleCalendarUrl(e))}" target="_blank" rel="noopener noreferrer">${esc(e.summary)} →</a>`).join('')}</span>`, 'data-google') : ''}`;
   }
 
   const tab = (g, id, text, on) => `<button type="button" class="alt-seg" data-g="${g}"${id ? ` data-id="${id}"` : ''} aria-pressed="${on}">${text}</button>`;
@@ -847,12 +847,12 @@ const AltioraGuide = (() => {
       ${under.length && !ui.cal ? more(`Under way now (${under.length})`, rows(under, p), 'data-under-way') : ''}
       ${rest.length ? more(`Dates still to confirm (${rest.length})`, rows(rest, p), 'data-checks') : ''}
       ${more('Add a date or a task', `<div class="alt-inner">${ownDateForm('plan', p, 'Add a date', 'A school date, a university date, or your own.')}
-        <form class="achv__form home-card" data-g-form="own"><h2 class="home-card__title">Add a task</h2>
-          <label class="achv__label" for="ownText">Task<input id="ownText" name="text" class="achv__input" maxlength="200" required></label>
-          <div class="achv__form-row"><label class="achv__label" for="ownDate">Date<input id="ownDate" name="date" type="date" class="achv__input" required></label>
-          <label class="achv__label" for="ownMin">Minutes<input id="ownMin" name="minutes" type="number" min="5" max="600" step="5" value="30" class="achv__input"></label>
-          <label class="achv__label" for="ownArea">Kind<div class="select-wrap"><select id="ownArea" name="area" class="achv__select">${profileOptions(Counsel.AREAS, 'academics')}</select></div></label></div>
-          <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn">Add this task</button></div></form></div>`, 'data-add')}
+        <form class="alt-fields" data-g-form="own"><h2 class="alt-row__title">Add a task</h2>
+          <label class="alt-pick" for="ownText"><span>Task</span><input id="ownText" name="text" class="alt-field" maxlength="200" required></label>
+          <div class="alt-fields__row"><label class="alt-pick" for="ownDate"><span>Date</span><input id="ownDate" name="date" type="date" class="alt-field" required></label>
+          <label class="alt-pick" for="ownMin"><span>Minutes</span><input id="ownMin" name="minutes" type="number" min="5" max="600" step="5" value="30" class="alt-field"></label>
+          <label class="alt-pick" for="ownArea"><span>Kind</span><span class="alt-pick__box"><select id="ownArea" name="area" class="alt-field">${profileOptions(Counsel.AREAS, 'academics')}</select></span></label></div>
+          <p class="alt-error hidden" role="alert"></p><div class="alt-answers"><button type="submit" class="alt-action alt-action--quiet">Add this task</button></div></form></div>`, 'data-add')}
       ${more('Time you have, and weeks off', `<div class="alt-inner">${availabilityHtml(p, 'plan')}</div>`, 'data-time')}
       ${more('Put dates in my calendar', `<div class="alt-inner">${exportHtml(p)}</div>`, 'data-export')}
       ${more('What the dates mean', `<ul class="alt-points"><li><strong>${SURE.official}</strong>: read on an official page for your entry year. It never moves by itself.</li><li><strong>${SURE.typical}</strong>: the months it usually happens. Plan with it, and check it.</li><li><strong>${SURE.student}</strong>: you added it, or chose the day.</li><li><strong>${SURE.suggested}</strong>: a day or weeks that would work. Move it whenever you like.</li></ul>`, 'data-date-types')}
@@ -890,9 +890,9 @@ const AltioraGuide = (() => {
     if (!bad) { el?.remove(); return; }
     if (el) return;
     const b = document.createElement('div');
-    b.className = 'maths-warning-banner'; b.setAttribute('role', 'alert'); b.dataset.storageWarning = '';
-    b.innerHTML = `<p class="maths-warning-banner__msg"><strong>This browser isn’t saving your plan.</strong> Private windows and full storage can cause this. Save a copy before you close the page.</p>
-      <p class="maths-warning-banner__msg mt-8"><button type="button" class="export-csv-btn" data-plan-save>Save my plan to a file</button></p>`;
+    b.className = 'alt-page alt-notice'; b.setAttribute('role', 'alert'); b.dataset.storageWarning = '';
+    b.innerHTML = `<p><strong>This browser isn’t saving your plan.</strong> Private windows and full storage can cause this. Save a copy before you close the page.</p>
+      <div class="alt-answers"><button type="button" class="alt-action" data-plan-save>Save my plan to a file</button></div>`;
     document.querySelector('main')?.prepend(b);
   }
 
@@ -982,7 +982,7 @@ const AltioraGuide = (() => {
   function render(mode) { views[mode]?.(); }
   const item = id => AltioraState.getPlanItems().find(i => i.id === id);
   function change(id, partial) { _busy = true; try { return AltioraState.updatePlanItem(id, partial); } finally { _busy = false; } }
-  const fail = (form, text) => { const e = form.querySelector('.achv__error'); if (e) { e.textContent = text; e.classList.remove('hidden'); } };
+  const fail = (form, text) => { const e = form.querySelector('.alt-error'); if (e) { e.textContent = text; e.classList.remove('hidden'); } };
 
   const acts = {
     'go-plan': () => { closeNote(); go('plan'); }, 'go-roadmap': () => { closeNote(); ui.view = 'all'; go('plan'); }, 'go-area': id => go(id), 'go-checkin': () => { switchMode('checkin'); window.scrollTo(0, 0); }, 'go-progress': () => go('progress'), 'note-close': closeNote,
@@ -1021,7 +1021,7 @@ const AltioraGuide = (() => {
       const slot = document.querySelector(`[data-move-slot="${CSS.escape(id)}"]`), it = item(id);
       if (!slot || !it) return;
       slot.classList.toggle('hidden');
-      slot.innerHTML = `<form data-g-form="move" data-id="${esc(id)}" class="achv__form-row"><label class="achv__label" for="mv-${esc(id)}">New date<input id="mv-${esc(id)}" name="date" type="date" class="achv__input" min="${isoToday()}" value="${esc(it.dueDate < isoToday() ? Time.addDays(isoToday(), 2) : it.dueDate)}" required></label><div class="achv__form-actions"><button type="submit" class="fo-btn">Move it</button>${state.mode === 'task' ? '' : `<button type="button" class="fo-btn" data-g="drop" data-id="${esc(id)}">Not relevant</button>`}</div></form>${it.anchorDate ? `<p class="card-uni-note">Moving this doesn’t move ${esc(fmt(it.anchorDate))}.</p>` : ''}`;
+      slot.innerHTML = `<form data-g-form="move" data-id="${esc(id)}" class="alt-fields__row"><label class="alt-pick" for="mv-${esc(id)}"><span>New date</span><input id="mv-${esc(id)}" name="date" type="date" class="alt-field" min="${isoToday()}" value="${esc(it.dueDate < isoToday() ? Time.addDays(isoToday(), 2) : it.dueDate)}" required></label><div class="alt-answers"><button type="submit" class="alt-action alt-action--quiet">Move it</button>${state.mode === 'task' ? '' : `<button type="button" class="alt-action alt-action--quiet" data-g="drop" data-id="${esc(id)}">Not relevant</button>`}</div></form>${it.anchorDate ? `<p class="alt-meta">Moving this doesn’t move ${esc(fmt(it.anchorDate))}.</p>` : ''}`;
       slot.querySelector('input').focus();
     },
     defer: () => { const l = position().load; l.defer.forEach(t => change(t.id, { dueDate: Time.addDays(isoToday(), 8) })); showToast(`${plural(l.defer.length, 'step')} moved to next week`); renderPlan(); },

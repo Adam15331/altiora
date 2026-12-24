@@ -17,7 +17,7 @@
  *   insufficientDataHtml "Insufficient verified data" where no checked
  *                        value exists — no component ever fills one in
  *
- * Pure: data in, HTML out. Existing classes only (styles.css).
+ * Pure: data in, HTML out. The classes are in app.css and design.css.
  * Browser: classic script, exposes `AltioraTrustUI`. Node: module.exports.
  * ═══════════════════════════════════════════════════════════════ */
 
@@ -120,8 +120,8 @@
    */
   function whatThisMeansHtml(status = null) {
     const keys = status ? [keyOf(status)] : /** @type {Array<keyof typeof STATUS_LABEL>} */ (['verified', 'partial', 'unverified', 'notApplicable']);
-    const body = keys.map(k => `<p class="card-uni-note">${status ? '' : `<strong>${esc(STATUS_LABEL[k])}:</strong> `}${esc(STATUS_MEANING[k])}</p>`).join('');
-    return `<details class="card-uni-info" data-what-this-means><summary>What this means</summary><div class="card-uni-info__body">${body}</div></details>`;
+    const body = keys.map(k => `<p class="alt-meta">${status ? '' : `<strong>${esc(STATUS_LABEL[k])}:</strong> `}${esc(STATUS_MEANING[k])}</p>`).join('');
+    return `<details class="alt-more alt-more--small" data-what-this-means><summary>What this means</summary><div class="alt-more__body">${body}</div></details>`;
   }
 
   /**
@@ -132,7 +132,7 @@
    */
   function recommendationLabelHtml({ basis = null } = {}) {
     const link = sourceLinkHtml(basis);
-    return `<span class="card-ib-hl" data-recommendation><span class="card-ib-chip">${esc(RECOMMENDATION_TEXT)}</span>${link ? ` <span class="reqs__sources">${link}</span>` : ''}</span>`;
+    return `<span class="alt-advice" data-recommendation><span>${esc(RECOMMENDATION_TEXT)}</span>${link ? ` <span class="reqs__sources">${link}</span>` : ''}</span>`;
   }
 
   /** Shown where no checked value exists. @param {string} [text] */
@@ -144,10 +144,10 @@
   // requirement (target-comparison.js). Glyph and text, never colour alone.
   /** @type {Record<string, {cls: string, glyph: string, label: string}>} */
   const CHECK_STATUS = {
-    'met': { cls: 'safety', glyph: '✓', label: 'Met' },
-    'not-met': { cls: 'reach', glyph: '✕', label: 'Not met' },
-    'at-risk': { cls: 'match', glyph: '!', label: 'At risk' },
-    'insufficient-data': { cls: 'none', glyph: '?', label: 'Insufficient data' },
+    'met': { cls: 'ok', glyph: '✓', label: 'Met' },
+    'not-met': { cls: 'stop', glyph: '✕', label: 'Not met' },
+    'at-risk': { cls: 'caution', glyph: '!', label: 'At risk' },
+    'insufficient-data': { cls: '', glyph: '?', label: 'Insufficient data' },
   };
 
   /**
@@ -159,7 +159,7 @@
   function checkStatusHtml(status) {
     const key = CHECK_STATUS[status] ? status : 'insufficient-data';
     const s = CHECK_STATUS[key];
-    return `<span class="shortlist-verdict shortlist-verdict--${s.cls}" role="img" aria-label="Your profile: ${esc(s.label)}" data-check-status="${key}"><span aria-hidden="true">${s.glyph}</span> ${esc(s.label)}</span>`;
+    return `<span class="alt-status${s.cls ? ` alt-status--${s.cls}` : ''}" role="img" aria-label="Your profile: ${esc(s.label)}" data-check-status="${key}"><span aria-hidden="true">${s.glyph}</span> ${esc(s.label)}</span>`;
   }
 
   const api = {

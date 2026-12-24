@@ -139,7 +139,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     for (const v of ['month', 'quarter', 'all', 'week']) await (await unfold(p.locator(`[data-g="view"][data-id="${v}"]`))).click();
     await p.click('[data-g="cal"]');
     await p.click('[data-g="view"][data-id="week"]');
-    await p.locator('#panel-timeline [data-task-row] .week-open').first().click();
+    await p.locator('#panel-timeline [data-task-row] .alt-open').first().click();
     await p.locator('#panel-task h1').waitFor();
     await p.goBack();
     await p.locator('#panel-timeline:not(.hidden)').waitFor();
@@ -296,22 +296,13 @@ test('the listener works: an inline script injected into a page is refused and r
   await h.ctx.close();
 });
 
-test('all nine font weights load from /fonts on app.html and index.html, and from nowhere else', async () => {
-  const FACES = ['600 16px "Bricolage Grotesque"', '700 16px "Bricolage Grotesque"', '800 16px "Bricolage Grotesque"',
-    '400 16px "Hanken Grotesk"', '500 16px "Hanken Grotesk"', '600 16px "Hanken Grotesk"', '700 16px "Hanken Grotesk"',
-    '400 16px "Space Mono"', '700 16px "Space Mono"'];
-  for (const url of ['/app.html', '/index.html']) {
+test('no page downloads a font, or asks anywhere but the visit counter for anything', async () => {
+  for (const url of ['/app.html', '/index.html', '/courses/uk-maths-durham.html', '/how-altiora-works.html']) {
     const h = await harness();
     await h.p.goto(`${base}${url}`);
-    const loaded = await h.p.evaluate(async faces => {
-      const out = [];
-      for (const f of faces) { const got = await document.fonts.load(f, 'Altiora'); out.push([f, got.length, got.every(x => x.status === 'loaded')]); }
-      return out;
-    }, FACES);
-    for (const [face, n, ok] of loaded) assert.ok(n >= 1 && ok, `${url}: ${face} did not load`);
-    assert.ok(h.fontFiles.length >= 9, `${url}: ${h.fontFiles.length} font files fetched`);
-    for (const f of h.fontFiles) assert.match(f, /^\/fonts\/[a-z-]+-latin(-ext)?-\d{3}-normal\.woff2$/);
-    console.log(`Third-party hosts requested by ${url}: ${JSON.stringify(h.thirdParty)}`);
+    await h.p.waitForLoadState('load');
+    assert.equal(await h.p.evaluate(async () => { await document.fonts.ready; let n = 0; document.fonts.forEach(() => { n += 1; }); return n; }), 0, `${url}: a web font is declared`);
+    assert.deepEqual(h.fontFiles, [], url);
     for (const host of Object.keys(h.thirdParty)) assert.ok(BEACON_HOSTS.includes(host), `${url}: unexpected host ${host}`);
     assert.deepEqual(h.violations, []);
     await h.ctx.close();

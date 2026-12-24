@@ -28,27 +28,29 @@ test('fonts are self-hosted: nothing references the Google Fonts hosts', () => {
   }
 });
 
-test('fonts: nine weights × latin and latin-ext as woff2 in /fonts, each with its @font-face rule and licence', () => {
-  const WANT = { 'Bricolage Grotesque': [600, 700, 800], 'Hanken Grotesk': [400, 500, 600, 700], 'Space Mono': [400, 700] };
-  const css = read('tokens.css');
-  const faces = [...css.matchAll(/@font-face \{ font-family: '([^']+)'; font-style: normal; font-weight: (\d+); font-display: swap;\s*src: url\('(fonts\/[^']+)'\) format\('woff2'\);\s*unicode-range: ([^;]+); \}/g)]
-    .map(m => ({ family: m[1], weight: Number(m[2]), file: m[3] }));
-  assert.equal((css.match(/@font-face/g) ?? []).length, 18);
-  assert.equal(faces.length, 18);
-  for (const [family, weights] of Object.entries(WANT)) {
-    const slug = family.toLowerCase().replace(/ /g, '-');
-    for (const w of weights) for (const subset of ['latin', 'latin-ext']) {
-      const file = `fonts/${slug}-${subset}-${w}-normal.woff2`;
-      assert.ok(faces.some(f => f.family === family && f.weight === w && f.file === file), `${family} ${w} ${subset}`);
-      assert.equal(fs.readFileSync(path.join(ROOT, file)).subarray(0, 4).toString('latin1'), 'wOF2', file);
+test('fonts: the site draws with typefaces the device already has, so no page downloads one', () => {
+  const css = tracked('*.css');
+  assert.deepEqual(css.sort(), ['app.css', 'design.css', 'pages.css', 'tokens.css'], 'one set of stylesheets, each with a job');
+  for (const f of [...css, ...HTML]) {
+    const text = read(f);
+    if (f.endsWith('.css')) {   // one stray bracket silently drops the rules after it
+      let depth = 0;
+      for (const ch of text.replace(/\/\*[\s\S]*?\*\/|"[^"]*"|'[^']*'/g, '')) { if (ch === '{') depth += 1; if (ch === '}') depth -= 1; assert.ok(depth >= 0, `${f}: an extra closing bracket`); }
+      assert.equal(depth, 0, `${f}: a bracket left open`);
     }
-    assert.match(read(`fonts/OFL-${slug}.txt`), /SIL OPEN FONT LICENSE Version 1\.1/, slug);
+    assert.doesNotMatch(text, /@font-face|@import|\.woff2?|rel="preload" as="font"/, f);
+    assert.doesNotMatch(text, /Bricolage|Hanken|Space Mono|Lora|Jakarta|JetBrains/, `${f} names a typeface the site no longer has`);
   }
-  // Nothing else in /fonts, and every page loads tokens.css (where the rules are).
-  assert.equal(fs.readdirSync(path.join(ROOT, 'fonts')).length, 18 + 3);
+  assert.ok(!fs.existsSync(path.join(ROOT, 'fonts')));
+  // Every --token a stylesheet or page asks for exists, so nothing falls back by accident.
+  const tokens = read('tokens.css'), all = css.map(read).join('\n') + HTML.map(read).join('\n');
+  const asked = new Set([...(all + tracked('*.js').map(read).join('\n')).matchAll(/var\((--[a-z0-9-]+)\s*\)/g)].map(m => m[1]));
+  const made = new Set([...all.matchAll(/(--[a-z0-9-]+)\s*:/g)].map(m => m[1]));
+  for (const set of ['--w', '--h', '--step']) made.add(set);   // given per element by the scripts
+  assert.deepEqual([...asked].filter(t => !made.has(t)), []);
+  assert.doesNotMatch(tokens, /--(ce|color|font|text|space|radius)-/, 'the older set is gone');
+  // Every page loads tokens.css, at the version of its contents (asset-versions.test.mjs checks every asset on every page).
   for (const f of HTML) assert.match(read(f), /<link rel="stylesheet" href="[./]*tokens\.css\?v=[0-9a-f]{8}"/, f);
-  // The stylesheet version is the file's content hash (asset-versions.test.mjs
-  // checks every asset on every page); app and index agree on it.
   const tokensV = read('app.html').match(/tokens\.css\?v=([0-9a-f]{8})"/)?.[1];
   assert.ok(tokensV);
   assert.ok(read('index.html').includes(`tokens.css?v=${tokensV}"`));

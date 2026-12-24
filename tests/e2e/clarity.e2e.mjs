@@ -67,7 +67,7 @@ function wordsTo([box, stop]) {
 /** Runs in the page: the filled buttons on show, and where the first one ends. */
 function filled() {
   scrollTo(0, 0);
-  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is(button, summary, a)')).filter(e => e.checkVisibility() && e.getClientRects().length && (e.matches('[data-main], .home-next__btn--primary, .fo-btn--primary') || ['rgb(16, 62, 51)', 'rgb(220, 240, 153)'].includes(getComputedStyle(e).backgroundColor)));
+  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is(button, summary, a)')).filter(e => e.checkVisibility() && e.getClientRects().length && (e.matches('[data-main]') || ['rgb(16, 62, 51)', 'rgb(220, 240, 153)'].includes(getComputedStyle(e).backgroundColor)));
   return { text: all.map(e => e.textContent?.trim()), bottom: all[0]?.getBoundingClientRect().bottom ?? 0, screen: innerHeight, wide: document.documentElement.scrollWidth > window.innerWidth };
 }
 
@@ -318,7 +318,7 @@ test('Home stays short: no more words on show than this, whoever they are', asyn
   // Before the redesign these ran from 160 to 343 words.
   { // The label under the list is one line of text, not stretched to the height of the link beside it.
     const { p, close } = await open(STUDENTS[0][1], { on: STUDENTS[0][2], width: 1440, height: 900 });
-    assert.ok(((await p.locator('#panel-home [data-recommendation] .card-ib-chip').first().boundingBox())?.height ?? 99) < 34, 'the label is stretched');
+    assert.ok(((await p.locator('#panel-home [data-recommendation]').first().boundingBox())?.height ?? 99) < 34, 'the label is stretched');
     await close();
   }
   for (const [i, most] of [[0, 145], [1, 90], [2, 140], [3, 190]]) {
