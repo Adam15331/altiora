@@ -682,10 +682,12 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   .alt-app { gap: 0 10px; }
   .alt-app > .alt-check { flex-basis: 200px; }
   .alt-row--app > .alt-pick { flex-basis: 100%; }
+  .alt-path { grid-template-columns: repeat(4, auto); }   /* each box as wide as its own word needs */
+  .alt-path li { padding-inline: 8px; }
   .alt-path strong { font-size: var(--alt-small); }
 }
 
-@media (max-width: 350px) { .alt-path { gap: 5px; } .alt-path strong { font-size: var(--alt-label); letter-spacing: -.02em; } }
+@media (max-width: 350px) { .alt-path { gap: 4px; } .alt-path li { padding-inline: 6px; } .alt-path strong { font-size: var(--alt-label); letter-spacing: -.02em; } }
 
 /* Things to tick */
 .alt-ticks { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
