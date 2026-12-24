@@ -123,7 +123,7 @@ test('no Content-Security-Policy violation in any flow; the only outside host is
     await p.locator('#achvList', { hasText: 'Robotics club' }).waitFor();
   });
   await flow('statement draft and review', async () => {
-    await p.locator('textarea.stmt__ta').first().click();
+    await (await unfold(p.locator('textarea[data-stmt-input]').first())).click();
     await p.keyboard.type('I became curious about systems at the robotics club.');
     await p.getByRole('button', { name: 'Review my statement' }).click();
     await p.locator('[data-stmt-review-out]').waitFor();

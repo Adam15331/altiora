@@ -23,7 +23,7 @@
  * loaded before it. Every handler is a [data-g] attribute, wired once below.
  * ═══════════════════════════════════════════════════════════════ */
 
-/* global $, showSubjectOnboard, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, courseOfficialUrl,
+/* global $, showSubjectOnboard, AltioraTestSittings, renderProfilePanel, esc, state, courses, switchMode, savedCourses, courseShortLabel, shortUniversity, courseOfficialUrl,
    targetComparisonFor, assessmentFor, suggestedCourses, bestLift, planningContext, studentDeadlines, earlierDeadlines, currentRequirementsCycle, plannerFields, adviceLabelHtml,
    showToast, showYearSelect, profileOptions, localYmd, isoToday, CARD_CHEVRON_ICON, admissionTestInfo, ACADEMIC_YEAR_START_MONTH, courseInterview,
    AltioraLifecycle, AltioraRoadmap, AltioraActivities, AltioraProjects, AltioraOfficialDates, AltioraOpportunities, AltioraOutcomes, AltioraInterviewView, courseRequirementRecords, askSystem,
@@ -68,7 +68,7 @@ const AltioraGuide = (() => {
   const BLOCKS = [{ id: 'exams', label: 'Mocks or school exams' }, { id: 'finals', label: Life.FINALS }, { id: 'holiday', label: 'Holiday' }, { id: 'busy', label: 'Busy' }];
 
   /* ─── Where the student stands ─── */
-  const asTarget = c => ({ id: c.id, name: courseShortLabel(c), courseName: c.name, university: c.university, url: courseOfficialUrl(c), field: c.category, country: c.country, result: targetComparisonFor(c), assessment: assessmentFor(c), satAct: AltioraRoadmap.needsSat(courseRequirementRecords(c)) });
+  const asTarget = c => ({ id: c.id, name: courseShortLabel(c), uni: shortUniversity(c), courseName: c.name, university: c.university, url: courseOfficialUrl(c), field: c.category, country: c.country, result: targetComparisonFor(c), assessment: assessmentFor(c), satAct: AltioraRoadmap.needsSat(courseRequirementRecords(c)) });
 
   function position(now = new Date()) {
     const ctx = planningContext(now), { profile, years, today, entryYear } = ctx;
@@ -85,6 +85,9 @@ const AltioraGuide = (() => {
       experience: AltioraState.getAchievements().map(a => ({ type: a.type, fields: a.fields ?? [] })), opportunities: AltioraOpportunities.RECORDS,
       interviews: targets.filter(t => AltioraInterviewView.interviews(courseInterview(t.id))).map(t => t.id),
     });
+    // A test they missed or don't need has no dates left to plan for.
+    const off = Object.values(advice.life.tests).filter(x => ['missed', 'dropped'].includes(x.stage)).map(x => x.test), kept = l => l.filter(d => !(d.kind.startsWith('test') && off.some(id => d.title.startsWith(id))));
+    if (off.length) Object.assign(deadlines, { records: kept(deadlines.records), upcoming: kept(deadlines.upcoming), passed: kept(deadlines.passed) });
     const all = Time.build({ deadlines, earlier, items, entryYear, today, steps: advice.roadmap.steps });
     return { ...ctx, targets, deadlines, items, advice, life: advice.life, entries: all, load: Time.load({ items, availability: profile.availability, today }) };
   }
@@ -403,7 +406,7 @@ const AltioraGuide = (() => {
       const t = c.tasks.find(x => !p.items.some(i => i.key === x.key));
       if (!t) return;
       _busy = true;
-      AltioraState.addPlanItems([{ ...t, origin: 'altiora', status: 'open', priorityKey: c.key, priorityTitle: c.title, addedOn: p.today, dueDate: t.date ?? p.today }]);
+      AltioraState.addPlanItems([{ ...t, origin: 'altiora', status: 'open', priorityKey: c.key, priorityTitle: c.about ?? c.title, addedOn: p.today, dueDate: t.date ?? p.today }]);
       _busy = false;
       it = AltioraState.getPlanItems().find(i => i.key === t.key);
     }
@@ -447,9 +450,9 @@ const AltioraGuide = (() => {
   // What each part of the work is for now, and its next milestone.
   const streamsHtml = p => `<dl class="home-card__dl">${p.life.streams.filter(x => x.state === 'now').map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.objective)}${x.next ? ` Next: ${esc(x.next.title)}, ${esc(when1(x.next))}.` : ''}</dd></div>`).join('')}</dl>`;
   // Only what Altiora can’t work out. Each answer is one tap, and all can be left.
-  const answersHtml = (q, by, kind = 'quiet') => `<div class="alt-answers" role="group" aria-labelledby="${by}">${q.options.map(o => `<button type="button" class="alt-action alt-action--${kind}" data-g="answer" data-id="${esc(q.id)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div>`;
+  const answersHtml = (q, by, kind = 'quiet') => `<div class="alt-answers" role="group" aria-labelledby="${by}">${q.options.map(o => `<button type="button" class="alt-action alt-action--${kind}" data-g="answer" data-id="${esc(q.id)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div>${q.link?.url ? `<a class="alt-link alt-link--tap" href="${esc(q.link.url)}" target="_blank" rel="noopener noreferrer">${esc(q.link.label)}</a>` : ''}`;
   // One is open. A second is one tap below, so leaving the first never hides it.
-  // under: the results question is already on top, so these wait one tap below it.
+  // under: a question already leads the page, so these wait one tap below it.
   function questionsHtml(list, under = false) {
     if (!list.length) return '';
     const [first, ...rest] = under ? [null, ...list] : list;
@@ -463,7 +466,7 @@ const AltioraGuide = (() => {
     const seen = AltioraState.getState().meta.prevVisit, last = seen ? localIso(seen) : AltioraState.getReview().lastOn;
     if (!last || last >= p.today) return '';
     const list = [
-      [p.items.filter(i => i.done && i.doneOn >= last).length, 'step finished', 'steps finished'],
+      [p.items.filter(i => i.done && i.doneOn >= last).length, 'step now done', 'steps now done'],
       [(p.profile.gradeLog ?? []).filter(g => g.date > last).length, 'mark added', 'marks added'],
       [late, 'step late', 'steps late'],
     ].filter(x => x[0]).map(([n, one, many]) => plural(n, one, many));
@@ -533,14 +536,14 @@ const AltioraGuide = (() => {
     refresh();
     const p = position(), a = p.advice, l = p.life, now = a.now, review = AltioraState.getReview();
     _topKey = now[0]?.key ?? '';
-    const urgent = Time.urgent(p.entries, p.today).filter(e => !(e.deadline.kind === 'results' && leadOf(p)?.over));   // the panel already says so
+    const urgent = Time.urgent(p.entries, p.today).filter(e => !(e.deadline.kind === 'results' && leadOf(p)?.over) && !(e.deadline.kind.startsWith('test') && Object.values(l.tests).some(x => x.ask && (x.unsure || ['ask', 'check'].includes(x.stage)) && e.deadline.title.startsWith(x.test))));   // the panel already says so
     const started = p.items.length ? p.items.map(i => i.addedOn).sort()[0] : '';
     const due = AltioraCheckIn.due({ lastOn: review.lastOn, nextOn: review.nextOn, startedOn: started, today: p.today });
     const lateCount = p.items.filter(i => Time.isOpen(i) && i.dueDate < p.today && !i.outcome).length;
     // What follows it: a line each, with its own button.
     const row = (c, i) => {
       const { it, label, time } = stepOf(c, p);
-      return `<li class="alt-row" data-advice="${esc(c.key)}"><div><h3 class="alt-row__title" id="next-${i}">${esc(c.title)}</h3><p class="alt-meta">${[time, suggested(it, p)].filter(Boolean).map(esc).join(' · ')}</p></div>${act('advice', label, { id: c.key, attrs: `aria-describedby="next-${i}"` })}</li>`;
+      return `<li class="alt-row" data-advice="${esc(c.key)}"><div><h3 class="alt-row__title" id="next-${i}">${esc(c.title)}</h3><p class="alt-meta">${[time, suggested(it, p), (it?.anchorDate ?? '') >= p.today ? `Before ${day(it.anchorDate)}` : ''].filter(Boolean).map(esc).join(' · ')}</p></div>${act('advice', label, { id: c.key, attrs: `aria-describedby="next-${i}"` })}</li>`;
     };
 
     const needDate = p.profile.visitReason === 'deadline' && !p.deadlines?.records.some(d => !d.done && d.date >= p.today);
@@ -556,7 +559,7 @@ const AltioraGuide = (() => {
       ${topHtml(p, 'home')}
       ${notes ? `<div class="alt-notes">${notes}</div>` : ''}
       ${needDate ? ownDateForm('home', p, 'Add your deadline', 'Your plan will work back from it.') : ''}
-      ${resultsLink(p)}${questionsHtml(asks, !!lead?.over)}
+      ${resultsLink(p)}${questionsHtml(asks, !!lead)}
       <section aria-labelledby="homeAlso"><div class="alt-section"><h2 class="alt-subheading" id="homeAlso">Coming up</h2>${textLink('go-plan', 'Full plan')}</div>
         ${rows ? `<ul class="alt-rows">${rows}</ul>` : `<p class="alt-text">Nothing else for now.</p>`}
         <div class="alt-meta" data-where>${adviceLabelHtml(BASIS)}</div></section>
@@ -722,9 +725,9 @@ const AltioraGuide = (() => {
     if (!list.length) return '';
     const name = list.length === 1 ? 'A date that needs attention' : 'Dates that need attention', body = `<ul class="alt-rows">${list.map(r => {
       const first = p.items.find(i => Time.isOpen(i) && i.anchorId === r.id && i.text === r.steps[0]), moves = (r.options ?? []).filter(o => o.move);
-      return `<li class="alt-row" data-risk="${esc(r.id)}"><div><h3 class="alt-row__title">${esc(r.title)}, ${esc(Counsel.inDays(r.left))}</h3><p class="alt-text">${esc(r.why)}${r.steps.length ? ` Still to do: ${esc(r.steps.map(x => `${x.charAt(0).toLowerCase()}${x.slice(1)}`).join('; '))}. That’s about ${mins(r.minutes)}, and you have about ${r.time ? mins(Math.max(30, Math.round(r.time / 30) * 30)) : 'no time'} before then.` : ''}</p>
+      return `<li class="alt-row" data-risk="${esc(r.id)}"><div><h3 class="alt-row__title">${esc(r.title)}, ${esc(Counsel.inDays(r.left))}</h3><p class="alt-text">${esc(r.why)}${r.steps.length ? ` Still to do: ${esc(r.steps.map(x => `${x.charAt(0).toLowerCase()}${x.slice(1)}`.replace(/\bmy\b/g, 'your')).join('; '))}. That’s about ${mins(r.minutes)}, and you have about ${r.time ? mins(Math.max(30, Math.round(r.time / 30) * 30)) : 'no time'} before then.` : ''}</p>
         ${r.options ? more('What you could do', `<ul class="alt-points">${r.options.map(o => `<li>${esc(o.text)}</li>`).join('')}</ul>${moves.length ? `<div class="alt-answers">${moves.map(o => act('sit-on', o.label, { id: `${r.test}|${o.move}` })).join('')}</div>` : ''}`) : ''}
-        ${first && first.id !== shown ? `<div class="alt-answers">${act('task', 'Start', { id: first.id, label: `Start: ${first.text}` })}</div>` : ''}</div></li>`;
+        ${first && first.id !== shown ? `<div class="alt-answers">${act('task', Counsel.labelFor(first), { id: first.id, label: `${Counsel.labelFor(first)}: ${first.text}` })}</div>` : ''}</div></li>`;
     }).join('')}</ul>`;
     // In full for this week, and in any view when it is close and not confirmed. Otherwise it folds to one line.
     return week ? `<section aria-labelledby="planRisks" data-risks><h2 class="alt-subheading" id="planRisks">${name}</h2>${body}</section>` : `<div class="alt-folds">${more(list.length === 1 ? name : `${name} (${list.length})`, body, 'data-risks')}</div>`;
@@ -745,7 +748,7 @@ const AltioraGuide = (() => {
     const l = p.load, ex = p.advice.exams;
     if (!l.planned && !l.available && ex && ex.from <= p.today) return `<p class="alt-meta" data-load><span><strong>Exams first.</strong> Nothing planned until ${esc(day(ex.to).replace(/^\w+ /, ''))}.</span></p>`;
     if (!l.planned) return '';
-    return `<p class="alt-meta" data-load><span><strong>${mins(l.planned)} planned</strong> of ${l.available ? `${l.assumed ? 'about ' : ''}${mins(l.available)}` : 'no time'}</span> ${textLink('open-time', 'Set time')}</p>`;
+    return `<p class="alt-meta" data-load><span><strong>${mins(l.planned)}</strong> of ${l.available ? `${l.assumed ? 'about ' : ''}${mins(l.available).replace(/ hours?$/, ' h')} planned` : 'no time'}</span> ${textLink('open-time', 'Set time')}</p>`;
   }
   // Only when it's too much: what could wait, and one button to move it.
   function overHtml(p) {
@@ -898,9 +901,11 @@ const AltioraGuide = (() => {
    * The same advice Home ranks, narrowed to what this page is for, so every
    * main page opens with one thing to do. Empty when there is nothing. */
   const HERE = { strengths: ['exploration'], progress: ['academics', 'tests', 'projects'], applying: ['applications'] };
+  // On Applications the tests that need a decision or a booking count too. Practice belongs on My progress.
+  const isHere = (mode, c) => HERE[mode].includes(c.area) || (mode === 'applying' && c.area === 'tests' && /^(test-(book|check|late)|date-check|find-course)$/.test(c.tasks[0]?.type));
   function nextHere(mode) {
     if (!ready()) return null;
-    const a = position().advice, mine = c => HERE[mode].includes(c.area);
+    const a = position().advice, mine = c => isHere(mode, c);
     return a.now.find(mine) ?? a.all.find(mine) ?? null;
   }
   function nextHereHtml(mode) {
@@ -908,9 +913,24 @@ const AltioraGuide = (() => {
     if (!c) return '';
     const it = stepFor(c, AltioraState.getPlanItems()), t = it ?? c.tasks.find(x => !AltioraState.getPlanItems().some(i => i.key === x.key));
     if (!t) return '';
-    return `<section class="week-here" data-here="${esc(c.key)}" aria-labelledby="here-${mode}"><p class="home-next__eyebrow" id="here-${mode}">Next step here</p>
-      <p class="week-card__why">${esc(c.title)}</p>
-      <button type="button" class="home-next__btn home-next__btn--primary" data-g="advice" data-id="${esc(c.key)}">${esc(AltioraCounsel.labelFor(t))}</button>${t.minutes ? `<p class="card-uni-note mt-8">${mins(t.minutes)}</p>` : ''}</section>`;
+    return `<section class="alt-focus alt-focus--row" data-here="${esc(c.key)}" aria-labelledby="here-${mode}"><div><p class="alt-eyebrow">${['Next step', t.minutes ? mins(t.minutes) : ''].filter(Boolean).join(' · ')}</p>
+      <h2 class="alt-subheading" id="here-${mode}">${esc(c.title)}</h2>${mode === 'applying' ? `<p class="alt-text">${esc(c.short)}</p>` : ''}</div>
+      ${act('advice', AltioraCounsel.labelFor(t), { id: c.key, kind: 'main' })}</section>`;
+  }
+  /* Applications opens with one thing: a question whose answer decides the rest, or the next step. */
+  const ABOUT = /^(registered|sat|applied):/;
+  function topHere() {
+    if (!ready()) return null;
+    const q = position().life.questions.find(x => x.leads && ABOUT.test(x.id)), c = q ? null : nextHere('applying');
+    return q ? { q } : c ? { c, it: stepFor(c, AltioraState.getPlanItems()) ?? c.tasks[0] } : null;
+  }
+  const topHereHtml = top => (!top ? '' : top.q ? askPanel(top.q, 'Answer this first', 'passed', 'applying') : nextHereHtml('applying'));
+  /** Is this checklist line what the panel at the top is already about? */
+  function isTop(top, t) {
+    if (!top) return false;
+    if (top.q) return !!t.question && t.question.id === top.q.id;
+    const { it } = top, own = AltioraOutcomes.checklist(t.id, position().entryYear);
+    return own?.key ? own.key === it.key || (own.type === 'draft' && it.type === 'review') : !!t.test && t.test === it.params?.test && t.id.startsWith(it.type === 'test-late' ? 'test-late' : it.type === 'test-book' ? 'test-reg' : '-');
   }
 
   /* ─── Navigation ─── */
@@ -977,12 +997,13 @@ const AltioraGuide = (() => {
     'cal-prev': () => shiftMonth(-1), 'cal-next': () => shiftMonth(1), 'cal-export': exportChosen, 'checkin-export': () => downloadIcs(checkInEvent()),
     done: id => AltioraGuide.finish(id),
     answer: (id, b) => {
-      const l = position().life, q = [...l.questions, l.resultsQuestion].find(x => x?.id === id), o = q?.options.find(x => x.value === b.dataset.value);
+      const l = position().life, q = [...l.questions, l.resultsQuestion, ...Object.values(l.tests).map(x => x.ask)].find(x => x?.id === id), o = q?.options.find(x => x.value === b.dataset.value);
       if (!o) { render(state.mode); return; }
       ui.results = false;
       const to = applyEffects(o.effects), r = refresh('Your answer is saved.');
       if (to) { switchMode(to); window.scrollTo(0, 0); return; }
       changeNote('Your answer is saved.', r, null);
+      if (state.mode === 'applying') { AltioraGuide.answeredHere(id); return; }
       const on = state.mode === 'timeline' ? 'timeline' : 'home';
       render(on);
       const at = document.querySelector(`#panel-${on} :is([data-questions], [data-next][data-question]) h2`) ?? document.querySelector(`#panel-${on} h1`);
@@ -1119,6 +1140,6 @@ const AltioraGuide = (() => {
     _last = ready() ? inputs() : null;
   }
 
-  return { nextHere, nextHereHtml, when, sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, refocus, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
+  return { nextHere, nextHereHtml, answersHtml, topHere, topHereHtml, isTop, when, sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, refocus, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
     whyHtml, dateRow, areaLabel, fold, btn, link, act, textLink, more, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
 })();

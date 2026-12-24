@@ -137,7 +137,7 @@
       out.progress = {
         finished: done.map((/** @type {any} */ i) => tidy({ text: i.text, finishedOn: i.doneOn || i.dueDate, outcome: Outcomes.label(i) })),
         applications: Object.entries(advice.applications).filter(([, a]) => a.status).map(([courseId, a]) => tidy({ courseId, status: a.status, on: a.on, decision: a.decision, reply: a.reply })),
-        unresolved: [...advice.life.questions.map((/** @type {any} */ q) => ({ text: q.text })), ...advice.waiting.map((/** @type {any} */ w) => tidy({ text: w.text, state: Outcomes.label(w), askAgainOn: w.on }))],
+        unresolved: [...[...new Set([...advice.life.questions, ...Object.values(advice.life.tests ?? {}).filter((/** @type {any} */ x) => x.unsure || ['ask', 'check'].includes(x.stage)).map((/** @type {any} */ x) => x.ask)].map((/** @type {any} */ q) => q.text))].map(text => ({ text })), ...advice.waiting.map((/** @type {any} */ w) => tidy({ text: w.text, state: Outcomes.label(w), askAgainOn: w.on }))],
       };
     }
     if (has('priorities') && advice) {

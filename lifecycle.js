@@ -52,6 +52,9 @@
   const nice = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
   /** @param {string[]} l */
   const joinAnd = l => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+  const monthOf = (/** @type {string} */ iso) => month(iso).split(' ')[0];
+  /** "4 to 8 January 2027". @param {string} a @param {string} b */
+  const range = (a, b) => (a === b ? nice(a) : a.slice(0, 7) === b.slice(0, 7) ? `${Number(a.slice(8))} to ${nice(b)}` : `${nice(a)} to ${nice(b)}`);
 
   const RULES = {
     // Months before starting university at which each thing becomes worth raising.
@@ -63,6 +66,7 @@
     questions: 2,
     missedDays: 60,          // how long after a date has passed it is still worth asking what can be done
     resultsAgain: { day: 1, decision: 2, usual: 7 },   // days before asking again about results that aren't in: once their day has come, while a university is waiting, otherwise
+    testLeads: 21,           // a sitting this close: whether they are registered comes first
     missedLeads: 28,         // and for how long that comes before everything else
   };
 
@@ -228,7 +232,7 @@
     // Registration still open is for the sitting after it, not one about to be sat by those who booked earlier.
     const reg = dated('test-registration'), sit = dated('test', reg && reg.date >= today && plan?.status !== 'registered' ? reg.date : today);
     return { afterOffers, opens: first(year + (afterOffers ? 1 : 0), info.regOpensMonth),
-      closes: reg?.date ?? last(at(end.register), end.register), closesSure: !!reg, sitFrom: sit?.date ?? first(at(TEST_SIT_FROM[test]), TEST_SIT_FROM[test]), sitEnd: sit?.endDate ?? sit?.date ?? last(at(end.sit), end.sit), sitSure: !!sit, notOxbridge: !!reg?.notOxbridge };
+      closes: reg?.date ?? [last(at(end.register), end.register), sit?.endDate ?? sit?.date ?? '9999'].sort()[0], closesSure: !!reg, sitFrom: sit?.date ?? first(at(TEST_SIT_FROM[test]), TEST_SIT_FROM[test]), sitEnd: sit?.endDate ?? sit?.date ?? last(at(end.sit), end.sit), sitSure: !!sit, lastDay: /last/i.test(sit?.title ?? ''), notOxbridge: !!reg?.notOxbridge };
   }
 
   /**
@@ -271,7 +275,7 @@
    * @param {number | null} s.years
    * @param {number | null} s.entryYear
    * @param {any} s.profile
-   * @param {Array<{id: string, name: string, country: string, university?: string}>} s.targets
+   * @param {Array<{id: string, name: string, country: string, university?: string, uni?: string}>} s.targets
    * @param {any[]} [s.items]
    * @param {any} [s.deadlines]
    * @param {any} [s.earlier]
@@ -283,11 +287,12 @@
    * @param {string[]} [s.asked]       of those, the ones a saved course required in an earlier year
    * @param {string[]} [s.early]       of those, the ones a saved course needs in the first sitting
    * @param {string[]} [s.required]    of those, the ones confirmed for this entry year
+   * @param {Record<string, string[]>} [s.uses]  test → ids of the saved courses that ask for it
    * @param {string[]} [s.interviews]  saved courses that hold interviews
    * @param {any} [s.journey]          state.js journey: applications and answers
    */
   function build(s) {
-    const { today, startMonth = 9, entryYear: E, profile, targets, items = [], deadlines = null, earlier = null, testInfo = {}, sittings = null, names = {}, tests = [], asked = [], early = [], required = [], interviews = [] } = s;
+    const { today, startMonth = 9, entryYear: E, profile, targets, items = [], deadlines = null, earlier = null, testInfo = {}, sittings = null, names = {}, tests = [], asked = [], early = [], required = [], interviews = [], uses = {} } = s;
     const apps = s.journey?.applications ?? {}, answers = s.journey?.answers ?? {};
     const system = profile.qualificationSystem, sys = systemOf(system), m = monthsTo(today, E), ay = termOf(today, startMonth, system).year;
     const app = (/** @type {string} */ id) => apps[id] ?? {};
@@ -328,8 +333,104 @@
     const resultsFirst = !!finals && !!apply.open && (finals.year < (E ?? 0) || (finals.results[0] <= apply.close && calendars.every(c => c.open >= finals.results[0])));
     const inTerm = termOf(today, startMonth, system), term = examsDone ? { ...inTerm, label: 'after your final exams', isBreak: true } : inTerm;
     const plan = (/** @type {string} */ id) => (profile.testPlans ?? []).find((/** @type {any} */ p) => p.test === id) ?? null;
-    const timing = (/** @type {string} */ id) => testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today, early: early.includes(id), sittings, plan: plan(id), blocks: profile.availability?.blocks ?? [] });
+    const official = (/** @type {string} */ id) => [...(deadlines?.records ?? []), ...(deadlines?.testDates ?? [])].filter((/** @type {any} */ d) => d.sourceType === 'official' && d.title.startsWith(id));
+    const day = (/** @type {any} */ d) => d.endDate ?? d.date, on = (/** @type {any} */ d, /** @type {string} */ target) => (d.targets ?? []).some((/** @type {any} */ x) => x.id === target);
+    /** Each saved course's own last days to register for a test and to sit it. Tests with a choice of sittings have none. @param {string} id @returns {any[]} */
+    const courseDates = id => live.filter(x => (uses[id] ?? []).includes(x.id)).map(x => {
+      const of = (/** @type {string} */ kind) => official(id).filter(d => d.kind === kind && on(d, x.id)).map(day).sort().pop() ?? '';
+      return { id: x.id, name: x.name, uni: x.uni ?? '', closes: of('test-registration'), sitBy: of('test') };
+    });
+    const lastFor = (/** @type {any} */ c) => c.closes || c.sitBy;
+    /** @type {Record<string, any>} */ const _timing = {};
+    const timing = (/** @type {string} */ id) => (id in _timing ? _timing[id] : (_timing[id] = timingOf(id)));
+    /** The courses still open to them decide the date, not one whose own has gone or is later. @param {string} id */
+    function timingOf(id) {
+      const t = testTiming({ test: id, info: testInfo[id], entryYear: E, deadlines, today, early: early.includes(id), sittings, plan: plan(id), blocks: profile.availability?.blocks ?? [] });
+      const next = t && !t.sittings ? courseDates(id).filter(c => lastFor(c) >= today).sort((a, b) => lastFor(a).localeCompare(lastFor(b)))[0] : null;
+      return next ? { ...t, closes: lastFor(next), closesSure: !!next.closes } : t;
+    }
     const nameOf = (/** @type {string} */ id) => names[id] ?? id;
+    const later = (/** @type {string} */ id, /** @type {string} */ value, /** @type {number} */ days) => ({ do: 'answer', id, value, again: addDays(today, days) });
+    const answer = (/** @type {string} */ id, /** @type {string} */ value) => ({ do: 'answer', id, value });
+    const status = Object.fromEntries((s.known ?? tests).map(id => [id, testStatus(id)]).filter(x => x[1]));
+
+    /**
+     * Where the student stands with one test, for this entry year only. Home, My plan, Applications, the printed
+     * summary and shared copies all read this, so they can't disagree.
+     *   before      registration isn't open yet: when to check
+     *   open        it can be registered for
+     *   ask         a confirmed date has gone by, for every course that needs the test or for some: what happened?
+     *   check       the usual months have gone by, and no date is confirmed: never said to be closed
+     *   registered, taken, missed, later, dropped    what the student said
+     * shut: the courses whose own date has gone. An alternative sitting is only ever named for the courses whose
+     * official record gives it.
+     * @param {string} id @returns {any}
+     */
+    function testStatus(id) {
+      const t = timing(id), p = plan(id);
+      if (!t) return null;
+      const name = nameOf(id), step = items.find(i => i.type === 'test-book' && i.params?.test === id && i.params?.year === String(E) && ['missed', 'dropped'].includes(i.outcome))?.outcome ?? '';
+      const mine = p?.status !== 'considering' ? p?.targetDate ?? '' : '', all = official(id), courses = t.sittings ? [] : courseDates(id);
+      const shut = courses.filter(c => lastFor(c) && lastFor(c) < today), open = courses.filter(c => !shut.includes(c)), some = shut.length > 0 && open.length > 0, over = (mine || t.sitEnd) < today;
+      const closedOn = t.closed ? t.sitting.late : shut.length ? shut.map(lastFor).sort().pop() : t.closesSure && t.closes < today ? t.closes : '';
+      const passed = t.sittings ? null : all.filter(d => d.kind === 'test' && !/last/i.test(d.title) && day(d) < today && (!courses.length || courses.some(c => on(d, c.id)))).sort((a, b) => day(a).localeCompare(day(b))).pop() ?? null;
+      // An answer is about the dates that had passed when it was given.
+      const r = answers[`registered:${id}:${E}`], q = answers[`sat:${id}:${E}`], since = closedOn || (t.closes < today ? t.closes : ''), satSince = over ? mine || t.sitEnd : passed ? day(passed) : '';
+      const toldR = r && since && r.on > since ? r.value : '', toldS = q && satSince && q.on > satSince && !(q.again && q.again <= today) ? q.value : '';
+      const dropped = [r?.value, q?.value].includes('drop') && !['planned', 'registered', 'taken'].includes(p?.status ?? '') || (step === 'dropped' && p?.status !== 'planned') || testNeed(items, id, E) === 'not-required';
+      const missed = ([toldR, toldS].includes('no') && (!!closedOn || over)) || (step === 'missed' && !some);
+      const sitting = !over && t.sitSure && !t.sittings && !t.lastDay ? range(t.sitFrom, t.sitEnd) : '', waits = t.afterOffers && !offers.length;
+      const booked = p?.status === 'registered', satLast = passed ? day(passed) : '', bookedOn = items.filter(i => i.type === 'test-book' && i.params?.test === id && i.outcome === 'booked').map(i => i.doneOn ?? '').sort().pop() ?? '',
+        earlier = booked && passed && !over && !mine && !(r?.value === 'yes' && r.on > satLast) && !(bookedOn > satLast) && toldS !== 'later';   // which sitting it was isn't known
+      const stage = p?.status === 'taken' ? 'taken' : booked ? 'registered' : dropped ? 'dropped' : toldS === 'later' ? 'later'
+        : waits ? 'before' : missed && some ? 'open' : missed && (closedOn || step === 'missed' || over) ? 'missed'
+        : closedOn || (over && t.sitEnd < today) ? 'ask' : t.closes < today && !(t.sittings && mine) ? 'check' : (t.sittings ? !t.closesSure : today < t.opens) ? 'before' : 'open';
+      const link = { url: t.source?.url ?? testInfo[id]?.officialUrl ?? '', label: `${id} official page` };
+      const who = (/** @type {any[]} */ l) => joinAnd(l.map(c => c.name));
+      const missedFor = missed ? (shut.length ? shut : courses) : [], lost = booked && !over && (toldR === 'yes' || mine) ? shut.filter(c => c.sitBy && c.sitBy < (mine || t.sitFrom)) : [];
+      // Said by name when the courses still open have different last days.
+      const lasts = open.filter(lastFor), near = lasts.filter(c => lastFor(c) === t.closes), only = near.length && (near.length < open.length || some) ? ` for ${who(near)}` : '';
+      const closeLine = t.late ? `Late registration closes on ${nice(t.late)}, and costs extra.` : t.closesSure ? `Registration${only} closes on ${nice(t.closes)}.` : t.sittings ? (t.sitting ? `Registration dates for ${oneDay(t.sitting)} aren’t published yet. Check the official page.` : t.note || 'No dates are published this far ahead. Check the official page later.') : near.length ? `The last day to sit it${only} is ${nice(t.closes)}. Check the official page for booking.` : `Registration usually closes by ${month(t.closes)}. Check the official page for the date.`;
+// One date for everyone, or each course's own: two dates are never given as one.
+      const groups = [...new Set(shut.map(lastFor))].sort().map(d => shut.filter(c => lastFor(c) === d));
+      // Two dates are told apart by the university alone when that is enough.
+      const ofUni = (/** @type {any[]} */ l) => [...new Set(l.map(c => c.uni))], brief = shut.every(c => c.uni) && [...groups, open].flatMap(ofUni).length === new Set([...shut, ...open].map(c => c.uni)).size;
+      const whose = (/** @type {any[]} */ g) => (brief ? joinAnd(ofUni(g)) : who(g));
+      const inYear = [...new Set(shut.map(c => lastFor(c).slice(0, 4)))];
+      const shutLine = !shut.length ? `Registration closed on ${nice(closedOn)}.`
+        : groups.length > 1 && inYear.length === 1 && shut.every(c => c.closes) ? `Registration closed in ${inYear[0]}: ${joinAnd(groups.map(g => `${nice(lastFor(g[0])).replace(/ \d{4}$/, '')} for ${whose(g)}`))}.` : groups.map((g, n) => { const each = some || groups.length > 1, d = nice(lastFor(g[0]));
+        return g[0].closes ? `${groups[n - 1]?.[0].closes ? 'It' : 'Registration'} closed on ${d}${each ? ` for ${who(g)}` : ''}.` : `The last day to sit it${each ? ` for ${who(g)}` : ''} was ${d}.`; }).join(' ');
+      const line = stage === 'taken' ? 'You’ve sat it.' : stage === 'dropped' ? 'You said you don’t need it.' : stage === 'later' ? 'You said you’ll sit it on a later date.'
+        : stage === 'registered' ? `You’re registered.${mine ? ` Your date is ${nice(mine)}.` : earlier ? '' : sitting ? ` The next sitting is ${sitting}.` : t.sitSure && !t.sittings ? ` The last day to sit it is ${nice(t.sitEnd)}.` : ''}`
+        : stage === 'missed' ? (closedOn ? `You missed it. ${shutLine}` : 'You said you missed it.')
+        : stage === 'ask' ? (closedOn ? shutLine : `The usual time to sit it for ${E} entry has passed.`)
+        : stage === 'check' ? `Registration usually closes by ${month(t.closes)}. Altiora has no confirmed date for ${E} entry.`
+        : stage === 'before' ? waits ? 'Only if an offer asks for it.' : t.sittings ? closeLine : `Registration usually opens in ${month(t.opens)}. Check the official page then.`
+        : closeLine;
+      // For a list or a shared copy: an open question is said as one, so nobody reads it as registered.
+      const say = ['ask', 'check'].includes(stage) || earlier ? `${line} Not recorded: did you register?` : line;
+      return { test: id, name, stage, line, say, wanted: tests.includes(id), closes: t.closesSure && t.closes >= today ? t.closes : '', register: closeLine, gone: shutLine, link, closedOn, over, sitting, sitFrom: mine || t.sitFrom, some, unsure: earlier, shut, open, missedFor, lost, said: stage === 'check' && toldR === 'no' ? 'no' : '', ask: askTest() };
+
+      /** The question a passed date raises, with everything each answer changes. */
+      function askTest() {
+        const rq = `registered:${id}:${E}`, sq = `sat:${id}:${E}`, again = !!t.sittings, base = { link };
+        const taken = [{ do: 'testPlan', test: id, status: 'taken', date: mine || '' }], end = { do: 'close', test: id };
+        if (over || earlier || (some && shut.every(c => c.sitBy && c.sitBy < today) && passed)) return { ...base, id: sq, text: `Did you sit the ${id}${!over && passed ? ` in ${monthOf(day(passed))}` : ''}?`,
+          why: mine && over ? `You planned it for ${nice(mine)}.` : earlier ? `There was a sitting in ${monthOf(day(passed))}. The next is ${sitting}.` : some ? shutLine : t.sitSure && !t.sittings ? `The last day to sit it was ${nice(t.sitEnd)}.` : `The usual time to sit it for ${E} entry has passed.`, options: [
+            { value: 'yes', label: 'Yes', effects: [...taken, answer(sq, 'yes'), end] },
+            ...(earlier ? [{ value: 'later', label: `No, mine is in ${monthOf(t.sitFrom)}`, effects: [answer(sq, 'later')] }] : some ? [{ value: 'no', label: 'No', effects: [answer(sq, 'no')] }] : [
+              { value: 'later', label: 'No, on a later date', effects: [{ do: 'testPlan', test: id, status: 'planned', date: '' }, later(sq, 'later', 30)] },
+              { value: 'no', label: 'No, I missed it', effects: again ? [{ do: 'testPlan', test: id, status: 'planned', date: '' }] : [{ do: 'testPlan', test: id, status: 'considering', date: '' }, answer(sq, 'no')] }]),
+            { value: 'drop', label: 'I don’t need it now', effects: [answer(sq, 'drop'), { do: 'testPlan', test: id, status: 'considering', date: '' }, end] }] };
+        const lead = required.includes(id) || p?.status === 'planned' || testNeed(items, id, E) === 'required' || !(uses[id] ?? []).length && !asked.includes(id) || closedOn ? '' : 'Courses you saved have asked for it. ';
+        const sure = !!closedOn, two = sure && !some && passed && sitting;
+        return { ...base, id: rq, text: `Did you register for the ${id}?`, why: `${lead}${sure ? shutLine : `Registration usually closes by ${month(t.closes)}, but Altiora has no confirmed date for ${E} entry.`}`, options: [
+          { value: 'yes', label: two ? `Yes, for ${sitting}` : 'Yes', effects: [{ do: 'testPlan', test: id, status: 'registered', date: mine || '' }, answer(rq, 'yes'), { do: 'finish', type: 'test-book', test: id, outcome: 'booked' }] },
+          ...(two ? [{ value: 'sat', label: `I sat it in ${monthOf(day(passed))}`, effects: [...taken, answer(rq, 'yes'), end] }] : []),
+          { value: 'no', label: some ? 'No' : sure ? 'No, I missed it' : 'Not yet', effects: again ? [{ do: 'testPlan', test: id, status: 'planned', date: '' }] : [answer(rq, 'no'), ...(sure && !some ? [{ do: 'finish', type: 'test-book', test: id, outcome: 'missed' }] : [])] },
+          { value: 'drop', label: 'I don’t need it', effects: [answer(rq, 'drop'), ...(p ? [{ do: 'testPlan', test: id, status: 'considering', date: '' }] : []), { do: 'finish', type: 'test-book', test: id, outcome: 'dropped' }, end] }] };
+      }
+    }
 
     /* ─── Milestones ─── */
     /** @type {any[]} */ const ms = [];
@@ -341,11 +442,13 @@
       add('first-courses', 'research', 'Save a few real courses', first(y, 1), last(y, 6), 'typical', targets.length >= 2);
       for (const id of tests) {
         const t = timing(id), p = plan(id);
-        if (!t || testNeed(items, id, E) === 'not-required') continue;
+        const at = status[id]?.stage;
+        if (!t || ['missed', 'dropped'].includes(at) || testNeed(items, id, E) === 'not-required') continue;
+        const unsure = ['ask', 'check'].includes(at) && !status[id].some;
         if (!t.afterOffers || offers.length) {
-          add(`register:${id}`, 'tests', `Register for the ${nameOf(id)}`, t.closesSure ? t.closes : t.opens, t.closes, t.sitting && !t.own ? 'suggested' : t.closesSure ? 'official' : 'typical', ['registered', 'taken'].includes(p?.status), { test: id, ...(t.sitting?.register ? { when: `by ${nice(t.closes)}` } : {}), ...(t.late ? { note: `The usual date has gone. Late registration is open until ${nice(t.late)}, and costs extra.` } : {}) });
+          if (!unsure) add(`register:${id}`, 'tests', `Register for the ${nameOf(id)}`, t.closesSure ? t.closes : t.opens, t.closes, t.sitting && !t.own ? 'suggested' : t.closesSure ? 'official' : 'typical', ['registered', 'taken'].includes(p?.status), { test: id, ...(t.sitting?.register ? { when: `by ${nice(t.closes)}` } : {}), ...(t.late ? { note: `The usual date has gone. Late registration is open until ${nice(t.late)}, and costs extra.` } : {}) });
           const mine = p?.targetDate;
-          add(`sit:${id}`, 'tests', `Sit the ${nameOf(id)}`, mine || t.sitFrom, mine || t.sitEnd, t.sure ?? (mine ? 'student' : t.sitSure ? 'official' : 'typical'), p?.status === 'taken', { test: id, ...(t.when ? { when: t.when } : {}), ...(t.sittings ? { note: t.note } : {}) });
+          add(`sit:${id}`, 'tests', `Sit the ${nameOf(id)}${unsure ? ', if you registered' : ''}`, mine || t.sitFrom, mine || t.sitEnd, t.sure ?? (mine ? 'student' : t.sitSure ? 'official' : 'typical'), p?.status === 'taken', { test: id, ...(t.when ? { when: t.when } : {}), ...(t.sittings ? { note: t.note } : {}) });
         }
       }
       add('list', 'shortlist', 'Settle the list you’ll apply to', addMonths(apply.open, -3), lastOf(apply.open), 'typical', items.some(i => i.type === 'settle-list' && i.outcome === 'settled') || (sent.length > 0 && !unsent.length));
@@ -433,26 +536,13 @@
     /** @type {any} */ let unasked = null;   // the results question, when it isn't being asked
     // During final exams only a reply, which has a date of its own, is worth asking about. The rest waits.
     const ask = (/** @type {any} */ q) => { if ((q.again || !answered(q.id)) && (!examsOn || q.id.startsWith('reply:'))) qs.push(q); };
-    const later = (/** @type {string} */ id, /** @type {string} */ value, /** @type {number} */ days) => ({ do: 'answer', id, value, again: addDays(today, days) });
-    const say = (/** @type {string} */ id, /** @type {string} */ value) => ({ do: 'answer', id, value });
     if (E != null && !started) {
-      // A test date the student gave, or the last usual day, has gone by.
+      // A test's date has gone by: a confirmed closing date, the usual months, or the day the student gave.
       for (const id of tests) {
-        const t = timing(id), p = plan(id), need = testNeed(items, id, E) || (required.includes(id) ? 'required' : ''), q = `sat:${id}:${E}`;
-        if (p?.status === 'taken' || need === 'not-required') continue;
-        const mine = p?.status !== 'considering' ? p?.targetDate : '', again = (t?.sittings ?? []).length > 0, over = mine ? mine < today : !!t && t.sitEnd < today && (p?.status === 'registered' || p?.status === 'planned' || need === 'required');
-        if (over) ask({ id: q, text: `Did you sit the ${id}?`, why: mine ? `You planned it for ${nice(mine)}.` : `The usual time to sit it for ${E} entry has passed.`, options: [
-          { value: 'yes', label: 'Yes', effects: [{ do: 'testPlan', test: id, status: 'taken', date: mine || '' }, say(q, 'yes'), { do: 'close', test: id }] },
-          { value: 'later', label: 'No, on a later date', effects: [{ do: 'testPlan', test: id, status: 'planned', date: '' }, later(q, 'later', 30)] },
-          { value: 'no', label: 'No, I missed it', effects: again ? [{ do: 'testPlan', test: id, status: 'planned', date: '' }] : [{ do: 'testPlan', test: id, status: 'considering', date: '' }, say(q, 'no')] },
-          { value: 'drop', label: 'I don’t need it now', effects: [say(q, 'drop'), { do: 'testPlan', test: id, status: 'considering', date: '' }, { do: 'close', test: id }] }] });
-        else if (t && (!mine || t.closed) && !['registered', 'taken'].includes(p?.status ?? '') && t.closes < today && t.sitEnd >= today && (need === 'required' || p?.status === 'planned' || asked.includes(id))) {
-          const r = `registered:${id}:${E}`;
-          ask({ id: r, text: `Did you register for the ${id}?`, why: `${need === 'required' || p?.status === 'planned' ? '' : 'Courses you saved asked for it last year. '}${t.closesSure ? 'Registration closed' : 'Registration usually closes by'} ${nice(t.closes)}.`, options: [
-            { value: 'yes', label: 'Yes', effects: [{ do: 'testPlan', test: id, status: 'registered', date: mine || '' }, say(r, 'yes'), { do: 'finish', type: 'test-book', test: id, outcome: 'booked' }] },
-            { value: 'no', label: 'No, I missed it', effects: again ? [{ do: 'testPlan', test: id, status: 'planned', date: '' }] : [say(r, 'no'), { do: 'finish', type: 'test-book', test: id, outcome: 'missed' }] },
-            { value: 'drop', label: 'I don’t need it', effects: [say(r, 'drop'), { do: 'finish', type: 'test-book', test: id, outcome: 'dropped' }] }] });
-        }
+        const x = status[id], p = plan(id), need = testNeed(items, id, E) || (required.includes(id) ? 'required' : '');
+        if (!x || x.said || !(need === 'required' || ['planned', 'registered'].includes(p?.status ?? '') || (!x.over && asked.includes(id)))) continue;
+        const open = ['ask', 'check'].includes(x.stage) || (x.stage === 'registered' && (x.over || x.unsure));
+        if (open) ask({ ...x.ask, again: x.stage !== 'later', leads: x.stage === 'ask' && !x.over && !x.some && daysBetween(today, x.sitFrom) <= RULES.testLeads });
       }
       // Applications whose date has gone by, one question for each country. Courses whose own date is still ahead aren't in doubt.
       for (const c of [...new Set(unsent.map(t => t.country))]) {
@@ -465,25 +555,25 @@
         const sent = (/** @type {any[]} */ l) => ({ do: 'application', ids: l.map(t => t.id), patch: { status: 'submitted', on: over } }), prepared = { do: 'close', prefix: `apply:${E}:` };
         ask({ id: q, again: true, leads: !!gone.length && !before && daysBetween(over, today) <= RULES.missedLeads, text: about.length === 1 ? `Did you apply to ${about[0].name}?` : `Did you apply to ${rest.length ? 'these' : 'your'} ${about.length} ${cal.label ? `${cal.label} ` : ''}courses?`,
           why: gone.length ? `The date was ${nice(over)}.${rest.length && about.length > 1 ? ` It was for ${joinAnd(about.map(t => t.name))}.` : ''}${still ? ` ${rest.length === 1 ? `${rest[0].name}’s` : 'For your others it'} is ${nice(still)}.` : ''}` : cal.rounds ? 'It takes applications in rounds, and most have usually closed by now.' : `${cal.label ? `${cal.label} applications` : 'Applications'} usually close by ${month(over)}.`, options: [
-          { value: 'yes', label: rest.length ? (mine.length === 2 ? 'Yes, to both' : 'Yes, to all of them') : 'Yes', effects: [sent(mine), say(q, 'yes'), prepared] },
-          ...(rest.length ? [{ value: 'only', label: about.length === 1 ? 'Only this one' : 'Only these', effects: [sent(about), say(q, 'only')] }] : []),
+          { value: 'yes', label: rest.length ? (mine.length === 2 ? 'Yes, to both' : 'Yes, to all of them') : 'Yes', effects: [sent(mine), answer(q, 'yes'), prepared] },
+          ...(rest.length ? [{ value: 'only', label: about.length === 1 ? 'Only this one' : 'Only these', effects: [sent(about), answer(q, 'only')] }] : []),
           { value: 'no', label: gone.length ? 'No' : 'Not yet', effects: [later(q, 'no', 45)] },
-          { value: 'drop', label: rest.length ? 'I’m not applying there' : 'I’m not applying', effects: [{ do: 'application', ids, patch: { status: 'not-applying', on: today } }, say(q, 'drop')] }] });
+          { value: 'drop', label: rest.length ? 'I’m not applying there' : 'I’m not applying', effects: [{ do: 'application', ids, patch: { status: 'not-applying', on: today } }, answer(q, 'drop')] }] });
       }
       // A date the student added, from their school or for themselves. Whether it was met decides everything after it.
       const own = passed.filter((/** @type {any} */ d) => asksItself(d)).pop();
       if (own && !saidSince(`met:${own.id}`, own.endDate ?? own.date)) {
         const q = `met:${own.id}`, mine = own.owner === 'me', aheadOf = unsent.map(t => dateOf(t.id).next).filter(Boolean).sort()[0];
         ask({ id: q, again: true, leads: !mine && !aheadOf && daysBetween(own.endDate ?? own.date, today) <= RULES.missedLeads && (unsent.length > 0 || !live.length), text: own.owner === 'school' ? 'Did you meet your school’s date?' : 'Did you do this in time?', why: `${own.title}, ${nice(own.date)}.`, options: [
-          { value: 'yes', label: 'Yes', effects: [{ do: 'deadlineDone', id: own.id }, say(q, 'yes'), ...(own.owner === 'school' ? [{ do: 'close', prefix: `apply:${E}:` }] : [])] },
-          mine ? { value: 'move', label: 'Not yet, change the date', effects: [{ do: 'go', to: 'profile' }] } : { value: 'no', label: 'No, I missed it', effects: [say(q, 'no')] },
-          { value: 'drop', label: 'It doesn’t matter now', effects: [say(q, 'drop')] }] });
+          { value: 'yes', label: 'Yes', effects: [{ do: 'deadlineDone', id: own.id }, answer(q, 'yes'), ...(own.owner === 'school' ? [{ do: 'close', prefix: `apply:${E}:` }] : [])] },
+          mine ? { value: 'move', label: 'Not yet, change the date', effects: [{ do: 'go', to: 'profile' }] } : { value: 'no', label: 'No, I missed it', effects: [answer(q, 'no')] },
+          { value: 'drop', label: 'It doesn’t matter now', effects: [answer(q, 'drop')] }] });
       }
       // Answers from universities, one course at a time.
       for (const t of waitingFor) {
         const a = app(t.id), q = `heard:${t.id}:${E}`;
         if (today < [addDays(a.on || today, RULES.resultDays), calendar(t.country).hear[0]].sort()[1]) continue;
-        const set = (/** @type {string} */ decision) => [{ do: 'application', ids: [t.id], patch: { decision, decidedOn: today } }, say(q, decision)];
+        const set = (/** @type {string} */ decision) => [{ do: 'application', ids: [t.id], patch: { decision, decidedOn: today } }, answer(q, decision)];
         ask({ id: q, text: `Have you heard from ${t.name}?`, why: a.decision === 'waitlist' ? 'You said you were on its waiting list.' : `You applied${a.on ? ` by ${nice(a.on)}` : ''}.`, options: [
           { value: 'offer', label: 'An offer', effects: set('offer') }, { value: 'conditional', label: 'An offer with conditions', effects: set('conditional') },
           { value: 'rejected', label: 'No place', effects: set('rejected') }, { value: 'waitlist', label: 'Waiting list', effects: [{ do: 'application', ids: [t.id], patch: { decision: 'waitlist', decidedOn: today } }, later(q, 'waitlist', 30)] },
@@ -493,7 +583,7 @@
       if (offers.length && !accepted.length && (!waitingFor.length || today >= first(E, 4))) {
         const q = `reply:${E}`;
         ask({ id: q, text: 'Which offer are you accepting?', why: 'The offer says when to reply. Altiora doesn’t know that date.', options: [
-          ...offers.slice(0, 5).map(t => ({ value: t.id, label: t.name, effects: [{ do: 'application', ids: [t.id], patch: { reply: 'accepted' } }, say(q, t.id)] })),
+          ...offers.slice(0, 5).map(t => ({ value: t.id, label: t.name, effects: [{ do: 'application', ids: [t.id], patch: { reply: 'accepted' } }, answer(q, t.id)] })),
           { value: 'undecided', label: 'I haven’t decided', effects: [later(q, 'undecided', 14)] }] });
       }
       if (finals && examsDone && !result) {
@@ -503,7 +593,7 @@
         const item = { id: q, again: out && (answers[q]?.on ?? '') < finals.day, leads: daysBetween(finals.ask, today) <= RULES.missedLeads, over: out && today === finals.day ? 'Results day' : 'Your results', text: 'Do you have your final results?',
           why: gradesIn ? 'You added final grades to My progress.' : out ? `Your results day ${today === finals.day ? 'is today' : `was ${nice(finals.day)}`}.` : finals.day ? `Your results day is ${nice(finals.day)}.` : !finals.resultsKnown ? 'Your exam board says when they come out.'
             : `They usually come out in ${soon}${finals.results[0].slice(0, 7) === finals.results[1].slice(0, 7) ? '' : ` or ${month(finals.results[1]).split(' ')[0]}`}. Your school has the exact day.`, options: [
-            { value: 'met', label: accepted.length ? 'Yes, and they meet my offer' : 'Yes, about what I expected', effects: [say(q, 'met')] }, { value: 'missed', label: accepted.length ? 'Yes, below my offer' : 'Yes, lower than I hoped', effects: [say(q, 'missed')] },
+            { value: 'met', label: accepted.length ? 'Yes, and they meet my offer' : 'Yes, about what I expected', effects: [answer(q, 'met')] }, { value: 'missed', label: accepted.length ? 'Yes, below my offer' : 'Yes, lower than I hoped', effects: [answer(q, 'missed')] },
             { value: 'not-yet', label: 'Not yet', effects: [later(q, 'not-yet', again)] }] };
         if (today >= finals.ask || gradesIn) ask(item);
         // Results can come early, or between two times of asking, so the student can always say they have them.
@@ -512,21 +602,21 @@
       if (today >= addDays(accepted.length ? calendar(accepted[0].country).start[0] : `${E}-09-01`, 14)) {
         const q = `started:${E}`;
         ask({ id: q, text: 'Have you started university?', why: `You planned to start in ${E}.`, options: [
-          { value: 'started', label: 'Yes', effects: [say(q, 'started')] }, { value: 'soon', label: 'Not yet, but soon', effects: [later(q, 'soon', 14)] }, { value: 'next', label: `I’m aiming for ${E + 1}`, effects: [say(q, 'next'), say(`finals:${E + 1}`, String(finals?.year ?? E)), { do: 'entryYear', year: E + 1 }] },
-          { value: 'other', label: 'I’m doing something else', effects: [say(q, 'other')] }] });
+          { value: 'started', label: 'Yes', effects: [answer(q, 'started')] }, { value: 'soon', label: 'Not yet, but soon', effects: [later(q, 'soon', 14)] }, { value: 'next', label: `I’m aiming for ${E + 1}`, effects: [answer(q, 'next'), answer(`finals:${E + 1}`, String(finals?.year ?? E)), { do: 'entryYear', year: E + 1 }] },
+          { value: 'other', label: 'I’m doing something else', effects: [answer(q, 'other')] }] });
       }
       // Grades entered long ago: time alone doesn't change them, so ask.
       // A plan from before Altiora kept that date is as old as its year group.
       const on = profile.predictedOn || (profile.yearSetAt ?? '').slice(0, 10);
       if (profile.predictedGrades && on && finals && today < finals.from && !term.isBreak && daysBetween(on, today) >= RULES.gradesStaleDays && term.from > on) {
         ask({ id: `grades:${term.id}`, text: 'Are your predicted grades still the same?', why: profile.predictedOn ? `You last told Altiora on ${nice(on)}.` : 'You haven’t changed them for a while.', options: [
-          { value: 'same', label: 'Still the same', effects: [{ do: 'gradesConfirmed' }, say(`grades:${term.id}`, 'same')] },
+          { value: 'same', label: 'Still the same', effects: [{ do: 'gradesConfirmed' }, answer(`grades:${term.id}`, 'same')] },
           { value: 'changed', label: 'They’ve changed', effects: [{ do: 'go', to: 'profile' }] },
-          { value: 'unsure', label: 'I’m not sure', effects: [say(`grades:${term.id}`, 'unsure')] }] });
+          { value: 'unsure', label: 'I’m not sure', effects: [answer(`grades:${term.id}`, 'unsure')] }] });
       }
       if (!settled && m != null && m <= sys.chosenBy + 3 && (profile.subjects ?? []).length) {
         ask({ id: 'subjects', text: 'Are your subjects settled?', why: 'Some courses need particular ones, and changing gets harder later.', options: [
-          { value: 'settled', label: 'Yes', effects: [say('subjects', 'settled')] }, { value: 'open', label: 'Still deciding', effects: [later('subjects', 'open', 45)] },
+          { value: 'settled', label: 'Yes', effects: [answer('subjects', 'settled')] }, { value: 'open', label: 'Still deciding', effects: [later('subjects', 'open', 45)] },
           { value: 'changed', label: 'They’ve changed', effects: [{ do: 'go', to: 'profile' }] }] });
       }
     }
@@ -544,7 +634,7 @@
 
     // One that decides everything after it comes first, then results, because Home opens only the first.
     const showing = [...qs].sort((a, b) => Number(!!b.leads) - Number(!!a.leads)).slice(0, RULES.questions).sort((a, b) => Number(!!b.leads) - Number(!!a.leads) || Number(b.id.startsWith('results')) - Number(a.id.startsWith('results')));
-    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, resultsQuestion: unasked, questions: showing, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn, missed, closing: Object.fromEntries(live.map(t => [t.id, dateOf(t.id)])),
+    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, resultsQuestion: unasked, questions: showing, tests: status, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn, missed, closing: Object.fromEntries(live.map(t => [t.id, dateOf(t.id)])),
       calendars, apply, finals, chosenBy: sys.chosenBy, predicts: !!sys.predicts,
       facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, resultsDue: !!finals && !result && (gradesIn || today >= finals.ask), noResults: !!finals && answers[`results:${finals.year}`]?.value === 'not-yet', examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
         // Every usual window has closed, nothing is waiting, and no place is held.

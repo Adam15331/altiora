@@ -67,7 +67,7 @@ function wordsTo([box, stop]) {
 /** Runs in the page: the filled buttons on show, and where the first one ends. */
 function filled() {
   scrollTo(0, 0);
-  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is([data-main], .home-next__btn--primary, .fo-btn--primary)')).filter(e => e.checkVisibility() && e.getClientRects().length);
+  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is(button, summary, a)')).filter(e => e.checkVisibility() && e.getClientRects().length && (e.matches('[data-main], .home-next__btn--primary, .fo-btn--primary') || ['rgb(16, 62, 51)', 'rgb(220, 240, 153)'].includes(getComputedStyle(e).backgroundColor)));
   return { text: all.map(e => e.textContent?.trim()), bottom: all[0]?.getBoundingClientRect().bottom ?? 0, screen: innerHeight, wide: document.documentElement.scrollWidth > window.innerWidth };
 }
 
@@ -197,7 +197,7 @@ test('what they came for is in the first advice, and if something else leads, it
   const none = { yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2027, subjects: [], predictedGrades: null };
   const first = async (/** @type {any} */ profile, /** @type {string} */ on) => {
     const { p, close } = await open(student({ ...none, ...profile }, { shortlist: [], planItems: [] }), { on });
-    const out = { title: await p.locator('#homeNow').innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), theirs: (await p.locator('[data-came] button').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.getAttribute('aria-label')))).join(''), all: await p.locator('#panel-home').innerText() };
+    const out = { title: await p.locator('#panel-home .alt-focus h2').first().innerText(), note: (await p.locator('[data-came]').allInnerTexts()).join(''), theirs: (await p.locator('[data-came] button').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.getAttribute('aria-label')))).join(''), all: await p.locator('#panel-home').innerText() };
     if (out.note && await p.locator('[data-came] button').count()) { await p.locator('[data-came] button').click(); await p.locator(':is(#panel-task, #panel-check):not(.hidden)').waitFor(); }
     await close();
     return out;
@@ -213,8 +213,8 @@ test('what they came for is in the first advice, and if something else leads, it
   assert.match(open_.title, /Register for the ESAT/);
   assert.match(open_.all, /Registration closes on 21 December 2026\. Oxford and Cambridge applicants sit in October/);
   const shut = await first(esat, '2026-12-23');
-  assert.match(shut.note, /Registration for the ESAT closed on 21 December 2026/);
-  assert.match(shut.all, /Did you register for the ESAT\?/);
+  assert.match(shut.title, /Did you register for the ESAT\?/, 'what they came for, asked first: the answer decides everything else about it');
+  assert.match(shut.all, /Registration closed on 21 December 2026/);
 });
 
 test('nothing being filled in or tabbed to is left under the top bar or the change note', async () => {
@@ -398,7 +398,7 @@ test('coming back: what changed, where they stand and what’s next, before anyt
   const item = (/** @type {string} */ key, /** @type {any} */ more) => ({ id: key, key, type: 'own', area: 'academics', text: key, minutes: 20, origin: 'student', status: 'open', addedOn: '2026-12-10', dueDate: '2026-12-15', targetIds: [], requirementIds: [], pinned: true, ...more });
   const { p, close } = await open(student({}, { planItems: [item('Read chapter 3', { done: true, doneOn: '2026-12-16' }), item('Finish the worksheet', {})], meta: { hasOnboarded: true, lastVisit: '2026-12-16T18:00:00Z' } }));
   const since = await p.locator('[data-since]').innerText();
-  assert.match(since, /^Since Wed,? 16 Dec: 1 step finished/);
+  assert.match(since, /^Since Wed,? 16 Dec: 1 step now done/);
   assert.match(since, /1 step late/);
   const top = await p.evaluate(() => ['[data-next]', '[data-since]', '[data-where]', '[data-journey]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
   assert.deepEqual([...top].sort((a, b) => a - b), top, 'the next step, what changed, what follows, then where they stand');

@@ -1489,76 +1489,18 @@ function rerenderCurrentView() {
  * The page opens with the single most consequential fact about the
  * application (the shortlist's balance), then the work. Tasks are
  * DERIVED from the saved shortlist; ids are stable and meaning-derived
- * ("test-reg:ESAT+TMUA+TARA"), so ticks survive shortlist edits.
+ * ("test-reg:ESAT"), so ticks survive shortlist edits.
  *
- * Timing is always a TYPICAL WINDOW from the verified admissionTestInfo
- * layer — never a hardcoded calendar date. Now/Soon/Later buckets are
- * computed from those windows' months against today's month, so the
- * grouping stays correct as the cycle turns without any date literals.
+ * What a test's line says comes from lifecycle.js: official dates where
+ * Altiora has them, otherwise the usual months, which are never called
+ * a deadline or a closed door.
  *
  * Deliberately NOT here: any instruction to drop or swap a specific
  * course, any quantified "effort saved", any invented score target.
  * The load is stated; the choice is the student's.
  * ═══════════════════════════════════════════════════════════════ */
 
-const MONTH_NAMES = ['january','february','march','april','may','june',
-                     'july','august','september','october','november','december'];
-
-// First month named in a window string → 1-12, or null. Reads the EXISTING
-// verified window prose; invents nothing.
-function firstMonthIn(str) {
-  const m = String(str ?? '').toLowerCase().match(
-    /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/);
-  return m ? MONTH_NAMES.indexOf(m[1]) + 1 : null;
-}
-
-// Cycle-relative urgency bucket: 0 Now · 1 Soon · 2 Later. A window that
-// opened in the last few months counts as Now (it is open, act on it).
-function cycleBucket(cycleMonth, nowMonth) {
-  if (cycleMonth == null) return 2;
-  const off = (cycleMonth - nowMonth + 12) % 12;
-  if (off >= 9 || off <= 1) return 0;
-  if (off <= 4) return 1;
-  return 2;
-}
-const BUCKET_LABELS = ['Now', 'Soon', 'Later'];
-
 const testInfoFor = t => (typeof admissionTestInfo !== 'undefined') ? admissionTestInfo[t] : null;
-
-// Tests that share a registration body AND the same opening month are ONE
-// action, not N near-identical rows. Grouping key is derived from the data
-// (provider or official host + regOpensMonth), never hand-listed.
-function groupedTests(tests) {
-  const groups = new Map();
-  tests.forEach(t => {
-    const i = testInfoFor(t);
-    let host = '';
-    try { host = i ? new URL(i.officialUrl).hostname : ''; } catch (_) { host = ''; }
-    const key = `${i?.provider ?? host}|${i?.regOpensMonth ?? 'x'}`;
-    groups.set(key, [...(groups.get(key) ?? []), t]);
-  });
-  return [...groups.values()]
-    .map(members => members.slice().sort())
-    .sort((a, b) => (testInfoFor(a[0])?.regOpensMonth ?? 98) - (testInfoFor(b[0])?.regOpensMonth ?? 98)
-      || a[0].localeCompare(b[0]));
-}
-
-// The shared window sentence for a group, naming any member that differs
-// rather than flattening the difference away.
-function sharedWindowText(members, key) {
-  const vals = members.map(t => [t, testInfoFor(t)?.[key]]).filter(([, v]) => v);
-  if (!vals.length) return null;
-  const uniq = [...new Set(vals.map(([, v]) => v))];
-  if (uniq.length === 1) return uniq[0];
-  const base = uniq.slice().sort((a, b) => a.length - b.length)[0];
-  const extras = vals.filter(([, v]) => v !== base).map(([t, v]) => {
-    const name = testInfoFor(t)?.name ?? t;
-    // Only the part that differs — no repeating the shared sentence.
-    const extra = v.startsWith(base) ? v.slice(base.length).replace(/^[\s.,;·—-]+/, '') : v;
-    return `${name} also: ${extra}`;
-  });
-  return `${base} (${extras.join('; ')})`;
-}
 
 /* ─── Why a test is on the list ────────────────────────────────
  * Four strands, all either the student's OWN data or transcribed from the
@@ -1571,12 +1513,15 @@ function sharedWindowText(members, key) {
  * ─────────────────────────────────────────────────────────────── */
 
 // A compact, recognisable course label: "Oxford Engineering Science".
-function courseShortLabel(c) {
-  const uni = String(c.university || '')
+function shortUniversity(c) {
+  return String(c.university || '')
     .replace(/^(The\s+)?University of\s+/i, '')
     .replace(/\s+University$/i, '')
     .replace(/^Imperial College London$/i, 'Imperial')
     .replace(/^London School of Economics.*$/i, 'LSE');
+}
+function courseShortLabel(c) {
+  const uni = shortUniversity(c);
   // Drop the trailing degree designation — it adds length, not recognition.
   const name = String(c.name || '')
     .replace(/\s+\(?(B[A-Z][a-z]?|M[A-Z][a-z]{1,4}|LLB|MBChB|MBBS|BEng|MEng|BSc|MSci|BA)\b[\w/()]*\)?\s*$/,'')
@@ -1666,86 +1611,73 @@ function testLinks(members, opts = {}) {
   return out;
 }
 
-// Ordered task list for the current shortlist.
-function applyingTasks(savedCourses, opts = {}) {
-  const nowMonth = opts.nowMonth ?? (new Date().getMonth() + 1);
-  const tests = [...new Set(savedCourses.flatMap(c => Array.isArray(c.admissionTests) ? c.admissionTests : []))];
-  const groups = groupedTests(tests);
-  const tasks = [];
+/* Every line of the checklist, each in one of four places:
+ *   now    can be done today
+ *   ask    a date has gone by, and only the student knows what happened
+ *   ahead  not yet, with what to wait for
+ *   done   finished, or not needed
+ * A test is one line, which changes as registration opens, closes and is answered. What it says comes from
+ * lifecycle.js tests: the same record Home, My plan, the printed summary and shared copies read. */
+function applyingTasks(savedCourses, yrs) {
+  const preview = yrs != null && yrs >= 1, life = AltioraGuide.position().life, today = isoToday(), tasks = [];
+  const sent = AltioraState.getJourney().applications;
+  const codes = [...new Set([...savedCourses.flatMap(c => (Array.isArray(c.admissionTests) ? c.admissionTests : []).filter(t => !AltioraCounsel.testOver(sent[c.id], t))), ...Object.values(life.tests).filter(x => x.wanted).map(x => x.test)])]
+    .sort((a, b) => (testInfoFor(a)?.regOpensMonth ?? 98) - (testInfoFor(b)?.regOpensMonth ?? 98) || a.localeCompare(b));
 
-  // 1. Register — one task per shared-registration group.
-  groups.forEach(members => {
-    const infos = members.map(testInfoFor);
-    const names = members.map((t, i) => infos[i]?.name ?? t);
-    const win = sharedWindowText(members, 'typicalRegistrationWindow');
-    const provider = infos.find(i => i?.provider)?.provider;
-    const many = members.length > 1;
-    tasks.push({
-      id: `test-reg:${members.join('+')}`,
-      seq: 1, seqLabel: 'Register for tests',
-      cycleMonth: infos.find(i => i?.regOpensMonth)?.regOpensMonth ?? firstMonthIn(win),
-      label: many ? `Register for your admission tests (${names.join(', ')})`
-                  : `Register for ${names[0]}`,
-      detail: win
-        ? `${many ? 'One registration covers all of them' : 'Registration'}${provider && many ? ` via ${provider}` : ''} — ${win}. Typical window; confirm the exact dates.`
-        : 'Check the official site for this cycle’s registration window.',
-      needs:       testNeedsLine(members, savedCourses),
-      whatItIs:    testWhatLine(members),
-      consequence: testConsequenceLine(members),
-      links:       testLinks(members),
-      checkedInfos: infos,
-      liveEarly: true,   // registration opens before the application year
-    });
+  // 1. The tests.
+  codes.forEach(code => {
+    const info = testInfoFor(code), st = life.tests[code] ?? null, name = info?.name ?? st?.name ?? code;
+    const base = {
+      seq: 1, test: code, needs: testNeedsLine([code], savedCourses), whatItIs: testWhatLine([code]), checkedInfos: [info],
+      links: testLinks([code]).length ? testLinks([code]) : st?.link.url ? [{ url: st.link.url, label: 'Official site' }] : [],
+    };
+    const add = (id, place, label, short, more = {}) => tasks.push({ id: `${id}:${code}`, place, label, short, ...base, ...more });
+    // A test Altiora has no dates for at all: its own page is the only answer.
+    if (!st) { add('test-reg', preview ? 'ahead' : 'now', `Register for the ${name}`, info ? `Registration ${info.typicalRegistrationWindow}. Check the official page.` : 'Check the official page for dates.'); return; }
+    const left = st.closes ? AltioraDeadlines.daysBetween(today, st.closes) : null;
+    const register = { consequence: testConsequenceLine([code]), due: left != null && left <= APPLYING_SOON ? left : null };
+    if (st.unsure || ['ask', 'check'].includes(st.stage)) {
+      // The student said "not yet" and no date is confirmed: the official page has to say.
+      if (st.said === 'no') add('test-reg', 'now', `Check whether ${name} registration is still open`, st.line, { question: st.ask, change: true, check: st.link.url });
+      else add('test-ask', 'ask', st.ask.text, st.ask.why, { question: st.ask });
+    }
+    // Missed for some courses, or for all of them. Only the courses it affects are named.
+    if (st.stage === 'missed' || st.missedFor.length) add('test-late', 'now', `You missed the ${name}${st.some ? ` for ${joinNames(st.missedFor.map(c => c.name))}` : ''}`, st.gone, { late: AltioraGuide.lateStep(code), question: st.ask, change: true });
+    if (st.stage === 'open' || (st.some && st.stage === 'ask')) add('test-reg', 'now', `Register for the ${name}`, st.register, register);
+    if (st.stage === 'before') add('test-reg', 'ahead', `Register for the ${name}`, st.line);
+    if (st.stage === 'registered' && !st.unsure && !st.over) add('test-sit', st.sitFrom <= today ? 'now' : 'ahead', `Sit the ${name}`, st.line + (st.lost.length ? ` ${joinNames(st.lost.map(c => c.name))} asked for an earlier sitting.` : ''));
+    if (st.stage === 'later') add('test-sit', 'ahead', `Sit the ${name}`, st.line, { question: st.ask, change: true });
+    if (st.stage === 'taken') add('test-sit', 'done', `Sit the ${name}`, '');
+    if (st.stage === 'dropped') add('test-reg', 'done', `You don’t need the ${name}`, '', { question: st.ask, change: true });
   });
 
-  // 2. Sit — same grouping.
-  groups.forEach(members => {
-    const infos = members.map(testInfoFor);
-    const names = members.map((t, i) => infos[i]?.name ?? t);
-    const win = sharedWindowText(members, 'typicalTestWindow');
-    tasks.push({
-      id: `test-sit:${members.join('+')}`,
-      seq: 2, seqLabel: 'Sit the tests',
-      cycleMonth: firstMonthIn(win),
-      label: members.length > 1 ? `Sit your admission tests (${names.join(', ')})` : `Sit ${names[0]}`,
-      detail: win ? `Test ${win}. Typical window — registration closes before it.`
-                  : 'Check the official site for this cycle’s test window.',
-      needs:    testNeedsLine(members, savedCourses),
-      whatItIs: testWhatLine(members),
-      // The missed-deadline consequence belongs to registration, not sitting.
-      links:    testLinks(members, { prepOnly: true }),
-      checkedInfos: infos,
-    });
-  });
-
-  // 3. The application itself.
+  // 2. The application itself.
   const entryCount = (typeof AltioraState !== 'undefined') ? AltioraState.getAchievements().length : 0;
   tasks.push({
-    id: 'app:grades', seq: 3, seqLabel: 'Your application', cycleMonth: null,
+    id: 'app:grades', seq: 3,
     label: 'Confirm your predicted grades with your school',
     detail: 'What your school submits is what universities see — check it matches what you entered here.',
     link: null,
   });
   tasks.push({
-    id: 'app:statement', seq: 3, seqLabel: 'Your application', cycleMonth: null,
+    id: 'app:statement', seq: 3,
     label: 'Draft your personal statement',
     // Factual state of the story bank — no quota, no readiness score.
     detail: entryCount
       ? `You have ${entryCount} story ${entryCount === 1 ? 'entry' : 'entries'} to draw on.`
-      : 'Your story bank is empty — add a few entries first, they’re the raw material.',
+      : 'Start by adding a few things you’ve done.',
     link: null,
     action: { mode: 'story', label: entryCount ? 'Open your story' : 'Start your story' },
-    liveEarly: true,   // story-building is genuinely live in any year
   });
   tasks.push({
-    id: 'app:references', seq: 3, seqLabel: 'Your application', cycleMonth: null,
+    id: 'app:references', seq: 3,
     label: 'Ask for your reference',
     detail: 'Referees need notice. Ask early rather than in the week the form closes.',
     link: null,
   });
 
-  // 4. Deadlines, per country actually on the list. Month-level SHAPES only,
-  // each ending in confirm-officially.
+  // 3. Deadlines, for each country with a course Altiora has no confirmed date for. Month-level SHAPES only,
+  // each ending in confirm-officially. A course with a confirmed date shows it on its own line.
   const DEADLINE_SHAPE = {
     UK: 'Medicine, dentistry, veterinary and Oxford/Cambridge courses typically close in mid-October; most other UK courses in mid-January. Both shift year to year — confirm the exact date on UCAS and each course page.',
     US: 'Many early-application deadlines (early action/decision) typically fall around early November, with regular decision later. Every university sets its own — confirm on each admissions page.',
@@ -1754,134 +1686,78 @@ function applyingTasks(savedCourses, opts = {}) {
     HK: 'Application windows are set per university, with separate local and international routes. Confirm on each admissions page.',
   };
   const DEADLINE_ORDER = { UK: 0, US: 1 };
-  const countries = [...new Set(savedCourses.map(c => c.country))]
+  const open = savedCourses.filter(c => { const x = life.closing?.[c.id]; return !x?.next && !x?.last; });
+  const countries = [...new Set(open.map(c => c.country))]
     .sort((a, b) => (DEADLINE_ORDER[a] ?? 8) - (DEADLINE_ORDER[b] ?? 8)
       || (COUNTRY_LABELS[a] ?? a).localeCompare(COUNTRY_LABELS[b] ?? b));
   countries.forEach(k => {
-    const label = COUNTRY_LABELS[k] ?? k;
-    const shape = DEADLINE_SHAPE[k] ?? 'Each university sets its own dates — confirm on every course page on your list.';
+    const label = COUNTRY_LABELS[k] ?? k, many = open.filter(c => c.country === k).length !== 1;
     tasks.push({
-      id: `deadline:${k}`, seq: 4, seqLabel: 'Deadlines',
-      cycleMonth: firstMonthIn(shape),   // read back from the same sentence
-      label: `Confirm exact deadlines for your ${label} course${savedCourses.filter(c => c.country === k).length === 1 ? '' : 's'} on official pages`,
-      detail: shape,
-      link: null,
+      id: `deadline:${k}`, seq: 4,
+      label: `Find the closing date${many ? 's' : ''} for your ${label} course${many ? 's' : ''}`,
+      detail: DEADLINE_SHAPE[k] ?? 'Each university sets its own dates — confirm on every course page on your list.',
     });
   });
 
-  // The generic application tasks have no window of their own; they belong
-  // with the earliest deadline on the list.
-  const earliestDeadline = tasks.filter(t => t.seq === 4 && t.cycleMonth != null)
-    .reduce((m, t) => (m == null ? t.cycleMonth : Math.min(m, t.cycleMonth)), null);
-  tasks.forEach(t => { if (t.seq === 3 && t.cycleMonth == null) t.cycleMonth = earliestDeadline; });
-
-  tasks.forEach(t => { t.bucket = cycleBucket(t.cycleMonth, nowMonth); });
+  // What the student ticked or recorded is done, wherever it was. In a preview only the story can start early.
+  tasks.forEach(t => {
+    if (!t.question && AltioraGuide.checklistDone(t.id)) t.place = 'done';
+    t.place ??= preview && t.id !== 'app:statement' ? 'ahead' : 'now';
+  });
   return tasks;
 }
+const APPLYING_SOON = 21;   // days: a confirmed closing date this near is marked as urgent
+const joinNames = l => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
 
-// The Applying checklist for this student: every task, minus tests sat after
-// offers (afterOffersOnly — STEP) for a student who applies later. The ONE
-// list both the checklist and the test-load line are derived from.
-function applyingChecklistTasks(savedCourses, yrs) {
-  const preview = yrs != null && yrs >= 1;
-  return applyingTasks(savedCourses).filter(t => !(preview && afterOffersOnly(t)));
+// Where the applications are: how much of each stage is done, and the stage the student is in.
+// Counts of what they ticked and recorded, never a score.
+function applyingStages(tasks, yrs) {
+  const preview = yrs != null && yrs >= 1, live = tasks.filter(t => t.seq < 4 && t.id.slice(0, 9) !== 'test-late');
+  const apps = Object.values(AltioraGuide.applications()).flat().filter(a => a.status !== 'not-applying'), sent = apps.filter(a => a.status === 'submitted');
+  const count = (n, of) => ({ n, of, text: of ? `${n} of ${of}` : '' });
+  const stages = [
+    { id: 'prepare', label: 'Prepare', ...count(live.filter(t => t.place === 'done').length, live.length) },
+    { id: 'send', label: 'Send', ...count(sent.length, apps.length) },
+    { id: 'decide', label: 'Decisions', ...count(sent.filter(a => a.decision).length, sent.length) },
+    { id: 'enrol', label: 'Enrol', ...count(apps.filter(a => a.reply === 'accepted').length ? 1 : 0, sent.some(a => ['offer', 'conditional'].includes(a.decision)) ? 1 : 0) },
+  ];
+  const now = preview ? 0 : stages[3].n ? 3 : apps.length && sent.length === apps.length ? 2 : sent.length || (stages[0].of && stages[0].n === stages[0].of) ? 1 : 0;
+  // Everything is sent: whatever wasn't ticked before that no longer matters.
+  if (now > 1) stages.slice(0, now).forEach(x => { x.text = 'Done'; x.n = x.of = 1; });
+  return { stages, now, preview };
+}
+function applyingPathHtml({ stages, now, preview }) {
+  return stages.map((x, i) => `<li${i === now ? ' aria-current="step"' : ''}${i < now ? ' data-over' : ''}><strong>${x.label}</strong><span class="alt-meta">${i === 0 || !preview ? x.text || 'Later' : 'Later'}</span></li>`).join('');
 }
 
-// Distinct admission tests in that checklist (from its registration tasks).
-function checklistTestCodes(tasks) {
-  return [...new Set(tasks.filter(t => t.id.startsWith('test-reg:')).flatMap(t => t.id.slice('test-reg:'.length).split('+')))];
+// The lines of the checklist by what the student can do with them: what only they can answer, what else is open today,
+// what is coming, and what is finished. The step already at the top of the page isn't repeated.
+function applyingListsHtml(tasks, { top = '', open = new Set() } = {}) {
+  const at = place => tasks.filter(t => t.place === place && t.id !== top).sort((a, b) => (a.due ?? 999) - (b.due ?? 999));
+  const list = (l, id) => `<ul class="alt-apps" data-app-list="${id}">${l.map(t => applyingTaskHtml(t, open)).join('')}</ul>`;
+  const part = (l, id, title) => (l.length ? `<h3 class="alt-part__sub" id="apps-${id}">${title}</h3>${list(l, id)}` : '');
+  const ask = at('ask'), now = at('now'), ahead = at('ahead'), done = at('done');
+  return part(ask, 'ask', 'Tell Altiora') + part(now, 'now', top ? 'You can also do' : 'You can do now') + part(ahead, 'ahead', 'Coming up')
+    + (done.length ? `<details class="alt-more" data-app-more="done"${open.has('done') ? ' open' : ''}><summary>Done (${done.length})</summary><div class="alt-more__body">${list(done, 'done')}</div></details>` : '');
 }
 
-// One factual load observation. States the load; never recommends dropping
-// or swapping a course, never quantifies effort saved.
-function testLoadNoteHtml(tasks) {
-  const n = checklistTestCodes(tasks).length;
-  if (n < 2) return '';
-  const text = n >= 3
-    ? `Your list needs ${n} different admission tests — that's a heavy prep load alongside term-time study.`
-    : `Your list needs ${n} different admission tests — each has its own format and preparation.`;
-  return `<p class="applying-diag__load">${esc(text)}</p>`;
-}
-
-// Direct projection of state → the checklist DOM.
-function renderApplyingChecklist() {
-  const host = $('applyingChecklist');
-  if (!host) return;
-  const saved = savedCourses();
-  const yrs = studentYears();
-  const preview = yrs != null && yrs >= 1;
-  // Tests sat after offers (afterOffersOnly — STEP) belong to the
-  // application year: a student who applies later doesn't see them yet.
-  const tasks = applyingChecklistTasks(saved, yrs);
-
-  // In preview the sequence is what matters; in the application year it's
-  // urgency. Actionable-in-preview items are the genuinely live ones.
-  const isLive = t => applyingTaskIsLive(t, yrs);
-  const actionable = tasks.filter(isLive);
-  const doneCount = actionable.filter(t => AltioraGuide.checklistDone(t.id)).length;
-
-  const countEl = $('applyingChecklistCount');
-  if (countEl) countEl.textContent = preview
-    ? (actionable.length ? `${doneCount}/${actionable.length} you can do now` : '')
-    : (tasks.length ? `${doneCount}/${tasks.length} done` : '');
-
-  const groups = [];
-  const push = (name, t) => {
-    const g = groups.find(x => x.name === name);
-    (g ? g : (groups.push({ name, items: [] }), groups[groups.length - 1])).items.push(t);
-  };
-  if (preview) {
-    // Number only the sections actually shown, from 1 — not the fixed seq
-    // (a list with no test courses starts at "Your application", not "3 · …").
-    const shownSeqs = [...new Set(tasks.map(t => t.seq))].sort((a, b) => a - b);
-    tasks.slice().sort((a, b) => a.seq - b.seq)
-      .forEach(t => push(`${shownSeqs.indexOf(t.seq) + 1} · ${t.seqLabel}`, t));
-  } else {
-    tasks.slice()
-      .sort((a, b) => a.bucket - b.bucket || a.seq - b.seq)
-      .forEach(t => push(BUCKET_LABELS[t.bucket], t));
-  }
-
-  host.innerHTML = groups.map(g => `
-    <div class="applying-task-group">
-      <span class="applying-task-group__label">${esc(g.name)}</span>
-      ${g.items.map(t => applyingTaskHtml(t, isLive(t))).join('')}
-    </div>`).join('');
-}
-
-// Is a task actionable for this student now? In the application year every
-// task is; in a preview year only the genuinely early ones (registration for
-// a Year-12-equivalent student, and story-building). Shared by Applying and
-// My plan so the two can never disagree.
-function applyingTaskIsLive(t, yrs) {
-  const preview = yrs != null && yrs >= 1;
-  return !preview || (!!t.liveEarly && (t.id.startsWith('test-reg:') ? yrs === 1 : true));
-}
-
-// One checklist item, exactly as the Applying panel shows it. Live items are
-// tickable (the delegated [data-app-task] handler saves the tick).
-function applyingTaskHtml(t, live) {
-  const done = live && AltioraGuide.checklistDone(t.id);   // the same record as My plan and Your profile
-  const cls = `applying-task${done ? ' applying-task--done' : ''}${live ? '' : ' applying-task--preview'}`;
-  const box = live
-    ? `<input type="checkbox" class="applying-task__box" data-app-task="${esc(t.id)}"${done ? ' checked' : ''}>`
-    : `<span class="applying-task__marker" aria-hidden="true">·</span>`;
-  return `
-        <${live ? 'label' : 'div'} class="${cls}">
-          ${box}
-          <span class="applying-task__body">
-            <span class="applying-task__label">${esc(t.label)}</span>
-            <span class="applying-task__detail">${esc(t.detail)}</span>
-            ${t.whatItIs ? `<span class="applying-task__what">${esc(t.whatItIs)}</span>` : ''}
-            ${t.needs ? `<span class="applying-task__needs">${esc(t.needs)}</span>` : ''}
-            ${t.consequence ? `<span class="applying-task__consequence">${esc(t.consequence)}</span>` : ''}
-            ${t.checkedInfos ? `${testInfoCheckedHtml(t.checkedInfos)}${testTaskSourcesHtml(t)}` : ''}
-            ${(t.links || []).length && live ? `<span class="applying-task__links">${
-              t.links.map(l => `<a class="applying-task__link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} →</a>`).join('')
-            }</span>` : ''}
-            ${t.action && live ? `<button type="button" class="applying-task__link applying-task__action" data-go-tool="${esc(t.action.mode)}">${esc(t.action.label)} →</button>` : ''}
-          </span>
-        </${live ? 'label' : 'div'}>`;
+// One line. What can be done has a circle to tick; what is coming has none, so it never looks like something to do today.
+function applyingTaskHtml(t, open) {
+  const done = t.place === 'done', tick = !t.question && !t.late && (done || t.place === 'now'), by = `app-${t.id.replace(/\W/g, '-')}`;
+  const due = t.due == null ? '' : `<span class="alt-due">${t.due === 0 ? 'Closes today' : t.due === 1 ? 'Closes tomorrow' : `Closes in ${t.due} days`}</span>`;
+  const words = `<span><span class="alt-row__title" id="${by}">${esc(t.label)}</span>${due}${(t.short || t.action) && !done ? `<span class="alt-meta">${esc(t.short || t.detail)}</span>` : ''}</span>`;
+  const links = (t.links || []).map(l => `<a class="alt-link alt-link--tap" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('');
+  const more = [t.action ? '' : t.detail, t.whatItIs, t.needs, t.consequence].filter(Boolean).map(x => `<p class="alt-text">${esc(x)}</p>`).join('')
+    + (t.checkedInfos?.some(Boolean) ? `<p class="reqs__meta">${testInfoCheckedHtml(t.checkedInfos)}${testTaskSourcesHtml(t)}</p>` : '') + (links ? `<div class="alt-row__acts">${links}</div>` : '');
+  const fold = (id, title, body) => `<details class="alt-more alt-more--small" data-app-more="${esc(id)}"${open.has(id) ? ' open' : ''}><summary>${title}<span class="alt-sr">: ${esc(t.label)}</span></summary><div class="alt-more__body">${body}</div></details>`;
+  const answers = t.question ? AltioraGuide.answersHtml(t.question, by) : '';
+  return `<li class="alt-app${done ? ' alt-app--done' : ''}" data-app-row="${esc(t.id)}">
+      ${tick ? `<label class="alt-check"><input type="checkbox" data-app-task="${esc(t.id)}"${done ? ' checked' : ''}>${words}</label>` : `<div class="alt-check alt-check--${t.place === 'ask' ? 'ask' : 'later'}">${words}</div>`}
+      ${t.check ? `<a class="alt-link alt-link--tap" href="${esc(t.check)}" target="_blank" rel="noopener noreferrer">Check the official site</a>` : ''}
+      ${t.late ? AltioraGuide.textLink('task', 'See my options', t.late, `See my options for the ${t.test}`) : ''}
+      ${t.action && !done ? `<button type="button" class="alt-link alt-link--tap" data-app-go="${esc(t.action.mode)}">${esc(t.action.label)}</button>` : ''}
+      ${t.question && !t.change ? answers : ''}
+      ${t.change ? fold(`${t.id}:change`, 'Change', answers) : more && !done ? fold(t.id, 'Details', more) : ''}</li>`;
 }
 
 /* ─── Deadlines and the calendar file ────────────────────────
@@ -1945,115 +1821,56 @@ function wireApplyingChecklist() {
     const box = e.target.closest?.('[data-app-task]');
     if (!box) return;
     AltioraGuide.tickChecklist(box.dataset.appTask, box.checked);
+    renderApplyingPanel();
+    document.querySelector(`[data-app-task="${CSS.escape(box.dataset.appTask)}"]`)?.focus({ preventScroll: true });   // the list was drawn again
   });
   document.addEventListener('click', e => {
-    const btn = e.target.closest?.('.applying-task__action');
-    if (btn) { e.preventDefault(); switchMode(btn.dataset.goTool); }
+    const btn = e.target.closest?.('[data-app-go]');
+    if (btn) { switchMode(btn.dataset.appGo); window.scrollTo(0, 0); }
   });
 }
 
 function renderApplyingPanel() {
   const panel = $('panel-applying');
   if (!panel) return;
-  const savedList = (typeof AltioraState !== 'undefined') ? savedCourses() : [];
+  const savedList = savedCourses(), head = '<header class="alt-top"><h1 class="alt-heading" tabindex="-1">Applications</h1></header>';
 
   if (!savedList.length) {
-    // Subjects-aware landing: a student who just told onboarding their
-    // subjects shouldn't be greeted by a cold empty state. The count is the
-    // same one the Check page's assessment gives, over every course.
-    const fitCount = subjectsFitCount();
-    const emptyHtml = fitCount > 0
-      ? `
-        <div class="applying-empty">
-          <p><strong>Your subjects look right for ${fitCount} course${fitCount === 1 ? '' : 's'} on Altiora.</strong> Grades and tests matter too.
-          Save the ones you're applying to, and this page becomes your checklist of what's next.</p>
-          <button class="home-next__btn home-next__btn--primary" data-go-applying>See how they compare →</button>
-        </div>`
-      : `
-        <div class="applying-empty">
-          <p>Your shortlist is empty. Save the courses you're applying to, and this page becomes your checklist of what's next.</p>
-          <button class="home-next__btn home-next__btn--primary" data-go-applying>Find courses to apply to →</button>
-        </div>`;
+    // The count is the same one the Check page's assessment gives, over every course.
+    const fits = subjectsFitCount();
     panel.innerHTML = `
-      <div class="applying">
-        <header class="applying__header">
-          <h1 class="applying__title">Applying</h1>
-          <p class="applying__sub">Your next actions live here — the checklist builds itself from the courses you save.</p>
-        </header>
-        ${emptyHtml}
+      <div class="alt-page alt-wide alt-plan">${head}
+        <section class="alt-focus alt-focus--art" data-empty><p class="alt-eyebrow">Start here</p>
+          <h2 class="alt-subheading">Save the courses you’re applying to</h2>
+          <p class="alt-text">${fits > 0 ? `Your subjects look right for ${fits} course${fits === 1 ? '' : 's'} on Altiora. Grades and tests matter too.` : 'This page becomes your checklist, from first test to enrolment.'}</p>
+          <button type="button" class="alt-action alt-action--main" data-app-go="check">Find courses</button></section>
       </div>`;
-    panel.querySelector('[data-go-applying]')?.addEventListener('click', () => switchMode('check'));
     return;
   }
 
-  const yrs     = studentYears();
-  const preview = yrs != null && yrs >= 1;
-
-  // ── THE DIAGNOSTIC. The most consequential fact about this application,
-  // stated first: the shape of the list, in the shared balance wording, plus
-  // one factual observation about test load. No course surgery is suggested.
-  const bal = shortlistBalance(savedList);
-  const unis = new Set(savedList.map(c => c.university));
-  const countryBits = [...new Set(savedList.map(c => c.country))].map(k => COUNTRY_LABELS[k] ?? k);
-  const diagLine = bal.headline;
-  const usNote = bal.lines.map(l => `<p class="applying-diag__aside">${esc(l)}</p>`).join('');
-
-  const diagnostic = `
-    <section class="applying-diag" aria-label="Your list at a glance">
-      <p class="applying-diag__counts">${esc(diagLine)}</p>
-      ${adviceLabelHtml()}
-      <p class="applying-diag__advice">${esc(bal.advice)}</p>
-      ${testLoadNoteHtml(applyingChecklistTasks(savedList, yrs))}
-      ${usNote}
-      <p class="applying-diag__meta"><strong>${savedList.length}</strong> course${savedList.length === 1 ? '' : 's'} ·
-        <strong>${unis.size}</strong> universit${unis.size === 1 ? 'y' : 'ies'} ·
-        ${esc(countryBits.join(', '))}
-        <button class="home-card__link applying-diag__link" data-go-shortlist>View full shortlist →</button></p>
-    </section>`;
-
-  // ── Year-honest lead. An application-year student gets the dashboard; a
-  // student who applies later gets an explicit PREVIEW, not a year of
-  // premature tasks dressed up as a to-do list.
-  const yrLabel = AltioraState.getProfile().yearGroup;
-  const lead = preview
-    ? `<p class="applying-preview__lead">You apply ${yrs === 1 ? 'next year' : `in ${yrs} years`} — here's what the cycle
-        looks like, and the one or two things worth doing now. The rest is a preview: nothing to tick yet.</p>`
-    : `<p class="applying-timeline-note">You're in ${esc(yrLabel ?? 'your application year')} — this is your application
-        cycle, so these windows apply to you <strong>now</strong>. Registration closes before every test.</p>`;
-
+  const yrs = studentYears(), tasks = applyingTasks(savedList, yrs), where = applyingStages(tasks, yrs), { now, preview } = where;
+  const open = new Set([...panel.querySelectorAll('[data-app-more][open]')].map(d => d.dataset.appMore));
+  const here = AltioraGuide.topHere(), top = tasks.find(t => AltioraGuide.isTop(here, t))?.id ?? '';
+  const of = seq => applyingListsHtml(tasks.filter(t => (t.seq < 4) === (seq < 4)), { top, open });
+  const apps = AltioraGuide.applications(), rows = k => apps[k].map(a => AltioraGuide.applicationRow(a)).join('');
+  // A stage that is over is one line, still there to open.
+  const part = (i, id, title, body, attrs = '') => (i < now ? `<details class="alt-more" data-stage="${id}"${attrs}><summary><span>${title}${where.stages[i].text ? ` <span class="alt-opt">(${where.stages[i].text.toLowerCase()})</span>` : ''}</span></summary><div class="alt-more__body">${body}</div></details>`
+    : `<section class="alt-part" data-stage="${id}" aria-labelledby="stage-${id}"${attrs}><h2 class="alt-subheading" id="stage-${id}">${title}</h2>${body}</section>`);
+  const parts = [
+    part(0, 'prepare', 'Prepare', `${of(1)}`),
+    part(1, 'send', 'Send', `${apps.send.length ? `<ul class="alt-rows" data-applications>${rows('send')}</ul>` : ''}${of(4)}<p class="alt-row__acts">${AltioraGuide.textLink('go-plan', 'See my dates')}<button type="button" class="alt-link alt-link--tap" data-app-go="shortlist">See my saved courses</button></p>`),
+    ...(apps.decide.length ? [part(2, 'decide', 'Decisions', `<ul class="alt-rows" data-applications>${rows('decide')}</ul>`)] : []),
+    ...(apps.enrol.length ? [part(3, 'enrol', 'Enrol', `<ul class="alt-rows" data-applications>${rows('enrol')}</ul>${AltioraGuide.act('go-plan', 'See what’s left to do')}`)] : []),
+    ...(apps.out.length ? [`<details class="alt-more" data-stage="out"><summary>Not applying (${apps.out.length})</summary><div class="alt-more__body"><ul class="alt-rows" data-applications>${rows('out')}</ul></div></details>`] : []),
+  ];
+  const over = parts.slice(0, now), rest = parts.slice(now);
   panel.innerHTML = `
-    <div class="applying">
-      <header class="applying__header">
-        <h1 class="applying__title">Applying</h1>
-        <p class="applying__sub">${preview ? 'A preview of the cycle you\'ll run next.' : 'Your next actions, in the order they happen.'}</p>
-      </header>
-      ${AltioraGuide.nextHereHtml('applying')}
-
-      ${diagnostic}
-      ${AltioraGuide.applicationsHtml()}
-
-      <section class="applying-section">
-        <div class="applying-section__headrow">
-          <h2 class="applying-section__head">${preview ? 'The cycle, in order' : "What's next"}<span id="applyingChecklistCount" class="applying-section__count"></span></h2>
-          <button type="button" class="home-next__btn" data-g="go-plan">See my dates in My plan</button>
-        </div>
-        ${lead}
-        ${adviceLabelHtml()}
-        <div id="applyingChecklist" class="applying-tasks${preview ? ' applying-tasks--preview' : ''}"></div>
-        <p class="applying-tasks__foot">Windows are typical and shift year to year — always confirm on the official page.</p>
-      </section>
+    <div class="alt-page alt-wide alt-plan">${head}
+      <ol class="alt-path" data-path aria-label="Where your applications are">${applyingPathHtml(where)}</ol>
+      ${AltioraGuide.topHereHtml(here)}
+      ${rest.join('')}${over.length ? `<div class="alt-folds">${over.join('')}</div>` : ''}
+      <div class="alt-meta alt-basis"><p>Usual windows change each year. Check the official page.${apps.send.length + apps.decide.length + apps.enrol.length ? ' You record what you’ve sent and heard: Altiora can’t see your applications.' : ''}</p>${adviceLabelHtml()}</div>
     </div>`;
-
-  renderApplyingChecklist();
-  panel.querySelector('[data-go-shortlist]')?.addEventListener('click', () => switchMode('shortlist'));
-}
-
-// A test sat AFTER offers (admissionTestInfo requiredStatus 'offer-condition',
-// e.g. STEP) belongs to the application year, so its window is not a
-// preview-year student's business this month.
-function afterOffersOnly(t) {
-  const m = /^test-(?:reg|sit):(.+)$/.exec(t.id);
-  return !!m && m[1].split('+').every(code => testInfoFor(code)?.requiredStatus === 'offer-condition');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2147,7 +1964,7 @@ function buildCounselorSummaryHtml() {
   }
 
   /* ── Admission tests across the shortlist (typical windows only) ── */
-  const testInfoFor = t => (typeof admissionTestInfo !== 'undefined') ? admissionTestInfo[t] : null;
+  const life = AltioraGuide.position().life;
   const tests = [...new Set(saved.flatMap(c => Array.isArray(c.admissionTests) ? c.admissionTests : []))]
     .sort((a, b) => (testInfoFor(a)?.regOpensMonth ?? 98) - (testInfoFor(b)?.regOpensMonth ?? 98) || a.localeCompare(b));
   // Optional marker — the SAME wording the course cards use, via the same
@@ -2164,10 +1981,10 @@ function buildCounselorSummaryHtml() {
         const shown = testOptionalEverywhere(t) ? `${label} optional — can lower the offer` : label;
         return `<li>
           <span class="cs-list__main">${esc(shown)}${i?.fullName ? `<span class="cs-list__sub">${esc(i.fullName)}</span>` : ''}</span>
-          <span class="cs-list__side"> ${esc(i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}${i ? ` ${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}` : ''}</span>
+          <span class="cs-list__side"> ${esc(life.tests[t] ? life.tests[t].say : i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}${i ? ` ${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}` : ''}</span>
         </li>`;
       }).join('')}</ul>
-      <p class="cs-none">Typical windows — they shift year to year, so confirm on each test's official site.</p>`
+      <p class="cs-none">Confirm every date on the test's official site.</p>`
     : none(saved.length ? 'No admission tests across these courses.' : 'No courses saved, so no tests to list.');
 
   /* ── Story bank ── */
@@ -2388,69 +2205,44 @@ function entryHasReflection(a) {
 function achievementsSectionHtml() {
   const typeOptions = (AltioraState.ACHIEVEMENT_TYPES || [])
     .map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+  const optional = '<span class="alt-opt">(optional)</span>';
+  const step = (id, k) => `<label class="alt-pick" for="${id}"><span data-step-q="${k}"></span><input id="${id}" class="alt-field" type="text" maxlength="400"></label>`;
   return `
-    <section class="applying-section story" aria-label="Your story bank">
-      <div id="achvSummary" class="story__summary"></div>
-      <div id="achvList" class="achv__list"></div>
-      <p id="achvInvite" class="story__invite"></p>
-      <button type="button" id="achvAddBtn" class="fo-btn fo-btn--primary achv__addbtn">+ Add to your story</button>
-      <form id="achvForm" class="achv__form hidden" novalidate>
-        <div class="achv__form-row">
-          <label class="achv__label" for="achvType"><span>Type<span class="achv__req">*</span></span>
-            <div class="select-wrap"><select id="achvType" class="achv__select">${typeOptions}</select></div>
-            <span id="achvTypeHint" class="achv__type-hint hidden"></span>
-            <span class="achv__widen-note">Paid work, looking after family, and things you taught yourself all count. Most people leave these out.</span>
-          </label>
-          <label class="achv__label achv__label--grow" for="achvTitle"><span>Title<span class="achv__req">*</span></span>
-            <input id="achvTitle" class="achv__input" type="text" maxlength="120"
-              placeholder="e.g. Duke of Edinburgh Gold, Grade 8 Piano, Head Prefect">
-          </label>
+      <section class="alt-focus alt-focus--row" id="achvStart" aria-labelledby="achvInvite"><div><p class="alt-eyebrow">Worth adding</p>
+        <h2 class="alt-subheading" id="achvInvite"></h2></div>
+        <button type="button" id="achvAddBtn" class="alt-action alt-action--main">Add to your story</button></section>
+      <form id="achvForm" class="alt-fields alt-add__body hidden" novalidate aria-labelledby="achvFormHead">
+        <h2 class="alt-subheading" id="achvFormHead">Add to your story</h2>
+        <div class="alt-fields__row">
+          <label class="alt-pick" for="achvTitle"><span>What was it?</span>
+            <input id="achvTitle" class="alt-field" type="text" maxlength="120"></label>
+          <label class="alt-pick" for="achvType"><span>What kind?</span>
+            <span class="alt-pick__box"><select id="achvType" class="alt-field">${typeOptions}</select></span></label>
         </div>
-        <div class="achv__form-row">
-          <label class="achv__label" for="achvOrg">Organisation
-            <input id="achvOrg" class="achv__input" type="text" maxlength="80" placeholder="e.g. ABRSM, your school">
-          </label>
-          <label class="achv__label" for="achvLevel">Level / result
-            <input id="achvLevel" class="achv__input" type="text" maxlength="60" placeholder="e.g. Gold, Grade 8, 200 hours">
-          </label>
-          <label class="achv__label" for="achvDate">When
-            <input id="achvDate" class="achv__input" type="text" maxlength="30" placeholder="e.g. 2025 or June 2025">
-          </label>
-        </div>
-        <label class="achv__label achv__label--prompt" for="achvDesc">Short description <span class="achv__opt">(optional)</span>
-          <textarea id="achvDesc" class="achv__input achv__textarea" rows="2" maxlength="500"
-            placeholder="A sentence or two, if it helps"></textarea>
-          <span id="achvDescCount" class="achv__desc-count hidden" aria-live="polite"></span>
-          <span id="achvDescCountNote" class="achv__desc-count-note hidden">US applications cap this at 150 characters. Worth practising the short version.</span>
-        </label>
-        <div class="story__prompts">
-          <p class="story__prompts-lead">Three tiny steps — one line each is plenty, and every step is optional.</p>
-          <label class="achv__label achv__label--prompt" for="achvSituation">
-            <span class="story-step__head"><span class="story-step__num">1 · The situation</span><span data-step-q="s">What challenge, project, or question did you take on?</span></span>
-            <input id="achvSituation" class="achv__input" type="text" maxlength="400" placeholder="One line is plenty">
-            <span class="story-step__eg" data-step-eg="s"></span>
-          </label>
-          <label class="achv__label achv__label--prompt" for="achvWhatIDid">
-            <span class="story-step__head"><span class="story-step__num">2 · What you did</span><span data-step-q="d">What did you personally do about it?</span></span>
-            <input id="achvWhatIDid" class="achv__input" type="text" maxlength="400" placeholder="One line is plenty">
-            <span class="story-step__eg" data-step-eg="d"></span>
-          </label>
-          <label class="achv__label achv__label--prompt" for="achvWhatItTaught">
-            <span class="story-step__head"><span class="story-step__num">3 · What it showed</span><span data-step-q="t">What did it teach you, or show about you?</span></span>
-            <input id="achvWhatItTaught" class="achv__input" type="text" maxlength="400" placeholder="One line is plenty">
-            <span class="story-step__eg" data-step-eg="t"></span>
-          </label>
-        </div>
-        <div id="achvFields" class="story__tagpicker"></div>
-        <p id="achvFormError" class="achv__error hidden">Please pick a type and give it a title.</p>
-        <div class="achv__form-actions">
-          <button type="submit" class="fo-btn fo-btn--primary" id="achvSaveBtn">Save to your story</button>
-          <button type="button" class="fo-btn" id="achvCancelBtn">Cancel</button>
+        <p class="alt-meta">Paid work, looking after family and things you taught yourself all count. <span id="achvTypeHint" class="hidden"></span></p>
+        ${step('achvSituation', 's')}
+        ${step('achvWhatIDid', 'd')}
+        ${step('achvWhatItTaught', 't')}
+        <details class="alt-more alt-more--small" data-achv-eg><summary>See an example</summary><div class="alt-more__body"><ol class="alt-points">
+          <li data-step-eg="s"></li><li data-step-eg="d"></li><li data-step-eg="t"></li></ol></div></details>
+        <div id="achvFields"></div>
+        <details class="alt-more alt-more--small" data-achv-more><summary>Add where, when or a description</summary><div class="alt-more__body"><div class="alt-fields">
+          <div class="alt-fields__row">
+            <label class="alt-pick" for="achvOrg"><span>Organisation</span><input id="achvOrg" class="alt-field" type="text" maxlength="80"></label>
+            <label class="alt-pick" for="achvLevel"><span>Level or result</span><input id="achvLevel" class="alt-field" type="text" maxlength="60"></label>
+            <label class="alt-pick" for="achvDate"><span>When</span><input id="achvDate" class="alt-field" type="text" maxlength="30"></label>
+          </div>
+          <label class="alt-pick" for="achvDesc"><span>Short description ${optional}</span>
+            <textarea id="achvDesc" class="alt-field" rows="2" maxlength="500"></textarea></label>
+          <p class="alt-meta"><span id="achvDescCount" class="hidden" aria-live="polite"></span> <span id="achvDescCountNote" class="hidden">US applications cap this at 150 characters. Worth practising the short version.</span></p>
+        </div></div></details>
+        <p id="achvFormError" class="alt-error hidden" role="alert">Give it a name first.</p>
+        <div class="alt-answers">
+          <button type="submit" class="alt-action" id="achvSaveBtn">Save to your story</button>
+          <button type="button" class="alt-link alt-link--tap" id="achvCancelBtn">Cancel</button>
         </div>
       </form>
-      <p class="achv__note">No scoring here, and no university requires any of this — it's about having a story
-        you can tell.</p>
-    </section>`;
+      <div id="achvList"></div>`;
 }
 
 // Compose the three steps (plus any legacy "why it mattered" text) into ONE
@@ -2465,61 +2257,50 @@ function storySynthesis(a) {
     .join(' ');
 }
 
-// One entry: a collapsible card. Open by default so the synthesis is
-// visible at a glance; the summary row collapses it to just the title.
-// opts.readOnly renders the SAME card as a reference — no Edit/Delete,
-// collapsed by default (the statement rail cites entries, it doesn't
-// manage them). One renderer, two placements; never forked.
-// The three scaffold answers as labelled lines — the form's own step names
-// in the mono functional layer. Only filled parts render; never an empty
-// label. Legacy "why it mattered" text joins the WHAT IT SHOWED line.
-function storyScaffoldHtml(a) {
-  const showed = [a.whatItTaught, a.whyItMattered].filter(v => v && v.trim()).join(' ');
-  const lines = [
+// The three answers as labelled lines — the form's own steps. Only filled
+// parts render; never an empty label. Legacy "why it mattered" text joins the
+// last line.
+function storyParts(a) {
+  return [
     ['The situation',  a.situation],
     ['What you did',   a.whatIDid],
-    ['What it showed', showed],
-  ].filter(([, v]) => v && v.trim());
-  if (!lines.length) return '';
-  return `<dl class="story-card__scaffold">${lines.map(([l, v]) =>
-    `<div class="story-card__line"><dt class="story-card__linelabel">${esc(l)}</dt><dd class="story-card__linetext">${esc(v.trim())}</dd></div>`).join('')}</dl>`;
+    ['What it showed', [a.whatItTaught, a.whyItMattered].filter(v => v && v.trim()).join(' ')],
+  ].map(([l, v]) => [l, (v ?? '').trim()]);
+}
+function storyScaffoldHtml(a) {
+  const lines = storyParts(a).filter(([, v]) => v);
+  return lines.length ? `<dl class="alt-facts-list">${lines.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '';
 }
 
+// One entry: its name, and how much of it is told. opts.readOnly renders the
+// SAME entry as a reference, with no Edit or Delete: the statement cites
+// entries, it doesn't manage them. One renderer, two placements.
 function storyCardHtml(a, opts = {}) {
-  const meta = [a.organisation, a.level, a.date].filter(Boolean).map(esc).join(' · ');
-  const typeLabel = achievementTypeLabel(a.type);
-  const scaffold = storyScaffoldHtml(a);
-  const readOnly = !!opts.readOnly;
-  // Read-only rail cards get an explicit mono More/Less affordance instead
-  // of the bare caret; the text swap is CSS-driven off the [open] state.
-  const affordance = readOnly
-    ? `<span class="story-card__more" aria-hidden="true"></span>`
-    : `<span class="story-card__caret" aria-hidden="true">▾</span>`;
+  const meta = [achievementTypeLabel(a.type), a.organisation, a.level, a.date].filter(Boolean).join(' · ');
+  const told = storyParts(a).map(([, v]) => !!v), n = told.filter(Boolean).length, readOnly = !!opts.readOnly;
   return `
-    <details class="achv-card story-card" data-achv-id="${esc(a.id)}"${readOnly ? '' : ' open'}>
-      <summary class="story-card__summary">
-        <span class="achv-card__title">${esc(a.title)}</span>
-        <span class="achv-card__meta">${esc(typeLabel)}${meta ? ` · ${meta}` : ''}</span>
-        ${affordance}
-      </summary>
-      <div class="story-card__body">
-        ${scaffold}
-        ${a.description ? `<p class="achv-card__desc">${esc(a.description)}</p>` : ''}
-        ${readOnly ? '' : `
-        <div class="achv-card__actions">
-          <button type="button" class="achv-card__btn" data-achv-edit="${esc(a.id)}">Edit</button>
-          <button type="button" class="achv-card__btn achv-card__btn--del" data-achv-del="${esc(a.id)}">Delete</button>
+    <details class="alt-more alt-entry" data-achv-id="${esc(a.id)}">
+      <summary><span class="alt-entry__what"><span class="alt-row__title">${esc(a.title)}</span><span class="alt-meta">${esc(meta)}</span></span>
+        ${readOnly ? '' : `<span class="alt-parts" aria-hidden="true">${told.map(t => `<span${t ? ' class="is-done"' : ''}></span>`).join('')}</span><span class="alt-sr">${n} of 3 parts told</span>`}</summary>
+      <div class="alt-more__body">
+        ${storyScaffoldHtml(a)}
+        ${a.description ? `<p class="alt-text">${esc(a.description)}</p>` : ''}
+        ${readOnly ? '' : `<div class="alt-row__acts">
+          <button type="button" class="alt-link alt-link--tap" data-achv-edit="${esc(a.id)}" aria-label="Edit ${esc(a.title)}">${n < 3 ? 'Tell the rest' : 'Edit'}</button>
+          <button type="button" class="alt-link alt-link--tap" data-achv-del="${esc(a.id)}">Delete<span class="alt-sr"> ${esc(a.title)}</span></button>
         </div>`}
       </div>
     </details>`;
 }
 
-// One calm, honest counsel line per pinned field, driven ONLY by the
-// student's own data: how many reflective entries the field has × how far
-// they are from applying. No fabricated university claims, no scoring.
-function storyCounselHtml(label, entries, yrs, opts = {}) {
-  const { text, tone } = storyCounsel(label, entries, yrs, opts);
-  return `<p class="story-counsel story-counsel--${tone}">${esc(text)} ${adviceLabelHtml()}</p>`;
+// The same counsel as storyCounsel(), in one short line for the page.
+function storyLine(entries, yrs, savedCount) {
+  if (entries.filter(entryHasReflection).length >= 3) return 'Enough reflection here to draw on for a statement.';
+  const lead = entries.length ? '' : savedCount ? `Nothing yet for your ${savedCount === 1 ? 'saved course' : `${savedCount} saved courses`}. ` : 'Nothing yet. ';
+  if (yrs == null) return `${lead}A project, a competition or work all count.`;
+  if (yrs >= 2) return `${lead}There’s time to build something.`;
+  if (yrs === 1) return `${lead}There’s still time to finish one project.`;
+  return `${lead}Tell the strongest version of what you have.`;
 }
 
 // What a thin story is worth doing about, given how far off applying is.
@@ -2565,7 +2346,7 @@ function storyCounsel(label, entries, yrs, opts = {}) {
         ? `Nothing in your ${label} story yet — you have time. A project, a competition, or even documented tinkering builds real evidence.`
         : `Your ${label} story is still light — you have time. A project, a competition, or even documented tinkering builds real evidence.`;
     } else if (yrs === 1) {
-      text = `Your ${label} story is thin — one focused project or role is worth more than many small additions.`;
+      text = `Your ${label} story has room to grow — one focused project or role is worth more than many small additions.`;
     } else { // yrs === 0 — the application year
       text = `Focus on telling the strongest version of what you already have; your reflections above are the raw material.`;
     }
@@ -2585,47 +2366,15 @@ function shortlistFieldCounts() {
   return counts;
 }
 
-// One field's story: header + count + (for active fields) year-aware counsel,
-// then the tagged entries.
+// One field's story: how much there is, one line of year-aware counsel, then the entries.
 function storyGroupHtml(bucket, showCounsel) {
-  const yrs = studentYears();
-  const counsel = showCounsel
-    ? storyCounselHtml(bucket.label, bucket.entries, yrs, { savedCount: bucket.savedCount ?? 0 })
-    : '';
-  const cards   = bucket.entries.map(storyCardHtml).join('');
   const n = bucket.entries.length;
-  const countLabel = n ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : 'none yet';
-  const inactiveTag = bucket.inactive
-    ? `<span class="story-group__inactive">field no longer pinned</span>` : '';
-  // Says where a field came from when it isn't one the student pinned.
-  const sourceTag = bucket.fromShortlist
-    ? `<span class="story-group__src">from your shortlist</span>` : '';
+  const line = showCounsel ? storyLine(bucket.entries, studentYears(), bucket.savedCount ?? 0) : bucket.inactive ? 'You no longer follow this field.' : '';
   return `
-    <section class="story-group${bucket.inactive ? ' story-group--inactive' : ''}">
-      <div class="story-group__head">
-        <span class="story-group__label">${esc(bucket.label)}</span>
-        <span class="story-group__count">${esc(countLabel)}</span>
-        ${inactiveTag}${sourceTag}
-      </div>
-      ${counsel}
-      ${cards}
+    <section class="alt-part" data-story-field="${esc(bucket.key)}"><h2 class="alt-subheading">${esc(bucket.label)}${n ? ` <span class="alt-opt">(${n})</span>` : ''}</h2>
+      ${line ? `<p class="alt-text">${esc(line)}</p>` : ''}
+      ${n ? `<div class="alt-folds">${bucket.entries.map(a => storyCardHtml(a)).join('')}</div>` : ''}
     </section>`;
-}
-
-// The one-line per-field summary: "Engineering: 4 pieces of your story ·
-// Economics: none yet". Covers every field on the page — pinned or drawn from
-// the shortlist — so it never omits a group shown below it.
-function storySummaryHtml(items, pinned) {
-  if (!pinned.length) {
-    return items.length
-      ? `<p class="story__summary-line">${items.length} ${items.length === 1 ? 'entry' : 'entries'} in your story · pin fields in the planner to organise them by field.</p>`
-      : '';
-  }
-  const parts = pinned.map(f => {
-    const n = items.filter(a => (a.fields || []).includes(f)).length;
-    return `${CATEGORY_LABEL_MAP[f]}: ${n ? `${n} ${n === 1 ? 'piece' : 'pieces'} of your story` : 'none yet'}`;
-  });
-  return `<p class="story__summary-line">${esc(parts.join(' · '))}</p>`;
 }
 
 // An invitation, never a requirement — one line offering a kind of story the
@@ -2681,28 +2430,9 @@ function renderAchievementsList() {
       || CATEGORY_LABEL_MAP[a].localeCompare(CATEGORY_LABEL_MAP[b]));
   const fields = [...pinned, ...shortlistOnly];
 
-  const count = $('achvCount');
-  if (count) count.textContent = items.length ? ` (${items.length})` : '';
-  const summaryEl = $('achvSummary');
-  if (summaryEl) summaryEl.innerHTML = storySummaryHtml(items, fields);
-
+  // The page opens with a question, not a description.
   const invite = $('achvInvite');
-  if (invite) {
-    const line = storyInvitation(fields, items.length);
-    invite.textContent = line;
-    invite.classList.toggle('hidden', !line);
-  }
-
-  // Empty and nothing to organise by: open with a question, not a description.
-  // The scaffolded form does the guiding once they act on it.
-  if (!items.length && !fields.length) {
-    list.innerHTML = `
-      <div class="achv__empty">
-        <p class="achv__empty-q">What have you done outside class in the last year that you'd actually
-        bother telling someone about?</p>
-      </div>`;
-    return;
-  }
+  if (invite) invite.textContent = storyInvitation(fields, items.length) || 'What have you done outside class that you’d tell someone about?';
 
   // Field buckets in priority order: pinned fields first (with counsel, even
   // when empty — that's the whole point for early years), then fields the
@@ -2734,7 +2464,10 @@ function renderAchievementsList() {
       ? storyGroupHtml({ key: '__general', label: 'General', inactive: false, entries: general }, false)
       : '');
 
-  list.innerHTML = groupsHtml;
+  // An entry that is open stays open when the list is drawn again.
+  const open = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.achvId));
+  list.innerHTML = groupsHtml + (fields.length ? `<div class="alt-meta alt-basis">${adviceLabelHtml()}</div>` : '');
+  list.querySelectorAll('details[data-achv-id]').forEach(d => { d.open = open.has(d.dataset.achvId); });
 }
 
 // Build the field tag picker for the form. Options = the pinned fields, plus
@@ -2747,21 +2480,9 @@ function renderAchievementFieldPicker(selected) {
   const pinned = activeCandidateFields();
   const extra = sel.filter(f => !pinned.includes(f) && CATEGORY_LABEL_MAP[f]);
   const opts = [...pinned, ...extra];
-  if (!opts.length) {
-    wrap.innerHTML = `<span class="story__tag-hint">No fields pinned yet — this saves as a general story entry.
-      Pin a field in the planner to start tagging your story.</span>`;
-    return;
-  }
-  const chips = opts.map(f => {
-    const on = sel.includes(f);
-    const inactive = !pinned.includes(f);
-    return `<button type="button" class="story-tag${on ? ' story-tag--on' : ''}${inactive ? ' story-tag--inactive' : ''}"
-        data-achv-field="${esc(f)}" aria-pressed="${on}">${esc(CATEGORY_LABEL_MAP[f])}${inactive ? ' · inactive' : ''}</button>`;
-  }).join('');
-  wrap.innerHTML = `
-    <span class="story__tag-label">Part of which story?</span>
-    <div class="story__tags">${chips}</div>
-    <span class="story__tag-hint">Optional — tap any that apply, or leave all off for a general entry.</span>`;
+  if (!opts.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `<fieldset class="alt-ticks"><legend class="alt-row__title">Which subject does it fit? <span class="alt-opt">(optional)</span></legend><div class="alt-chips">${opts.map(f =>
+    `<button type="button" class="alt-chip" data-achv-field="${esc(f)}" aria-pressed="${sel.includes(f)}">${esc(CATEGORY_LABEL_MAP[f])}</button>`).join('')}</div></fieldset>`;
 }
 
 function openAchievementForm(entry) {
@@ -2782,7 +2503,9 @@ function openAchievementForm(entry) {
   updateStoryStepExamples();
   renderAchievementFieldPicker(entry?.fields || []);
   $('achvSaveBtn').textContent = entry ? 'Save changes' : 'Save to your story';
-  $('achvAddBtn')?.classList.add('hidden');
+  $('achvFormHead').textContent = entry ? 'Edit this entry' : 'Add to your story';
+  form.querySelector('[data-achv-more]').open = !!(entry && (entry.organisation || entry.level || entry.date || entry.description));
+  $('achvStart')?.classList.add('hidden');
   form.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
   syncDescCharTarget();
   $('achvTitle').focus();
@@ -2791,9 +2514,11 @@ function openAchievementForm(entry) {
 function closeAchievementForm() {
   const form = $('achvForm');
   if (!form) return;
+  const back = form.dataset.editing;
   form.classList.add('hidden');
   form.dataset.editing = '';
-  $('achvAddBtn')?.classList.remove('hidden');
+  $('achvStart')?.classList.remove('hidden');
+  (back ? document.querySelector(`#achvList [data-achv-id="${CSS.escape(back)}"] > summary`) : $('achvAddBtn'))?.focus();
 }
 
 function submitAchievementForm() {
@@ -2812,7 +2537,7 @@ function submitAchievementForm() {
     // whyItMattered is deliberately NOT sent: legacy text on an entry
     // survives an edit untouched (partial merge), and new entries default
     // it to '' in state.js — nothing destroyed, no fourth box to fill.
-    fields: [...document.querySelectorAll('#achvFields .story-tag--on')].map(b => b.dataset.achvField),
+    fields: [...document.querySelectorAll('#achvFields [aria-pressed="true"]')].map(b => b.dataset.achvField),
   };
   const editingId = form.dataset.editing;
   const ok = editingId
@@ -2862,7 +2587,6 @@ function wireAchievementsEvents() {
     const chip = t.closest('[data-achv-field]');
     if (chip) {
       const on = chip.getAttribute('aria-pressed') !== 'true';
-      chip.classList.toggle('story-tag--on', on);
       chip.setAttribute('aria-pressed', String(on));
       return;
     }
@@ -2901,22 +2625,17 @@ function renderStoryPanel() {
   const panel = $('panel-story');
   if (!panel) return;
   panel.innerHTML = `
-    <div class="story-view">
-      <header class="story-view__header">
-        <h1 class="story-view__title">Your story<span id="achvCount" class="achv__count"></span></h1>
-        <p class="story-view__sub">The things you've done, and what they taught you.</p>
-        <button type="button" class="home-next__btn iv-practise-link" data-iv-open>Practise interview questions</button>
-      </header>
+    <div class="alt-page alt-wide alt-plan" data-story>
+      <header class="alt-top"><h1 class="alt-heading" tabindex="-1">Your story</h1></header>
       ${achievementsSectionHtml()}
       ${statementSectionHtml()}
-      <section class="plan-keep" aria-labelledby="planKeepHead">
-        <h2 id="planKeepHead" class="plan-keep__head">Keep a copy of your plan</h2>
-        <p class="plan-keep__text">Your plan is saved only in this browser. Save it to a file to keep a copy or move it to another device — your subjects, grades, test plans, notes, fields, targets, deadlines, story, statement drafts and checklist, in one file. Nothing is uploaded.</p>
-        <div class="plan-keep__actions">
-          <button type="button" class="home-next__btn" data-plan-save>Save my plan to a file</button>
-          <button type="button" class="home-next__btn" data-plan-restore>Restore my plan from a file</button>
-        </div>
-      </section>
+      <div class="alt-folds"><details class="alt-more"><summary>Keep a copy of your plan</summary><div class="alt-more__body">
+        <p class="alt-text">Your whole plan is saved only in this browser. A file keeps a copy, or moves it to another device. Nothing is uploaded.</p>
+        <div class="alt-answers">
+          <button type="button" class="alt-action alt-action--quiet" data-plan-save>Save my plan to a file</button>
+          <button type="button" class="alt-link alt-link--tap" data-plan-restore>Restore my plan from a file</button>
+        </div></div></details></div>
+      <button type="button" class="alt-action alt-action--quiet" data-iv-open>Practise interview questions</button>
     </div>`;
   renderAchievementsList();
   renderStatementRefs();
@@ -3027,56 +2746,44 @@ function statementSectionHtml() {
     // Two locked states, two truths: a KNOWN early year genuinely is early;
     // an UNSET year is us not knowing — saying "too early" there would be a
     // confident claim built on absent data.
-    const line = studentYears() == null
-      ? `<button type="button" class="stmt__locked-link" data-stmt-open-profile>Set your year</button> to unlock statement drafting.`
-      : 'Statement drafting unlocks closer to application.';
     return `
-    <section class="stmt stmt--locked" aria-label="Draft your statement" data-stmt-sig="${esc(statementShapeSig())}">
-      <p class="stmt__locked-line">${line}</p>
+    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead" tabindex="-1">Your statement</h2>
+      ${studentYears() == null
+        ? '<p class="alt-text"><button type="button" class="alt-link alt-link--tap" data-stmt-open-profile>Set your year</button> to start drafting.</p>'
+        : '<p class="alt-text">Drafting opens closer to application.</p>'}
     </section>`;
   }
   const drafts = AltioraState.getStatementDrafts();
-  // Grid areas: editor + its meta on the left, the reference rail on the
-  // right spanning both rows — so the rail can be height-capped BY the
-  // textarea (height:0 + min-height:100%), and the phone order can be
-  // textarea → rail → counter line without extra markup.
+  // The first answer that still needs words is open; the rest are one line each.
+  const at = Math.max(0, UCAS_STATEMENT.questions.findIndex(q => (drafts[q.id] ?? '').length < UCAS_STATEMENT.perAnswerMin));
   const qs = UCAS_STATEMENT.questions.map((q, i) => `
-    <div class="stmt__q" data-stmt-q="${q.id}">
-      <h3 class="stmt__question"><span class="stmt__qnum">${i + 1} ·</span> ${esc(q.text)}</h3>
-      <p class="stmt__prompt">${esc(STATEMENT_PROMPTS[q.id])}</p>
-      <div class="stmt__grid">
-        <textarea class="stmt__ta" data-stmt-input="${q.id}"
-          aria-label="Your answer to: ${esc(q.text)}"
-          spellcheck="true">${esc(drafts[q.id] ?? '')}</textarea>
-        <div class="stmt__meta">
-          <span class="stmt__count" data-stmt-count="${q.id}"></span>
-          <button type="button" class="stmt__copy" data-stmt-copy="${q.id}">Copy as plain text</button>
-        </div>
-        <aside class="stmt__refs" aria-label="Your story entries relevant to this question">
-          <span class="stmt__refs-label">From your story</span>
-          <div data-stmt-refs="${q.id}"></div>
-        </aside>
+    <details class="alt-more" data-stmt-q="${q.id}"${i === at ? ' open' : ''}>
+      <summary><span class="alt-entry__what"><span class="alt-row__title">${i + 1}. ${esc(q.text)}</span><span class="alt-meta" data-stmt-count="${q.id}"></span></span></summary>
+      <div class="alt-more__body alt-draft">
+        <div class="alt-draft__write"><p class="alt-text">${esc(STATEMENT_PROMPTS[q.id])}</p>
+          <textarea class="alt-field" data-stmt-input="${q.id}" aria-label="Your answer to: ${esc(q.text)}" spellcheck="true">${esc(drafts[q.id] ?? '')}</textarea>
+          <button type="button" class="alt-link alt-link--tap" data-stmt-copy="${q.id}">Copy as plain text</button></div>
+        <aside class="alt-draft__from" aria-label="From your story, for question ${i + 1}"><p class="alt-row__title">From your story</p>
+          <div data-stmt-refs="${q.id}"></div></aside>
       </div>
-    </div>`).join('');
+    </details>`).join('');
 
   return `
-    <section class="stmt" aria-label="Draft your statement" data-stmt-sig="${esc(statementShapeSig())}">
-      <p class="stmt__eyebrow"><span class="stmt__swatch" aria-hidden="true"></span>Your statement</p>
-      <h2 class="stmt__head">Draft your statement</h2>
-      <p class="stmt__format">Three questions, read as one statement — 4,000 characters across all
-        three, at least 350 each. Only what you write counts.</p>
-      <p class="reqs__meta" data-record-trust="ucas-statement"><span class="reqs__item-label">Format</span>${AltioraTrustUI.lastCheckedHtml(UCAS_STATEMENT.checkedDate)}<span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml({ url: UCAS_STATEMENT.source, label: 'UCAS: how to write your personal statement' }, { short: true })}</span></p>
-      ${adviceLabelHtml()}
-      <p class="stmt__total" data-stmt-total aria-live="polite"></p>
+    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead" tabindex="-1">Your statement</h2>
+      <div class="alt-load"><span class="alt-parts alt-parts--wide" aria-hidden="true">${UCAS_STATEMENT.questions.map(q => `<span data-stmt-bar="${q.id}"></span>`).join('')}</span>
+        <p class="alt-meta" data-stmt-total aria-live="polite"></p></div>
       <div data-stmt-empty class="hidden"></div>
-      ${qs}
-      <div class="stmt__tools">
-        <button type="button" class="home-next__btn" data-stmt-review>Review my statement</button>
-        <button type="button" class="home-next__btn" data-stmt-print>Print for a teacher or parent</button>
+      <div class="alt-folds">${qs}
+        <details class="alt-more" data-stmt-rules><summary>What UCAS asks for</summary><div class="alt-more__body">
+          <p class="alt-text">Three answers, read as one statement: 4,000 characters in all, at least 350 each.</p>
+          <p class="reqs__meta" data-record-trust="ucas-statement"><span class="reqs__item-label">Format</span>${AltioraTrustUI.lastCheckedHtml(UCAS_STATEMENT.checkedDate)}<span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml({ url: UCAS_STATEMENT.source, label: 'UCAS: how to write your personal statement' }, { short: true })}</span></p>
+          <div class="alt-meta">${adviceLabelHtml()}</div></div></details></div>
+      <div class="alt-answers">
+        <button type="button" class="alt-action alt-action--quiet" data-stmt-review>Review my statement</button>
+        <button type="button" class="alt-link alt-link--tap" data-stmt-print>Print for a teacher or parent</button>
       </div>
-      <section class="stmt-review hidden" data-stmt-review-out aria-label="Review of your statement" aria-live="polite"></section>
-      <p class="achv__note">Assemble from your own material — the finished statement is submitted on UCAS, not here.
-        Your drafts stay on this device only, which matches UCAS's own advice not to share your statement or post it anywhere.</p>
+      <section class="alt-review hidden" data-stmt-review-out aria-label="Review of your statement" aria-live="polite"></section>
+      <p class="alt-meta alt-draft__note">Your drafts stay on this device. UCAS is where you send it.</p>
     </section>`;
 }
 
@@ -3097,18 +2804,14 @@ function renderStatementReview() {
     totalLimit: UCAS_STATEMENT.totalLimit, perAnswerMin: UCAS_STATEMENT.perAnswerMin,
   });
   const lines = AltioraStatementReview.reviewLines(result, UCAS_STATEMENT.totalLimit, UCAS_STATEMENT.perAnswerMin);
-  const block = (head, items) => `
-        <div class="stmt-review__check">
-          <h3 class="stmt-review__head">${esc(head)}</h3>
-          <ul class="stmt-review__list">${items.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-        </div>`;
+  const block = (head, items) => `<div data-review-check><h4 class="alt-row__title" data-review-head>${esc(head)}</h4><ul class="alt-points">${items.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
   out.innerHTML = `
-        <h2 class="stmt-review__title">Review of your statement</h2>
-        <p class="stmt-review__when">From your draft as it was when you pressed Review. Press it again after you edit.</p>
-        ${block('Length of each answer', lines.length)}
+        <h3 class="alt-subheading">Review of your statement</h3>
+        <p class="alt-meta">Your draft as it was when you pressed Review.</p>
+        <div class="alt-review__grid">${block('Length of each answer', lines.length)}
         ${block('The same experience in more than one answer', lines.sharedEntries)}
         ${block('Repeated wording', lines.repeatedWording)}
-        ${block('Story entries you haven’t used', lines.unused)}`;
+        ${block('Story entries you haven’t used', lines.unused)}</div>`;
   out.classList.remove('hidden');
   logEvent('statement_review', {});
 }
@@ -3161,29 +2864,21 @@ function statementLiveValues() {
   return out;
 }
 
-// Counters are plain statements of fact in mono — never an alarm.
+// How much is written: plain counts, and one bar per answer that fills as it reaches the UCAS minimum.
 function syncStatementCounters() {
-  if (!document.querySelector('[data-stmt-total]')) return;
-  const vals = statementLiveValues();
+  const totalEl = document.querySelector('[data-stmt-total]');
+  if (!totalEl) return;
+  const vals = statementLiveValues(), min = UCAS_STATEMENT.perAnswerMin, limit = UCAS_STATEMENT.totalLimit;
   let total = 0;
   UCAS_STATEMENT.questions.forEach(q => {
     const n = vals[q.id].length;      // .length counts spaces and line breaks
     total += n;
+    document.querySelector(`[data-stmt-bar="${q.id}"]`)?.style.setProperty('--w', `${Math.min(100, Math.round((100 * n) / min))}%`);
     const el = document.querySelector(`[data-stmt-count="${q.id}"]`);
-    if (!el) return;
-    // Progress, not deficit: distance to the minimum until it's met, then
-    // a plain count. No bars, no colours — a counter, not a game.
-    el.textContent = n < UCAS_STATEMENT.perAnswerMin
-      ? `${UCAS_STATEMENT.perAnswerMin - n} characters to go`
-      : `${fmtChars(n)} characters`;
+    if (el) el.textContent = n < min ? `${min - n} characters to go` : `${fmtChars(n)} characters`;
   });
-  const totalEl = document.querySelector('[data-stmt-total]');
-  if (totalEl) {
-    totalEl.textContent = total <= UCAS_STATEMENT.totalLimit
-      ? `${fmtChars(total)} / ${fmtChars(UCAS_STATEMENT.totalLimit)} characters across all three`
-      : `${fmtChars(total)} / ${fmtChars(UCAS_STATEMENT.totalLimit)} characters — ${fmtChars(total - UCAS_STATEMENT.totalLimit)} over the limit`;
-    totalEl.classList.toggle('stmt__total--over', total > UCAS_STATEMENT.totalLimit);
-  }
+  totalEl.textContent = `${fmtChars(total)} of ${fmtChars(limit)} characters${total > limit ? `: ${fmtChars(total - limit)} over the limit` : ''}`;
+  totalEl.classList.toggle('alt-over', total > limit);
 }
 
 // The read-only reference rail beside each question. Re-rendered on every
@@ -3196,21 +2891,17 @@ function renderStatementRefs() {
   // ZERO entries: one section-level line instead of three identical empty
   // rails. The rails (and their matching rules) are untouched — they simply
   // don't render until there is at least one entry to place.
-  const section = document.querySelector('.stmt');
+  const section = document.querySelector('[data-stmt]');
   const emptySlot = section?.querySelector('[data-stmt-empty]');
-  section?.classList.toggle('stmt--no-entries', !haveEntries);
+  section?.classList.toggle('alt-no-entries', !haveEntries);
   if (emptySlot) {
     // Section-level notes, shown ONCE rather than repeated per question:
     // zero entries, or (with entries) zero pinned fields. Q1 matches by
     // pinned field, so "pin your fields" is genuinely different information
     // from "nothing fits" — but it belongs at the top, not in every rail.
     emptySlot.classList.toggle('hidden', haveEntries && havePins);
-    emptySlot.innerHTML = !haveEntries
-      ? `<p class="stmt__empty-line">Your story is empty — entries you add will appear beside the questions they fit.</p>`
-      : !havePins
-        ? `<p class="stmt__refs-empty">Pin the fields you're considering and your entries will show here.
-             <button type="button" class="stmt__refs-add" data-stmt-open-fields>Open My fields</button></p>`
-        : '';
+    emptySlot.innerHTML = !haveEntries ? '<p class="alt-meta">What you add to your story appears beside the question it fits.</p>'
+      : !havePins ? '<p class="alt-meta">Choose your fields to see your entries here. <button type="button" class="alt-link alt-link--tap" data-stmt-open-fields>Open My fields</button></p>' : '';
   }
   if (!haveEntries) return;
   UCAS_STATEMENT.questions.forEach(q => {
@@ -3230,8 +2921,7 @@ function renderStatementRefs() {
     }
     // One empty state for every question: adaptive rails, consistent voice.
     // (The no-pins case renders once at the section top, never per rail.)
-    host.innerHTML = `<p class="stmt__refs-empty">Nothing in your story fits this question yet.
-           <button type="button" class="stmt__refs-add" data-stmt-add-entry>Add an entry</button></p>`;
+    host.innerHTML = '<p class="alt-meta">Nothing fits this question yet.</p><button type="button" class="alt-link alt-link--tap" data-stmt-add-entry>Add an entry</button>';
   });
 }
 
@@ -3239,8 +2929,8 @@ function renderStatementRefs() {
 // refreshes the reference rails. Subscribed once at init.
 function syncStatementSurface() {
   const panel = $('panel-story');
-  if (!panel || !panel.querySelector('.story-view')) return;
-  const section = panel.querySelector('.stmt');
+  if (!panel || !panel.querySelector('[data-story]')) return;
+  const section = panel.querySelector('[data-stmt]');
   const sig = statementShapeSig();
   if ((section?.dataset.stmtSig ?? null) !== (statementDraftingState() === 'hidden' ? null : sig)) {
     renderStoryPanel();
@@ -3252,6 +2942,7 @@ function syncStatementSurface() {
 // Auto-grow: the textarea tracks its content from ~6 lines up to 60vh,
 // then scrolls. Presentation only — the value and autosave are untouched.
 function autosizeStatementTextarea(ta) {
+  if (!ta.offsetParent) return;                  // in a closed question: sized when it opens
   ta.style.height = 'auto';
   ta.style.height = Math.min(ta.scrollHeight + 2, Math.round(window.innerHeight * 0.6)) + 'px';
 }
@@ -3269,12 +2960,13 @@ function syncStatementCopyButtons() {
 // Run after every (re)build of the section: size every box to its restored
 // draft and set the copy buttons' live/dimmed state.
 function syncStatementChrome() {
-  document.querySelectorAll('.stmt__ta').forEach(autosizeStatementTextarea);
+  document.querySelectorAll('[data-stmt-input]').forEach(autosizeStatementTextarea);
   syncStatementCopyButtons();
 }
 
 let _stmtSaveTimers = {};
 function wireStatementDrafting() {
+  document.addEventListener('toggle', e => { const ta = e.target.open && e.target.querySelector?.('[data-stmt-input]'); if (ta) autosizeStatementTextarea(ta); }, true);
   document.addEventListener('input', e => {
     const ta = e.target.closest?.('[data-stmt-input]');
     if (!ta) return;
@@ -4566,13 +4258,14 @@ function shortlistFactsHtml(saved) {
   // Registration windows for the tests on the list (static verified data).
   // Each window carries its official source; the line ends with the
   // oldest last-checked date among them.
+  const life = AltioraGuide.position().life;
   const regInfos = testEntries
     .map(([t]) => (typeof admissionTestInfo !== 'undefined') ? admissionTestInfo[t] : null)
     .filter(Boolean);
   const regBits = regInfos
-    .map(i => `${esc(i.name)} ${esc(i.regShort)}${testInfoSourceHtml(i)}`);
+    .map(i => `${esc(i.name)}: ${esc(life.tests[i.id] ? life.tests[i.id].say : i.regShort)}${testInfoSourceHtml(i)}`);
   const regLine = regBits.length
-    ? `<li><span class="shortlist-insight-label">Registration windows:</span> <span class="shortlist-reg-windows">${regBits.join(' · ')}</span> ${testInfoCheckedHtml(regInfos)}</li>`
+    ? `<li><span class="shortlist-insight-label">Test registration:</span> <span class="shortlist-reg-windows">${regBits.join(' · ')}</span> ${testInfoCheckedHtml(regInfos)}</li>`
     : '';
 
   // What the saved courses ask for — in the STUDENT'S system, honestly.
@@ -5278,7 +4971,7 @@ function ivFactList(label, items) {
 
 function ivTimerPhases(v) {
   const t = v?.timing;
-  if (!t) return [{ name: 'Practice', secs: AltioraInterviewView.PLAIN_TIMER_SECONDS }];
+  if (!t) return [{ name: '', secs: AltioraInterviewView.PLAIN_TIMER_SECONDS }];
   const answer = t.kind === 'station' ? 'Station' : 'Interview';
   return [...(t.prepSeconds ? [{ name: 'Preparation', secs: t.prepSeconds }] : []), { name: answer, secs: t.answerSeconds }];
 }
@@ -5286,13 +4979,12 @@ function ivTimerPhases(v) {
 function ivTimerLabelHtml(v) {
   const t = v?.timing;
   const mm = AltioraInterviewView.mmss;
-  if (!t) return `<p class="iv-timer__label">${esc(AltioraInterviewView.PLAIN_TIMER_LABEL)}: ${mm(AltioraInterviewView.PLAIN_TIMER_SECONDS)}</p>`;
+  if (!t) return '';
   const rec = v.timingRecord;
   const what = t.kind === 'station'
     ? `${t.prepSeconds ? `${mm(t.prepSeconds)} preparation, then ` : ''}${mm(t.answerSeconds)} per station`
     : `${mm(t.answerSeconds)} for the whole interview`;
-  return `<p class="iv-timer__label">Timed to the format ${esc(rec.university)} states: ${what}.</p>
-        <p class="iv-timer__source">“${esc(t.quote)}” <a class="reqs__link" href="${esc(rec[t.field].source)}" target="_blank" rel="noopener noreferrer">Source</a></p>`;
+  return `<div class="reqs__fact"><dt>Timer</dt><dd>Timed to the format ${esc(rec.university)} states: ${what}. “${esc(t.quote)}” <a class="reqs__link" href="${esc(rec[t.field].source)}" target="_blank" rel="noopener noreferrer">Source</a></dd></div>`;
 }
 
 function ivTimerStop() { clearInterval(_ivTimer.handle); _ivTimer.handle = null; }
@@ -5310,6 +5002,8 @@ function ivTimerPaint(announce = null) {
   if (clock) clock.textContent = AltioraInterviewView.mmss(Math.max(0, _ivTimer.left));
   if (phase && announce !== null) phase.textContent = announce;
   else if (phase && !phase.textContent) phase.textContent = _ivTimer.phases[_ivTimer.index]?.name ?? '';
+  const reset = document.querySelector('[data-iv-timer-reset]');   // nothing to reset until the clock has moved
+  if (reset) reset.hidden = !_ivTimer.handle && !_ivTimer.index && _ivTimer.left === _ivTimer.phases[0].secs;
   if (btn) btn.textContent = _ivTimer.handle ? 'Pause' : (_ivTimer.left <= 0 && _ivTimer.index >= _ivTimer.phases.length - 1 ? 'Done' : 'Start');
 }
 function ivTimerToggle() {
@@ -5333,13 +5027,31 @@ function ivTimerToggle() {
   ivTimerPaint(_ivTimer.phases[_ivTimer.index].name);
 }
 
-function ivPromptHtml(key, bodyHtml, metaHtml) {
-  const done = AltioraState.isInterviewPractised(key);
-  return `
-        <li class="iv-prompt${done ? ' iv-prompt--done' : ''}">
-          <div class="iv-prompt__body">${bodyHtml}${metaHtml}</div>
-          <label class="iv-prompt__done"><input type="checkbox" data-iv-practised="${esc(key)}"${done ? ' checked' : ''}> Practised</label>
-        </li>`;
+// Every prompt for this course: the university's own questions first, then the student's story.
+let _ivAt = 0;
+function ivPrompts(v) {
+  const V = AltioraInterviewView;
+  return [
+    ...v.questions.map(q => { const p = V.plainText(q.question); return { key: `q:${q.id}`, lines: p.readable ? p.lines : null, by: q.university, source: q.source }; }),
+    ...AltioraState.getAchievements().map(a => ({ key: `story:${a.id}`, lines: [V.storyPrompt(a.title)], by: '', source: '' })),
+  ];
+}
+const ivPromptText = p => (p.lines ? p.lines.map(esc).join('<br>') : 'This question is written in mathematical notation that can’t be shown here.');
+const ivSourceHtml = (p, cls) => (p.source ? `<a class="${cls}" href="${esc(p.source)}" target="_blank" rel="noopener noreferrer">${p.lines ? 'Source' : 'Open it on the source page'}</a>` : '');
+
+// The question on show. The timer is not touched here: that is ivTimerReset's job.
+function ivPaintPrompt(prompts) {
+  const host = document.querySelector('[data-iv-now]'), p = prompts[_ivAt];
+  if (!host || !p) return;
+  const done = prompts.filter(x => AltioraState.isInterviewPractised(x.key)).length;
+  host.innerHTML = `<p class="alt-eyebrow">Question ${_ivAt + 1} of ${prompts.length}</p>
+      <h2 class="alt-subheading${(p.lines ?? []).join(' ').length > 70 ? ' alt-subheading--long' : ''}" id="ivNow" tabindex="-1">${ivPromptText(p)}</h2>
+      <p class="alt-meta">${p.by ? `Published by ${esc(p.by)} ` : 'From your story '}${ivSourceHtml(p, 'alt-link')}</p>`;
+  document.querySelector('[data-iv-tick]').innerHTML = `<label class="alt-check"><input type="checkbox" data-iv-practised="${esc(p.key)}"${AltioraState.isInterviewPractised(p.key) ? ' checked' : ''}><span class="alt-row__title">Practised</span></label>`;
+  const bar = document.querySelector('[data-iv-progress]');
+  bar.style.setProperty('--w', `${Math.round((100 * done) / prompts.length)}%`);
+  bar.nextElementSibling.textContent = `${done} of ${prompts.length} practised`;
+  document.querySelectorAll('[data-iv-list] [data-iv-practised]').forEach(b => { b.checked = AltioraState.isInterviewPractised(b.dataset.ivPractised); });
 }
 
 function renderInterviewPanel() {
@@ -5352,84 +5064,39 @@ function renderInterviewPanel() {
   // A course whose university does not call it an interview (universityTerm, e.g. "Personal Profile"):
   // the title and headings use the university's word instead of "interview".
   const term = _ivCourseId ? courseInterview(_ivCourseId)?.universityTerm ?? null : null;
-  const termTitle = term ? term.charAt(0).toUpperCase() + term.slice(1) : null;
-  const header = term ? `
-      <header class="applying__header">
-        <h1 class="applying__title">${esc(termTitle)} practice</h1>
-        <p class="applying__sub">Practise for the ${esc(term)}. Questions come only from the university itself and from your own story.</p>
-      </header>` : `
-      <header class="applying__header">
-        <h1 class="applying__title">Interview practice</h1>
-        <p class="applying__sub">Practise for a course on your shortlist that interviews. Questions come only from the university itself and from your own story.</p>
-      </header>`;
+  const title = `${term ? term.charAt(0).toUpperCase() + term.slice(1) : 'Interview'} practice`;
+  const page = body => { panel.innerHTML = `<div class="alt-page alt-wide alt-plan">${body}</div>`; };
   if (!options.length) {
-    panel.innerHTML = `
-    <div class="applying iv">${header}
-      <div class="applying-empty">
-        <p>None of the courses on your shortlist has published interview details.</p>
-        <button type="button" class="home-next__btn home-next__btn--primary" data-go-tool="shortlist">View your shortlist →</button>
-      </div>
-    </div>`;
+    const saved = savedCourses().length;
+    page(`<header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(title)}</h1></header>
+      <section class="alt-focus alt-focus--art" data-empty><p class="alt-eyebrow">Start here</p>
+        <h2 class="alt-subheading">${saved ? 'None of your courses has published interview details' : 'Save a course that interviews'}</h2>
+        <p class="alt-text">${saved ? 'Save one that has, and its questions appear here.' : 'Its published questions appear here, ready to practise.'}</p>
+        <button type="button" class="alt-action alt-action--main" data-go-tool="${saved ? 'shortlist' : 'check'}">${saved ? 'See my courses' : 'Find courses'}</button></section>`);
     return;
   }
-  const course = options.find(c => c.id === _ivCourseId);
-  const v = courseInterview(course.id);
-  const entries = AltioraState.getAchievements();
-  const questions = v.questions;
-
-  const officialHtml = questions.map(q => {
-    const p = V.plainText(q.question);
-    const body = p.readable
-      ? `<p class="iv-prompt__text">${p.lines.map(esc).join('<br>')}</p>`
-      : `<p class="iv-prompt__text iv-prompt__text--muted">This question is written in mathematical notation that can't be shown here. <a class="reqs__link" href="${esc(q.source)}" target="_blank" rel="noopener noreferrer">Open it on the source page</a>.</p>`;
-    const meta = `<p class="iv-prompt__meta">Published by ${esc(q.university)} · <a class="reqs__link" href="${esc(q.source)}" target="_blank" rel="noopener noreferrer">Source</a></p>`;
-    return ivPromptHtml(`q:${q.id}`, body, meta);
-  }).join('');
-  const storyHtml = entries.map(a =>
-    ivPromptHtml(`story:${a.id}`, `<p class="iv-prompt__text">${esc(V.storyPrompt(a.title))}</p>`, '')).join('');
-  const promptsHtml = (!questions.length && !entries.length)
-    ? `<p class="month__none">${esc(V.EMPTY_PRACTICE_TEXT)}</p>
-        <button type="button" class="home-next__btn" data-open-story>Open My Story →</button>`
-    : `${questions.length ? `<h3 class="iv-group">Published questions</h3><ul class="iv-prompts">${officialHtml}</ul>` : ''}
-        ${entries.length ? `<h3 class="iv-group">From your story</h3><ul class="iv-prompts">${storyHtml}</ul>` : ''}`;
-
-  panel.innerHTML = `
-    <div class="applying iv">${header}
-      <label class="iv-pick"><span class="iv-pick__label">Course</span>
-        <select class="grade-inline-select" data-iv-course>
-          ${options.map(c => `<option value="${esc(c.id)}"${c.id === course.id ? ' selected' : ''}>${esc(c.name)} — ${esc(c.university)}</option>`).join('')}
-        </select>
-      </label>
-      <section class="applying-section" aria-labelledby="ivFormatHead">
-        <h2 id="ivFormatHead" class="applying-section__head">${term ? `How the ${esc(term)} works` : 'How this interview works'}</h2>
-        <dl class="reqs__facts">
+  const course = options.find(c => c.id === _ivCourseId), v = courseInterview(course.id), prompts = ivPrompts(v);
+  _ivAt = Math.max(0, prompts.findIndex(p => !AltioraState.isInterviewPractised(p.key)));
+  const fold = (id, head, body) => `<details class="alt-more" data-iv-fold="${id}"><summary><h2>${esc(head)}</h2></summary><div class="alt-more__body">${body}</div></details>`;
+  // The time and its button share a line, so a question, its clock and Start fit on one phone screen.
+  const timer = main => `<div class="alt-clock"><p class="alt-clock__time" data-iv-clock role="timer" aria-label="Time remaining"></p><button type="button" class="alt-action${main ? ' alt-action--main' : ' alt-action--quiet'}" data-iv-timer-toggle>Start</button></div>
+      <p class="alt-meta"><span data-iv-phase aria-live="polite"></span> ${v.timing ? `Timed as ${esc(v.timingRecord.university)} states` : esc(V.PLAIN_TIMER_LABEL)}</p>
+      <div class="alt-answers">${main && prompts.length > 1 ? '<button type="button" class="alt-action alt-action--light" data-iv-next>Next question</button>' : ''}<button type="button" class="alt-link alt-link--tap" data-iv-timer-reset hidden>Reset the timer</button></div>`;
+  page(`<header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(title)}</h1></header>
+      ${options.length > 1 ? `<label class="alt-pick alt-pick--course"><span class="alt-sr">Course</span><span class="alt-pick__box"><select class="alt-field" data-iv-course>
+          ${options.map(c => `<option value="${esc(c.id)}"${c.id === course.id ? ' selected' : ''}>${esc(courseShortLabel(c))}</option>`).join('')}</select></span></label>` : `<p class="alt-row__title alt-pick--course">${esc(courseShortLabel(course))}</p>`}
+      ${prompts.length ? `<section class="alt-focus alt-ask-now" aria-labelledby="ivNow"><div data-iv-now></div>${timer(true)}<div data-iv-tick></div></section>
+      <div class="alt-load"><span class="alt-load__bar" aria-hidden="true" data-iv-progress></span><p class="alt-meta"></p></div>`
+    : `<section class="alt-focus alt-focus--row"><h2 class="alt-subheading">${esc(V.EMPTY_PRACTICE_TEXT)}</h2><button type="button" class="alt-action alt-action--main" data-open-story>Open your story</button></section>`}
+      <div class="alt-folds">
+        ${fold('format', term ? `How the ${term} works` : 'How this interview works', `<dl class="reqs__facts">
           ${term ? '' : `<div class="reqs__fact"><dt>Interviewed</dt><dd>${esc(V.INTERVIEWED_LABEL[v.interviewed] ?? v.interviewed)}</dd></div>`}
-          ${ivFactList('Format', v.format)}
-          ${ivFactList('Stations', v.stations)}
-          ${ivFactList('Number and length', v.length)}
-          ${ivFactList('What is assessed', v.assessed)}
-        </dl>
-      </section>
-      <section class="applying-section" aria-labelledby="ivPrepHead">
-        <h2 id="ivPrepHead" class="applying-section__head">How ${esc(v.university)} says to prepare</h2>
-        ${v.prep.length ? `<dl class="reqs__facts">${ivFactList('In their words', v.prep)}</dl>` : `<p class="month__none">${esc(v.university)} publishes no preparation advice on the pages Altiora has read.</p>`}
-      </section>
-      <section class="applying-section iv-timer" aria-labelledby="ivTimerHead">
-        <h2 id="ivTimerHead" class="applying-section__head">Timer</h2>
-        ${ivTimerLabelHtml(v)}
-        <p class="iv-timer__phase" data-iv-phase aria-live="polite"></p>
-        <p class="iv-timer__clock" data-iv-clock role="timer" aria-label="Time remaining"></p>
-        <div class="plan-keep__actions">
-          <button type="button" class="home-next__btn home-next__btn--primary" data-iv-timer-toggle>Start</button>
-          <button type="button" class="home-next__btn" data-iv-timer-reset>Reset</button>
-        </div>
-      </section>
-      <section class="applying-section" aria-labelledby="ivPromptsHead">
-        <h2 id="ivPromptsHead" class="applying-section__head">Practice prompts</h2>
-        ${adviceLabelHtml()}
-        ${promptsHtml}
-      </section>
-    </div>`;
+          ${ivFactList('Format', v.format)}${ivFactList('Stations', v.stations)}${ivFactList('Number and length', v.length)}${ivFactList('What is assessed', v.assessed)}${ivTimerLabelHtml(v)}</dl>`)}
+        ${fold('prepare', `How ${v.university} says to prepare`, v.prep.length ? `<dl class="reqs__facts">${ivFactList('In their words', v.prep)}</dl>` : `<p class="alt-text">${esc(v.university)} publishes no preparation advice on the pages Altiora has read.</p>`)}
+        ${prompts.length ? fold('all', `All ${prompts.length} questions`, `<ul class="alt-apps" data-iv-list>${prompts.map(p => `<li class="alt-app"><label class="alt-check"><input type="checkbox" data-iv-practised="${esc(p.key)}"><span><span class="alt-row__title">${ivPromptText(p)}</span><span class="alt-meta">${p.by ? `Published by ${esc(p.by)}` : 'From your story'}</span></span></label>${ivSourceHtml(p, 'alt-link alt-link--tap')}</li>`).join('')}</ul>`) : fold('timer', 'Timer', timer(false))}
+      </div>
+      <div class="alt-meta alt-basis">${adviceLabelHtml()}</div>`);
+  ivPaintPrompt(prompts);
   ivTimerReset(v);
 }
 
@@ -5441,7 +5108,17 @@ function wireInterviewPractice() {
     if (practise) { e.preventDefault(); openInterviewPractice(practise.dataset.ivPractise); return; }
     if (t.closest('[data-iv-open]')) { e.preventDefault(); openInterviewPractice(null); return; }
     if (t.closest('[data-iv-timer-toggle]')) { ivTimerToggle(); return; }
-    if (t.closest('[data-iv-timer-reset]')) { ivTimerReset(courseInterview(_ivCourseId)); return; }
+    if (t.closest('[data-iv-next]')) {
+      const v = courseInterview(_ivCourseId), prompts = ivPrompts(v);
+      _ivAt = (_ivAt + 1) % prompts.length;
+      ivPaintPrompt(prompts);
+      const phase = document.querySelector('[data-iv-phase]');
+      if (phase) phase.textContent = '';
+      ivTimerReset(v);
+      $('ivNow')?.focus({ preventScroll: true });
+      return;
+    }
+    if (t.closest('[data-iv-timer-reset]')) { { const ph = document.querySelector('[data-iv-phase]'); if (ph) ph.textContent = ''; } ivTimerReset(courseInterview(_ivCourseId)); document.querySelector('[data-iv-timer-toggle]')?.focus(); return; }
     const go = t.closest('#panel-interview [data-go-tool]');
     if (go) switchMode(go.dataset.goTool);
   });
@@ -5449,7 +5126,9 @@ function wireInterviewPractice() {
     const box = e.target.closest?.('[data-iv-practised]');
     if (box) {
       AltioraState.setInterviewPractised(box.dataset.ivPractised, box.checked);
-      box.closest('.iv-prompt')?.classList.toggle('iv-prompt--done', box.checked);
+      const inPanel = !!box.closest('[data-iv-tick]');
+      ivPaintPrompt(ivPrompts(courseInterview(_ivCourseId)));
+      if (inPanel) document.querySelector('[data-iv-tick] input')?.focus();
       return;
     }
     const pick = e.target.closest?.('[data-iv-course]');
@@ -6108,7 +5787,6 @@ function init() {
 
   // Applying checklist: ticks persist in state, and the list re-projects on
   // every change (a shortlist edit adds/removes tasks without a reload).
-  AltioraState.subscribe(renderApplyingChecklist);
   wireApplyingChecklist();
   wireBackupControls();
   AltioraGuide.init();

@@ -215,12 +215,15 @@ test('iPhone: the Apple path navigates to a text/calendar data: URL — no downl
   await ctx.close();
 });
 
-test('Year 12, only UK courses with no admission test: sections numbered from 1', async () => {
+test('Year 12, only UK courses with no admission test: what to prepare, then what to send, and no test', async () => {
   const { ctx, p, errors } = await student('Year 12', undefined,
     [['University of Oxford', 'History BA'], ['London School of Economics', 'Finance BSc']]);
   await go(p, 'applications', 'applying');
-  const groups = await p.locator('#applyingChecklist .applying-task-group__label').allTextContents();
-  assert.deepEqual(groups.map(g => g.trim()), ['1 · Your application', '2 · Deadlines']);
+  assert.deepEqual(await p.locator('#panel-applying section[data-stage] > h2').allInnerTexts(), ['Prepare', 'Send']);
+  const prepare = await p.locator('#panel-applying [data-stage="prepare"] [data-app-row] .alt-row__title').allInnerTexts();
+  assert.ok(prepare.length >= 2 && prepare.some((/** @type {string} */ t) => /personal statement/.test(t)));
+  assert.ok(!prepare.some((/** @type {string} */ t) => /^(Register for|Sit) /.test(t)), prepare.join(' | '));
+  assert.match((await p.locator('#panel-applying [data-stage="send"] [data-app-row] .alt-row__title').allInnerTexts()).join(' | '), /closing dates/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });

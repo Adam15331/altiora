@@ -261,3 +261,63 @@ A date without a confirmation leaves the fold in every view of My plan from 42 d
 day that is only expected and is within 30 days. Confirmed dates, and the student's own, still fold to one line there.
 
 Tests: `tests/results-day.test.mjs` and `tests/e2e/results.e2e.mjs`.
+
+## Phase 4, part B: My progress, check-in, Applications, Your story and interview practice
+
+What is advised, how grades are compared and what is saved are unchanged. `guide-progress.js` draws My progress and the check-in. `main.js`
+draws Applications, Your story and interview practice.
+
+- **One filled button.** Each page opens with its one action: the next step, "Add to your story", or "Start" on the timer. Adding a mark, a score
+  or a project is an outlined button beside its heading, and the form opens under it.
+- **A result is a number first.** The latest mark or score is the largest thing in its row, with how it moved beside it. Two or more of the same
+  kind also get columns. Each column shows its value and date in words, so the chart is its own table. One result gets no chart and no trend.
+  Practice and official scores, and mocks and homework, are never in the same chart. A dashed column is the student's own target.
+- **On a phone** the chart shows the last result, the one before it and the target. The rest are in the list below it.
+- **Your courses** are one line, the same verdict as Universities, folded under Grades. It opens by itself only when a saved course may need a
+  subject the student doesn't take. A mark never changes predicted grades.
+- **Check-in.** Tick what's finished; everything else is one fold. The suggested week shows the time planned against the time there is, and a
+  reason that every change shares is said once.
+- **Applications** has four stages: Prepare, Send, Decisions, Enrol. A course sits in the stage it has reached and asks one question. Earlier
+  answers are under "Change". A stage that is over folds. The bars count what the student ticked and recorded, never a chance of a place.
+- **A year early**, what's coming has no circle to tick, and nothing asks about sending. The page no longer says "Later", because
+  the order already does.
+- **Your story.** Three small bars show how much of an entry is told. The statement has a bar for each answer, which fills at the UCAS minimum of 350
+  characters. The first answer that needs more is open.
+- **Interview practice** shows one question at a time with the clock. All the questions, their sources, the format and the
+  university's advice are in folds.
+
+| Phone, 390 × 844 | Words before | Words after | Height before | Height after |
+|---|---|---|---|---|
+| My progress, nothing logged | 110 | 85 | 1484 | 1544 |
+| My progress, filled in | 244 | 208 | 3235 | 3064 |
+| Check-in | 73 | 69 | 1306 | 1282 |
+| Check-in, suggested week | 225 | 163 | 1787 | 1761 |
+| Applications, a year early | 399 | 167 | 2815 | 2095 |
+| Applications, applying now | 421 | 185 | 3258 | 2447 |
+| Your story, empty | 387 | 170 | 3215 | 2415 |
+| Your story, filled in | 515 | 207 | 4645 | 2784 |
+| Your story, statement reviewed | 603 | 294 | 5348 | 3547 |
+| Interview practice | 340 | 65 | 2780 | 1545 |
+
+Tests: `tests/e2e/records.e2e.mjs`. It opens every fold on these pages and fails on monospace, strong yellow, a left border, text under 14px or
+a control under 44px.
+
+### After the independent review of part B
+
+- **One record of each admissions test.** `lifecycle.js` works out where a test stands (`life.tests[id].stage`: before, open, ask, check, registered,
+  taken, missed, later, dropped) and one sentence for it (`say`). Home, My plan, Applications, saved courses, the printed summary and shared copies all
+  read it. The older rule in Applications, which looked only for the next time a window opens, is gone.
+  - Only a confirmed date can say "closed". A usual month can only ask the student to check, with the official link.
+  - Until the student answers, nothing suggests practice, and the sitting reads "if you registered".
+  - Each course keeps its own date. A later sitting is offered only for the courses whose own date is still ahead, and the others are named.
+  - Nothing moves a student to another entry year. A course that has answered, or is off the list, no longer brings its test in. STEP waits for an offer.
+- **A heading names the step its button opens**, with the date it is for. A test walks every recommendation across two entry years and fails on a pair that
+  shares no word. Asking for a reference opens what to say; working on a draft opens the statement.
+- **Applications** opens with one thing. Then come questions only the student can answer, what else can be done, what is coming, and what is done.
+  "Now" is gone. A closing date within 21 days is amber, and the sending list is in date order.
+- **My progress** opens with the latest improvement from the last 90 days: a mark or score that went up, or else a finished part of a project. After a result
+  is saved, that is where the page lands. Grades, Tests and Projects are a three-part row that jumps to each. A fall is never shown as an improvement.
+- **Interview practice** on a phone keeps the clock and Start in view. A question over 70 characters is set at 22px. At 375 × 667 any published question up to
+  130 characters is on the first screen whole; longer ones scroll behind the clock.
+
+Tests: `tests/admissions-tests.test.mjs` (every stage of every test, and the headings) and `tests/e2e/admissions.e2e.mjs` (every page and the shared copy agree).

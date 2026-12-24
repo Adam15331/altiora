@@ -265,3 +265,59 @@ test('version 7 saves load, and a project keeps everything through a save', () =
   assert.equal(again.getProfile().projects[0].log[0].text, 'They want search');
   assert.equal(again.getProfile().testPlans[0].target, 1400);
 });
+
+test('series: only marks that can fairly be set side by side, oldest first', () => {
+  const scale = ['A*', 'A', 'B', 'C'], e = (/** @type {any} */ o) => ({ id: o.date, subject: 'Physics', kind: 'assessment', grade: '', score: null, outOf: null, date: '2026-10-01', topic: '', feedback: '', ...o });
+  const entries = [e({ grade: 'B', date: '2026-12-01' }), e({ grade: 'C', date: '2026-10-01' }), e({ grade: 'A', date: '2026-11-01', kind: 'homework' }), e({ score: 30, outOf: 40, date: '2026-11-10' }), e({ grade: '7', date: '2026-11-20' })];
+  const run = Progress.series({ entries, subject: 'Physics', kind: 'assessment', scale });
+  assert.deepEqual(run.map((/** @type {any} */ x) => x.grade), ['C', 'B']);
+  assert.deepEqual(Progress.series({ entries, subject: 'Chemistry', kind: 'assessment', scale }), []);
+  assert.equal(Progress.trend({ entries: entries.slice(0, 1), subject: 'Physics', kind: 'assessment', scale }), null);
+});
+
+/* The result My progress opens with. */
+/** @param {any} [o] @returns {any} */
+const gain = (o = {}) => Progress.latestGain({ gradeLog: [], attempts: [], projects: [], scale: AL, today: TODAY, ...o });
+/** @param {string} date @param {number} total @param {any} [o] */
+const paper = (date, total, o = {}) => ({ id: `s${date}`, test: 'SAT', official: false, date, version: '', total, sections: {}, weak: '', note: '', ...o });
+const PART = { id: 'p1', title: 'Study site', milestones: [{ text: 'first page', doneOn: '2026-12-01' }, { text: 'add search', doneOn: '' }] };
+
+test('latest improvement: an SAT practice total that rose from 990 to 1240', () => {
+  const g = gain({ attempts: [paper('2026-10-10', 990), paper('2026-12-12', 1240)] });
+  assert.deepEqual([g.area, g.name, g.kind, g.from, g.to, g.by, g.fromDate, g.on], ['tests', 'SAT', 'practice', '990', '1240', 250, '2026-10-10', '2026-12-12']);
+});
+
+test('latest improvement: the newest rise wins, whether a grade or a test', () => {
+  const attempts = [paper('2026-10-10', 990), paper('2026-12-12', 1240)], rise = (/** @type {string} */ to) => [mark({ date: '2026-10-20', grade: 'C' }), mark({ date: to, grade: 'B' })];
+  assert.equal(gain({ attempts, gradeLog: rise('2026-12-15') }).area, 'grades');
+  assert.equal(gain({ attempts, gradeLog: rise('2026-12-01') }).area, 'tests');
+});
+
+test('latest improvement: a fall, no change or a single result is never shown as one', () => {
+  assert.equal(gain({ attempts: [paper('2026-10-10', 1240), paper('2026-12-12', 990)] }), null);
+  assert.equal(gain({ attempts: [paper('2026-12-12', 1240)] }), null);
+  assert.equal(gain({ gradeLog: [mark({ date: '2026-10-20', grade: 'B' }), mark({ date: '2026-12-01', grade: 'C' })] }), null);
+  assert.equal(gain({ gradeLog: [mark({ date: '2026-10-20', grade: 'B' }), mark({ date: '2026-12-01', grade: 'B' })] }), null);
+  // An earlier rise doesn't hide a fall since.
+  assert.equal(gain({ attempts: [paper('2026-10-10', 990), paper('2026-11-10', 1240), paper('2026-12-12', 1100)] }), null);
+});
+
+test('latest improvement: only results of the same kind are compared, and predicted grades never count', () => {
+  assert.equal(gain({ attempts: [paper('2026-10-10', 990), paper('2026-12-12', 1240, { official: true })] }), null);
+  assert.equal(gain({ gradeLog: [mark({ date: '2026-10-20', grade: 'C' }), mark({ date: '2026-12-01', grade: 'B', kind: 'working' })] }), null);
+  assert.equal(gain({ gradeLog: [mark({ date: '2026-10-20', grade: 'C', kind: 'predicted' }), mark({ date: '2026-12-01', grade: 'A', kind: 'predicted' })] }), null);
+});
+
+test('latest improvement: with no better result, the newest finished part of a project', () => {
+  const g = gain({ projects: [PART] });
+  assert.deepEqual([g.area, g.name, g.text], ['projects', 'Study site', 'first page']);
+  assert.equal(gain({ projects: [PART], attempts: [paper('2026-10-10', 990), paper('2026-11-12', 1240)] }).area, 'tests');
+});
+
+test('latest improvement: nothing older than 90 days, and nothing dated ahead', () => {
+  const pair = (/** @type {string} */ d) => gain({ attempts: [paper('2026-05-10', 990), paper(d, 1240)] });
+  assert.ok(pair('2026-09-23'));
+  assert.equal(pair('2026-09-22'), null);
+  assert.equal(pair('2026-12-23'), null);
+  assert.equal(gain({ projects: [{ ...PART, milestones: [{ text: 'x', doneOn: '2026-08-01' }] }] }), null);
+});

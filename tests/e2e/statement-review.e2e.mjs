@@ -11,7 +11,7 @@
 //      CHROMIUM_PATH Chromium binary (default: /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { firstQuestions, go, takeSubjects } from './nav.mjs';
+import { firstQuestions, go, takeSubjects, unfold } from './nav.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { join, extname, normalize, resolve } from 'node:path';
@@ -77,9 +77,9 @@ async function studentWithStory() {
 
 /** @param {any} p @param {string[]} answers */
 async function typeAnswers(p, answers) {
-  const boxes = p.locator('textarea.stmt__ta');
+  const boxes = p.locator('textarea[data-stmt-input]');
   for (const [i, text] of answers.entries()) {
-    await boxes.nth(i).click();
+    await (await unfold(boxes.nth(i))).click();
     await p.keyboard.type(text);
   }
 }
@@ -89,7 +89,7 @@ async function pressReview(p) {
   await p.getByRole('button', { name: 'Review my statement' }).click();
   const out = p.locator('[data-stmt-review-out]');
   /** @param {string} head */
-  const lines = head => out.locator('.stmt-review__check', { has: p.locator('.stmt-review__head', { hasText: head }) })
+  const lines = head => out.locator('[data-review-check]', { has: p.locator('[data-review-head]', { hasText: head }) })
     .locator('li').allInnerTexts();
   return {
     shared: await lines('The same experience in more than one answer'),

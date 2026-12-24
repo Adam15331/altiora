@@ -582,8 +582,192 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .alt-steps > li { position: relative; padding: 0 0 14px 42px; counter-increment: step; }
 .alt-steps > li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; background: var(--alt-active); font: 600 var(--alt-label)/28px var(--alt-reading); text-align: center; }
 
+/* ─── My progress, check-in, Applications, Your story and interview practice ─── */
+.alt-focus--row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 32px; }
+.alt-focus--row > div { flex: 1 1 260px; }
+.alt-focus--row .alt-subheading + .alt-meta { margin-top: 10px; }
+.alt-opt { font-weight: 400; color: var(--alt-muted); }
+.alt-error { margin: 0; color: var(--alt-stop); font: 600 1rem/1.4 var(--alt-reading); }
+.alt-fields { display: grid; gap: 18px; max-width: 720px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.alt-fields > :is(.alt-action, .alt-link) { justify-self: start; }
+.alt-fields .alt-answers { margin-top: 0; }
+.alt-fields__row { display: flex; flex-wrap: wrap; gap: 16px; }
+.alt-fields__row.hidden { display: none; }
+.alt-fields__row > .alt-pick { flex: 1 1 180px; }
+.alt-answers:has(> .alt-link--tap) { column-gap: 22px; }
+.alt-row__acts { flex-wrap: wrap; }
+
+/* One part of a page: its name, and beside it the button that adds to it. The form opens underneath. */
+.alt-part { position: relative; }
+.alt-plan > .alt-part { margin-bottom: 52px; }
+.alt-part > .alt-subheading { display: flex; align-items: center; gap: .3em; min-height: 44px; margin-bottom: 10px; }
+.alt-part:has(> .alt-add) > .alt-subheading { padding-right: 160px; }
+.alt-add > summary { position: absolute; top: 0; right: 0; list-style: none; }
+.alt-add > summary::-webkit-details-marker { display: none; }
+.alt-add[open] > summary:not(.alt-action--quiet) { background: transparent; border-color: var(--alt-outline); color: var(--alt-forest); }
+.alt-add__body { margin: 10px 0 24px; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--alt-outline); border-radius: var(--alt-radius); background: var(--alt-raised); animation: alt-in var(--alt-quick) var(--alt-ease); }
+
+/* My progress opens with what went up last, beside the next step, then a line for each part of the page. */
+.alt-lead-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-bottom: 20px; }
+.alt-plan .alt-lead-pair > .alt-focus { margin: 0; }
+.alt-gain { padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: var(--alt-radius); background: var(--alt-active); }
+.alt-gain .alt-eyebrow { margin-bottom: 10px; color: var(--alt-body); }
+.alt-gain__move { display: flex; align-items: baseline; gap: 14px; margin: 6px 0 0; color: var(--alt-body); font: 400 clamp(2rem, 3.4vw, 2.8rem)/1 var(--alt-display); letter-spacing: -.04em; }
+.alt-gain__move svg { align-self: center; flex: none; }
+.alt-gain__move strong { color: var(--alt-forest); font-weight: 400; font-size: 1.7em; }
+.alt-jump { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 40px; padding: 0; border-block: 1px solid var(--alt-line); list-style: none; }
+.alt-jump button { width: 100%; min-height: var(--alt-tap); padding: 12px 6px 12px 0; border: 0; background: none; color: var(--alt-forest); font: 400 1rem/1.35 var(--alt-reading); text-align: left; cursor: pointer; }
+.alt-jump strong { display: block; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+[id^="prog"], #stmtHead { scroll-margin-top: 96px; }
+
+/* A thing followed over time: what it is now on one side, how it got there on the other. */
+.alt-part > .alt-text + .alt-folds { margin-top: 18px; }
+.alt-tracks { margin: 0; padding: 0; list-style: none; }
+.alt-track { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 12px clamp(20px, 5vw, 64px); align-items: end; padding: 24px 0 10px; border-top: 1px solid var(--alt-line); }
+.alt-track > :is(.alt-more, .alt-track__more, .alt-lines, .alt-meta, .alt-add) { grid-column: 1 / -1; }
+.alt-track > .alt-more { margin: 0; }
+.alt-track .alt-big { margin-top: 8px; }
+.alt-track__now > .alt-meta { margin-top: 4px; }
+.alt-track__now > .alt-text { margin-top: 8px; }
+.alt-track__more { display: flex; flex-wrap: wrap; column-gap: 32px; }
+.alt-track__more > .alt-more[open] { flex: 1 0 100%; }
+.alt-more--small > summary::after { flex: none; }
+.alt-change { margin: 6px 0 0; color: var(--alt-forest); font: 600 1rem/1.4 var(--alt-reading); }
+.alt-track--project { align-items: center; }
+.alt-track--project .alt-answers { justify-content: flex-end; align-items: center; margin: 0; }
+.alt-parts { display: flex; gap: 4px; max-width: 280px; margin: 12px 0 8px; }
+.alt-parts > span { flex: 1; height: 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--alt-field-line); }
+.alt-parts > .is-done { background: var(--alt-forest); box-shadow: none; }
+
+/* Results side by side. The newest is solid; the student's own target is outlined. */
+.alt-cols { display: flex; align-items: flex-end; gap: clamp(6px, 1.4vw, 14px); height: 168px; margin: 0; padding: 0; border-bottom: 0; list-style: none; }
+.alt-col { position: relative; display: grid; align-items: end; flex: 1 1 0; max-width: 92px; min-width: 0; height: 100%; text-align: center; }
+.alt-col__bar { position: absolute; inset: auto 0 24px; height: calc((168px - 52px) * var(--h)); border-radius: 5px 5px 0 0; background: var(--alt-field-line); transform-origin: bottom; animation: alt-rise 420ms var(--alt-ease) both; }
+.alt-col__top { position: absolute; inset: auto 0 calc(28px + (168px - 52px) * var(--h)); font: 600 1rem/1.3 var(--alt-reading); }
+.alt-col__under { font-size: var(--alt-label); line-height: 20px; color: var(--alt-muted); white-space: nowrap; }
+.alt-col--now .alt-col__bar { background: var(--alt-forest); }
+.alt-col--goal .alt-col__bar { background: none; border: 1.5px dashed var(--alt-sage); border-bottom: 0; }
+@keyframes alt-rise { from { transform: scaleY(0); } }
+.alt-lines { display: grid; gap: 8px; margin: 6px 0 4px; font: 400 1rem/1.4 var(--alt-reading); }
+.alt-lines > div { display: grid; grid-template-columns: minmax(0, 210px) 1fr; gap: 14px; align-items: center; }
+.alt-lines dd { display: flex; align-items: center; gap: 12px; margin: 0; font-weight: 600; white-space: nowrap; }
+.alt-lines__bar { position: relative; flex: 1; max-width: 420px; height: 8px; border-radius: 4px; background: linear-gradient(var(--alt-forest), var(--alt-forest)) 0 / var(--w) 100% no-repeat, var(--alt-active); }
+
+/* The four stages of applying: how far each one is, and which one this is. */
+.alt-path { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(4px, .8vw, 10px); margin: 0 0 32px; padding: 0; list-style: none; }
+.alt-path li { min-width: 0; border: 1px solid var(--alt-line); padding: 10px clamp(8px, 1.4vw, 18px); border-radius: var(--alt-radius-field); background: var(--alt-raised); color: var(--alt-muted); font: 400 1rem/1.35 var(--alt-reading); }
+.alt-path li[data-over] { background: var(--alt-active); color: var(--alt-forest); }
+.alt-path li[aria-current] { border-color: var(--alt-forest); background: var(--alt-forest); color: #fff; }
+.alt-path strong { display: block; color: inherit; font-weight: 600; }
+.alt-path [aria-current] .alt-meta { color: var(--alt-on-forest); }
+.alt-apps { margin: 0; padding: 0; list-style: none; }
+.alt-app { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; border-bottom: 1px solid var(--alt-line); }
+.alt-app > .alt-check { flex: 1 1 260px; }
+.alt-check--later { cursor: default; }
+.alt-check--later::before { content: ''; flex: none; width: 8px; height: 8px; margin: 8px; border-radius: 50%; background: var(--alt-outline); }
+.alt-check--ask { cursor: default; }
+.alt-check--ask::before { content: '?'; flex: none; width: 24px; height: 24px; border: 1.5px solid currentColor; border-radius: 50%; font: 600 .875rem/21px var(--alt-reading); text-align: center; }
+.alt-due { display: block; margin-top: 2px; color: var(--alt-caution); font: 600 1rem/1.4 var(--alt-reading); }
+.alt-meta > .alt-due { display: inline; }
+.alt-app > .alt-answers { flex: 1 0 100%; box-sizing: border-box; min-width: 0; max-width: 100%; margin: 2px 0 6px; padding-left: 40px; }
+.alt-app > .alt-answers ~ .alt-link { margin: 0 0 12px 40px; }
+.alt-part__sub { margin: 26px 0 0; color: var(--alt-muted); font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; }
+.alt-subheading + .alt-part__sub { margin-top: 0; }
+[data-stage] > .alt-rows > .alt-row:first-child { padding-top: 8px; }
+.alt-app--done .alt-row__title { color: var(--alt-muted); font-weight: 500; }
+.alt-app > .alt-more[open], .alt-row--app > .alt-more[open] { flex: 1 0 100%; }
+.alt-row--app > .alt-pick { flex: 0 1 260px; }
+.alt-row--moved { animation: alt-in 320ms var(--alt-ease); }
+@media (max-width: 640px) {
+  .alt-app { gap: 0 10px; }
+  .alt-app > .alt-check { flex-basis: 200px; }
+  .alt-row--app > .alt-pick { flex-basis: 100%; }
+  .alt-path { grid-template-columns: repeat(4, auto); }   /* each box as wide as its own word needs */
+  .alt-path li { padding-inline: 8px; }
+  .alt-path strong { font-size: var(--alt-small); }
+}
+
+@media (max-width: 350px) { .alt-path { gap: 4px; } .alt-path li { padding-inline: 6px; } .alt-path strong { font-size: var(--alt-label); letter-spacing: -.02em; } }
+
+/* Things to tick */
+.alt-ticks { min-width: 0; margin: 0 0 12px; padding: 0; border: 0; }
+.alt-ticks > legend { margin-bottom: 8px; padding: 0; }
+.alt-step-page > .alt-ticks { margin: 24px 0; }
+.alt-ticks__note { padding: 0 0 18px 40px; }
+.alt-ticks__note.hidden { display: none; }
+.alt-check { display: flex; align-items: flex-start; gap: 16px; min-height: 48px; padding: 14px 0; cursor: pointer; }
+.alt-check[hidden] { display: none; }
+.alt-ticks .alt-check { border-top: 1px solid var(--alt-line); }
+.alt-check input { appearance: none; flex: none; width: 24px; height: 24px; margin: 0; border: 1.5px solid var(--alt-field-line); border-radius: 50%; background: var(--alt-raised); cursor: pointer; transition: background-color var(--alt-quick), border-color var(--alt-quick); }
+.alt-check input:checked { border-color: var(--alt-forest); background: var(--alt-forest) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 12.5l3.8 3.8 7.2-8'/%3E%3C/svg%3E") center / 100% no-repeat; }
+.alt-check .alt-meta { display: block; margin-top: 3px; }
+.alt-load { margin: 0 0 22px; }
+.alt-load strong { color: var(--alt-forest); }
+.alt-load__bar { display: block; height: 12px; margin-bottom: 8px; border-radius: 6px; background: linear-gradient(var(--alt-forest), var(--alt-forest)) 0 / var(--w) 100% no-repeat, var(--alt-active); }
+.alt-step-page .alt-basis { margin-top: 24px; }
+.alt-plan .alt-basis { margin-bottom: 44px; }
+.alt-link[hidden] { display: none; }
+
+/* Your story: an entry shows its name and how much of it is told. */
+.alt-entry__what { flex: 1; min-width: 0; }
+.alt-entry__what .alt-meta { display: block; margin-top: 3px; font-weight: 400; }
+.alt-entry .alt-parts { flex: none; width: 84px; margin: 0; }
+.alt-facts-list { display: grid; gap: 14px; margin: 0 0 12px; }
+.alt-facts-list dt { color: var(--alt-muted); font-size: var(--alt-small); }
+.alt-facts-list dd { margin: 2px 0 0; color: var(--alt-body); font: 400 1rem/1.5 var(--alt-reading); }
+.alt-parts--wide { max-width: none; margin: 0 0 10px; }
+.alt-parts--wide > span { height: 12px; border-radius: 6px; box-shadow: none; background: linear-gradient(var(--alt-forest), var(--alt-forest)) 0 / var(--w, 0%) 100% no-repeat, var(--alt-active); }
+.alt-load__bar, .alt-parts--wide > span { transition: background-size 320ms var(--alt-ease); }
+.alt-over { color: var(--alt-stop); font-weight: 600; }
+.alt-draft { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: 20px clamp(24px, 4vw, 52px); }
+.alt-draft textarea { min-height: 170px; margin-top: 14px; resize: vertical; }
+.alt-draft .alt-link:disabled { color: var(--alt-muted); text-decoration: none; cursor: default; }
+.alt-draft__from .alt-more > summary { min-height: 44px; padding: 10px 0; font-size: 1rem; }
+.alt-draft__from .alt-entry { border-top: 1px solid var(--alt-line); }
+.alt-no-entries .alt-draft { grid-template-columns: 1fr; }
+.alt-no-entries .alt-draft__from { display: none; }
+.alt-draft__note { margin-top: 18px; }
+.alt-review { margin-top: 28px; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--alt-outline); border-radius: var(--alt-radius); background: var(--alt-raised); animation: alt-in var(--alt-quick) var(--alt-ease); }
+.alt-review__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 18px; }
+
+/* Interview practice: one question, one clock. */
+.alt-plan > .alt-pick--course { max-width: 560px; margin-bottom: 20px; }
+.alt-plan > .alt-ask-now .alt-subheading { max-width: 34ch; line-height: 1.15; letter-spacing: -.03em; }
+.alt-ask-now .alt-subheading + .alt-meta { margin-top: 12px; }
+.alt-clock { display: flex; align-items: center; gap: 24px; margin: 18px 0 10px; }
+.alt-clock__time { margin: 0; color: inherit; font: 400 clamp(3rem, 7vw, 4.6rem)/1 var(--alt-display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.alt-ask-now > .alt-answers { margin-top: 14px; }
+@media (max-width: 810px) {   /* the question, the clock and Start on one phone screen */
+  .alt-top:has(+ .alt-pick--course) { margin-bottom: 6px; }
+  .alt-plan > .alt-pick--course { margin-bottom: 12px; }
+  .alt-plan > .alt-ask-now { padding-block: 18px 22px; }
+  .alt-ask-now .alt-eyebrow { margin-bottom: 8px; }
+  .alt-ask-now .alt-subheading + .alt-meta { margin-top: 6px; }
+  .alt-plan > .alt-ask-now .alt-subheading--long { font: 500 1.375rem/1.35 var(--alt-reading); letter-spacing: 0; }
+  /* A page-long question scrolls behind its clock, so Start is never out of reach. */
+  .alt-plan > .alt-ask-now { overflow: clip; }
+  .alt-ask-now a { scroll-margin-bottom: 170px; }
+  .alt-ask-now > .alt-clock { position: sticky; z-index: 1; bottom: var(--tabs-h, 0px); margin: 4px -22px 0; padding: 8px 22px; background: var(--alt-forest); }
+}
+.alt-ask-now .alt-check { padding-bottom: 0; }
+.alt-ask-now .alt-check input { border-color: #ffffffb3; background-color: transparent; }
+.alt-ask-now .alt-check input:checked { border-color: var(--alt-lime); }
+.alt-ask-now .alt-check .alt-row__title { color: #fff; }
+.alt-more > summary > h2 { margin: 0; font: inherit; letter-spacing: 0; color: inherit; }
+
+@media (max-width: 810px) {
+  .alt-draft, .alt-review__grid { grid-template-columns: 1fr; }
+  .alt-plan > .alt-part { margin-bottom: 40px; }
+  .alt-track { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 10px 16px; }
+  .alt-track--project { grid-template-columns: 1fr; }
+  .alt-cols > .alt-col:not(.alt-col--now, .alt-col--goal, :has(+ .alt-col--now)) { display: none; }   /* before, now and the target; the rest are in the list below */
+  .alt-track:not(:has(> .alt-cols)) > .alt-track__now { grid-column: 1 / -1; }
+  .alt-track--project .alt-answers { justify-content: flex-start; }
+  .alt-lines > div { grid-template-columns: 1fr; gap: 2px; }
+}
+
 /* ─── Forms and cards from the older pages, inside the new ones ───
- * Shared with My progress and Your profile, which move over next. Until then they take the new colours and type here. */
+ * For Home, My plan's folded forms and the step pages. Your profile and the printed summary still use the older rules in styles.css. */
 :is(.alt-home, .alt-plan, .alt-inner) {
   --ce-bg: var(--alt-paper); --ce-surface: var(--alt-paper); --ce-ink: var(--alt-forest); --ce-ink-60: var(--alt-muted); --ce-hairline: 1px solid var(--alt-line); --ce-accent: var(--alt-active);
   --ce-font-display: var(--alt-display); --ce-font-mono: var(--alt-reading); --ce-font-body: var(--alt-reading);
@@ -613,6 +797,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   .alt-plan > .alt-focus { margin-bottom: 26px; padding: 20px 22px; }
   .alt-plan > .alt-focus .alt-eyebrow { margin-bottom: 8px; }
   .alt-plan > .alt-focus .alt-text { margin: 8px 0 16px; }
+  .alt-plan > .alt-path { margin-bottom: 18px; }
   .alt-title { font-size: clamp(3.1rem, 10.7vw, 4.7rem); line-height: 1.01; }
   .alt-logo { font-size: 1.75rem; gap: 6px; }
   .alt-logo svg { width: 30px; height: 30px; }

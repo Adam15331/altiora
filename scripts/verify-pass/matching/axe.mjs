@@ -75,12 +75,13 @@ const wholePlan = press('[data-g="view"][data-id="all"]');
 const openTask = async (p) => { await p.evaluate(() => switchMode('home')); await p.locator('#panel-home [data-g="advice"]').first().click(); };
 /** @param {any} p */
 const statementReview = async (p) => {
-  await p.locator('textarea.stmt__ta').first().click();
+  await p.locator('textarea[data-stmt-input]').first().click();
   await p.keyboard.type('I became curious about systems at the robotics club.');
   await p.getByRole('button', { name: 'Review my statement' }).click();
 };
 /** @param {any} p */
 const restoreDialog = async (p) => {
+  await p.locator('#panel-story details', { hasText: 'Keep a copy of your plan' }).locator('summary').click();
   const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Save my plan to a file' }).click()]);
   const file = await dl.path();
   const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Restore my plan from a file' }).click()]);
@@ -140,7 +141,7 @@ const VIEWS = [
   ['A step', '/app.html', PROFILE_FILLED, null, openTask, visible('#panel-task h1')],
   ['A step (made smaller)', '/app.html', PROFILE_FILLED, null, async (/** @type {any} */ p) => { await openTask(p); await p.click('#panel-task [data-g="t-help"]'); }, visible('#panel-task [data-smaller]')],
   ['My progress', '/app.html', HISTORY, 'progress', null, `${appView('progress')} && ${visible('#panel-progress [data-test-log]')} && ${visible('#panel-progress [data-project]')}`],
-  ['A step (a project’s next part)', '/app.html', HISTORY, null, async (/** @type {any} */ p) => { await p.evaluate(() => switchMode('progress')); await p.locator('[data-project] .home-next__btn', { hasText: 'Open this step' }).first().click(); }, visible('#panel-task #t-note')],
+  ['A step (a project’s next part)', '/app.html', HISTORY, null, async (/** @type {any} */ p) => { await p.evaluate(() => switchMode('progress')); await p.locator('[data-project] .alt-action', { hasText: 'Open next step' }).first().click(); }, visible('#panel-task #t-note')],
   ['A step (a topic to work on)', '/app.html', { ...HISTORY, shortlist: [] }, null, async (/** @type {any} */ p) => p.locator('#panel-home').locator('.alt-focus, .alt-row', { hasText: 'Physics:' }).locator('[data-g="advice"]').first().click(), visible('#panel-task .alt-steps')],
   ['Check-in', '/app.html', HISTORY, 'checkin', unfold('[data-ci-more]'), `${appView('checkin')} && ${visible('#ciMinutes')}`],
   ['Check-in (proposed changes)', '/app.html', HISTORY, 'checkin', async (/** @type {any} */ p) => { await unfold('[data-ci-more]')(p); await p.selectOption('#ciMinutes', '30'); await p.click('[data-g-form="checkin"] [type="submit"]'); }, visible('#panel-checkin [data-ci-summary]')],
@@ -178,8 +179,8 @@ const VIEWS = [
   ['Compare subjects (two fields)', '/app.html', with_({ candidateFields: ['engineering', 'cs'] }), 'plan', null, appView('plan')],
   ['Counsellor summary', '/app.html', st, 'summary', null, appView('summary')],
   // Applying, other states
-  ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying input.applying-task__box')}`],
-  ['Applying (empty shortlist)', '/app.html', Y13_EMPTY, 'applying', null, `${appView('applying')} && ${visible('#panel-applying .applying-empty')}`],
+  ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-app-task]')}`],
+  ['Applying (empty shortlist)', '/app.html', Y13_EMPTY, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-empty]')}`],
   // Onboarding (fresh browser, real clicks)
   ['Onboarding: reason', '/app.html', null, null, onboardTo(0), visible('#reasonSelect')],
   ['Onboarding: qualification', '/app.html', null, null, onboardTo(1), visible('#systemSelect')],
