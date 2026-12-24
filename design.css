@@ -920,7 +920,8 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   html, body, main, .content { background: #fff !important; }
   body:has(.sum) :is(main, .content, .panel, .sum) { display: block; max-width: none; min-height: 0; margin: 0; padding: 0; }
   .sum { font-size: 9.5pt; line-height: 1.4; animation: none; }
-  .sum__page { padding: 0; box-shadow: none; }
+  .sum__page { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+  .sum { background: none; }
   .sum .alt-heading { font-size: 27pt; }
   .sum .alt-subheading { font-size: 15pt; }
   .sum :is(.alt-text, .alt-row__title, .sum__facts dd, li, p) { font-size: 9.5pt; line-height: 1.4; }
