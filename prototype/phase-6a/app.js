@@ -402,7 +402,7 @@
     reply: id => { const [q, v] = [id.slice(0, id.lastIndexOf('|')), id.slice(id.lastIndexOf('|') + 1)], x = E.position().life.questions.find(k => k.id === q); E.apply(x.options.find(o => o.value === v).effects); draw(); },
     step: id => { const [k, key] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)], c = E.position().advice.all.find(x => x.key === key); if (k === 'sent') S.setApplication(c.targetIds, { status: 'submitted', on: E.today }); else { const t = c.tasks[0]; S.addPlanItems([{ key: t.key, type: t.type, text: t.text, addedOn: E.today, dueDate: E.today, area: c.area, targetIds: t.targetIds ?? [], params: t.params ?? {} }]); const it = S.getPlanItems().find(i => i.key === t.key); if (it) S.updatePlanItem(it.id, { done: true, doneOn: E.today }); } draw(); },
     'own-done': id => { S.updatePlanItem(id, { done: true, doneOn: E.today }); draw(); },
-    export: () => { if (window.top !== window) { say('Saving a file is blocked in this preview.'); return; } S.exportBackup().then(d => { const u = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' })), a = Object.assign(document.createElement('a'), { href: u, download: S.backupFilename() }); a.click(); URL.revokeObjectURL(u); }); },
+    export: () => { if (window.top !== window) { say('Saving a file is blocked in this preview.'); return; } const u = URL.createObjectURL(new Blob([JSON.stringify(S.exportBackup(), null, 2)], { type: 'application/json' })), a = Object.assign(document.createElement('a'), { href: u, download: S.backupFilename() }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); },
     restart: () => load(bench().id ?? 'new'),
   };
   const CHANGE = {

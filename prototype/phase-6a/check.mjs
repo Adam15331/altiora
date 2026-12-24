@@ -82,6 +82,13 @@ for (const v of [2, 3, 4, 5, 6, 7, 8]) { // Old saves open, survive a tour of ev
   report(was === (await file()) && !page.errors.length && !(await page.evaluate(() => AltioraState.loadProblem())), `Version ${v} save opens and exports unchanged`, page.errors.join('; '));
   await page.context().close();
 }
+{ // The button a student presses really saves their plan, old records included.
+  const page = await open('old', 'older'), want = await page.evaluate(() => AltioraState.exportBackup().data);
+  const [file] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), page.tap_('[data-act=export]')]);
+  const got = file && JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+  report(!!got && JSON.stringify(got.data) === JSON.stringify(want) && !page.errors.length, 'Save my plan file saves the whole plan', file ? file.suggestedFilename() : 'nothing saved');
+  await page.context().close();
+}
 { // The live site's saved plan on the same address is never touched.
   const page = await open('new'), real = await page.evaluate(() => { const f = document.createElement('iframe'); f.src = '/robots.txt'; document.body.append(f); return new Promise(ok => { f.onload = () => { const s = f.contentWindow.localStorage; ok(Object.keys(s)); }; }); });
   report(real.length > 0 && real.every(k => k.startsWith('altiora-proto-6a:')), 'Only prototype keys are written', real.join(', '));
