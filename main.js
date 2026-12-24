@@ -1689,6 +1689,7 @@ function applyingTasks(savedCourses, opts = {}) {
       detail: win
         ? `${many ? 'One registration covers all of them' : 'Registration'}${provider && many ? ` via ${provider}` : ''} — ${win}. Typical window; confirm the exact dates.`
         : 'Check the official site for this cycle’s registration window.',
+      short: win ? `Usually ${win}` : '',
       needs:       testNeedsLine(members, savedCourses),
       whatItIs:    testWhatLine(members),
       consequence: testConsequenceLine(members),
@@ -1710,6 +1711,7 @@ function applyingTasks(savedCourses, opts = {}) {
       label: members.length > 1 ? `Sit your admission tests (${names.join(', ')})` : `Sit ${names[0]}`,
       detail: win ? `Test ${win}. Typical window — registration closes before it.`
                   : 'Check the official site for this cycle’s test window.',
+      short: win ? `Usually ${win}` : '',
       needs:    testNeedsLine(members, savedCourses),
       whatItIs: testWhatLine(members),
       // The missed-deadline consequence belongs to registration, not sitting.
@@ -1800,53 +1802,45 @@ function testLoadNoteHtml(tasks) {
   const text = n >= 3
     ? `Your list needs ${n} different admission tests — that's a heavy prep load alongside term-time study.`
     : `Your list needs ${n} different admission tests — each has its own format and preparation.`;
-  return `<p class="applying-diag__load">${esc(text)}</p>`;
+  return `<p class="alt-text">${esc(text)}</p>`;
 }
 
-// Direct projection of state → the checklist DOM.
+// Where the applications are: how much of each stage is done, and the stage the student is in.
+// Counts of what they ticked and recorded, never a score.
+function applyingStages(tasks, yrs) {
+  const preview = yrs != null && yrs >= 1, live = tasks.filter(t => t.seq < 4 && applyingTaskIsLive(t, yrs));
+  const apps = Object.values(AltioraGuide.applications()).flat().filter(a => a.status !== 'not-applying'), sent = apps.filter(a => a.status === 'submitted');
+  const count = (n, of) => ({ n, of, text: of ? `${n} of ${of}` : '' });
+  const stages = [
+    { id: 'prepare', label: 'Prepare', ...count(live.filter(t => AltioraGuide.checklistDone(t.id)).length, live.length) },
+    { id: 'send', label: 'Send', ...count(sent.length, apps.length) },
+    { id: 'decide', label: 'Decisions', ...count(sent.filter(a => a.decision).length, sent.length) },
+    { id: 'enrol', label: 'Enrol', ...count(apps.filter(a => a.reply === 'accepted').length ? 1 : 0, sent.some(a => ['offer', 'conditional'].includes(a.decision)) ? 1 : 0) },
+  ];
+  const now = preview ? 0 : stages[3].n ? 3 : apps.length && sent.length === apps.length ? 2 : sent.length || (stages[0].of && stages[0].n === stages[0].of) ? 1 : 0;
+  // Everything is sent: whatever wasn't ticked before that no longer matters.
+  if (now > 1) stages.slice(0, now).forEach(x => { x.text = 'Done'; x.n = x.of = 1; });
+  return { stages, now, preview };
+}
+function applyingPathHtml({ stages, now, preview }) {
+  return stages.map((x, i) => `<li${i === now ? ' aria-current="step"' : ''} style="--w:${x.of ? Math.round((100 * x.n) / x.of) : 0}%"><strong>${x.label}</strong><span class="alt-meta">${i === 0 || !preview ? x.text || (i === 3 ? 'After offers' : 'Not yet') : 'Later'}</span></li>`).join('');
+}
+
+// Direct projection of state → the checklist DOM. Preparing first, then what goes with sending.
 function renderApplyingChecklist() {
-  const host = $('applyingChecklist');
-  if (!host) return;
-  const saved = savedCourses();
-  const yrs = studentYears();
-  const preview = yrs != null && yrs >= 1;
+  const host = $('applyingChecklist'), later = $('applyingDeadlines');
+  if (!host || !later) return;
+  const yrs = studentYears(), preview = yrs != null && yrs >= 1;
   // Tests sat after offers (afterOffersOnly — STEP) belong to the
   // application year: a student who applies later doesn't see them yet.
-  const tasks = applyingChecklistTasks(saved, yrs);
-
-  // In preview the sequence is what matters; in the application year it's
-  // urgency. Actionable-in-preview items are the genuinely live ones.
-  const isLive = t => applyingTaskIsLive(t, yrs);
-  const actionable = tasks.filter(isLive);
-  const doneCount = actionable.filter(t => AltioraGuide.checklistDone(t.id)).length;
-
-  const countEl = $('applyingChecklistCount');
-  if (countEl) countEl.textContent = preview
-    ? (actionable.length ? `${doneCount}/${actionable.length} you can do now` : '')
-    : (tasks.length ? `${doneCount}/${tasks.length} done` : '');
-
-  const groups = [];
-  const push = (name, t) => {
-    const g = groups.find(x => x.name === name);
-    (g ? g : (groups.push({ name, items: [] }), groups[groups.length - 1])).items.push(t);
-  };
-  if (preview) {
-    // Number only the sections actually shown, from 1 — not the fixed seq
-    // (a list with no test courses starts at "Your application", not "3 · …").
-    const shownSeqs = [...new Set(tasks.map(t => t.seq))].sort((a, b) => a - b);
-    tasks.slice().sort((a, b) => a.seq - b.seq)
-      .forEach(t => push(`${shownSeqs.indexOf(t.seq) + 1} · ${t.seqLabel}`, t));
-  } else {
-    tasks.slice()
-      .sort((a, b) => a.bucket - b.bucket || a.seq - b.seq)
-      .forEach(t => push(BUCKET_LABELS[t.bucket], t));
-  }
-
-  host.innerHTML = groups.map(g => `
-    <div class="applying-task-group">
-      <span class="applying-task-group__label">${esc(g.name)}</span>
-      ${g.items.map(t => applyingTaskHtml(t, isLive(t))).join('')}
-    </div>`).join('');
+  const tasks = applyingChecklistTasks(savedCourses(), yrs), path = document.querySelector('[data-path]');
+  if (path) path.innerHTML = applyingPathHtml(applyingStages(tasks, yrs));
+  const open = new Set([...document.querySelectorAll('#panel-applying [data-app-more][open]')].map(d => d.dataset.appMore));
+  // In a preview the order they happen matters; in the application year, what is due first.
+  const order = preview ? (a, b) => a.seq - b.seq : (a, b) => a.bucket - b.bucket || a.seq - b.seq;
+  const draw = (el, list) => { el.innerHTML = list.sort(order).map(t => applyingTaskHtml(t, applyingTaskIsLive(t, yrs), { preview, open: open.has(t.id) })).join(''); };
+  draw(host, tasks.filter(t => t.seq < 4));
+  draw(later, tasks.filter(t => t.seq === 4));
 }
 
 // Is a task actionable for this student now? In the application year every
@@ -1858,30 +1852,20 @@ function applyingTaskIsLive(t, yrs) {
   return !preview || (!!t.liveEarly && (t.id.startsWith('test-reg:') ? yrs === 1 : true));
 }
 
-// One checklist item, exactly as the Applying panel shows it. Live items are
-// tickable (the delegated [data-app-task] handler saves the tick).
-function applyingTaskHtml(t, live) {
+// One line of the checklist. Live items are tickable (the delegated [data-app-task] handler saves the tick);
+// the rest of a preview has no circle to tick, so what is coming never looks like something to do today.
+function applyingTaskHtml(t, live, { preview = false, open = false } = {}) {
   const done = live && AltioraGuide.checklistDone(t.id);   // the same record as My plan and Your profile
-  const cls = `applying-task${done ? ' applying-task--done' : ''}${live ? '' : ' applying-task--preview'}`;
-  const box = live
-    ? `<input type="checkbox" class="applying-task__box" data-app-task="${esc(t.id)}"${done ? ' checked' : ''}>`
-    : `<span class="applying-task__marker" aria-hidden="true">·</span>`;
-  return `
-        <${live ? 'label' : 'div'} class="${cls}">
-          ${box}
-          <span class="applying-task__body">
-            <span class="applying-task__label">${esc(t.label)}</span>
-            <span class="applying-task__detail">${esc(t.detail)}</span>
-            ${t.whatItIs ? `<span class="applying-task__what">${esc(t.whatItIs)}</span>` : ''}
-            ${t.needs ? `<span class="applying-task__needs">${esc(t.needs)}</span>` : ''}
-            ${t.consequence ? `<span class="applying-task__consequence">${esc(t.consequence)}</span>` : ''}
-            ${t.checkedInfos ? `${testInfoCheckedHtml(t.checkedInfos)}${testTaskSourcesHtml(t)}` : ''}
-            ${(t.links || []).length && live ? `<span class="applying-task__links">${
-              t.links.map(l => `<a class="applying-task__link" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)} →</a>`).join('')
-            }</span>` : ''}
-            ${t.action && live ? `<button type="button" class="applying-task__link applying-task__action" data-go-tool="${esc(t.action.mode)}">${esc(t.action.label)} →</button>` : ''}
-          </span>
-        </${live ? 'label' : 'div'}>`;
+  const now = live && !done && !preview && t.bucket < 2 ? BUCKET_LABELS[t.bucket] : '';
+  const words = `<span><span class="alt-row__title">${esc(t.label)}</span>${t.short ? `<span class="alt-meta">${esc(t.short)}</span>` : ''}</span>`;
+  const links = (t.links || []).map(l => `<a class="alt-link alt-link--tap" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('');
+  const more = [t.detail, t.whatItIs, t.needs, t.consequence].filter(Boolean).map(x => `<p class="alt-text">${esc(x)}</p>`).join('')
+    + (t.checkedInfos ? `<p class="reqs__meta">${testInfoCheckedHtml(t.checkedInfos)}${testTaskSourcesHtml(t)}</p>` : '') + (links ? `<div class="alt-row__acts">${links}</div>` : '');
+  return `<li class="alt-app${done ? ' alt-app--done' : ''}" data-app-row="${esc(t.id)}">
+      ${live ? `<label class="alt-check"><input type="checkbox" data-app-task="${esc(t.id)}"${done ? ' checked' : ''}>${words}</label>` : `<div class="alt-check alt-check--later">${words}</div>`}
+      ${now ? `<span class="alt-app__now${t.bucket ? '' : ' alt-app__now--now'}">${now}</span>` : ''}
+      ${t.action && live && !done ? `<button type="button" class="alt-link alt-link--tap" data-app-go="${esc(t.action.mode)}">${esc(t.action.label)}</button>` : ''}
+      <details class="alt-more alt-more--small" data-app-more="${esc(t.id)}"${open ? ' open' : ''}><summary>Details<span class="alt-sr">: ${esc(t.label)}</span></summary><div class="alt-more__body">${more}</div></details></li>`;
 }
 
 /* ─── Deadlines and the calendar file ────────────────────────
@@ -1945,107 +1929,60 @@ function wireApplyingChecklist() {
     const box = e.target.closest?.('[data-app-task]');
     if (!box) return;
     AltioraGuide.tickChecklist(box.dataset.appTask, box.checked);
+    document.querySelector(`[data-app-task="${CSS.escape(box.dataset.appTask)}"]`)?.focus({ preventScroll: true });   // the list was drawn again
   });
   document.addEventListener('click', e => {
-    const btn = e.target.closest?.('.applying-task__action');
-    if (btn) { e.preventDefault(); switchMode(btn.dataset.goTool); }
+    const btn = e.target.closest?.('[data-app-go]');
+    if (btn) { switchMode(btn.dataset.appGo); window.scrollTo(0, 0); }
   });
 }
 
 function renderApplyingPanel() {
   const panel = $('panel-applying');
   if (!panel) return;
-  const savedList = (typeof AltioraState !== 'undefined') ? savedCourses() : [];
+  const savedList = savedCourses(), head = '<header class="alt-top"><h1 class="alt-heading" tabindex="-1">Applications</h1></header>';
 
   if (!savedList.length) {
-    // Subjects-aware landing: a student who just told onboarding their
-    // subjects shouldn't be greeted by a cold empty state. The count is the
-    // same one the Check page's assessment gives, over every course.
-    const fitCount = subjectsFitCount();
-    const emptyHtml = fitCount > 0
-      ? `
-        <div class="applying-empty">
-          <p><strong>Your subjects look right for ${fitCount} course${fitCount === 1 ? '' : 's'} on Altiora.</strong> Grades and tests matter too.
-          Save the ones you're applying to, and this page becomes your checklist of what's next.</p>
-          <button class="home-next__btn home-next__btn--primary" data-go-applying>See how they compare →</button>
-        </div>`
-      : `
-        <div class="applying-empty">
-          <p>Your shortlist is empty. Save the courses you're applying to, and this page becomes your checklist of what's next.</p>
-          <button class="home-next__btn home-next__btn--primary" data-go-applying>Find courses to apply to →</button>
-        </div>`;
+    // The count is the same one the Check page's assessment gives, over every course.
+    const fits = subjectsFitCount();
     panel.innerHTML = `
-      <div class="applying">
-        <header class="applying__header">
-          <h1 class="applying__title">Applying</h1>
-          <p class="applying__sub">Your next actions live here — the checklist builds itself from the courses you save.</p>
-        </header>
-        ${emptyHtml}
+      <div class="alt-page alt-wide alt-plan">${head}
+        <section class="alt-focus alt-focus--art" data-empty><p class="alt-eyebrow">Start here</p>
+          <h2 class="alt-subheading">Save the courses you’re applying to</h2>
+          <p class="alt-text">${fits > 0 ? `Your subjects look right for ${fits} course${fits === 1 ? '' : 's'} on Altiora. Grades and tests matter too.` : 'This page becomes your checklist, from first test to enrolment.'}</p>
+          <button type="button" class="alt-action alt-action--main" data-app-go="check">Find courses</button></section>
       </div>`;
-    panel.querySelector('[data-go-applying]')?.addEventListener('click', () => switchMode('check'));
     return;
   }
 
-  const yrs     = studentYears();
-  const preview = yrs != null && yrs >= 1;
-
-  // ── THE DIAGNOSTIC. The most consequential fact about this application,
-  // stated first: the shape of the list, in the shared balance wording, plus
-  // one factual observation about test load. No course surgery is suggested.
-  const bal = shortlistBalance(savedList);
-  const unis = new Set(savedList.map(c => c.university));
-  const countryBits = [...new Set(savedList.map(c => c.country))].map(k => COUNTRY_LABELS[k] ?? k);
-  const diagLine = bal.headline;
-  const usNote = bal.lines.map(l => `<p class="applying-diag__aside">${esc(l)}</p>`).join('');
-
-  const diagnostic = `
-    <section class="applying-diag" aria-label="Your list at a glance">
-      <p class="applying-diag__counts">${esc(diagLine)}</p>
-      ${adviceLabelHtml()}
-      <p class="applying-diag__advice">${esc(bal.advice)}</p>
-      ${testLoadNoteHtml(applyingChecklistTasks(savedList, yrs))}
-      ${usNote}
-      <p class="applying-diag__meta"><strong>${savedList.length}</strong> course${savedList.length === 1 ? '' : 's'} ·
-        <strong>${unis.size}</strong> universit${unis.size === 1 ? 'y' : 'ies'} ·
-        ${esc(countryBits.join(', '))}
-        <button class="home-card__link applying-diag__link" data-go-shortlist>View full shortlist →</button></p>
-    </section>`;
-
-  // ── Year-honest lead. An application-year student gets the dashboard; a
-  // student who applies later gets an explicit PREVIEW, not a year of
-  // premature tasks dressed up as a to-do list.
-  const yrLabel = AltioraState.getProfile().yearGroup;
-  const lead = preview
-    ? `<p class="applying-preview__lead">You apply ${yrs === 1 ? 'next year' : `in ${yrs} years`} — here's what the cycle
-        looks like, and the one or two things worth doing now. The rest is a preview: nothing to tick yet.</p>`
-    : `<p class="applying-timeline-note">You're in ${esc(yrLabel ?? 'your application year')} — this is your application
-        cycle, so these windows apply to you <strong>now</strong>. Registration closes before every test.</p>`;
-
+  const yrs = studentYears(), tasks = applyingChecklistTasks(savedList, yrs), where = applyingStages(tasks, yrs), { now, preview } = where;
+  const apps = AltioraGuide.applications(), rows = k => apps[k].map(a => AltioraGuide.applicationRow(a)).join('');
+  // The shape of the list, in the shared balance wording. No course surgery is suggested.
+  const bal = shortlistBalance(savedList), unis = new Set(savedList.map(c => c.university)).size;
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const shape = `<details class="alt-more" data-list-note><summary>${esc(bal.headline)}</summary><div class="alt-more__body">
+      <p class="alt-text">${esc(bal.advice)}</p>${testLoadNoteHtml(tasks)}${bal.lines.map(l => `<p class="alt-text">${esc(l)}</p>`).join('')}
+      <p class="alt-meta">${count(savedList.length, 'course', 'courses')}, ${count(unis, 'university', 'universities')}, in ${esc([...new Set(savedList.map(c => COUNTRY_LABELS[c.country] ?? c.country))].join(', '))}</p>
+      <button type="button" class="alt-link alt-link--tap" data-app-go="shortlist">See my saved courses</button><div class="alt-meta">${adviceLabelHtml()}</div></div></details>`;
+  // A stage that is over is one line, still there to open.
+  const part = (i, id, title, body, attrs = '') => (i < now ? `<details class="alt-more" data-stage="${id}"${attrs}><summary><span>${title}${where.stages[i].text ? ` <span class="alt-opt">(${where.stages[i].text.toLowerCase()})</span>` : ''}</span></summary><div class="alt-more__body">${body}</div></details>`
+    : `<section class="alt-part" data-stage="${id}" aria-labelledby="stage-${id}"${attrs}><h2 class="alt-subheading" id="stage-${id}">${title}</h2>${body}</section>`);
+  const parts = [
+    part(0, 'prepare', 'Prepare', `${preview ? `<p class="alt-text">You apply ${yrs === 1 ? 'next year' : `in ${yrs} years`}. Tick what you can do now. The rest is what’s coming.</p>` : ''}<ul class="alt-apps" id="applyingChecklist"></ul>`),
+    part(1, 'send', 'Send', `${apps.send.length ? `<ul class="alt-rows" data-applications>${rows('send')}</ul>` : ''}<ul class="alt-apps" id="applyingDeadlines"></ul><div class="alt-folds">${shape}</div>${AltioraGuide.act('go-plan', 'See my dates')}`),
+    ...(apps.decide.length ? [part(2, 'decide', 'Decisions', `<ul class="alt-rows" data-applications>${rows('decide')}</ul>`)] : []),
+    ...(apps.enrol.length ? [part(3, 'enrol', 'Enrol', `<ul class="alt-rows" data-applications>${rows('enrol')}</ul>${AltioraGuide.act('go-plan', 'See what’s left to do')}`)] : []),
+    ...(apps.out.length ? [`<details class="alt-more" data-stage="out"><summary>Not applying (${apps.out.length})</summary><div class="alt-more__body"><ul class="alt-rows" data-applications>${rows('out')}</ul></div></details>`] : []),
+  ];
+  const over = parts.slice(0, now), open = parts.slice(now);
   panel.innerHTML = `
-    <div class="applying">
-      <header class="applying__header">
-        <h1 class="applying__title">Applying</h1>
-        <p class="applying__sub">${preview ? 'A preview of the cycle you\'ll run next.' : 'Your next actions, in the order they happen.'}</p>
-      </header>
+    <div class="alt-page alt-wide alt-plan">${head}
       ${AltioraGuide.nextHereHtml('applying')}
-
-      ${diagnostic}
-      ${AltioraGuide.applicationsHtml()}
-
-      <section class="applying-section">
-        <div class="applying-section__headrow">
-          <h2 class="applying-section__head">${preview ? 'The cycle, in order' : "What's next"}<span id="applyingChecklistCount" class="applying-section__count"></span></h2>
-          <button type="button" class="home-next__btn" data-g="go-plan">See my dates in My plan</button>
-        </div>
-        ${lead}
-        ${adviceLabelHtml()}
-        <div id="applyingChecklist" class="applying-tasks${preview ? ' applying-tasks--preview' : ''}"></div>
-        <p class="applying-tasks__foot">Windows are typical and shift year to year — always confirm on the official page.</p>
-      </section>
+      <ol class="alt-path" data-path aria-label="Where your applications are"></ol>
+      ${open.join('')}${over.length ? `<div class="alt-folds">${over.join('')}</div>` : ''}
+      <div class="alt-meta alt-basis"><p>Usual windows change each year. Check the official page.${apps.send.length + apps.decide.length + apps.enrol.length ? ' You record what you’ve sent and heard: Altiora can’t see your applications.' : ''}</p>${adviceLabelHtml()}</div>
     </div>`;
-
   renderApplyingChecklist();
-  panel.querySelector('[data-go-shortlist]')?.addEventListener('click', () => switchMode('shortlist'));
 }
 
 // A test sat AFTER offers (admissionTestInfo requiredStatus 'offer-condition',

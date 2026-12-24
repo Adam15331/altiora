@@ -15,7 +15,7 @@
 
 /* global $, AltioraTestSittings, esc, state, switchMode, courses, savedCourses, courseShortLabel, courseOfficialUrl, courseRequirementRecords, currentRequirementsCycle,
    showToast, isoToday, profileOptions,
-   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraActivities, AltioraProjects, AltioraOpportunities, AltioraTrustUI, AltioraOutcomes, AltioraGuide, AltioraDiscover */
+   AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraActivities, AltioraProjects, AltioraOpportunities, AltioraTrustUI, AltioraOutcomes, AltioraGuide, AltioraDiscover, renderApplyingPanel */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, UI = AltioraTrustUI, Acts = AltioraActivities, Proj = AltioraProjects, Pr = AltioraProgress, Out = AltioraOutcomes;
   let _id = '';          // the step on screen
@@ -367,21 +367,31 @@
   const STATUS = [{ id: '', label: 'Not sent yet' }, { id: 'submitted', label: 'Sent' }, { id: 'not-applying', label: 'Not applying' }];
   const DECISION = [{ id: '', label: 'Nothing yet' }, { id: 'offer', label: 'Offer' }, { id: 'conditional', label: 'Offer with conditions' }, { id: 'waitlist', label: 'Waiting list' }, { id: 'rejected', label: 'No place' }];
   const REPLY = [{ id: '', label: 'Not yet' }, { id: 'accepted', label: 'Accepted' }, { id: 'declined', label: 'Turned down' }];
-  G.applicationsHtml = () => {
-    const p = G.position(), apps = AltioraState.getJourney().applications;
-    if (!p.targets.length || !(p.life.months == null || p.life.months <= 13 || Object.keys(apps).length)) return '';
-    const sel = (c, k, label, list, v) => `<label class="achv__label" for="ap-${k}-${esc(c.id)}">${label}<div class="select-wrap"><select id="ap-${k}-${esc(c.id)}" class="achv__select" data-g-change="application" data-id="${esc(c.id)}" data-key="${k}">${profileOptions(list, v)}</select></div></label>`;
-    return `<section class="applying-section" aria-labelledby="appsHead" data-applications><h2 class="applying-section__head" id="appsHead">Where each application stands</h2>
-      <p class="card-uni-note">You record this. Altiora can’t see your applications.</p>
-      <ul class="home-list-plain">${p.targets.map(c => { const a = apps[c.id] ?? {}; return `<li class="home-card" data-application="${esc(c.id)}"><h3 class="home-card__title">${esc(c.name)}</h3><div class="achv__form-row">${sel(c, 'status', 'Application', STATUS, a.status ?? '')}${a.status === 'submitted' ? sel(c, 'decision', 'Answer', DECISION, a.decision ?? '') : ''}${['offer', 'conditional'].includes(a.decision) ? sel(c, 'reply', 'Your reply', REPLY, a.reply ?? '') : ''}</div></li>`; }).join('')}</ul></section>`;
+  // Every course with what the student recorded, in the stage it has reached. Nothing before the application year, unless they have recorded something.
+  G.applications = () => {
+    const p = G.position(), apps = AltioraState.getJourney().applications, out = { send: [], decide: [], enrol: [], out: [] };
+    if (!p.targets.length || !(p.life.months == null || p.life.months <= 13 || Object.keys(apps).length)) return out;
+    for (const c of p.targets) { const a = { ...(apps[c.id] ?? {}), id: c.id, name: c.name }; out[a.status === 'not-applying' ? 'out' : a.reply === 'accepted' ? 'enrol' : a.status === 'submitted' ? 'decide' : 'send'].push(a); }
+    return out;
+  };
+  // One course: what is known, and the one question that comes next. Earlier answers can still be changed.
+  G.applicationRow = a => {
+    const sel = (k, label, list) => `<label class="alt-pick" for="ap-${k}-${esc(a.id)}"><span>${label}<span class="alt-sr">: ${esc(a.name)}</span></span><span class="alt-pick__box"><select id="ap-${k}-${esc(a.id)}" class="alt-field" data-g-change="application" data-id="${esc(a.id)}" data-key="${k}">${profileOptions(list, a[k] ?? '')}</select></span></label>`;
+    const ask = { status: sel('status', 'Application', STATUS), decision: sel('decision', 'Answer', DECISION), reply: sel('reply', 'Your reply', REPLY) };
+    const offer = ['offer', 'conditional'].includes(a.decision), known = a.reply ? REPLY.find(r => r.id === a.reply).label : a.decision ? DECISION.find(d => d.id === a.decision).label : a.status === 'submitted' ? 'Waiting for an answer' : '';
+    const order = a.status !== 'submitted' ? ['status'] : !a.decision ? ['decision', 'status'] : offer ? ['reply', 'decision', 'status'] : ['decision', 'status'], shut = a.decision && !offer || a.reply;
+    const when = a.decidedOn ? `heard ${G.fmt(a.decidedOn)}` : a.status === 'submitted' && a.on ? `sent ${G.fmt(a.on)}` : '';
+    return `<li class="alt-row alt-row--app" data-application="${esc(a.id)}"><div><h3 class="alt-row__title">${esc(a.name)}</h3>${known ? `<p class="alt-meta"><span class="alt-status${offer && a.reply !== 'declined' ? ' alt-status--ok' : ''}">${known}</span>${when ? ` · ${esc(when)}` : ''}</p>` : ''}</div>
+      ${shut ? '' : ask[order[0]]}${order.length > 1 || shut ? `<details class="alt-more alt-more--small" data-app-change><summary>Change<span class="alt-sr"> what you recorded for ${esc(a.name)}</span></summary><div class="alt-more__body"><div class="alt-fields__row">${(shut ? order : order.slice(1)).map(k => ask[k]).join('')}</div></div></details>` : ''}</li>`;
   };
   G.changes.application = el => {
     const { id, key } = el.dataset, on = isoToday(), v = el.value;
     G.applyEffects([{ do: 'application', ids: [id], patch: key === 'status' ? { status: v, on: v ? on : '', ...(v === 'submitted' ? {} : { decision: '', decidedOn: '', reply: '' }) } : key === 'decision' ? { decision: v, decidedOn: v ? on : '', ...(['offer', 'conditional'].includes(v) ? {} : { reply: '' }) } : { reply: v } }]);
     G.refresh('Your applications are updated.');
-    const box = document.querySelector('[data-applications]');
-    if (box) box.outerHTML = G.applicationsHtml();
-    G.refocus($(el.id));
+    if (state.mode !== 'applying') return;
+    renderApplyingPanel();   // the course moves to the stage it has reached, and the focus goes with it
+    const row = document.querySelector(`[data-application="${CSS.escape(id)}"]`), shown = e => e.getClientRects().length > 0;
+    if (row) { row.classList.add('alt-row--moved'); G.refocus([...row.querySelectorAll('select, summary')].find(shown) ?? row.closest('details')?.querySelector('summary')); }
   };
 
   G.views.task = renderTask;
