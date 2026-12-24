@@ -2325,69 +2325,44 @@ function entryHasReflection(a) {
 function achievementsSectionHtml() {
   const typeOptions = (AltioraState.ACHIEVEMENT_TYPES || [])
     .map(t => `<option value="${esc(t.id)}">${esc(t.label)}</option>`).join('');
+  const optional = '<span class="alt-opt">(optional)</span>';
+  const step = (id, k) => `<label class="alt-pick" for="${id}"><span data-step-q="${k}"></span><input id="${id}" class="alt-field" type="text" maxlength="400"></label>`;
   return `
-    <section class="applying-section story" aria-label="Your story bank">
-      <div id="achvSummary" class="story__summary"></div>
-      <div id="achvList" class="achv__list"></div>
-      <p id="achvInvite" class="story__invite"></p>
-      <button type="button" id="achvAddBtn" class="fo-btn fo-btn--primary achv__addbtn">+ Add to your story</button>
-      <form id="achvForm" class="achv__form hidden" novalidate>
-        <div class="achv__form-row">
-          <label class="achv__label" for="achvType"><span>Type<span class="achv__req">*</span></span>
-            <div class="select-wrap"><select id="achvType" class="achv__select">${typeOptions}</select></div>
-            <span id="achvTypeHint" class="achv__type-hint hidden"></span>
-            <span class="achv__widen-note">Paid work, looking after family, and things you taught yourself all count. Most people leave these out.</span>
-          </label>
-          <label class="achv__label achv__label--grow" for="achvTitle"><span>Title<span class="achv__req">*</span></span>
-            <input id="achvTitle" class="achv__input" type="text" maxlength="120"
-              placeholder="e.g. Duke of Edinburgh Gold, Grade 8 Piano, Head Prefect">
-          </label>
+      <section class="alt-focus alt-focus--row" id="achvStart" aria-labelledby="achvInvite"><div><p class="alt-eyebrow">Worth adding</p>
+        <h2 class="alt-subheading" id="achvInvite"></h2></div>
+        <button type="button" id="achvAddBtn" class="alt-action alt-action--main">Add to your story</button></section>
+      <form id="achvForm" class="alt-fields alt-add__body hidden" novalidate aria-labelledby="achvFormHead">
+        <h2 class="alt-subheading" id="achvFormHead">Add to your story</h2>
+        <div class="alt-fields__row">
+          <label class="alt-pick" for="achvTitle"><span>What was it?</span>
+            <input id="achvTitle" class="alt-field" type="text" maxlength="120"></label>
+          <label class="alt-pick" for="achvType"><span>What kind?</span>
+            <span class="alt-pick__box"><select id="achvType" class="alt-field">${typeOptions}</select></span></label>
         </div>
-        <div class="achv__form-row">
-          <label class="achv__label" for="achvOrg">Organisation
-            <input id="achvOrg" class="achv__input" type="text" maxlength="80" placeholder="e.g. ABRSM, your school">
-          </label>
-          <label class="achv__label" for="achvLevel">Level / result
-            <input id="achvLevel" class="achv__input" type="text" maxlength="60" placeholder="e.g. Gold, Grade 8, 200 hours">
-          </label>
-          <label class="achv__label" for="achvDate">When
-            <input id="achvDate" class="achv__input" type="text" maxlength="30" placeholder="e.g. 2025 or June 2025">
-          </label>
-        </div>
-        <label class="achv__label achv__label--prompt" for="achvDesc">Short description <span class="achv__opt">(optional)</span>
-          <textarea id="achvDesc" class="achv__input achv__textarea" rows="2" maxlength="500"
-            placeholder="A sentence or two, if it helps"></textarea>
-          <span id="achvDescCount" class="achv__desc-count hidden" aria-live="polite"></span>
-          <span id="achvDescCountNote" class="achv__desc-count-note hidden">US applications cap this at 150 characters. Worth practising the short version.</span>
-        </label>
-        <div class="story__prompts">
-          <p class="story__prompts-lead">Three tiny steps — one line each is plenty, and every step is optional.</p>
-          <label class="achv__label achv__label--prompt" for="achvSituation">
-            <span class="story-step__head"><span class="story-step__num">1 · The situation</span><span data-step-q="s">What challenge, project, or question did you take on?</span></span>
-            <input id="achvSituation" class="achv__input" type="text" maxlength="400" placeholder="One line is plenty">
-            <span class="story-step__eg" data-step-eg="s"></span>
-          </label>
-          <label class="achv__label achv__label--prompt" for="achvWhatIDid">
-            <span class="story-step__head"><span class="story-step__num">2 · What you did</span><span data-step-q="d">What did you personally do about it?</span></span>
-            <input id="achvWhatIDid" class="achv__input" type="text" maxlength="400" placeholder="One line is plenty">
-            <span class="story-step__eg" data-step-eg="d"></span>
-          </label>
-          <label class="achv__label achv__label--prompt" for="achvWhatItTaught">
-            <span class="story-step__head"><span class="story-step__num">3 · What it showed</span><span data-step-q="t">What did it teach you, or show about you?</span></span>
-            <input id="achvWhatItTaught" class="achv__input" type="text" maxlength="400" placeholder="One line is plenty">
-            <span class="story-step__eg" data-step-eg="t"></span>
-          </label>
-        </div>
-        <div id="achvFields" class="story__tagpicker"></div>
-        <p id="achvFormError" class="achv__error hidden">Please pick a type and give it a title.</p>
-        <div class="achv__form-actions">
-          <button type="submit" class="fo-btn fo-btn--primary" id="achvSaveBtn">Save to your story</button>
-          <button type="button" class="fo-btn" id="achvCancelBtn">Cancel</button>
+        <p class="alt-meta">Paid work, looking after family and things you taught yourself all count. <span id="achvTypeHint" class="hidden"></span></p>
+        ${step('achvSituation', 's')}
+        ${step('achvWhatIDid', 'd')}
+        ${step('achvWhatItTaught', 't')}
+        <details class="alt-more alt-more--small" data-achv-eg><summary>See an example</summary><div class="alt-more__body"><ol class="alt-points">
+          <li data-step-eg="s"></li><li data-step-eg="d"></li><li data-step-eg="t"></li></ol></div></details>
+        <div id="achvFields"></div>
+        <details class="alt-more alt-more--small" data-achv-more><summary>Add where, when or a description</summary><div class="alt-more__body"><div class="alt-fields">
+          <div class="alt-fields__row">
+            <label class="alt-pick" for="achvOrg"><span>Organisation</span><input id="achvOrg" class="alt-field" type="text" maxlength="80"></label>
+            <label class="alt-pick" for="achvLevel"><span>Level or result</span><input id="achvLevel" class="alt-field" type="text" maxlength="60"></label>
+            <label class="alt-pick" for="achvDate"><span>When</span><input id="achvDate" class="alt-field" type="text" maxlength="30"></label>
+          </div>
+          <label class="alt-pick" for="achvDesc"><span>Short description ${optional}</span>
+            <textarea id="achvDesc" class="alt-field" rows="2" maxlength="500"></textarea></label>
+          <p class="alt-meta"><span id="achvDescCount" class="hidden" aria-live="polite"></span> <span id="achvDescCountNote" class="hidden">US applications cap this at 150 characters. Worth practising the short version.</span></p>
+        </div></div></details>
+        <p id="achvFormError" class="alt-error hidden" role="alert">Give it a name first.</p>
+        <div class="alt-answers">
+          <button type="submit" class="alt-action" id="achvSaveBtn">Save to your story</button>
+          <button type="button" class="alt-link alt-link--tap" id="achvCancelBtn">Cancel</button>
         </div>
       </form>
-      <p class="achv__note">No scoring here, and no university requires any of this — it's about having a story
-        you can tell.</p>
-    </section>`;
+      <div id="achvList"></div>`;
 }
 
 // Compose the three steps (plus any legacy "why it mattered" text) into ONE
@@ -2402,61 +2377,50 @@ function storySynthesis(a) {
     .join(' ');
 }
 
-// One entry: a collapsible card. Open by default so the synthesis is
-// visible at a glance; the summary row collapses it to just the title.
-// opts.readOnly renders the SAME card as a reference — no Edit/Delete,
-// collapsed by default (the statement rail cites entries, it doesn't
-// manage them). One renderer, two placements; never forked.
-// The three scaffold answers as labelled lines — the form's own step names
-// in the mono functional layer. Only filled parts render; never an empty
-// label. Legacy "why it mattered" text joins the WHAT IT SHOWED line.
-function storyScaffoldHtml(a) {
-  const showed = [a.whatItTaught, a.whyItMattered].filter(v => v && v.trim()).join(' ');
-  const lines = [
+// The three answers as labelled lines — the form's own steps. Only filled
+// parts render; never an empty label. Legacy "why it mattered" text joins the
+// last line.
+function storyParts(a) {
+  return [
     ['The situation',  a.situation],
     ['What you did',   a.whatIDid],
-    ['What it showed', showed],
-  ].filter(([, v]) => v && v.trim());
-  if (!lines.length) return '';
-  return `<dl class="story-card__scaffold">${lines.map(([l, v]) =>
-    `<div class="story-card__line"><dt class="story-card__linelabel">${esc(l)}</dt><dd class="story-card__linetext">${esc(v.trim())}</dd></div>`).join('')}</dl>`;
+    ['What it showed', [a.whatItTaught, a.whyItMattered].filter(v => v && v.trim()).join(' ')],
+  ].map(([l, v]) => [l, (v ?? '').trim()]);
+}
+function storyScaffoldHtml(a) {
+  const lines = storyParts(a).filter(([, v]) => v);
+  return lines.length ? `<dl class="alt-facts-list">${lines.map(([l, v]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '';
 }
 
+// One entry: its name, and how much of it is told. opts.readOnly renders the
+// SAME entry as a reference, with no Edit or Delete: the statement cites
+// entries, it doesn't manage them. One renderer, two placements.
 function storyCardHtml(a, opts = {}) {
-  const meta = [a.organisation, a.level, a.date].filter(Boolean).map(esc).join(' · ');
-  const typeLabel = achievementTypeLabel(a.type);
-  const scaffold = storyScaffoldHtml(a);
-  const readOnly = !!opts.readOnly;
-  // Read-only rail cards get an explicit mono More/Less affordance instead
-  // of the bare caret; the text swap is CSS-driven off the [open] state.
-  const affordance = readOnly
-    ? `<span class="story-card__more" aria-hidden="true"></span>`
-    : `<span class="story-card__caret" aria-hidden="true">▾</span>`;
+  const meta = [achievementTypeLabel(a.type), a.organisation, a.level, a.date].filter(Boolean).join(' · ');
+  const told = storyParts(a).map(([, v]) => !!v), n = told.filter(Boolean).length, readOnly = !!opts.readOnly;
   return `
-    <details class="achv-card story-card" data-achv-id="${esc(a.id)}"${readOnly ? '' : ' open'}>
-      <summary class="story-card__summary">
-        <span class="achv-card__title">${esc(a.title)}</span>
-        <span class="achv-card__meta">${esc(typeLabel)}${meta ? ` · ${meta}` : ''}</span>
-        ${affordance}
-      </summary>
-      <div class="story-card__body">
-        ${scaffold}
-        ${a.description ? `<p class="achv-card__desc">${esc(a.description)}</p>` : ''}
-        ${readOnly ? '' : `
-        <div class="achv-card__actions">
-          <button type="button" class="achv-card__btn" data-achv-edit="${esc(a.id)}">Edit</button>
-          <button type="button" class="achv-card__btn achv-card__btn--del" data-achv-del="${esc(a.id)}">Delete</button>
+    <details class="alt-more alt-entry" data-achv-id="${esc(a.id)}">
+      <summary><span class="alt-entry__what"><span class="alt-row__title">${esc(a.title)}</span><span class="alt-meta">${esc(meta)}</span></span>
+        ${readOnly ? '' : `<span class="alt-parts" aria-hidden="true">${told.map(t => `<span${t ? ' class="is-done"' : ''}></span>`).join('')}</span><span class="alt-sr">${n} of 3 parts told</span>`}</summary>
+      <div class="alt-more__body">
+        ${storyScaffoldHtml(a)}
+        ${a.description ? `<p class="alt-text">${esc(a.description)}</p>` : ''}
+        ${readOnly ? '' : `<div class="alt-row__acts">
+          <button type="button" class="alt-link alt-link--tap" data-achv-edit="${esc(a.id)}" aria-label="Edit ${esc(a.title)}">${n < 3 ? 'Tell the rest' : 'Edit'}</button>
+          <button type="button" class="alt-link alt-link--tap" data-achv-del="${esc(a.id)}">Delete<span class="alt-sr"> ${esc(a.title)}</span></button>
         </div>`}
       </div>
     </details>`;
 }
 
-// One calm, honest counsel line per pinned field, driven ONLY by the
-// student's own data: how many reflective entries the field has × how far
-// they are from applying. No fabricated university claims, no scoring.
-function storyCounselHtml(label, entries, yrs, opts = {}) {
-  const { text, tone } = storyCounsel(label, entries, yrs, opts);
-  return `<p class="story-counsel story-counsel--${tone}">${esc(text)} ${adviceLabelHtml()}</p>`;
+// The same counsel as storyCounsel(), in one short line for the page.
+function storyLine(entries, yrs, savedCount) {
+  if (entries.filter(entryHasReflection).length >= 3) return 'Enough reflection here to draw on for a statement.';
+  const lead = entries.length ? '' : savedCount ? `Nothing yet for your ${savedCount === 1 ? 'saved course' : `${savedCount} saved courses`}. ` : 'Nothing yet. ';
+  if (yrs == null) return `${lead}A project, a competition or work all count.`;
+  if (yrs >= 2) return `${lead}There’s time to build something.`;
+  if (yrs === 1) return `${lead}There’s still time to finish one project.`;
+  return `${lead}Tell the strongest version of what you have.`;
 }
 
 // What a thin story is worth doing about, given how far off applying is.
@@ -2502,7 +2466,7 @@ function storyCounsel(label, entries, yrs, opts = {}) {
         ? `Nothing in your ${label} story yet — you have time. A project, a competition, or even documented tinkering builds real evidence.`
         : `Your ${label} story is still light — you have time. A project, a competition, or even documented tinkering builds real evidence.`;
     } else if (yrs === 1) {
-      text = `Your ${label} story is thin — one focused project or role is worth more than many small additions.`;
+      text = `Your ${label} story has room to grow — one focused project or role is worth more than many small additions.`;
     } else { // yrs === 0 — the application year
       text = `Focus on telling the strongest version of what you already have; your reflections above are the raw material.`;
     }
@@ -2522,47 +2486,15 @@ function shortlistFieldCounts() {
   return counts;
 }
 
-// One field's story: header + count + (for active fields) year-aware counsel,
-// then the tagged entries.
+// One field's story: how much there is, one line of year-aware counsel, then the entries.
 function storyGroupHtml(bucket, showCounsel) {
-  const yrs = studentYears();
-  const counsel = showCounsel
-    ? storyCounselHtml(bucket.label, bucket.entries, yrs, { savedCount: bucket.savedCount ?? 0 })
-    : '';
-  const cards   = bucket.entries.map(storyCardHtml).join('');
   const n = bucket.entries.length;
-  const countLabel = n ? `${n} ${n === 1 ? 'piece' : 'pieces'}` : 'none yet';
-  const inactiveTag = bucket.inactive
-    ? `<span class="story-group__inactive">field no longer pinned</span>` : '';
-  // Says where a field came from when it isn't one the student pinned.
-  const sourceTag = bucket.fromShortlist
-    ? `<span class="story-group__src">from your shortlist</span>` : '';
+  const line = showCounsel ? storyLine(bucket.entries, studentYears(), bucket.savedCount ?? 0) : bucket.inactive ? 'You no longer follow this field.' : '';
   return `
-    <section class="story-group${bucket.inactive ? ' story-group--inactive' : ''}">
-      <div class="story-group__head">
-        <span class="story-group__label">${esc(bucket.label)}</span>
-        <span class="story-group__count">${esc(countLabel)}</span>
-        ${inactiveTag}${sourceTag}
-      </div>
-      ${counsel}
-      ${cards}
+    <section class="alt-part" data-story-field="${esc(bucket.key)}"><h2 class="alt-subheading">${esc(bucket.label)}${n ? ` <span class="alt-opt">(${n})</span>` : ''}</h2>
+      ${line ? `<p class="alt-text">${esc(line)}</p>` : ''}
+      ${n ? `<div class="alt-folds">${bucket.entries.map(a => storyCardHtml(a)).join('')}</div>` : ''}
     </section>`;
-}
-
-// The one-line per-field summary: "Engineering: 4 pieces of your story ·
-// Economics: none yet". Covers every field on the page — pinned or drawn from
-// the shortlist — so it never omits a group shown below it.
-function storySummaryHtml(items, pinned) {
-  if (!pinned.length) {
-    return items.length
-      ? `<p class="story__summary-line">${items.length} ${items.length === 1 ? 'entry' : 'entries'} in your story · pin fields in the planner to organise them by field.</p>`
-      : '';
-  }
-  const parts = pinned.map(f => {
-    const n = items.filter(a => (a.fields || []).includes(f)).length;
-    return `${CATEGORY_LABEL_MAP[f]}: ${n ? `${n} ${n === 1 ? 'piece' : 'pieces'} of your story` : 'none yet'}`;
-  });
-  return `<p class="story__summary-line">${esc(parts.join(' · '))}</p>`;
 }
 
 // An invitation, never a requirement — one line offering a kind of story the
@@ -2618,28 +2550,9 @@ function renderAchievementsList() {
       || CATEGORY_LABEL_MAP[a].localeCompare(CATEGORY_LABEL_MAP[b]));
   const fields = [...pinned, ...shortlistOnly];
 
-  const count = $('achvCount');
-  if (count) count.textContent = items.length ? ` (${items.length})` : '';
-  const summaryEl = $('achvSummary');
-  if (summaryEl) summaryEl.innerHTML = storySummaryHtml(items, fields);
-
+  // The page opens with a question, not a description.
   const invite = $('achvInvite');
-  if (invite) {
-    const line = storyInvitation(fields, items.length);
-    invite.textContent = line;
-    invite.classList.toggle('hidden', !line);
-  }
-
-  // Empty and nothing to organise by: open with a question, not a description.
-  // The scaffolded form does the guiding once they act on it.
-  if (!items.length && !fields.length) {
-    list.innerHTML = `
-      <div class="achv__empty">
-        <p class="achv__empty-q">What have you done outside class in the last year that you'd actually
-        bother telling someone about?</p>
-      </div>`;
-    return;
-  }
+  if (invite) invite.textContent = storyInvitation(fields, items.length) || 'What have you done outside class that you’d tell someone about?';
 
   // Field buckets in priority order: pinned fields first (with counsel, even
   // when empty — that's the whole point for early years), then fields the
@@ -2671,7 +2584,10 @@ function renderAchievementsList() {
       ? storyGroupHtml({ key: '__general', label: 'General', inactive: false, entries: general }, false)
       : '');
 
-  list.innerHTML = groupsHtml;
+  // An entry that is open stays open when the list is drawn again.
+  const open = new Set([...list.querySelectorAll('details[open]')].map(d => d.dataset.achvId));
+  list.innerHTML = groupsHtml + (fields.length ? `<div class="alt-meta alt-basis">${adviceLabelHtml()}</div>` : '');
+  list.querySelectorAll('details[data-achv-id]').forEach(d => { d.open = open.has(d.dataset.achvId); });
 }
 
 // Build the field tag picker for the form. Options = the pinned fields, plus
@@ -2684,21 +2600,9 @@ function renderAchievementFieldPicker(selected) {
   const pinned = activeCandidateFields();
   const extra = sel.filter(f => !pinned.includes(f) && CATEGORY_LABEL_MAP[f]);
   const opts = [...pinned, ...extra];
-  if (!opts.length) {
-    wrap.innerHTML = `<span class="story__tag-hint">No fields pinned yet — this saves as a general story entry.
-      Pin a field in the planner to start tagging your story.</span>`;
-    return;
-  }
-  const chips = opts.map(f => {
-    const on = sel.includes(f);
-    const inactive = !pinned.includes(f);
-    return `<button type="button" class="story-tag${on ? ' story-tag--on' : ''}${inactive ? ' story-tag--inactive' : ''}"
-        data-achv-field="${esc(f)}" aria-pressed="${on}">${esc(CATEGORY_LABEL_MAP[f])}${inactive ? ' · inactive' : ''}</button>`;
-  }).join('');
-  wrap.innerHTML = `
-    <span class="story__tag-label">Part of which story?</span>
-    <div class="story__tags">${chips}</div>
-    <span class="story__tag-hint">Optional — tap any that apply, or leave all off for a general entry.</span>`;
+  if (!opts.length) { wrap.innerHTML = ''; return; }
+  wrap.innerHTML = `<fieldset class="alt-ticks"><legend class="alt-row__title">Which subject does it fit? <span class="alt-opt">(optional)</span></legend><div class="alt-chips">${opts.map(f =>
+    `<button type="button" class="alt-chip" data-achv-field="${esc(f)}" aria-pressed="${sel.includes(f)}">${esc(CATEGORY_LABEL_MAP[f])}</button>`).join('')}</div></fieldset>`;
 }
 
 function openAchievementForm(entry) {
@@ -2719,7 +2623,9 @@ function openAchievementForm(entry) {
   updateStoryStepExamples();
   renderAchievementFieldPicker(entry?.fields || []);
   $('achvSaveBtn').textContent = entry ? 'Save changes' : 'Save to your story';
-  $('achvAddBtn')?.classList.add('hidden');
+  $('achvFormHead').textContent = entry ? 'Edit this entry' : 'Add to your story';
+  form.querySelector('[data-achv-more]').open = !!(entry && (entry.organisation || entry.level || entry.date || entry.description));
+  $('achvStart')?.classList.add('hidden');
   form.scrollIntoView({ behavior: scrollMotion(), block: 'nearest' });
   syncDescCharTarget();
   $('achvTitle').focus();
@@ -2728,9 +2634,11 @@ function openAchievementForm(entry) {
 function closeAchievementForm() {
   const form = $('achvForm');
   if (!form) return;
+  const back = form.dataset.editing;
   form.classList.add('hidden');
   form.dataset.editing = '';
-  $('achvAddBtn')?.classList.remove('hidden');
+  $('achvStart')?.classList.remove('hidden');
+  (back ? document.querySelector(`#achvList [data-achv-id="${CSS.escape(back)}"] > summary`) : $('achvAddBtn'))?.focus();
 }
 
 function submitAchievementForm() {
@@ -2749,7 +2657,7 @@ function submitAchievementForm() {
     // whyItMattered is deliberately NOT sent: legacy text on an entry
     // survives an edit untouched (partial merge), and new entries default
     // it to '' in state.js — nothing destroyed, no fourth box to fill.
-    fields: [...document.querySelectorAll('#achvFields .story-tag--on')].map(b => b.dataset.achvField),
+    fields: [...document.querySelectorAll('#achvFields [aria-pressed="true"]')].map(b => b.dataset.achvField),
   };
   const editingId = form.dataset.editing;
   const ok = editingId
@@ -2799,7 +2707,6 @@ function wireAchievementsEvents() {
     const chip = t.closest('[data-achv-field]');
     if (chip) {
       const on = chip.getAttribute('aria-pressed') !== 'true';
-      chip.classList.toggle('story-tag--on', on);
       chip.setAttribute('aria-pressed', String(on));
       return;
     }
@@ -2838,22 +2745,17 @@ function renderStoryPanel() {
   const panel = $('panel-story');
   if (!panel) return;
   panel.innerHTML = `
-    <div class="story-view">
-      <header class="story-view__header">
-        <h1 class="story-view__title">Your story<span id="achvCount" class="achv__count"></span></h1>
-        <p class="story-view__sub">The things you've done, and what they taught you.</p>
-        <button type="button" class="home-next__btn iv-practise-link" data-iv-open>Practise interview questions</button>
-      </header>
+    <div class="alt-page alt-wide alt-plan" data-story>
+      <header class="alt-top"><h1 class="alt-heading" tabindex="-1">Your story</h1></header>
       ${achievementsSectionHtml()}
       ${statementSectionHtml()}
-      <section class="plan-keep" aria-labelledby="planKeepHead">
-        <h2 id="planKeepHead" class="plan-keep__head">Keep a copy of your plan</h2>
-        <p class="plan-keep__text">Your plan is saved only in this browser. Save it to a file to keep a copy or move it to another device — your subjects, grades, test plans, notes, fields, targets, deadlines, story, statement drafts and checklist, in one file. Nothing is uploaded.</p>
-        <div class="plan-keep__actions">
-          <button type="button" class="home-next__btn" data-plan-save>Save my plan to a file</button>
-          <button type="button" class="home-next__btn" data-plan-restore>Restore my plan from a file</button>
-        </div>
-      </section>
+      <div class="alt-folds"><details class="alt-more"><summary>Keep a copy of your plan</summary><div class="alt-more__body">
+        <p class="alt-text">Your whole plan is saved only in this browser. A file keeps a copy, or moves it to another device. Nothing is uploaded.</p>
+        <div class="alt-answers">
+          <button type="button" class="alt-action alt-action--quiet" data-plan-save>Save my plan to a file</button>
+          <button type="button" class="alt-link alt-link--tap" data-plan-restore>Restore my plan from a file</button>
+        </div></div></details></div>
+      <button type="button" class="alt-action alt-action--quiet" data-iv-open>Practise interview questions</button>
     </div>`;
   renderAchievementsList();
   renderStatementRefs();
@@ -2964,56 +2866,44 @@ function statementSectionHtml() {
     // Two locked states, two truths: a KNOWN early year genuinely is early;
     // an UNSET year is us not knowing — saying "too early" there would be a
     // confident claim built on absent data.
-    const line = studentYears() == null
-      ? `<button type="button" class="stmt__locked-link" data-stmt-open-profile>Set your year</button> to unlock statement drafting.`
-      : 'Statement drafting unlocks closer to application.';
     return `
-    <section class="stmt stmt--locked" aria-label="Draft your statement" data-stmt-sig="${esc(statementShapeSig())}">
-      <p class="stmt__locked-line">${line}</p>
+    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead">Your statement</h2>
+      ${studentYears() == null
+        ? '<p class="alt-text"><button type="button" class="alt-link alt-link--tap" data-stmt-open-profile>Set your year</button> to start drafting.</p>'
+        : '<p class="alt-text">Drafting opens closer to application.</p>'}
     </section>`;
   }
   const drafts = AltioraState.getStatementDrafts();
-  // Grid areas: editor + its meta on the left, the reference rail on the
-  // right spanning both rows — so the rail can be height-capped BY the
-  // textarea (height:0 + min-height:100%), and the phone order can be
-  // textarea → rail → counter line without extra markup.
+  // The first answer that still needs words is open; the rest are one line each.
+  const at = Math.max(0, UCAS_STATEMENT.questions.findIndex(q => (drafts[q.id] ?? '').length < UCAS_STATEMENT.perAnswerMin));
   const qs = UCAS_STATEMENT.questions.map((q, i) => `
-    <div class="stmt__q" data-stmt-q="${q.id}">
-      <h3 class="stmt__question"><span class="stmt__qnum">${i + 1} ·</span> ${esc(q.text)}</h3>
-      <p class="stmt__prompt">${esc(STATEMENT_PROMPTS[q.id])}</p>
-      <div class="stmt__grid">
-        <textarea class="stmt__ta" data-stmt-input="${q.id}"
-          aria-label="Your answer to: ${esc(q.text)}"
-          spellcheck="true">${esc(drafts[q.id] ?? '')}</textarea>
-        <div class="stmt__meta">
-          <span class="stmt__count" data-stmt-count="${q.id}"></span>
-          <button type="button" class="stmt__copy" data-stmt-copy="${q.id}">Copy as plain text</button>
-        </div>
-        <aside class="stmt__refs" aria-label="Your story entries relevant to this question">
-          <span class="stmt__refs-label">From your story</span>
-          <div data-stmt-refs="${q.id}"></div>
-        </aside>
+    <details class="alt-more" data-stmt-q="${q.id}"${i === at ? ' open' : ''}>
+      <summary><span class="alt-entry__what"><span class="alt-row__title">${i + 1}. ${esc(q.text)}</span><span class="alt-meta" data-stmt-count="${q.id}"></span></span></summary>
+      <div class="alt-more__body alt-draft">
+        <div class="alt-draft__write"><p class="alt-text">${esc(STATEMENT_PROMPTS[q.id])}</p>
+          <textarea class="alt-field" data-stmt-input="${q.id}" aria-label="Your answer to: ${esc(q.text)}" spellcheck="true">${esc(drafts[q.id] ?? '')}</textarea>
+          <button type="button" class="alt-link alt-link--tap" data-stmt-copy="${q.id}">Copy as plain text</button></div>
+        <aside class="alt-draft__from" aria-label="Your story entries relevant to this question"><p class="alt-row__title">From your story</p>
+          <div data-stmt-refs="${q.id}"></div></aside>
       </div>
-    </div>`).join('');
+    </details>`).join('');
 
   return `
-    <section class="stmt" aria-label="Draft your statement" data-stmt-sig="${esc(statementShapeSig())}">
-      <p class="stmt__eyebrow"><span class="stmt__swatch" aria-hidden="true"></span>Your statement</p>
-      <h2 class="stmt__head">Draft your statement</h2>
-      <p class="stmt__format">Three questions, read as one statement — 4,000 characters across all
-        three, at least 350 each. Only what you write counts.</p>
-      <p class="reqs__meta" data-record-trust="ucas-statement"><span class="reqs__item-label">Format</span>${AltioraTrustUI.lastCheckedHtml(UCAS_STATEMENT.checkedDate)}<span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml({ url: UCAS_STATEMENT.source, label: 'UCAS: how to write your personal statement' }, { short: true })}</span></p>
-      ${adviceLabelHtml()}
-      <p class="stmt__total" data-stmt-total aria-live="polite"></p>
+    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead">Your statement</h2>
+      <div class="alt-load"><span class="alt-parts alt-parts--wide" aria-hidden="true">${UCAS_STATEMENT.questions.map(q => `<span data-stmt-bar="${q.id}"></span>`).join('')}</span>
+        <p class="alt-meta" data-stmt-total aria-live="polite"></p></div>
       <div data-stmt-empty class="hidden"></div>
-      ${qs}
-      <div class="stmt__tools">
-        <button type="button" class="home-next__btn" data-stmt-review>Review my statement</button>
-        <button type="button" class="home-next__btn" data-stmt-print>Print for a teacher or parent</button>
+      <div class="alt-folds">${qs}
+        <details class="alt-more" data-stmt-rules><summary>What UCAS asks for</summary><div class="alt-more__body">
+          <p class="alt-text">Three answers, read as one statement: 4,000 characters in all, at least 350 each.</p>
+          <p class="reqs__meta" data-record-trust="ucas-statement"><span class="reqs__item-label">Format</span>${AltioraTrustUI.lastCheckedHtml(UCAS_STATEMENT.checkedDate)}<span class="reqs__sources">${AltioraTrustUI.sourceLinkHtml({ url: UCAS_STATEMENT.source, label: 'UCAS: how to write your personal statement' }, { short: true })}</span></p>
+          <div class="alt-meta">${adviceLabelHtml()}</div></div></details></div>
+      <div class="alt-answers">
+        <button type="button" class="alt-action alt-action--quiet" data-stmt-review>Review my statement</button>
+        <button type="button" class="alt-link alt-link--tap" data-stmt-print>Print for a teacher or parent</button>
       </div>
-      <section class="stmt-review hidden" data-stmt-review-out aria-label="Review of your statement" aria-live="polite"></section>
-      <p class="achv__note">Assemble from your own material — the finished statement is submitted on UCAS, not here.
-        Your drafts stay on this device only, which matches UCAS's own advice not to share your statement or post it anywhere.</p>
+      <section class="alt-review hidden" data-stmt-review-out aria-label="Review of your statement" aria-live="polite"></section>
+      <p class="alt-meta alt-draft__note">Your drafts stay on this device. UCAS is where you send it.</p>
     </section>`;
 }
 
@@ -3034,18 +2924,14 @@ function renderStatementReview() {
     totalLimit: UCAS_STATEMENT.totalLimit, perAnswerMin: UCAS_STATEMENT.perAnswerMin,
   });
   const lines = AltioraStatementReview.reviewLines(result, UCAS_STATEMENT.totalLimit, UCAS_STATEMENT.perAnswerMin);
-  const block = (head, items) => `
-        <div class="stmt-review__check">
-          <h3 class="stmt-review__head">${esc(head)}</h3>
-          <ul class="stmt-review__list">${items.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-        </div>`;
+  const block = (head, items) => `<div data-review-check><h4 class="alt-row__title" data-review-head>${esc(head)}</h4><ul class="alt-points">${items.map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>`;
   out.innerHTML = `
-        <h2 class="stmt-review__title">Review of your statement</h2>
-        <p class="stmt-review__when">From your draft as it was when you pressed Review. Press it again after you edit.</p>
-        ${block('Length of each answer', lines.length)}
+        <h3 class="alt-subheading">Review of your statement</h3>
+        <p class="alt-meta">Your draft as it was when you pressed Review.</p>
+        <div class="alt-review__grid">${block('Length of each answer', lines.length)}
         ${block('The same experience in more than one answer', lines.sharedEntries)}
         ${block('Repeated wording', lines.repeatedWording)}
-        ${block('Story entries you haven’t used', lines.unused)}`;
+        ${block('Story entries you haven’t used', lines.unused)}</div>`;
   out.classList.remove('hidden');
   logEvent('statement_review', {});
 }
@@ -3098,29 +2984,21 @@ function statementLiveValues() {
   return out;
 }
 
-// Counters are plain statements of fact in mono — never an alarm.
+// How much is written: plain counts, and one bar per answer that fills as it reaches the UCAS minimum.
 function syncStatementCounters() {
-  if (!document.querySelector('[data-stmt-total]')) return;
-  const vals = statementLiveValues();
+  const totalEl = document.querySelector('[data-stmt-total]');
+  if (!totalEl) return;
+  const vals = statementLiveValues(), min = UCAS_STATEMENT.perAnswerMin, limit = UCAS_STATEMENT.totalLimit;
   let total = 0;
   UCAS_STATEMENT.questions.forEach(q => {
     const n = vals[q.id].length;      // .length counts spaces and line breaks
     total += n;
+    document.querySelector(`[data-stmt-bar="${q.id}"]`)?.style.setProperty('--w', `${Math.min(100, Math.round((100 * n) / min))}%`);
     const el = document.querySelector(`[data-stmt-count="${q.id}"]`);
-    if (!el) return;
-    // Progress, not deficit: distance to the minimum until it's met, then
-    // a plain count. No bars, no colours — a counter, not a game.
-    el.textContent = n < UCAS_STATEMENT.perAnswerMin
-      ? `${UCAS_STATEMENT.perAnswerMin - n} characters to go`
-      : `${fmtChars(n)} characters`;
+    if (el) el.textContent = n < min ? `${min - n} characters to go` : `${fmtChars(n)} characters`;
   });
-  const totalEl = document.querySelector('[data-stmt-total]');
-  if (totalEl) {
-    totalEl.textContent = total <= UCAS_STATEMENT.totalLimit
-      ? `${fmtChars(total)} / ${fmtChars(UCAS_STATEMENT.totalLimit)} characters across all three`
-      : `${fmtChars(total)} / ${fmtChars(UCAS_STATEMENT.totalLimit)} characters — ${fmtChars(total - UCAS_STATEMENT.totalLimit)} over the limit`;
-    totalEl.classList.toggle('stmt__total--over', total > UCAS_STATEMENT.totalLimit);
-  }
+  totalEl.textContent = `${fmtChars(total)} of ${fmtChars(limit)} characters${total > limit ? `: ${fmtChars(total - limit)} over the limit` : ''}`;
+  totalEl.classList.toggle('alt-over', total > limit);
 }
 
 // The read-only reference rail beside each question. Re-rendered on every
@@ -3133,21 +3011,17 @@ function renderStatementRefs() {
   // ZERO entries: one section-level line instead of three identical empty
   // rails. The rails (and their matching rules) are untouched — they simply
   // don't render until there is at least one entry to place.
-  const section = document.querySelector('.stmt');
+  const section = document.querySelector('[data-stmt]');
   const emptySlot = section?.querySelector('[data-stmt-empty]');
-  section?.classList.toggle('stmt--no-entries', !haveEntries);
+  section?.classList.toggle('alt-no-entries', !haveEntries);
   if (emptySlot) {
     // Section-level notes, shown ONCE rather than repeated per question:
     // zero entries, or (with entries) zero pinned fields. Q1 matches by
     // pinned field, so "pin your fields" is genuinely different information
     // from "nothing fits" — but it belongs at the top, not in every rail.
     emptySlot.classList.toggle('hidden', haveEntries && havePins);
-    emptySlot.innerHTML = !haveEntries
-      ? `<p class="stmt__empty-line">Your story is empty — entries you add will appear beside the questions they fit.</p>`
-      : !havePins
-        ? `<p class="stmt__refs-empty">Pin the fields you're considering and your entries will show here.
-             <button type="button" class="stmt__refs-add" data-stmt-open-fields>Open My fields</button></p>`
-        : '';
+    emptySlot.innerHTML = !haveEntries ? '<p class="alt-meta">What you add to your story appears beside the question it fits.</p>'
+      : !havePins ? '<p class="alt-meta">Choose your fields to see your entries here. <button type="button" class="alt-link alt-link--tap" data-stmt-open-fields>Open My fields</button></p>' : '';
   }
   if (!haveEntries) return;
   UCAS_STATEMENT.questions.forEach(q => {
@@ -3167,8 +3041,7 @@ function renderStatementRefs() {
     }
     // One empty state for every question: adaptive rails, consistent voice.
     // (The no-pins case renders once at the section top, never per rail.)
-    host.innerHTML = `<p class="stmt__refs-empty">Nothing in your story fits this question yet.
-           <button type="button" class="stmt__refs-add" data-stmt-add-entry>Add an entry</button></p>`;
+    host.innerHTML = '<p class="alt-meta">Nothing fits this question yet.</p><button type="button" class="alt-link alt-link--tap" data-stmt-add-entry>Add an entry</button>';
   });
 }
 
@@ -3176,8 +3049,8 @@ function renderStatementRefs() {
 // refreshes the reference rails. Subscribed once at init.
 function syncStatementSurface() {
   const panel = $('panel-story');
-  if (!panel || !panel.querySelector('.story-view')) return;
-  const section = panel.querySelector('.stmt');
+  if (!panel || !panel.querySelector('[data-story]')) return;
+  const section = panel.querySelector('[data-stmt]');
   const sig = statementShapeSig();
   if ((section?.dataset.stmtSig ?? null) !== (statementDraftingState() === 'hidden' ? null : sig)) {
     renderStoryPanel();
@@ -3189,6 +3062,7 @@ function syncStatementSurface() {
 // Auto-grow: the textarea tracks its content from ~6 lines up to 60vh,
 // then scrolls. Presentation only — the value and autosave are untouched.
 function autosizeStatementTextarea(ta) {
+  if (!ta.offsetParent) return;                  // in a closed question: sized when it opens
   ta.style.height = 'auto';
   ta.style.height = Math.min(ta.scrollHeight + 2, Math.round(window.innerHeight * 0.6)) + 'px';
 }
@@ -3206,12 +3080,13 @@ function syncStatementCopyButtons() {
 // Run after every (re)build of the section: size every box to its restored
 // draft and set the copy buttons' live/dimmed state.
 function syncStatementChrome() {
-  document.querySelectorAll('.stmt__ta').forEach(autosizeStatementTextarea);
+  document.querySelectorAll('[data-stmt-input]').forEach(autosizeStatementTextarea);
   syncStatementCopyButtons();
 }
 
 let _stmtSaveTimers = {};
 function wireStatementDrafting() {
+  document.addEventListener('toggle', e => { const ta = e.target.open && e.target.querySelector?.('[data-stmt-input]'); if (ta) autosizeStatementTextarea(ta); }, true);
   document.addEventListener('input', e => {
     const ta = e.target.closest?.('[data-stmt-input]');
     if (!ta) return;
@@ -5215,7 +5090,7 @@ function ivFactList(label, items) {
 
 function ivTimerPhases(v) {
   const t = v?.timing;
-  if (!t) return [{ name: 'Practice', secs: AltioraInterviewView.PLAIN_TIMER_SECONDS }];
+  if (!t) return [{ name: '', secs: AltioraInterviewView.PLAIN_TIMER_SECONDS }];
   const answer = t.kind === 'station' ? 'Station' : 'Interview';
   return [...(t.prepSeconds ? [{ name: 'Preparation', secs: t.prepSeconds }] : []), { name: answer, secs: t.answerSeconds }];
 }
@@ -5223,13 +5098,12 @@ function ivTimerPhases(v) {
 function ivTimerLabelHtml(v) {
   const t = v?.timing;
   const mm = AltioraInterviewView.mmss;
-  if (!t) return `<p class="iv-timer__label">${esc(AltioraInterviewView.PLAIN_TIMER_LABEL)}: ${mm(AltioraInterviewView.PLAIN_TIMER_SECONDS)}</p>`;
+  if (!t) return '';
   const rec = v.timingRecord;
   const what = t.kind === 'station'
     ? `${t.prepSeconds ? `${mm(t.prepSeconds)} preparation, then ` : ''}${mm(t.answerSeconds)} per station`
     : `${mm(t.answerSeconds)} for the whole interview`;
-  return `<p class="iv-timer__label">Timed to the format ${esc(rec.university)} states: ${what}.</p>
-        <p class="iv-timer__source">“${esc(t.quote)}” <a class="reqs__link" href="${esc(rec[t.field].source)}" target="_blank" rel="noopener noreferrer">Source</a></p>`;
+  return `<div class="reqs__fact"><dt>Timer</dt><dd>Timed to the format ${esc(rec.university)} states: ${what}. “${esc(t.quote)}” <a class="reqs__link" href="${esc(rec[t.field].source)}" target="_blank" rel="noopener noreferrer">Source</a></dd></div>`;
 }
 
 function ivTimerStop() { clearInterval(_ivTimer.handle); _ivTimer.handle = null; }
@@ -5247,6 +5121,8 @@ function ivTimerPaint(announce = null) {
   if (clock) clock.textContent = AltioraInterviewView.mmss(Math.max(0, _ivTimer.left));
   if (phase && announce !== null) phase.textContent = announce;
   else if (phase && !phase.textContent) phase.textContent = _ivTimer.phases[_ivTimer.index]?.name ?? '';
+  const reset = document.querySelector('[data-iv-timer-reset]');   // nothing to reset until the clock has moved
+  if (reset) reset.hidden = !_ivTimer.handle && !_ivTimer.index && _ivTimer.left === _ivTimer.phases[0].secs;
   if (btn) btn.textContent = _ivTimer.handle ? 'Pause' : (_ivTimer.left <= 0 && _ivTimer.index >= _ivTimer.phases.length - 1 ? 'Done' : 'Start');
 }
 function ivTimerToggle() {
@@ -5270,13 +5146,31 @@ function ivTimerToggle() {
   ivTimerPaint(_ivTimer.phases[_ivTimer.index].name);
 }
 
-function ivPromptHtml(key, bodyHtml, metaHtml) {
-  const done = AltioraState.isInterviewPractised(key);
-  return `
-        <li class="iv-prompt${done ? ' iv-prompt--done' : ''}">
-          <div class="iv-prompt__body">${bodyHtml}${metaHtml}</div>
-          <label class="iv-prompt__done"><input type="checkbox" data-iv-practised="${esc(key)}"${done ? ' checked' : ''}> Practised</label>
-        </li>`;
+// Every prompt for this course: the university's own questions first, then the student's story.
+let _ivAt = 0;
+function ivPrompts(v) {
+  const V = AltioraInterviewView;
+  return [
+    ...v.questions.map(q => { const p = V.plainText(q.question); return { key: `q:${q.id}`, lines: p.readable ? p.lines : null, by: q.university, source: q.source }; }),
+    ...AltioraState.getAchievements().map(a => ({ key: `story:${a.id}`, lines: [V.storyPrompt(a.title)], by: '', source: '' })),
+  ];
+}
+const ivPromptText = p => (p.lines ? p.lines.map(esc).join('<br>') : 'This question is written in mathematical notation that can’t be shown here.');
+const ivSourceHtml = (p, cls) => (p.source ? `<a class="${cls}" href="${esc(p.source)}" target="_blank" rel="noopener noreferrer">${p.lines ? 'Source' : 'Open it on the source page'}</a>` : '');
+
+// The question on show. The timer is not touched here: that is ivTimerReset's job.
+function ivPaintPrompt(prompts) {
+  const host = document.querySelector('[data-iv-now]'), p = prompts[_ivAt];
+  if (!host || !p) return;
+  const done = prompts.filter(x => AltioraState.isInterviewPractised(x.key)).length;
+  host.innerHTML = `<p class="alt-eyebrow">Question ${_ivAt + 1} of ${prompts.length}</p>
+      <h2 class="alt-subheading" id="ivNow" tabindex="-1">${ivPromptText(p)}</h2>
+      <p class="alt-meta">${p.by ? `Published by ${esc(p.by)} ` : 'From your story '}${ivSourceHtml(p, 'alt-link')}</p>`;
+  document.querySelector('[data-iv-tick]').innerHTML = `<label class="alt-check"><input type="checkbox" data-iv-practised="${esc(p.key)}"${AltioraState.isInterviewPractised(p.key) ? ' checked' : ''}><span class="alt-row__title">Practised</span></label>`;
+  const bar = document.querySelector('[data-iv-progress]');
+  bar.style.setProperty('--w', `${Math.round((100 * done) / prompts.length)}%`);
+  bar.nextElementSibling.textContent = `${done} of ${prompts.length} practised`;
+  document.querySelectorAll('[data-iv-list] [data-iv-practised]').forEach(b => { b.checked = AltioraState.isInterviewPractised(b.dataset.ivPractised); });
 }
 
 function renderInterviewPanel() {
@@ -5289,84 +5183,39 @@ function renderInterviewPanel() {
   // A course whose university does not call it an interview (universityTerm, e.g. "Personal Profile"):
   // the title and headings use the university's word instead of "interview".
   const term = _ivCourseId ? courseInterview(_ivCourseId)?.universityTerm ?? null : null;
-  const termTitle = term ? term.charAt(0).toUpperCase() + term.slice(1) : null;
-  const header = term ? `
-      <header class="applying__header">
-        <h1 class="applying__title">${esc(termTitle)} practice</h1>
-        <p class="applying__sub">Practise for the ${esc(term)}. Questions come only from the university itself and from your own story.</p>
-      </header>` : `
-      <header class="applying__header">
-        <h1 class="applying__title">Interview practice</h1>
-        <p class="applying__sub">Practise for a course on your shortlist that interviews. Questions come only from the university itself and from your own story.</p>
-      </header>`;
+  const title = `${term ? term.charAt(0).toUpperCase() + term.slice(1) : 'Interview'} practice`;
+  const page = body => { panel.innerHTML = `<div class="alt-page alt-wide alt-plan">${body}</div>`; };
   if (!options.length) {
-    panel.innerHTML = `
-    <div class="applying iv">${header}
-      <div class="applying-empty">
-        <p>None of the courses on your shortlist has published interview details.</p>
-        <button type="button" class="home-next__btn home-next__btn--primary" data-go-tool="shortlist">View your shortlist →</button>
-      </div>
-    </div>`;
+    const saved = savedCourses().length;
+    page(`<header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(title)}</h1></header>
+      <section class="alt-focus alt-focus--art" data-empty><p class="alt-eyebrow">Start here</p>
+        <h2 class="alt-subheading">${saved ? 'None of your courses has published interview details' : 'Save a course that interviews'}</h2>
+        <p class="alt-text">${saved ? 'Save one that has, and its questions appear here.' : 'Its published questions appear here, ready to practise.'}</p>
+        <button type="button" class="alt-action alt-action--main" data-go-tool="${saved ? 'shortlist' : 'check'}">${saved ? 'See my courses' : 'Find courses'}</button></section>`);
     return;
   }
-  const course = options.find(c => c.id === _ivCourseId);
-  const v = courseInterview(course.id);
-  const entries = AltioraState.getAchievements();
-  const questions = v.questions;
-
-  const officialHtml = questions.map(q => {
-    const p = V.plainText(q.question);
-    const body = p.readable
-      ? `<p class="iv-prompt__text">${p.lines.map(esc).join('<br>')}</p>`
-      : `<p class="iv-prompt__text iv-prompt__text--muted">This question is written in mathematical notation that can't be shown here. <a class="reqs__link" href="${esc(q.source)}" target="_blank" rel="noopener noreferrer">Open it on the source page</a>.</p>`;
-    const meta = `<p class="iv-prompt__meta">Published by ${esc(q.university)} · <a class="reqs__link" href="${esc(q.source)}" target="_blank" rel="noopener noreferrer">Source</a></p>`;
-    return ivPromptHtml(`q:${q.id}`, body, meta);
-  }).join('');
-  const storyHtml = entries.map(a =>
-    ivPromptHtml(`story:${a.id}`, `<p class="iv-prompt__text">${esc(V.storyPrompt(a.title))}</p>`, '')).join('');
-  const promptsHtml = (!questions.length && !entries.length)
-    ? `<p class="month__none">${esc(V.EMPTY_PRACTICE_TEXT)}</p>
-        <button type="button" class="home-next__btn" data-open-story>Open My Story →</button>`
-    : `${questions.length ? `<h3 class="iv-group">Published questions</h3><ul class="iv-prompts">${officialHtml}</ul>` : ''}
-        ${entries.length ? `<h3 class="iv-group">From your story</h3><ul class="iv-prompts">${storyHtml}</ul>` : ''}`;
-
-  panel.innerHTML = `
-    <div class="applying iv">${header}
-      <label class="iv-pick"><span class="iv-pick__label">Course</span>
-        <select class="grade-inline-select" data-iv-course>
-          ${options.map(c => `<option value="${esc(c.id)}"${c.id === course.id ? ' selected' : ''}>${esc(c.name)} — ${esc(c.university)}</option>`).join('')}
-        </select>
-      </label>
-      <section class="applying-section" aria-labelledby="ivFormatHead">
-        <h2 id="ivFormatHead" class="applying-section__head">${term ? `How the ${esc(term)} works` : 'How this interview works'}</h2>
-        <dl class="reqs__facts">
+  const course = options.find(c => c.id === _ivCourseId), v = courseInterview(course.id), prompts = ivPrompts(v);
+  _ivAt = Math.max(0, prompts.findIndex(p => !AltioraState.isInterviewPractised(p.key)));
+  const fold = (id, head, body) => `<details class="alt-more" data-iv-fold="${id}"><summary><h2>${esc(head)}</h2></summary><div class="alt-more__body">${body}</div></details>`;
+  const timer = `<div class="alt-clock"><p class="alt-clock__time" data-iv-clock role="timer" aria-label="Time remaining"></p><div><p class="alt-meta" data-iv-phase aria-live="polite"></p>
+        <p class="alt-meta">${v.timing ? `Timed as ${esc(v.timingRecord.university)} states` : esc(V.PLAIN_TIMER_LABEL)}</p></div></div>`;
+  const buttons = main => `<div class="alt-answers"><button type="button" class="alt-action${main ? ' alt-action--main' : ' alt-action--quiet'}" data-iv-timer-toggle>Start</button>${main && prompts.length > 1 ? '<button type="button" class="alt-action alt-action--light" data-iv-next>Next question</button>' : ''}<button type="button" class="alt-link alt-link--tap" data-iv-timer-reset hidden>Reset the timer</button></div>`;
+  page(`<header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(title)}</h1>
+        <p class="alt-text" data-iv-sub>${term ? `Practise for the ${esc(term)}. ` : ''}Questions come from the university and your own story.</p></header>
+      ${options.length > 1 ? `<label class="alt-pick alt-pick--course"><span>Course</span><span class="alt-pick__box"><select class="alt-field" data-iv-course>
+          ${options.map(c => `<option value="${esc(c.id)}"${c.id === course.id ? ' selected' : ''}>${esc(c.name)}, ${esc(c.university)}</option>`).join('')}</select></span></label>` : `<p class="alt-row__title alt-pick--course">${esc(course.name)}, ${esc(course.university)}</p>`}
+      ${prompts.length ? `<section class="alt-focus alt-ask-now" aria-labelledby="ivNow"><div data-iv-now></div>${timer}${buttons(true)}<div data-iv-tick></div></section>
+      <div class="alt-load"><span class="alt-load__bar" aria-hidden="true" data-iv-progress></span><p class="alt-meta"></p></div>`
+    : `<section class="alt-focus alt-focus--row"><h2 class="alt-subheading">${esc(V.EMPTY_PRACTICE_TEXT)}</h2><button type="button" class="alt-action alt-action--main" data-open-story>Open your story</button></section>`}
+      <div class="alt-folds">
+        ${fold('format', term ? `How the ${term} works` : 'How this interview works', `<dl class="reqs__facts">
           ${term ? '' : `<div class="reqs__fact"><dt>Interviewed</dt><dd>${esc(V.INTERVIEWED_LABEL[v.interviewed] ?? v.interviewed)}</dd></div>`}
-          ${ivFactList('Format', v.format)}
-          ${ivFactList('Stations', v.stations)}
-          ${ivFactList('Number and length', v.length)}
-          ${ivFactList('What is assessed', v.assessed)}
-        </dl>
-      </section>
-      <section class="applying-section" aria-labelledby="ivPrepHead">
-        <h2 id="ivPrepHead" class="applying-section__head">How ${esc(v.university)} says to prepare</h2>
-        ${v.prep.length ? `<dl class="reqs__facts">${ivFactList('In their words', v.prep)}</dl>` : `<p class="month__none">${esc(v.university)} publishes no preparation advice on the pages Altiora has read.</p>`}
-      </section>
-      <section class="applying-section iv-timer" aria-labelledby="ivTimerHead">
-        <h2 id="ivTimerHead" class="applying-section__head">Timer</h2>
-        ${ivTimerLabelHtml(v)}
-        <p class="iv-timer__phase" data-iv-phase aria-live="polite"></p>
-        <p class="iv-timer__clock" data-iv-clock role="timer" aria-label="Time remaining"></p>
-        <div class="plan-keep__actions">
-          <button type="button" class="home-next__btn home-next__btn--primary" data-iv-timer-toggle>Start</button>
-          <button type="button" class="home-next__btn" data-iv-timer-reset>Reset</button>
-        </div>
-      </section>
-      <section class="applying-section" aria-labelledby="ivPromptsHead">
-        <h2 id="ivPromptsHead" class="applying-section__head">Practice prompts</h2>
-        ${adviceLabelHtml()}
-        ${promptsHtml}
-      </section>
-    </div>`;
+          ${ivFactList('Format', v.format)}${ivFactList('Stations', v.stations)}${ivFactList('Number and length', v.length)}${ivFactList('What is assessed', v.assessed)}${ivTimerLabelHtml(v)}</dl>`)}
+        ${fold('prepare', `How ${v.university} says to prepare`, v.prep.length ? `<dl class="reqs__facts">${ivFactList('In their words', v.prep)}</dl>` : `<p class="alt-text">${esc(v.university)} publishes no preparation advice on the pages Altiora has read.</p>`)}
+        ${prompts.length ? fold('all', `All ${prompts.length} questions`, `<ul class="alt-apps" data-iv-list>${prompts.map(p => `<li class="alt-app"><label class="alt-check"><input type="checkbox" data-iv-practised="${esc(p.key)}"><span><span class="alt-row__title">${ivPromptText(p)}</span><span class="alt-meta">${p.by ? `Published by ${esc(p.by)}` : 'From your story'}</span></span></label>${ivSourceHtml(p, 'alt-link alt-link--tap')}</li>`).join('')}</ul>`) : fold('timer', 'Timer', `${timer}${buttons(false)}`)}
+      </div>
+      <div class="alt-meta alt-basis">${adviceLabelHtml()}</div>`);
+  ivPaintPrompt(prompts);
   ivTimerReset(v);
 }
 
@@ -5378,7 +5227,17 @@ function wireInterviewPractice() {
     if (practise) { e.preventDefault(); openInterviewPractice(practise.dataset.ivPractise); return; }
     if (t.closest('[data-iv-open]')) { e.preventDefault(); openInterviewPractice(null); return; }
     if (t.closest('[data-iv-timer-toggle]')) { ivTimerToggle(); return; }
-    if (t.closest('[data-iv-timer-reset]')) { ivTimerReset(courseInterview(_ivCourseId)); return; }
+    if (t.closest('[data-iv-next]')) {
+      const v = courseInterview(_ivCourseId), prompts = ivPrompts(v);
+      _ivAt = (_ivAt + 1) % prompts.length;
+      ivPaintPrompt(prompts);
+      const phase = document.querySelector('[data-iv-phase]');
+      if (phase) phase.textContent = '';
+      ivTimerReset(v);
+      $('ivNow')?.focus({ preventScroll: true });
+      return;
+    }
+    if (t.closest('[data-iv-timer-reset]')) { { const ph = document.querySelector('[data-iv-phase]'); if (ph) ph.textContent = ''; } ivTimerReset(courseInterview(_ivCourseId)); document.querySelector('[data-iv-timer-toggle]')?.focus(); return; }
     const go = t.closest('#panel-interview [data-go-tool]');
     if (go) switchMode(go.dataset.goTool);
   });
@@ -5386,7 +5245,9 @@ function wireInterviewPractice() {
     const box = e.target.closest?.('[data-iv-practised]');
     if (box) {
       AltioraState.setInterviewPractised(box.dataset.ivPractised, box.checked);
-      box.closest('.iv-prompt')?.classList.toggle('iv-prompt--done', box.checked);
+      const inPanel = !!box.closest('[data-iv-tick]');
+      ivPaintPrompt(ivPrompts(courseInterview(_ivCourseId)));
+      if (inPanel) document.querySelector('[data-iv-tick] input')?.focus();
       return;
     }
     const pick = e.target.closest?.('[data-iv-course]');
