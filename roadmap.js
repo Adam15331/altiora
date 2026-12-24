@@ -271,9 +271,10 @@
       if (T.source) for (const k of [`register:${id}`, `sit:${id}`]) { const z = steps.find(x => x.id === k); if (z) { z.source = T.source; z.checked = T.checked; z.targetIds = t.targetIds; } }
       ready.push({ id: `sit:${id}`, targetIds: t.targetIds });
 
-      // Too few clear days before it: say so, with what could be done instead.
+      // Too few clear days before it: say so, with what could be done instead. Once a test's months have begun and the student
+      // has given no day, there is no day to count to, so nothing is said about one.
       const f = fit({ anchor: sit, today, list: PREP, blocks }), prepared = items.some(i => i.done && ['test-timed'].includes(i.type) && i.params?.test === id);
-      if (!prepared && (f.free < RULES.tight || T.closed)) tight.push(shortOf(t, name, sit, f, { own, booked, needed: t.targetIds.length > 0 }));
+      if (!prepared && sit >= today && (f.free < RULES.tight || T.closed)) tight.push(shortOf(t, name, sit, f, { own, booked, needed: t.targetIds.length > 0 }));
     }
 
     /** What to tell a student whose test is too close. @param {any} t @param {string} name @param {string} sit @param {any} f @param {any} o */
@@ -291,7 +292,7 @@
       if (!T.closed) options.push({ text: `Keep the date with a shorter plan: one official set${f.leftOut.includes('practise') ? '' : ', your weakest topics each week'}, then a timed paper. That’s about ${Time.hours(Math.round(minutes / 30) * 30)}, and you have about ${time ? Time.hours(Math.max(30, Math.round(time / 30) * 30)) : 'no time'} before then.` });
       options.push({ text: needed ? 'Save a course that doesn’t ask for it as well, so your list doesn’t rest on one test.' : 'Leave it out. None of your saved courses asks for it.' });
       const off = f.left - f.free;
-      return { id: `sit:${t.id}`, test: t.id, title: own ? `Your ${name} sitting` : `The ${name}`, date: sit, left: f.left, steps: [], minutes, time, options, leftOut: f.leftOut,
+      return { id: `sit:${t.id}`, unconfirmed: !own && !T.sitSure, test: t.id, title: own ? `Your ${name} sitting` : `The ${name}`, date: sit, left: f.left, steps: [], minutes, time, options, leftOut: f.leftOut,
         why: T.closed ? `Registration for this sitting closed on ${Life.nice(T.sitting.late)}.` : `You have ${weeks ? `about ${weeks} week${weeks === 1 ? '' : 's'}` : 'a few days'} to prepare${off > 6 ? `, after the ${off} days you’ve blocked out` : ''}. Altiora’s usual plan takes about ${Math.round(f.usual / 30)} months, so expect to cover less.` };
     }
 
@@ -299,7 +300,9 @@
     const records = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.done && !d.round && (d.endDate ?? d.date) >= today);
     const schoolDate = records.filter((/** @type {any} */ d) => d.kind === 'own' && d.owner === 'school').map((/** @type {any} */ d) => d.date).sort()[0] ?? '';
     const sends = (/** @type {string} */ c) => life.milestones.filter((/** @type {any} */ m) => m.stream === 'submission' && (m.country === c || m.id === 'apply' || (m.id.startsWith('date:') && records.some((/** @type {any} */ d) => `date:${d.id}` === m.id && (!d.targets.length || d.targets.some((/** @type {any} */ t) => targets.some(z => z.id === t.id && z.country === c)))))));
-    if (!applied && !done && !(facts.examsOn)) {
+    // When every course they saved has closed, there is nothing left to prepare. lifecycle.js asks what happened first.
+    const over = unsent.length > 0 && unsent.every(t => life.closing?.[t.id]?.last && !life.closing[t.id].next);
+    if (!applied && !done && !over && !(facts.examsOn)) {
       const routes = life.calendars.filter((/** @type {any} */ c) => c.close >= today).map((/** @type {any} */ c) => {
         const mine = unsent.filter(t => t.country === c.country), ids = mine.map(t => t.id);
         const date = records.filter((/** @type {any} */ d) => (d.kind === 'application' || (d.kind === 'own' && d.owner === 'university')) && (!d.targets.length || d.targets.some((/** @type {any} */ t) => ids.includes(t.id)))).map((/** @type {any} */ d) => d.date).sort()[0] ?? '';
@@ -366,7 +369,7 @@
         ['papers', 'finals', 'Work through past papers, weakest topics first', RULES.exams.papers, { minutes: 90, core: true, keys: [`exams:${x}:timed`] }]]);
       link('exams', [lead]);
     }
-    if (has('results')) {
+    if (has('results') && !facts.resultsDue) {
       step('results-plan', 'finals', 'Decide what you’d do with each result', addDays(finals.results[0], -30), addDays(finals.results[0], -3), { minutes: 20, type: 'results-plan', keys: [`results:${x}:ifs`], after: ['exams'] });
       link('results', ['exams', 'results-plan']);
     }

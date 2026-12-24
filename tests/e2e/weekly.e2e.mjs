@@ -98,7 +98,7 @@ for (const size of SIZES) {
     assert.ok(areas.includes('academics') && areas.includes('universities'));
     assert.equal(open_.filter((/** @type {any} */ i) => i.type === 'test-check').length, 1, 'one shared ESAT check');
     assert.ok(!open_.some((/** @type {any} */ i) => ['test-book', 'test-timed'].includes(i.type)), 'no booking or timed paper');
-    assert.match(await text(p.locator('[data-checks]')), /ESAT dates: not confirmed for 2028 entry/);
+    assert.match(await text(await unfold(p.locator('[data-checks] [data-check-row]').first().locator('xpath=..'))), /ESAT dates: not confirmed for 2028 entry/);
     await close();
   });
 
@@ -197,7 +197,7 @@ for (const size of SIZES) {
     await go(p, 'plan');
     await p.click('[data-g="view"][data-id="all"]');
     const own = p.locator('[data-agenda] [data-date-row][data-source-type="student"]'), official = p.locator('[data-agenda] [data-date-row][data-source-type="official"]');
-    assert.match(await text(own), /School date, added by you.*Not verified/i);
+    assert.match(await text(await unfold(own)), /School date, added by you.*Not verified/i);
     assert.ok(await official.count() >= 1);
     for (const r of await official.all()) assert.equal(await r.locator('a[data-source-link]').count(), 1);
     assert.match(await text(official.filter({ hasText: 'UCAS' }).first()), /13 Jan 2027, 18:00.*UK time/);
@@ -227,7 +227,7 @@ test('a mark changes the plan and says so; a teacher meeting done with no outcom
   const row = p.locator('[data-task-row]', { hasText: 'Prepare my teacher meeting' });
   await row.getByRole('button', { name: /^Done/ }).click();
   assert.match(await text(p.locator('#panel-task')), /Done: Prepare my teacher meeting/);
-  await p.getByRole('button', { name: 'Open the next step' }).click();
+  await p.getByRole('button', { name: 'Open next step' }).click();
   await p.locator('#panel-task h1', { hasText: 'Meet your teacher' }).waitFor();
   // Still waiting: the step stays open, and Home says what it waits for.
   await p.locator('#panel-task [data-outcome]').getByRole('button', { name: 'I’m waiting for a time' }).click();
@@ -283,7 +283,7 @@ test('a new entry year: old dates stay in history, and nothing from another year
   await go(p, 'plan');
   await p.click('[data-g="view"][data-id="all"]');
   assert.equal(await p.locator('[data-agenda] [data-source-type="official"]').count(), 0);
-  assert.match(await text(p.locator('[data-checks]')), /not confirmed for 2028 entry/);
+  assert.match(await text(await unfold(p.locator('[data-checks] [data-check-row]').first().locator('xpath=..'))), /not confirmed for 2028 entry/);
   await close();
 });
 

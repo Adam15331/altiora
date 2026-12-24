@@ -124,14 +124,48 @@ test('Year 13: the first step is not dated after the next, and a missed closing 
   assert.ok(at('apply:') >= 0 && (at('submit:') < 0 || at('apply:') < at('submit:')), `the reference and the draft before sending: ${keys.join()}`);
   const d = await homeDates(p);
   assert.ok(d.length > 1 && d.every((/** @type {string} */ x) => d[0] <= x), d.join());
+  // An answer from before the date says nothing about it: Altiora asks again once it has passed, before anything becomes a step.
   await p.evaluate(() => AltioraState.setAnswer('applied:UK:2027', 'no'));
   await p.clock.setFixedTime(new Date('2027-01-20T09:00:00Z'));
   await p.reload();
-  await p.locator('#panel-home [data-advice^="missed:"]').first().waitFor();
-  assert.match(await p.locator('#panel-home [data-advice]').first().getAttribute('data-advice') ?? '', /^missed:/);
+  const ask = p.locator('#panel-home [data-next][data-question="applied:UK:2027"]');
+  await ask.waitFor();
+  assert.match(await ask.innerText(), /A date has passed[\s\S]*Did you apply to/i);
+  assert.equal(await p.locator('#panel-home :is([data-advice^="missed:"], [data-advice^="submit:"])').count(), 0, 'no overdue step before the answer');
+  await ask.getByRole('button', { name: /^No/ }).click();
+  const first = p.locator('#panel-home [data-next][data-advice^="missed:"]');
+  await first.waitFor();
+  assert.match(await first.innerText(), /Ask if .* still takes applications/);
+  assert.equal(await p.locator('#panel-home [data-question="applied:UK:2027"]').count(), 0, 'asked once');
   assert.doesNotMatch(await p.locator('#panel-home').innerText(), /Next milestone:?\s+Hear back/);
   assert.deepEqual(errors, []);
   await close();
+});
+test('one Year 13 plan across its dates: nothing past its date ever leads, whether they answer or not', async () => {
+  const s = student({ yearGroup: 'Year 13', yearsUntilApplication: 0 }, { shortlist: ['uk-electrical-imperial'], deadlines: [{ id: 's', title: 'School reference deadline', date: '2027-01-08', courseId: null, done: false, owner: 'school' }] });
+  // What leads Home on each day, for someone who never answers, someone who missed both dates, and someone who met them.
+  const DAYS = ['2027-01-06', '2027-01-10', '2027-01-14', '2027-01-20', '2027-02-20'];
+  const paths = /** @type {[string, Record<string, string>, RegExp[]][]} */ ([
+    ['never answers', {}, [/^apply:/, /^submit:/, /^asks applied:/, /^asks applied:/, /^(?!missed:|submit:|apply:)/]],
+    ['missed both', { '2027-01-10': 'no', '2027-01-14': 'no' }, [/^apply:/, /^missed:s$/, /^missed:uk-deadline/, /^missed:uk-deadline/, /^(?!missed:|submit:|apply:)/]],
+    ['met both', { '2027-01-10': 'yes', '2027-01-14': 'yes' }, [/^apply:/, /^submit:/, /^(?!missed:|submit:|apply:)/, /^(?!missed:|submit:|apply:)/, /^(?!missed:|submit:|apply:)/]],
+  ]);
+  for (const [who, answers, leads] of paths) {
+    const { p, errors, close } = await open(s);
+    for (const [i, day] of DAYS.entries()) {
+      await p.clock.setFixedTime(new Date(`${day}T09:00:00Z`));
+      await p.goto(base + '/app.html');
+      await p.waitForFunction(() => /** @type {any} */ (window).AltioraBoot?.state === 'ready');
+      if (answers[day]) await p.locator('#panel-home :is([data-question^="met:"], [data-question^="applied:"])').first().locator(`[data-value="${answers[day]}"]`).click();
+      const top = await p.locator('#panel-home [data-next]').evaluate((/** @type {any} */ e) => e.dataset.advice ?? `asks ${e.dataset.question ?? e.dataset.quiet}`);
+      assert.match(top, leads[i], `${who}, ${day}`);
+      // The step it opens is never planned for a day that has gone.
+      const late = await p.evaluate((/** @type {string[]} */ [k, today]) => AltioraState.getPlanItems().some((/** @type {any} */ x) => x.priorityKey === k && !x.done && x.status === 'open' && x.anchorDate && x.anchorDate < today), [top, day]);
+      assert.equal(late, false, `${who}, ${day}: ${top}`);
+    }
+    assert.deepEqual(errors, []);
+    await close();
+  }
 });
 test('the first visit works from the keyboard alone, and each screen starts at its heading', async () => {
   const { p, errors, close } = await open(null);

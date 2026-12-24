@@ -63,7 +63,12 @@ const change = (/** @type {any} */ p, /** @type {any} */ fn, /** @type {any} */ 
 test('Year 10, nothing saved: a roadmap over four school years, with the next milestones in view', async () => {
   const { ctx, p, errors } = await open(Y10), panel = await view(p, 'all'), list = await steps(p);
   assert.equal(await panel.locator('[data-range]').innerText(), 'Now to starting university in 2030');
-  assert.equal(await panel.locator('[data-next-milestones] li').count(), 3);
+  // Nothing opened: each term still says what happens in it, and only one is marked as now.
+  assert.equal(await panel.locator('[data-period] details[open]').count(), 0);
+  const glances = panel.locator('[data-period] [data-glance]');
+  assert.equal(await glances.count(), await panel.locator('[data-period]').count());
+  for (const g of await glances.all()) assert.ok(await g.isVisible() && (await words(g)).length > 5);
+  assert.deepEqual((await panel.locator('[data-period] > .alt-eyebrow').allInnerTexts()).map((/** @type {string} */ t) => /^now\b/i.test(t)), [true]);
   assert.ok(await panel.locator('[data-period]').count() >= 12, 'a term at a time');
   for (const y of ['2027', '2028', '2029', '2030']) assert.ok(list.some((/** @type {any} */ s) => s.from.startsWith(y)), y);
   for (const s of ['subjects', 'first-courses', 'list', 'apply', 'exams', 'start']) assert.ok(list.some((/** @type {any} */ x) => x.id === s), s);
@@ -124,7 +129,10 @@ test('a school deadline: the steps before it are planned back from it', async ()
   assert.ok(at(after, 'notes').from < '2027-06-20', 'months ahead, not the week before');
   assert.equal(at(after, 'ask-school'), undefined);
   assert.equal(at(after, 'apply:UK').from, at(before, 'apply:UK').from, 'the university’s own dates don’t move');
-  assert.match(await words((await view(p, 'all')).locator('[data-agenda]')), /School application date.*13 Sep 2027.*School date, added by you.*Not verified/);
+  const stop = (await view(p, 'all')).locator('[data-period]', { hasText: 'School application date' });
+  assert.match(await words(stop.locator('[data-glance]')), /School application date.*13 Sep 2027 · School date/, 'dated and labelled before the term is opened');
+  await stop.locator('summary').first().click();
+  assert.match(await words(stop.locator('[data-date-row]')), /School application date.*13 Sep 2027.*School date, added by you.*Not verified/);
   assert.deepEqual(errors, []);
   await ctx.close();
 });
@@ -179,11 +187,11 @@ test('every view is the same plan: the same steps on the same dates, each with i
     /** @type {Record<string, Map<string, string>>} */ const seen = {};
     for (const v of VIEWS) {
       const panel = await view(p, v);
-      seen[v] = new Map(await panel.locator('[data-task-row], [data-step-row], [data-date-row]').evaluateAll((/** @type {any[]} */ l) => l.map(e => [e.dataset.taskRow || e.dataset.stepRow || e.dataset.dateRow, (e.querySelector('.achv-card__meta') ?? e).textContent.replace(/\s+/g, ' ').trim()])));
+      seen[v] = new Map(await panel.locator('[data-task-row], [data-step-row], [data-date-row]').evaluateAll((/** @type {any[]} */ l) => l.map(e => [e.dataset.taskRow || e.dataset.stepRow || e.dataset.dateRow, (e.querySelector('.alt-meta') ?? e).textContent.replace(/\s+/g, ' ').trim()])));
       assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, v);
       const range = await words(panel.locator('[data-range]'));
       if (v !== 'week') assert.doesNotMatch(range, /28 Dec/, `${v} says ${range}`);
-      const untimed = await panel.locator('[data-task-row] > div > .achv-card__meta').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.textContent).filter(t => /Suggested|Your date/.test(t) && !/\d+ (min|h)|hour/.test(t)));
+      const untimed = await panel.locator('[data-task-row] .alt-meta:first-of-type').evaluateAll((/** @type {any[]} */ l) => l.map(e => e.textContent).filter(t => /Suggested|Your date/.test(t) && !/\d+ (min|h)|hour/.test(t)));
       assert.deepEqual(untimed, [], `${v}: no time estimate`);
     }
     for (const v of VIEWS.slice(0, 5)) for (const [id, meta] of seen[v]) {
@@ -244,8 +252,12 @@ test('a student who chose the SAT with no US course: picks a sitting, and the wh
 
   // Too soon: why, and what could be done, one tap away.
   await change(p, () => AltioraState.setTestPlan('SAT', 'planned', '2027-01-16'), null);
+  assert.match(await words(p.locator('#panel-timeline [data-risks] > summary')), /A date that needs attention/, 'one line in the longer views');
+  await view(p, 'week');
   const risk = p.locator('#panel-timeline [data-risk="sit:SAT"]');
-  assert.match(await words(risk), /about 3 weeks to prepare.*What you could do: Sit it later.*shorter plan.*Leave it out/);
+  assert.match(await words(risk), /about 3 weeks to prepare/);
+  await risk.locator('summary').click();
+  assert.match(await words(risk), /What you could do.*Sit it later.*shorter plan.*Leave it out/);
   await risk.locator('[data-g="sit-on"]').click();
   assert.equal(await p.locator('#panel-timeline [data-risk="sit:SAT"]').count(), 0);
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);

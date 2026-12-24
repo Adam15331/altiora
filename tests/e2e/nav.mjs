@@ -51,6 +51,9 @@ export async function takeSubjects(p, subjects) {
  * @param {any} l  a locator
  */
 export async function unfold(l) {
+  // My plan keeps its other views behind one button.
+  const other = l.first().locator('xpath=ancestor::*[@data-more-views]');
+  if (await other.count() && !(await other.isVisible())) await other.page().locator('[data-g="more-views"]').click();
   const folds = l.first().locator('xpath=ancestor::details');
   for (const d of await folds.all()) if (!(await d.evaluate((/** @type {any} */ e) => e.open))) await d.locator('> summary').click();
   return l;

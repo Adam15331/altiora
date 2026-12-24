@@ -29,6 +29,11 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 (function (/** @type {any} */ root) {
+  // The day final results come out, whoever named it. It isn't something to send, so no deadline rule applies to it.
+  // Other results (a mock, a GCSE, an admissions test) are not final ones.
+  const RESULTS_DAY = 'Final results day';
+  const isResultsDay = (/** @type {string} */ title) => /^((my|the|final|exam|a[ -]?levels?|ib|ap|hk ?dse|dse) )*results( day| date| release)?$/i.test(String(title).trim());
+
   const APP_URL = 'https://usealtiora.com/app.html';
   const DAY = 86400000;
 
@@ -98,7 +103,7 @@
     for (const d of student) {
       const t = targets.find(x => x.id === d.courseId);
       records.push({
-        id: d.id, uid: `own-${d.id.replace(/[^A-Za-z0-9_-]/g, '-')}@usealtiora.com`, title: d.title, date: d.date, endDate: null, time: null, kind: 'own',
+        id: d.id, uid: `own-${d.id.replace(/[^A-Za-z0-9_-]/g, '-')}@usealtiora.com`, title: d.title, date: d.date, endDate: null, time: null, kind: isResultsDay(d.title) ? 'results' : 'own',
         sourceType: 'student', source: null, verificationStatus: 'unverified', lastChecked: null,
         targets: t ? [{ id: t.id, name: t.name, confirm: false, url: t.url ?? null }] : [], note: null, done: d.done, owner: d.owner ?? 'me',
       });
@@ -182,7 +187,7 @@
     });
   }
 
-  const api = { buildDeadlines, testDates, sittingDates, calendarEvents, appliesTo, isUsable, when, daysBetween, APP_URL };
+  const api = { RESULTS_DAY, isResultsDay, buildDeadlines, testDates, sittingDates, calendarEvents, appliesTo, isUsable, when, daysBetween, APP_URL };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraDeadlines = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

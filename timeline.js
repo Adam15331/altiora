@@ -57,7 +57,7 @@
    * @typedef {{id: string, kind: 'fixed' | 'task' | 'check' | 'step', owner: 'official' | 'school' | 'university' | 'me' | 'altiora', title: string,
    *   date: string | null, endDate: string | null, time: string | null, area: string, group: string, status: string, late: boolean,
    *   minutes: number, targets: Array<{id: string, name: string}>, source: {url: string, label: string} | null, lastChecked: string | null,
-   *   note: string | null, dateType: 'official' | 'typical' | 'student' | 'suggested', item?: Task, deadline?: any, step?: any}} Entry
+   *   note: string | null, dateType: 'official' | 'typical' | 'student' | 'suggested', item?: Task, deadline?: any, step?: any, soon?: boolean}} Entry
    *   step: a roadmap.js step that isn't in the saved plan. Its date and endDate are the window it falls in.
    */
 
@@ -276,6 +276,7 @@
   }
 
   /* ─── The one list ─── */
+  const CHECK = { before: 42, after: 30 };   // days around last year's date, moved to this entry year, when it can't wait to be confirmed
   const KIND_GROUP = /** @type {Record<string, string>} */ ({ 'application': 'applications', 'test-registration': 'tests', 'test': 'tests', 'interview': 'applications', 'own': 'applications' });
   const AREA_GROUP = /** @type {Record<string, string>} */ ({ academics: 'academics', tests: 'tests', projects: 'projects', exploration: 'projects', universities: 'applications', applications: 'applications' });
 
@@ -295,21 +296,26 @@
       entries.push({
         id: d.id, kind: 'fixed', owner, title: d.title, date: d.date, endDate: d.endDate ?? null, time: d.time ?? null,
         area: 'applications', group: KIND_GROUP[d.kind] ?? 'applications',
-        status: d.done ? 'done' : (d.endDate ?? d.date) < today ? 'passed' : 'open', late: false, minutes: 0,
+        // A results day that has gone isn't a date anyone missed.
+        status: d.done || (d.kind === 'results' && d.date < today) ? 'done' : (d.endDate ?? d.date) < today ? 'passed' : 'open', late: false, minutes: 0,
         targets: d.targets, source: d.source, lastChecked: d.lastChecked, note: d.note, deadline: d, dateType: d.sourceType === 'official' ? 'official' : 'student',
       });
     }
     // Last year's dates: facts about that year, so a question about this one.
     // One row per application route or test, however many dates it had.
-    const asked = new Set();
+    const asked = new Set(), whatOf = (/** @type {any} */ d) => d.kind === 'application' || !/^[A-Z]{3,}/.test(d.title) ? d.title : `${d.title.split(/[ :]/)[0]} dates`;
+    // The same day in the student's own entry year. It is a reason to look now, never a date to plan on.
+    const away = (/** @type {any} */ d) => (entryYear == null ? 1e4 : daysBetween(today, `${Number(d.date.slice(0, 4)) + entryYear - earlier.entryYear}${d.date.slice(4)}`)), near = (/** @type {any} */ d) => away(d) <= CHECK.before && away(d) >= -CHECK.after;
     for (const d of earlier?.records ?? []) {
-      const what = d.kind === 'application' || !/^[A-Z]{3,}/.test(d.title) ? d.title : `${d.title.split(/[ :]/)[0]} dates`;
+      const what = whatOf(d);
       if (asked.has(what)) continue;
       asked.add(what);
+      // The row quotes the date that makes it urgent: the next one, or the one just gone.
+      const close = earlier.records.filter((/** @type {any} */ x) => whatOf(x) === what && near(x)), q = close.find((/** @type {any} */ x) => away(x) >= 0) ?? close[close.length - 1] ?? d;
       entries.push({
         id: `check:${d.id}`, kind: 'check', owner: 'official', title: `${what}: not confirmed for ${entryYear ?? 'your'} entry`, date: null, endDate: null, time: null,
         area: 'applications', group: KIND_GROUP[d.kind] ?? 'applications', status: 'open', late: false, minutes: 0,
-        targets: d.targets, source: d.source, lastChecked: d.lastChecked, note: null, deadline: { ...d, forEntryYear: earlier.entryYear }, dateType: 'typical',
+        targets: d.targets, source: q.source, lastChecked: q.lastChecked, note: null, deadline: { ...d, date: q.date, time: q.time, forEntryYear: earlier.entryYear }, dateType: 'typical', soon: close.length > 0,
       });
     }
     for (const t of items) {
@@ -323,6 +329,7 @@
     }
     // A date the student or a university set is already in the list, so only windows and suggestions are added.
     for (const s of steps) {
+      if (s.id === 'results' && (deadlines?.records ?? []).some((/** @type {any} */ d) => d.kind === 'results' && d.date === s.from)) continue;
       if (s.sure === 'official' || s.id.startsWith('date:') || (s.sure === 'student' && !s.major)) continue;
       entries.push({ id: `step:${s.id}`, kind: 'step', owner: s.sure === 'student' ? 'me' : 'altiora', title: s.title, date: s.from, endDate: s.to, time: null, area: s.area, group: AREA_GROUP[s.area] ?? 'applications',
         status: 'open', late: false, minutes: s.minutes, targets: [], source: null, lastChecked: null, note: s.note || null, dateType: s.sure, step: s });

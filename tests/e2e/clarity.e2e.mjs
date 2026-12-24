@@ -153,7 +153,7 @@ test('Home says the year and entry year, the one thing to do, then where they st
   assert.ok((await p.locator('[data-short]').innerText()).split(/\s+/).length <= 25, 'a short reason');
   assert.doesNotMatch(await p.locator('[data-main]').innerText(), /\d/, 'no minutes or dates in the button');
   await p.click('[data-main]');
-  assert.ok(await p.locator('#panel-task .week-steps li').count() >= 2, 'how to do it');
+  assert.ok(await p.locator('#panel-task .alt-steps li').count() >= 2, 'how to do it');
   assert.match(await p.locator('#panel-task').innerText(), /You’re done when you have:/);
   await close();
   // Nothing recorded: no empty areas to read.
@@ -290,10 +290,10 @@ test('each main page has one filled button, and it is on the first screen', asyn
   }
 });
 
-// Runs in the page: what the first screen of Home holds.
+// Runs in the page: what the first screen of Home holds. When a date has passed, the first thing to press is an answer.
 function homeScreen() {
   scrollTo(0, 0);
-  const main = document.querySelector('#panel-home [data-main]')?.getBoundingClientRect(), bar = document.querySelector('#mainNav')?.getBoundingClientRect();
+  const main = document.querySelector('#panel-home [data-main], #panel-home [data-next][data-question] .alt-action')?.getBoundingClientRect(), bar = document.querySelector('#mainNav')?.getBoundingClientRect();
   // Links inside a sentence are read with it; everything else is a target of its own.
   const small = Array.from(document.querySelectorAll('.alt-bar :is(a, button), #panel-home :is(button, a, summary)')).filter(e => e.checkVisibility() && e.getClientRects().length && !(e.closest('.reqs__meta') || (e.closest('p') && !e.closest('[data-entry-line]'))))
     .map(e => [e.textContent?.trim().slice(0, 30), Math.round(Math.max(e.getBoundingClientRect().height, parseFloat(getComputedStyle(e, '::after').height) || 0))]).filter(x => Number(x[1]) < 44);

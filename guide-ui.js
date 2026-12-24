@@ -45,7 +45,8 @@ const AltioraGuide = (() => {
     if (d === today) return 'today';
     if (blocks.some(b => b.kind === 'holiday' && b.from <= d && d <= b.to)) return 'in your holiday';
     const monday = iso => Time.addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7)), weeks = Math.round(Time.daysBetween(monday(today), monday(d)) / 7);
-    return weeks === 0 ? 'this week' : weeks === 1 ? 'next week' : weeks <= 8 ? `in ${weeks} weeks` : `in ${monthOf(d)}`;
+    const wd = new Date(`${d}T00:00:00Z`).getUTCDay();
+    return weeks === 0 ? (wd === 0 || wd === 6 ? 'this weekend' : 'this week') : weeks === 1 ? 'next week' : weeks <= 8 ? `in ${weeks} weeks` : `in ${monthOf(d)}`;
   }
   const monthOf = iso => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   const mins = m => (m ? AltioraCheckIn.hours(m).replace(/^(\d+) minutes$/, '$1 min') : '');
@@ -110,6 +111,8 @@ const AltioraGuide = (() => {
     const J = AltioraState.getJourney().applications, prof = p.profile, log = prof.gradeLog ?? [], today = p.today;
     const set = (i, patch) => AltioraState.updatePlanItem(i.id, patch), done = (i, outcome = '', data) => set(i, { done: true, status: 'open', doneOn: today, ...(outcome ? { outcome } : {}), ...(data ? { data: { ...i.data, ...data } } : {}) });
     const plan = t => (prof.testPlans ?? []).find(x => x.test === t)?.status;
+    // A step planned back from a date that has gone still counts while a later one is ahead: it moves there (timeline.js).
+    const ahead = new Set(p.advice.known.filter(t => t.anchorDate && t.anchorDate >= today).map(t => t.key));
     let n = 0;
     for (const i of p.items) {
       if (i.done || ['dismissed', 'paused'].includes(i.status)) continue;
@@ -129,13 +132,20 @@ const AltioraGuide = (() => {
       else if (open && i.type === 'predicted' && prof.predictedOn && prof.predictedOn > i.addedOn) done(i);
       else if (open && i.type === 'compare' && /^compare:/.test(i.key) && p.targets.length > i.key.slice(8).split(',').length) done(i, 'saved');
       else if (open && i.type === 'date-check' && /^date-check:/.test(i.key) && !p.advice.valid.has(i.key) && (p.deadlines?.records ?? []).some(d => d.sourceType === 'student' && d.owner === 'university' && !d.done)) done(i);
-      else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today && !(i.anchorId ?? '').startsWith('sit:')))) set(i, { status: 'missed' });
+      // Results day has come, or the results are in: getting ready for it is over, even for a step they moved or began. Finished ones stay finished.
+      else if (open && i.origin !== 'student' && !p.advice.valid.has(i.key) && pastResults(i, p.life)) { if (i.type === 'results-help' && p.life.facts.result) done(i); else set(i, { status: 'missed' }); }
+      else if (open && i.origin !== 'student' && !i.pinned && ((i.params?.until && i.params.until < today) || (i.anchorDate && i.anchorDate < today && !ahead.has(i.key) && !(i.anchorId ?? '').startsWith('sit:')))) set(i, { status: 'missed' });
       else if (open && Time.isFree(i) && !i.outcome && i.dueDate < Time.addDays(today, -7) && !p.advice.valid.has(i.key)) set(i, { status: 'missed' });
       else did = false;
       if (did) n += 1;
     }
     return n > 0;
   }
+  const pastResults = (i, l) => {
+    const prep = /^results:(\d{4})(:ifs|:find)?$/.exec(i.key), f = l.finals;
+    if (!prep) return i.type === 'offer-conditions' && !!l.facts.result && l.facts.accepted.length > 0;
+    return !!f && (Number(prep[1]) < f.year || (Number(prep[1]) === f.year && (prep[2] === ':find' ? !l.facts.resultsDue : !!l.facts.result || l.facts.resultsDue)));
+  };
   // Does a mark logged since the step was planned answer it? A mark that should follow practice only counts once that is done.
   function markAnswers(i, items, log) {
     if (i.key === 'marks:log') return log.length >= 2;
@@ -366,16 +376,16 @@ const AltioraGuide = (() => {
   }
   function whyHtml(c, reason = false, how = '') {
     const p = c.points, rows = c.links.map(sourceRow).filter(Boolean);
-    return fold('Why this, and how sure?', `${reason ? `<p>${esc(c.why)}</p>` : ''}${how}
+    return more('Why this, and how sure?', `<div class="alt-inner">${reason ? `<p>${esc(c.why)}</p>` : ''}${how}
       <dl class="home-card__dl">
         <div><dt>How sure</dt><dd><strong>${esc(CLAIM[c.claim.kind] ?? CLAIM.altiora)}.</strong> ${esc(c.claim.text)}</dd></div>
         <div><dt>Useful either way</dt><dd>${esc(c.either)}</dd></div>
-        ${c.objective ? `<div data-objective><dt>Working towards</dt><dd>${esc(c.objective)}${c.milestone ? ` Next milestone: ${esc(c.milestone.title)}, ${esc(when1(c.milestone))}.` : ''}</dd></div>` : ''}
+        ${c.objective && !c.key.startsWith('project') ? `<div data-objective><dt>Working towards</dt><dd>${esc(c.objective)}${c.milestone ? ` Next milestone: ${esc(c.milestone.title)}, ${esc(when1(c.milestone))}.` : ''}</dd></div>` : ''}
         ${c.goals.length ? `<div><dt>Helps with</dt><dd>${esc(c.goals.join('; '))}</dd></div>` : ''}
         <div><dt>What would change this</dt><dd>${esc(c.change)}</dd></div>
       </dl>
       ${rows.length ? `<ul class="reqs__list home-list-plain">${rows.join('')}</ul>` : ''}
-      <p class="card-uni-note">Order: consequence ${p.consequence} × 3, time ${p.time} × 2, goals ${p.goals}, unlocks ${p.unlocks}, quick start ${p.quick}, what you came for ${p.reason}${p.waited ? `, waited −${p.waited}` : ''}. Total ${c.score}. This only sorts the list. It isn’t a grade or a chance.</p>`, 'data-why');
+      <p class="card-uni-note">Order: consequence ${p.consequence} × 3, time ${p.time} × 2, goals ${p.goals}, unlocks ${p.unlocks}, quick start ${p.quick}, what you came for ${p.reason}${p.waited ? `, waited −${p.waited}` : ''}. Total ${c.score}. This only sorts the list. It isn’t a grade or a chance.</p></div>`, 'data-why');
   }
 
   /* ─── The step to open for a piece of advice ─── */
@@ -409,16 +419,16 @@ const AltioraGuide = (() => {
     return `${day(today)} to ${day(end)}`;
   }
 
+  const whoSet = d => (d.sourceType !== 'student' ? 'Official date' : { school: 'School date, added by you', university: 'University date, added by you' }[d.owner] ?? 'Your own date');
+  const span = d => `${fmt(d.date)}${d.endDate ? ` to ${fmt(d.endDate)}` : ''}`;
   function dateRow(e, p) {
     const d = e.deadline, zone = Time.localTime(e.date, e.time, p.profile.timeZone);
-    const own = d.sourceType === 'student';
-    const who = !own ? 'Official date' : { school: 'School date, added by you', university: 'University date, added by you' }[d.owner] ?? 'Your own date';
-    const source = own ? '' : UI.sourceLinkHtml(d.source, { short: true });
+    const own = d.sourceType === 'student', source = own ? '' : UI.sourceLinkHtml(d.source, { short: true });
     if (!own && !source) return '';
-    return `<li class="achv-card" data-source-type="${own ? 'student' : 'official'}" data-date-row="${esc(e.id)}"><div>
-      <p class="applying-task__label">${esc(d.title)}</p>
-      <p class="achv-card__meta"><time datetime="${esc(d.date)}">${esc(fmt(d.date))}</time>${d.endDate ? ` to ${esc(fmt(d.endDate))}` : ''}${d.time ? `, ${esc(d.time)}` : ''}${zone ? ` (${esc(zone)})` : ''} · ${esc(AltioraDeadlines.when(d, p.today))}</p>
-      <p class="reqs__meta"><span class="reqs__date">${esc(who)}</span>${UI.statusBadgeHtml(d.verificationStatus)}${own ? '<span class="reqs__date">Altiora hasn’t checked this date</span>' : `${UI.lastCheckedHtml(d.lastChecked)}<span class="reqs__sources">${source}</span>`}</p></div></li>`;
+    return `<li class="alt-row" data-source-type="${own ? 'student' : 'official'}" data-date-row="${esc(e.id)}"><div>
+      <strong class="alt-row__title">${esc(d.title)}</strong>
+      <p class="alt-meta"><time datetime="${esc(d.date)}">${esc(fmt(d.date))}</time>${d.endDate ? ` to ${esc(fmt(d.endDate))}` : ''}${d.time ? `, ${esc(d.time)}` : ''}${zone ? ` (${esc(zone)})` : ''} · ${esc(AltioraDeadlines.when(d, p.today))}</p>
+      <p class="reqs__meta"><span class="reqs__date">${esc(whoSet(d))}</span>${UI.statusBadgeHtml(d.verificationStatus)}${own ? '<span class="reqs__date">Altiora hasn’t checked this date</span>' : `${UI.lastCheckedHtml(d.lastChecked)}<span class="reqs__sources">${source}</span>`}</p></div></li>`;
   }
 
   // Four kinds of date, by the same names everywhere.
@@ -434,19 +444,20 @@ const AltioraGuide = (() => {
   }
   // Why the first step isn't the one they came for, and a way straight to theirs.
   const cameHtml = m => (m ? `<p class="alt-text" data-came>You came to ${esc(m.to)}. ${esc(m.why)}${m.key ? ` ${textLink('advice', 'Do mine instead', m.key, `Do mine instead: ${m.title}`)}` : ''}</p>` : '');
-  const milestoneRows = list => `<ul class="reqs__items">${list.map(m => `<li><strong>${esc(m.title)}</strong>: ${esc(m.when)}. <span class="reqs__date">${SURE[m.sure]}</span></li>`).join('')}</ul>`;
-  const nextMilestones = (p, n) => p.advice.roadmap.steps.filter(x => x.major).slice(0, n);
   // What each part of the work is for now, and its next milestone.
   const streamsHtml = p => `<dl class="home-card__dl">${p.life.streams.filter(x => x.state === 'now').map(x => `<div><dt>${esc(x.label)}</dt><dd>${esc(x.objective)}${x.next ? ` Next: ${esc(x.next.title)}, ${esc(when1(x.next))}.` : ''}</dd></div>`).join('')}</dl>`;
   // Only what Altiora can’t work out. Each answer is one tap, and all can be left.
   const answersHtml = (q, by, kind = 'quiet') => `<div class="alt-answers" role="group" aria-labelledby="${by}">${q.options.map(o => `<button type="button" class="alt-action alt-action--${kind}" data-g="answer" data-id="${esc(q.id)}" data-value="${esc(o.value)}">${esc(o.label)}</button>`).join('')}</div>`;
   // One is open. A second is one tap below, so leaving the first never hides it.
-  function questionsHtml(list) {
+  // under: the results question is already on top, so these wait one tap below it.
+  function questionsHtml(list, under = false) {
     if (!list.length) return '';
-    const [first, ...rest] = list;
-    return `<section data-questions><div data-question="${esc(first.id)}"><h2 class="alt-subheading" id="hq-0" tabindex="-1">${esc(first.text)}</h2><p class="alt-text">${esc(first.why)}</p>${answersHtml(first, 'hq-0')}</div>
+    const [first, ...rest] = under ? [null, ...list] : list;
+    return `<section data-questions>${first ? `<div data-question="${esc(first.id)}"><h2 class="alt-subheading" id="hq-0" tabindex="-1">${esc(first.text)}</h2><p class="alt-text">${esc(first.why)}</p>${answersHtml(first, 'hq-0')}</div>` : ''}
       ${rest.length ? more('Another question', rest.map((q, n) => `<div data-question="${esc(q.id)}"><h3 class="alt-row__title" id="hq-${n + 1}">${esc(q.text)}</h3><p class="alt-text">${esc(q.why)}</p>${answersHtml(q, `hq-${n + 1}`)}</div>`).join(''), 'data-more-questions') : ''}</section>`;
   }
+  // A question in place of the one thing to do: a date has passed, or an answer decides what comes next.
+  const askPanel = (q, over, kind, where) => `<section class="alt-focus${where === 'home' ? ' alt-focus--art' : ''}" data-next data-quiet="${kind}" data-question="${esc(q.id)}" aria-labelledby="${where}Ask"><p class="alt-eyebrow">${over}</p><h2 class="alt-subheading" id="${where}Ask" tabindex="-1">${esc(q.text)}</h2><p class="alt-text">${esc(q.why)}</p>${answersHtml(q, `${where}Ask`, 'light')}</section>`;
   // What is different from last time, in one line under the summary.
   function sinceHtml(p, late) {
     const seen = AltioraState.getState().meta.prevVisit, last = seen ? localIso(seen) : AltioraState.getReview().lastOn;
@@ -488,6 +499,33 @@ const AltioraGuide = (() => {
       ${all.length > 3 ? more(`Show all ${all.length}`, `<ul class="alt-stats">${all.slice(3).join('')}</ul>`, 'data-stand-more') : ''}</section>`;
   }
 
+  /* The one thing to do: the same on Home and at the top of My plan's week, so the two never disagree.
+   * It is the advice engine's first choice, which is what helps most now. It isn't whatever happens to be dated next. */
+  const stepOf = (c, p) => { const it = stepFor(c, p.items), t = it ?? c.tasks[0], m = it?.minutes ?? t.minutes; return { it, label: AltioraCounsel.labelFor(it ?? t), time: m ? mins(m) : '' }; };
+  const suggested = (it, p) => (!it ? '' : it.dueDate < p.today ? `Late, planned ${day(it.dueDate)}` : `Suggested ${when(it, p.today)}`);
+  function nowHtml(c, p, where) {
+    const a = p.advice, { it, label, time } = stepOf(c, p), after = it && a.exams && a.exams.from <= p.today && it.dueDate > a.exams.to, home = where === 'home';
+    return `<section class="alt-focus${home ? ' alt-focus--art' : ''}" data-next data-advice="${esc(c.key)}" aria-labelledby="${where}Now">
+        <p class="alt-eyebrow">${[after ? 'After your exams' : home ? 'Up next' : 'Start with this', time].filter(Boolean).map(esc).join(' · ')}</p>
+        <h2 class="alt-subheading" id="${where}Now">${esc(c.title)}</h2>
+        <p class="alt-text" data-short>${esc(c.short)}</p>
+        ${act('advice', label, { id: c.key, kind: '', attrs: `data-main aria-describedby="${where}Now"` })}
+        ${it ? `<p class="alt-meta">${esc(suggested(it, p))}${it.anchorDate ? ` · Before ${esc(day(it.anchorDate))}` : ''}</p>` : ''}
+      </section>`;
+  }
+  // With nothing to do, the panel says why and when to come back. When an answer decides what comes next, it asks.
+  function quietHtml(p, where) {
+    const q = p.advice.quiet, l = p.life;
+    if (q.kind === 'information' && l.questions.length) return askPanel(l.questions[0], QUIET.information, 'information', where);
+    return `<section class="alt-focus${where === 'home' ? ' alt-focus--art' : ''}" data-next aria-labelledby="${where}Now" data-quiet="${q.kind}"><p class="alt-eyebrow">This week</p><h2 class="alt-subheading" id="${where}Now">${QUIET[q.kind]}</h2>
+        <p class="alt-text">${esc(q.why)}${q.optional ? ` ${esc(q.optional)}` : ''}</p>${l.facts.examsOn ? '' : l.resultsQuestion && q.kind === 'external' ? act('results-now', 'I have my results', { kind: '', attrs: 'data-main' }) : act('go-progress', 'Log result', { kind: '', attrs: 'data-main' })}
+        <p class="alt-meta">Check back ${esc(day(q.checkIn))}</p></section>`;
+  }
+  // Results the student says have come early, or between two times of asking, are asked about straight away.
+  const leadOf = p => p.life.questions.find(q => q.leads) ?? (ui.results ? p.life.resultsQuestion : null);
+  const resultsLink = p => (p.life.resultsQuestion && !leadOf(p) && (p.advice.now.length || p.advice.quiet.kind !== 'external') ? `<p class="alt-text" data-results-now>Already have your results? ${textLink('results-now', 'Add them')}</p>` : '');
+  const topHtml = (p, where) => { const lead = leadOf(p), c = p.advice.now[0]; return lead ? askPanel(lead, lead.over ?? 'A date has passed', lead.over ? 'results' : 'passed', where) : c ? nowHtml(c, p, where) : quietHtml(p, where); };
+
   function renderHome() {
     const panel = $('panel-home');
     if (!panel) return;
@@ -495,52 +533,30 @@ const AltioraGuide = (() => {
     refresh();
     const p = position(), a = p.advice, l = p.life, now = a.now, review = AltioraState.getReview();
     _topKey = now[0]?.key ?? '';
-    const urgent = Time.urgent(p.entries, p.today);
+    const urgent = Time.urgent(p.entries, p.today).filter(e => !(e.deadline.kind === 'results' && leadOf(p)?.over));   // the panel already says so
     const started = p.items.length ? p.items.map(i => i.addedOn).sort()[0] : '';
     const due = AltioraCheckIn.due({ lastOn: review.lastOn, nextOn: review.nextOn, startedOn: started, today: p.today });
     const lateCount = p.items.filter(i => Time.isOpen(i) && i.dueDate < p.today && !i.outcome).length;
-    const step = c => { const it = stepFor(c, p.items), t = it ?? c.tasks[0], m = it?.minutes ?? t.minutes; return { it, label: AltioraCounsel.labelFor(it ?? t), time: m ? mins(m) : '' }; };
-    const suggested = it => (!it ? '' : it.dueDate < p.today ? `Late, planned ${day(it.dueDate)}` : `Suggested ${when(it, p.today)}`);
-
-    // The one thing to do.
-    const first = c => {
-      const { it, label, time } = step(c), after = it && a.exams && a.exams.from <= p.today && it.dueDate > a.exams.to;
-      return `<section class="alt-focus alt-focus--art" data-next data-advice="${esc(c.key)}" aria-labelledby="homeNow">
-        <p class="alt-eyebrow">${[after ? 'After your exams' : 'Up next', time].filter(Boolean).map(esc).join(' · ')}</p>
-        <h2 class="alt-subheading" id="homeNow">${esc(c.title)}</h2>
-        <p class="alt-text" data-short>${esc(c.short)}</p>
-        ${act('advice', label, { id: c.key, kind: '', attrs: 'data-main aria-describedby="homeNow"' })}
-        ${it ? `<p class="alt-meta">${esc(suggested(it))}${it.anchorDate ? ` · Before ${esc(day(it.anchorDate))}` : ''}</p>` : ''}
-      </section>`;
-    };
-    // With nothing to do, the panel says why and when to come back. When an answer decides what comes next, it asks.
-    const quiet = q => {
-      const ask = q.kind === 'information' ? l.questions[0] : null;
-      if (ask) return `<section class="alt-focus alt-focus--art" data-next aria-labelledby="homeNow" data-quiet="information" data-question="${esc(ask.id)}"><p class="alt-eyebrow">${QUIET.information}</p><h2 class="alt-subheading" id="homeNow">${esc(ask.text)}</h2><p class="alt-text">${esc(ask.why)}</p>${answersHtml(ask, 'homeNow', 'light')}</section>`;
-      return `<section class="alt-focus alt-focus--art" data-next aria-labelledby="homeNow" data-quiet="${q.kind}"><p class="alt-eyebrow">This week</p><h2 class="alt-subheading" id="homeNow">${QUIET[q.kind]}</h2>
-        <p class="alt-text">${esc(q.why)}${q.optional ? ` ${esc(q.optional)}` : ''}</p>${l.facts.examsOn ? '' : act('go-progress', 'Log result', { kind: '', attrs: 'data-main' })}
-        <p class="alt-meta">Check back ${esc(day(q.checkIn))}</p></section>`;
-    };
     // What follows it: a line each, with its own button.
     const row = (c, i) => {
-      const { it, label, time } = step(c);
-      return `<li class="alt-row" data-advice="${esc(c.key)}"><div><h3 class="alt-row__title" id="next-${i}">${esc(c.title)}</h3><p class="alt-meta">${[time, suggested(it)].filter(Boolean).map(esc).join(' · ')}</p></div>${act('advice', label, { id: c.key, attrs: `aria-describedby="next-${i}"` })}</li>`;
+      const { it, label, time } = stepOf(c, p);
+      return `<li class="alt-row" data-advice="${esc(c.key)}"><div><h3 class="alt-row__title" id="next-${i}">${esc(c.title)}</h3><p class="alt-meta">${[time, suggested(it, p)].filter(Boolean).map(esc).join(' · ')}</p></div>${act('advice', label, { id: c.key, attrs: `aria-describedby="next-${i}"` })}</li>`;
     };
 
     const needDate = p.profile.visitReason === 'deadline' && !p.deadlines?.records.some(d => !d.done && d.date >= p.today);
     const dates = [...urgent, ...p.entries.filter(e => e.kind === 'fixed' && e.status === 'open' && (e.endDate ?? e.date) >= p.today && !urgent.includes(e)).slice(0, 2)];
     const away = awayHtml(p), notes = [now.length ? cameHtml(a.came) : '', away || sinceHtml(p, lateCount)].join('');
-    const checkIn = due.due || lateCount >= AltioraCheckIn.RULES.restartLate, asks = now.length || a.quiet.kind !== 'information' ? l.questions : l.questions.slice(1);
-    const rows = [...now.slice(1).map(row), checkIn ? `<li class="alt-row" data-checkin><div><h3 class="alt-row__title">Check in on your week</h3><p class="alt-meta">2 min</p></div>${act('go-checkin', 'Check in')}</li>` : ''].join('');
+    const checkIn = due.due || lateCount >= AltioraCheckIn.RULES.restartLate, lead = leadOf(p), asks = lead ? l.questions.filter(q => q !== lead) : now.length || a.quiet.kind !== 'information' ? l.questions : l.questions.slice(1);
+    const rows = [...(lead ? now : now.slice(1)).map(row), checkIn ? `<li class="alt-row" data-checkin><div><h3 class="alt-row__title">Check in on your week</h3><p class="alt-meta">2 min</p></div>${act('go-checkin', 'Check in')}</li>` : ''].join('');
 
     panel.innerHTML = `
     <div class="home week alt-page alt-home">
       <header class="alt-home__top">${entryLine(p)}<h1 class="alt-heading" tabindex="-1">${away ? 'Welcome back' : 'Your journey'}</h1></header>
       ${urgent.length ? `<div class="alt-alert" data-urgent>${urgent.slice(0, 2).map(e => `<p><strong>${esc(day(e.endDate ?? e.date))}${e.deadline.time ? `, ${esc(e.deadline.time)}` : ''}:</strong> ${esc(e.deadline.title)}</p>`).join('')}${urgent.length > 2 ? `<p>${urgent.length - 2} more under Dates</p>` : ''}</div>` : ''}
-      ${now.length ? first(now[0]) : quiet(a.quiet)}
+      ${topHtml(p, 'home')}
       ${notes ? `<div class="alt-notes">${notes}</div>` : ''}
       ${needDate ? ownDateForm('home', p, 'Add your deadline', 'Your plan will work back from it.') : ''}
-      ${questionsHtml(asks)}
+      ${resultsLink(p)}${questionsHtml(asks, !!lead?.over)}
       <section aria-labelledby="homeAlso"><div class="alt-section"><h2 class="alt-subheading" id="homeAlso">Coming up</h2>${textLink('go-plan', 'Full plan')}</div>
         ${rows ? `<ul class="alt-rows">${rows}</ul>` : `<p class="alt-text">Nothing else for now.</p>`}
         <div class="alt-meta" data-where>${adviceLabelHtml(BASIS)}</div></section>
@@ -573,26 +589,29 @@ const AltioraGuide = (() => {
   }
 
   /* ─── My plan ─── */
-  const ui = { view: 'week', group: 'all', cal: false, month: '', pick: '' };
+  const ui = { results: false, view: 'week', more: false, group: 'all', cal: false, month: '', pick: '' };
   // The views most weeks need. The others, and the filter, are one tap away.
-  const MAIN_VIEWS = ['week', 'year', 'all'];
-  const VIEW_LABELS = [['week', 'This week'], ['month', '30 days'], ['quarter', '90 days'], ['year', 'This school year'], ['next', 'Next school year'], ['all', 'To enrolment']];
+  const MAIN_VIEWS = ['week', 'quarter', 'all'];
+  const VIEW_LABELS = [['week', 'This week'], ['month', '30 days'], ['quarter', '90 days'], ['year', 'This school year'], ['next', 'Next school year'], ['all', 'Full journey']];
   const GROUPS = [['all', 'Everything'], ['applications', 'Applications'], ['tests', 'Tests'], ['academics', 'Academics'], ['projects', 'Projects']];
   const areaLabel = id => Counsel.AREAS.find(a => a.id === id)?.label ?? '';
 
   const upper = t => t.charAt(0).toUpperCase() + t.slice(1);
+  // When a step is for: a day the student or a deadline set, or the words a person would use. The exact day is inside the step.
+  const whenLine = (it, p) => (it.outcome ? `${Out.label(it)}. Comes back ${day(it.dueDate)}` : it.pinned ? `You chose ${day(it.dueDate)}` : `Suggested ${when(it, p.today)}`);
   // `then`: the steps that follow this one towards the same thing, kept in the same row.
-  function taskRow(e, p, then = [], first = false) {
-    const it = e.item, late = e.late;
-    return `<li class="achv-card" data-task-row="${esc(it.id)}"><div>
-      <button type="button" class="${first ? 'home-next__btn home-next__btn--primary' : 'week-open'}" data-g="task" data-id="${esc(it.id)}">${esc(it.text)}</button>
-      <p class="achv-card__meta${first ? ' mt-8' : ''}">${it.done ? `Finished ${esc(fmt(it.doneOn || it.dueDate))}${Out.label(it) ? `. ${esc(Out.label(it))}` : ''}` : it.outcome ? `${esc(Out.label(it))}. Comes back ${esc(day(it.dueDate))}` : `${it.pinned ? 'You chose' : 'Suggested'} ${esc(day(it.dueDate))}`}${it.done ? '' : ` · ${mins(e.minutes)}`} · ${esc(areaLabel(it.area))}</p>
-      ${late ? `<p class="card-uni-note" data-late>${plural(Time.daysBetween(it.dueDate, p.today), 'day')} late. Nothing is lost: do it, move it or drop it.</p>` : ''}
-      ${it.type === 'suggested' && it.priorityTitle ? `<p class="card-uni-note">${esc(it.priorityTitle)}</p>` : ''}
-      ${it.anchorDate && !it.done ? `<p class="card-uni-note">Planned back from ${esc(fmt(it.anchorDate))}.${it.params?.missed ? ` The usual time was ${esc(fmt(it.params.ideal))}, so this is a catch-up date.` : ''}</p>` : ''}
-      ${then.length ? `<details class="week-month" data-then><summary>Then ${plural(then.length, 'more step')}, ${mins(then.reduce((n, x) => n + x.minutes, 0))}</summary><ul class="home-list-plain">${then.map(x => taskRow(x, p)).join('')}</ul></details>` : ''}</div>
-      ${it.done ? '' : `<div class="achv-card__actions">${['done', 'move'].map((a, i) => `<button type="button" class="achv-card__btn" data-g="${a}" data-id="${esc(it.id)}" aria-label="${['Done', 'Change'][i]}: ${esc(it.text)}">${['Done', 'Change'][i]}</button>`).join('')}</div>`}
-      <div class="week-move hidden" data-move-slot="${esc(it.id)}"></div></li>`;
+  function taskRow(e, p, then = []) {
+    const it = e.item, note = t => `<p class="alt-meta">${t}</p>`;
+    return `<li class="alt-row alt-task" data-task-row="${esc(it.id)}">
+      ${it.done ? '' : `<button type="button" class="alt-tick" data-g="done" data-id="${esc(it.id)}" aria-label="Done: ${esc(it.text)}"></button>`}
+      <div><button type="button" class="alt-row__title alt-open week-open" data-g="task" data-id="${esc(it.id)}">${esc(it.text)}</button>
+      <p class="alt-meta">${it.done ? `Finished ${esc(fmt(it.doneOn || it.dueDate))}${Out.label(it) ? `. ${esc(Out.label(it))}` : ''}` : [mins(e.minutes), e.late ? '' : whenLine(it, p)].filter(Boolean).map(esc).join(' · ')}</p>
+      ${e.late ? note(`<span data-late>${plural(Time.daysBetween(it.dueDate, p.today), 'day')} late. Do it, move it or drop it.</span>`) : ''}
+      ${it.type === 'suggested' && it.priorityTitle ? note(esc(it.priorityTitle)) : ''}
+      ${it.anchorDate && !it.done ? note(`Planned back from ${esc(fmt(it.anchorDate))}${it.params?.missed ? ', later than usual' : ''}`) : ''}
+      ${then.length ? `<details class="alt-more alt-more--small" data-then><summary>Then ${plural(then.length, 'more step')}, ${mins(then.reduce((n, x) => n + x.minutes, 0))}</summary><ul class="alt-rows">${then.map(x => taskRow(x, p)).join('')}</ul></details>` : ''}</div>
+      ${it.done ? '' : textLink('move', 'Change', it.id, `Change: ${it.text}`)}
+      <div class="alt-slot alt-inner hidden" data-move-slot="${esc(it.id)}"></div></li>`;
   }
   /* The sittings a student could choose for the SAT or ACT, with where each
    * date comes from. Empty for a test that has one window a year. */
@@ -615,24 +634,25 @@ const AltioraGuide = (() => {
   // Something that comes later: the window it falls in, and whose it is. Suggestions can be put in the plan early, or left out.
   function stepRow(e) {
     const s = e.step, id = esc(s.id), dates = s.params.open === 'time';
-    return `<li class="achv-card" data-step-row="${id}" data-date-type="${e.dateType}" data-source-type="${e.dateType === 'official' ? 'official' : 'student'}"><div><p class="applying-task__label">${esc(e.title)}</p>
-      <p class="achv-card__meta">${esc(upper(s.when))}${s.minutes && !s.major ? ` · ${mins(s.minutes)}` : ''} · ${SURE[e.dateType]}${needs(s)}</p>
-      ${s.late ? '<p class="card-uni-note">The usual time for this has gone, so there’s less time for it.</p>' : ''}${e.note ? `<p class="card-uni-note">${esc(e.note)}</p>` : ''}${s.source ? `<p class="reqs__meta">${UI.lastCheckedHtml(s.checked)}<span class="reqs__sources">${UI.sourceLinkHtml(s.source, { short: true })}</span></p>` : ''}</div>
-      ${s.major ? '' : `<div class="achv-card__actions">${dates ? `<button type="button" class="achv-card__btn" data-g="open-time" aria-label="Add dates: ${esc(e.title)}">Add dates</button>` : `<button type="button" class="achv-card__btn" data-g="step-add" data-id="${id}" aria-label="Put in my plan: ${esc(e.title)}">Put in my plan</button>`}<button type="button" class="achv-card__btn" data-g="step-drop" data-id="${id}" aria-label="Not relevant: ${esc(e.title)}">Not relevant</button></div>`}</li>`;
+    return `<li class="alt-row" data-step-row="${id}" data-date-type="${e.dateType}" data-source-type="${e.dateType === 'official' ? 'official' : 'student'}"><div><strong class="alt-row__title">${esc(e.title)}</strong>
+      <p class="alt-meta">${esc(upper(s.when))}${s.minutes && !s.major ? ` · ${mins(s.minutes)}` : ''} · ${SURE[e.dateType]}${needs(s)}</p>
+      ${s.late ? '<p class="alt-meta">The usual time for this has gone, so there’s less time for it.</p>' : ''}${e.note ? `<p class="alt-meta">${esc(e.note)}</p>` : ''}${s.source ? `<p class="reqs__meta">${UI.lastCheckedHtml(s.checked)}<span class="reqs__sources">${UI.sourceLinkHtml(s.source, { short: true })}</span></p>` : ''}</div>
+      ${s.major ? '' : `<span class="alt-row__acts">${dates ? textLink('open-time', 'Add dates', '', `Add dates: ${e.title}`) : textLink('step-add', 'Add', s.id, `Add to my plan: ${e.title}`)}${textLink('step-drop', 'Skip', s.id, `Skip: ${e.title}`)}</span>`}</li>`;
   }
   function checkRow(e, p) {
     const d = e.deadline, source = UI.sourceLinkHtml(e.source, { short: true });
     if (!source) return '';
-    return `<li class="achv-card" data-source-type="student" data-check-row="${esc(e.id)}"><div><p class="applying-task__label">${esc(e.title)}</p>
-      <p class="achv-card__desc">Altiora has no confirmed date for your entry year. The ${esc(String(d.forEntryYear))} entry date was ${esc(fmt(d.date))}${d.time ? `, ${esc(d.time)}` : ''}. Don’t plan on it repeating.</p>
-      ${e.targets.length ? `<p class="achv-card__meta">For: ${esc(e.targets.map(t => t.name).join('; '))}</p>` : ''}
+    const planned = p.items.some(i => i.key === `recheck:${d.id}`), again = checkStep(p, d.id);
+    return `<li class="alt-row" data-source-type="student" data-check-row="${esc(e.id)}"><div><strong class="alt-row__title">${esc(e.title)}</strong>
+      <p class="alt-text">Altiora has no confirmed date for your entry year. The ${esc(String(d.forEntryYear))} entry date was ${esc(fmt(d.date))}${d.time ? `, ${esc(d.time)}` : ''}. Don’t plan on it repeating.</p>
+      ${e.targets.length ? `<p class="alt-meta">For: ${esc(e.targets.map(t => t.name).join('; '))}</p>` : ''}${planned ? '<p class="alt-meta">Reminder in your plan</p>' : again ? `<p class="alt-meta">Look again ${esc(again.when)}</p>` : ''}
       <p class="reqs__meta">${UI.lastCheckedHtml(e.lastChecked)}<span class="reqs__sources">${source}</span></p></div>
-      <div class="achv-card__actions">${p.items.some(i => i.key === `recheck:${d.id}`) ? '<span class="reqs__date">Reminder in your plan</span>' : `${checkStep(p, d.id) ? `<span class="reqs__date">Look again ${esc(checkStep(p, d.id).when)}</span>` : ''}<button type="button" class="achv-card__btn" data-g="recheck" data-id="${esc(d.id)}" aria-label="Plan a check: ${esc(e.title)}">Plan a check</button>`}</div></li>`;
+      ${planned ? '' : textLink('recheck', 'Remind me', d.id, `Remind me: ${e.title}`)}</li>`;
   }
   // The step that looks for this date again, when the roadmap has one.
   const checkStep = (p, id) => p.advice.roadmap.steps.find(s => s.keys.includes(`recheck:${id}`)) ?? null;
-  const entryRow = (e, p, then, first) => (e.kind === 'task' ? taskRow(e, p, then, first) : e.kind === 'fixed' ? dateRow(e, p) : e.kind === 'step' ? stepRow(e) : checkRow(e, p));
-  const rows = (list, p, then = new Map(), first = '') => `<ul class="home-list-plain">${list.map(e => entryRow(e, p, then.get(e.id), !!first && e.id === first)).join('')}</ul>`;
+  const entryRow = (e, p, then) => (e.kind === 'task' ? taskRow(e, p, then) : e.kind === 'fixed' ? dateRow(e, p) : e.kind === 'step' ? stepRow(e) : checkRow(e, p));
+  const rows = (list, p, then = new Map()) => `<ul class="alt-rows">${list.map(e => entryRow(e, p, then.get(e.id))).join('')}</ul>`;
   // Steps towards the same thing share a row: the first one, then the rest. Steps tied to a date, or placed by the student, keep their own.
   function together(list) {
     const lead = new Map(), then = new Map(), out = [];
@@ -655,56 +675,84 @@ const AltioraGuide = (() => {
     return ui.view === 'next' ? `${monthOf(v.from)} to ${monthOf(v.to)}` : `${fmt(v.from)} to ${fmt(v.to)}`;
   }
 
-  /* The whole way there, a school term at a time. The milestones can be read
-   * without opening anything; the steps towards them are one tap away. */
+  /* A stretch of time on the line: its name, then what matters in it. Closed, it still says which dates and milestones
+   * fall there, when, and whose each date is, so the way ahead can be read without opening anything. */
+  const KIND = { official: 'Official date', typical: 'Expected', suggested: 'Suggested', student: 'Your date' };
+  const ownerOf = d => (d.sourceType !== 'student' ? KIND.official : { school: 'School date', university: 'University date' }[d.owner] ?? KIND.student);
+  function stopHtml(p, t, then, { now = false, open = false } = {}) {
+    const big = t.entries.filter(e => e.kind === 'fixed' || e.step?.major), rest = t.entries.filter(e => !big.includes(e)), needed = rest.filter(e => e.step?.core).length;
+    const line = e => (e.kind === 'fixed' ? [e.deadline.title, span(e.deadline), ownerOf(e.deadline)] : [e.title, upper(e.step.when), KIND[e.dateType]]);
+    const glance = big.length ? big.map(e => { const [title, at, kind] = line(e); return `<li><strong>${esc(title)}</strong> <span class="alt-meta">${esc(at)} · ${kind}</span></li>`; }).join('') : rest.slice(0, 2).map(e => `<li>${esc(e.title)}</li>`).join('');
+    const left = big.length ? rest.length : rest.length - 2;
+    return `<li class="alt-stop${now ? ' alt-stop--now' : ''}" data-period="${esc(t.id)}">${now ? `<p class="alt-eyebrow">Now${t.phase ? ` · ${esc(t.phase)}` : ''}</p>` : ''}
+      <details class="alt-more"${open ? ' open' : ''}><summary><span><span class="alt-stop__name" role="heading" aria-level="2">${esc(t.name)}</span>${t.span ? ` <span class="alt-meta">${esc(t.span)}</span>` : ''}</span></summary>${rows(t.entries, p, then)}</details>
+      <ul class="alt-glance" data-glance>${glance}${left > 0 ? `<li class="alt-meta">${big.length ? '' : 'and '}${plural(left, big.length ? 'step' : 'more step')}${big.length && needed ? `, ${needed} needed` : ''}</li>` : ''}</ul></li>`;
+  }
+  const months = (a, b) => (monthOf(a) === monthOf(b) ? monthOf(a) : `${a.slice(0, 4) === b.slice(0, 4) ? monthOf(a).split(' ')[0] : monthOf(a)} to ${monthOf(b)}`);
+  // The whole way there, a school term at a time.
   function journeyHtml(p, v) {
     const { list, then } = together(inOrder(v)), finals = p.life.finals, start = ACADEMIC_YEAR_START_MONTH[p.profile.qualificationSystem] ?? 9;
     const last = finals && !p.life.facts.examsDone ? finals.to : '', terms = new Map();
-    const months = (a, b) => (monthOf(a) === monthOf(b) ? monthOf(a) : `${a.slice(0, 4) === b.slice(0, 4) ? monthOf(a).split(' ')[0] : monthOf(a)} to ${monthOf(b)}`);
     for (const e of list) {
       const at = placeOf(e), t = last && at > last ? { id: 'after', label: 'after your final exams', from: Time.addDays(last, 1), to: '' } : p.life.facts.examsDone ? { id: 'after', label: 'before you start', from: p.today, to: '' } : Life.termOf(at, start, p.profile.qualificationSystem);
       if (!terms.has(t.id)) terms.set(t.id, { ...t, entries: [] });
       terms.get(t.id).entries.push(e);
     }
-    const next = nextMilestones(p, 3).filter(m => list.some(e => e.id === `step:${m.id}` || e.kind === 'fixed'));
-    return `${next.length ? `<section class="home-card" aria-labelledby="planNext" data-next-milestones><h2 class="home-card__title" id="planNext">Your next milestones</h2>${milestoneRows(next)}</section>` : ''}
-      ${[...terms.values()].map(t => {
-        const big = t.entries.filter(e => e.step?.major), dates = t.entries.filter(e => e.kind === 'fixed');
-        const end = t.to || t.entries.map(e => e.step?.to ?? e.endDate ?? e.date).sort().pop(), rest = t.entries.filter(e => !e.step?.major && e.kind !== 'fixed');
-        return `<section class="home-card" data-period="${esc(t.id)}" aria-label="${esc(upper(t.label))}, ${esc(months(t.from, end))}"><h2 class="home-card__title">${esc(upper(t.label))}</h2><p class="card-uni-note">${esc(months(t.from < p.today ? p.today : t.from, end))}</p>
-        ${dates.length ? rows(dates, p) : ''}${big.length ? `<ul class="reqs__items">${big.map(e => `<li data-step-row="${esc(e.step.id)}" data-date-type="${e.dateType}"><strong>${esc(e.title)}</strong>: ${esc(e.step.when)}. <span class="reqs__date">${SURE[e.dateType]}</span></li>`).join('')}</ul>` : dates.length ? '' : `<p>${esc(rest.slice(0, 2).map(e => e.title).join('. '))}${rest.length > 2 ? `, and ${rest.length - 2} more` : ''}.</p>`}
-        ${rest.length ? `<details class="week-month"><summary>${big.length || dates.length ? `${plural(rest.length, 'step')} around this${rest.some(e => e.step?.core) ? `, ${rest.filter(e => e.step?.core).length} needed` : ''}` : rest.length > 1 ? `See all ${rest.length} steps` : 'See this step'}</summary>${rows(rest, p, then)}</details>` : ''}</section>`;
-      }).join('') || '<p class="home-card__muted">Choose an entry year in Your profile to see the way there.</p>'}`;
+    if (!terms.size) return '<p class="alt-text">Choose an entry year in Your profile to see the way there.</p>';
+    return `<ol class="alt-line">${[...terms.values()].map(t => {
+      const end = t.to || t.entries.map(e => e.step?.to ?? e.endDate ?? e.date).sort().pop(), now = t.from <= p.today;
+      return stopHtml(p, { ...t, name: upper(t.label), span: months(now ? p.today : t.from, end), phase: p.life.phase.label }, then, { now });
+    }).join('')}</ol>`;
+  }
+  // The shorter views, a month at a time. The first is open.
+  function monthsHtml(p, v) {
+    const by = new Map(), { list, then } = together(inOrder(v));
+    for (const e of list) by.set(placeOf(e).slice(0, 7), [...(by.get(placeOf(e).slice(0, 7)) ?? []), e]);
+    if (!by.size) return '<p class="alt-text">Nothing in this time yet.</p>';
+    return `<ol class="alt-line">${[...by].map(([m, entries], i) => stopHtml(p, { id: m, name: monthOf(`${m}-01`), span: '', entries }, then, { now: m === p.today.slice(0, 7), open: !i })).join('')}</ol>`;
   }
 
   // A date the plan may not be ready for: how long there is, what is left, and the first thing to do.
-  function risksHtml(p) {
-    const list = p.advice.roadmap.risks;
+  function risksHtml(p, week, shown) {
+    const all = p.advice.roadmap.risks, near = r => week || (r.unconfirmed && r.left <= SOON);
+    return riskList(p, all.filter(near), true, shown) + riskList(p, all.filter(r => !near(r)), false, shown);
+  }
+  const SOON = 30;   // days: nearer than this, a date nobody has confirmed is never folded away
+  function riskList(p, list, week, shown) {
     if (!list.length) return '';
-    return `<section aria-labelledby="planRisks" data-risks><h2 class="applying-section__head" id="planRisks">${list.length === 1 ? 'A date that needs attention' : 'Dates that need attention'}</h2><ul class="home-list-plain">${list.map(r => {
-      const first = p.items.find(i => Time.isOpen(i) && i.anchorId === r.id && i.text === r.steps[0]);
-      return `<li class="home-card" data-risk="${esc(r.id)}"><h3 class="home-card__title">${esc(r.title)}, ${esc(Counsel.inDays(r.left))}</h3><p>${esc(r.why)}${r.steps.length ? ` Still to do: ${esc(r.steps.map(x => `${x.charAt(0).toLowerCase()}${x.slice(1)}`).join('; '))}. That’s about ${mins(r.minutes)}, and you have about ${r.time ? mins(r.time) : 'no time'} before then.` : ''}</p>
-        ${r.options ? `<p>What you could do:</p><ul class="reqs__items">${r.options.map(o => `<li>${esc(o.text)}</li>`).join('')}</ul>${r.options.some(o => o.move) ? `<div class="home-next__actions">${r.options.filter(o => o.move).map(o => btn('sit-on', o.label, { id: `${r.test}|${o.move}` })).join('')}</div>` : ''}` : ''}
-        ${first ? `<div class="home-next__actions">${btn('task', first.text, { id: first.id })}</div>` : ''}</li>`;
-    }).join('')}</ul></section>`;
+    const name = list.length === 1 ? 'A date that needs attention' : 'Dates that need attention', body = `<ul class="alt-rows">${list.map(r => {
+      const first = p.items.find(i => Time.isOpen(i) && i.anchorId === r.id && i.text === r.steps[0]), moves = (r.options ?? []).filter(o => o.move);
+      return `<li class="alt-row" data-risk="${esc(r.id)}"><div><h3 class="alt-row__title">${esc(r.title)}, ${esc(Counsel.inDays(r.left))}</h3><p class="alt-text">${esc(r.why)}${r.steps.length ? ` Still to do: ${esc(r.steps.map(x => `${x.charAt(0).toLowerCase()}${x.slice(1)}`).join('; '))}. That’s about ${mins(r.minutes)}, and you have about ${r.time ? mins(Math.max(30, Math.round(r.time / 30) * 30)) : 'no time'} before then.` : ''}</p>
+        ${r.options ? more('What you could do', `<ul class="alt-points">${r.options.map(o => `<li>${esc(o.text)}</li>`).join('')}</ul>${moves.length ? `<div class="alt-answers">${moves.map(o => act('sit-on', o.label, { id: `${r.test}|${o.move}` })).join('')}</div>` : ''}`) : ''}
+        ${first && first.id !== shown ? `<div class="alt-answers">${act('task', 'Start', { id: first.id, label: `Start: ${first.text}` })}</div>` : ''}</div></li>`;
+    }).join('')}</ul>`;
+    // In full for this week, and in any view when it is close and not confirmed. Otherwise it folds to one line.
+    return week ? `<section aria-labelledby="planRisks" data-risks><h2 class="alt-subheading" id="planRisks">${name}</h2>${body}</section>` : `<div class="alt-folds">${more(list.length === 1 ? name : `${name} (${list.length})`, body, 'data-risks')}</div>`;
   }
 
   function pendingHtml() {
     if (!_pending) return '';
     const why = [...new Set(_pending.moved.map(m => m.reason))].map(k => ({ date: 'A date you’re working towards has changed. If you downloaded a calendar file, download it again.', off: 'You added weeks you can’t work, and some steps were in them. Dates set by a school or university don’t move.', after: '' })[k] ?? '').filter(Boolean);
-    return `<section class="home-card" aria-labelledby="planPending" data-pending><h2 class="home-card__title" id="planPending">Suggested changes to your plan</h2>
-      ${why.map(t => `<p>${t}</p>`).join('')}
-      <ul class="reqs__items">${_pending.moved.map(m => `<li>Move “${esc(m.text)}” from ${esc(day(m.from))} to ${esc(day(m.dueDate))}</li>`).join('')}${_pending.removed.length ? `<li>Pause ${plural(_pending.removed.length, 'step')} you may not need now</li>` : ''}</ul>
-      ${_pending.removed.length ? fold('See what would be paused', `<ul class="reqs__items">${_pending.removed.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul><p>You can bring any of them back.</p>`) : ''}
-      <div class="home-next__actions">${btn('pending-yes', 'Make these changes', { primary: true })}${btn('pending-no', 'Keep my plan as it is')}</div></section>`;
+    return `<section class="alt-alert alt-alert--ask" aria-labelledby="planPending" data-pending><h2 class="alt-row__title" id="planPending">Suggested changes to your plan</h2>
+      ${why.map(t => `<p class="alt-text">${t}</p>`).join('')}
+      <ul class="alt-points">${_pending.moved.map(m => `<li>Move “${esc(m.text)}” from ${esc(day(m.from))} to ${esc(day(m.dueDate))}</li>`).join('')}${_pending.removed.length ? `<li>Pause ${plural(_pending.removed.length, 'step')} you may not need now</li>` : ''}</ul>
+      ${_pending.removed.length ? more('See what would be paused', `<ul class="alt-points">${_pending.removed.map(r => `<li>${esc(r.text)}</li>`).join('')}</ul><p class="alt-meta">You can bring any of them back.</p>`) : ''}
+      <div class="alt-answers">${act('pending-yes', 'Make changes')}${act('pending-no', 'Keep my plan')}</div></section>`;
   }
 
+  // The week's work against the time there is: one line, above everything it describes.
   function loadHtml(p) {
     const l = p.load, ex = p.advice.exams;
-    if (!l.planned && !l.available && ex && ex.from <= p.today) return `<div class="home-card" data-load><p><strong>Exams first.</strong> Nothing is planned until they finish on ${esc(fmt(ex.to))}. The longer views show what starts then.</p></div>`;
-    return `<div class="home-card" data-load><p><strong>${l.planned ? mins(l.planned) : 'Nothing'} planned this week.</strong> ${l.assumed ? `Altiora assumes you have about ${mins(l.available)}. Set your own time below.` : `You have ${l.available ? mins(l.available) : 'no time'}.`}</p>
-      ${l.over ? `<p>That’s ${mins(l.over)} too much.${l.defer.length ? ` These could wait: ${esc(l.defer.map(t => t.text).join('; '))}.` : ''}${l.stillOver ? ' What’s left is tied to a fixed date. Tell the teacher or adviser it’s for, before the date.' : ''}</p>
-        ${l.defer.length ? `<div class="home-next__actions">${btn('defer', `Move ${l.defer.length === 1 ? 'it' : 'them'} to next week`)}</div>` : ''}` : ''}</div>`;
+    if (!l.planned && !l.available && ex && ex.from <= p.today) return `<p class="alt-meta" data-load><span><strong>Exams first.</strong> Nothing planned until ${esc(day(ex.to).replace(/^\w+ /, ''))}.</span></p>`;
+    if (!l.planned) return '';
+    return `<p class="alt-meta" data-load><span><strong>${mins(l.planned)} planned</strong> of ${l.available ? `${l.assumed ? 'about ' : ''}${mins(l.available)}` : 'no time'}</span> ${textLink('open-time', 'Set time')}</p>`;
+  }
+  // Only when it's too much: what could wait, and one button to move it.
+  function overHtml(p) {
+    const l = p.load;
+    if (!l.over) return '';
+    return `<div class="alt-alert alt-alert--ask" data-over><p class="alt-text"><strong>That’s ${mins(l.over)} too much.</strong>${l.defer.length ? ` These could wait: ${esc(l.defer.map(t => t.text).join('; '))}.` : ''}${l.stillOver ? ' What’s left is tied to a fixed date. Tell the teacher or adviser it’s for, before the date.' : ''}</p>
+        ${l.defer.length ? `<div class="alt-answers">${act('defer', 'Move to next week', { label: `Move to next week: ${l.defer.map(t => t.text).join('; ')}` })}</div>` : ''}</div>`;
   }
 
   function calendarHtml(p, list) {
@@ -725,10 +773,10 @@ const AltioraGuide = (() => {
       }).join('')}</tr>`;
     }
     const picked = ui.pick.slice(0, 7) === m ? by.get(ui.pick) ?? [] : [];
-    return `<div class="week-cal"><div class="week-cal__head">${link('cal-prev', '← Earlier', '', 'Earlier month')}<h2 class="home-card__title" aria-live="polite">${esc(monthOf(first))}</h2>${link('cal-next', 'Later →', '', 'Later month')}</div>
+    return `<div class="week-cal"><div class="week-cal__head">${textLink('cal-prev', 'Earlier', '', 'Earlier month')}<h2 class="alt-row__title" aria-live="polite">${esc(monthOf(first))}</h2>${textLink('cal-next', 'Later', '', 'Later month')}</div>
       <table><thead><tr>${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<th scope="col">${d}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table>
-      <p class="card-uni-note">◆ a date someone else set · • a step in your plan. Choose a day to see it.</p>
-      ${picked.length ? `<h3 class="applying-task-group__label">${esc(day(ui.pick))}</h3>${rows(picked, p)}` : ''}</div>`;
+      <p class="alt-meta">◆ a date someone else set · • a step in your plan. Choose a day to see it.</p>
+      ${picked.length ? `<h3 class="alt-row__title">${esc(day(ui.pick))}</h3>${rows(picked, p)}` : ''}</div>`;
   }
 
   function availabilityHtml(p, where) {
@@ -758,61 +806,58 @@ const AltioraGuide = (() => {
       ${fixed.length ? fold('Google Calendar links', `<p class="card-uni-note">Opening a link sends that event’s title, date and details to Google.</p><span class="applying-task__links">${AltioraDeadlines.calendarEvents(fixed.map(e => e.deadline)).map(e => `<a class="applying-task__link" href="${esc(AltioraCalendar.googleCalendarUrl(e))}" target="_blank" rel="noopener noreferrer">${esc(e.summary)} →</a>`).join('')}</span>`, 'data-google') : ''}`;
   }
 
-  const viewBtn = ([id, l]) => `<button type="button" class="stage-tool${ui.view === id && !ui.cal ? ' stage-tool--active' : ''}" data-g="view" data-id="${id}" aria-pressed="${ui.view === id && !ui.cal}">${l}</button>`;
+  const tab = (g, id, text, on) => `<button type="button" class="alt-seg" data-g="${g}"${id ? ` data-id="${id}"` : ''} aria-pressed="${on}">${text}</button>`;
+  const viewBtn = ([id, l]) => tab('view', id, l, ui.view === id && !ui.cal);
   function renderPlan() {
     const panel = $('panel-timeline');
     if (!panel) return;
-    if (!ready()) { panel.innerHTML = `<h1 class="applying__title">My plan</h1><p>Tell Altiora your year group first.</p>${btn('year', 'Choose your year group', { primary: true })}`; return; }
+    if (!ready()) { panel.innerHTML = `<div class="alt-page alt-wide"><h1 class="alt-heading" tabindex="-1">My plan</h1><section class="alt-focus alt-gap--small"><h2 class="alt-subheading">Which year are you in?</h2><p class="alt-text">Your plan is built around it.</p>${act('year', 'Choose year', { kind: '', attrs: 'data-main' })}</section></div>`; return; }
     refresh();
     const p = position(), v = Time.view(p.entries, ui.view, p.today, ui.group, ACADEMIC_YEAR_START_MONTH[p.profile.qualificationSystem] ?? 9), review = AltioraState.getReview();
-    const off = p.items.filter(i => !i.done && ['dismissed', 'paused', 'missed'].includes(i.status));
+    const off = p.items.filter(i => !i.done && ['dismissed', 'paused', 'missed'].includes(i.status)), week = ui.view === 'week' && !ui.cal, extra = ui.more || !MAIN_VIEWS.includes(ui.view) || ui.cal || ui.group !== 'all';
     const under = ui.view === 'all' ? [] : v.steps.filter(e => e.step.from <= p.today), coming = { ...v, steps: v.steps.filter(e => !under.includes(e)) };
-    // The step to start with: Home's first one when it is in view, else the earliest.
-    const open = ui.cal ? [] : [...v.late, ...inOrder(coming)].filter(e => e.kind === 'task'), topKey = p.advice.now[0]?.key;
-    const firstId = ui.view === 'week' ? (open.find(e => topKey && e.item.priorityKey === topKey) ?? open[0])?.id ?? '' : '';
-    let agenda;
-    if (ui.cal) agenda = calendarHtml(p, p.entries.filter(e => (ui.group === 'all' || e.group === ui.group) && e.status === 'open' && e.kind !== 'step'));
-    else if (ui.view === 'all') agenda = journeyHtml(p, v);
-    else if (ui.view === 'week') agenda = v.dated.length || coming.steps.length ? rows(inOrder(coming), p, new Map(), firstId) : `<p class="home-card__muted">Nothing planned for the next seven days.</p>`;
-    else {
-      const months = new Map(), { list, then } = together(inOrder(coming));
-      for (const e of list) months.set(monthOf(placeOf(e)), [...(months.get(monthOf(placeOf(e))) ?? []), e]);
-      agenda = [...months].map(([m, l], i) => `<details class="week-month"${i < 2 ? ' open' : ''}><summary>${esc(m)} <span class="applying-section__count">${l.length}</span></summary>${rows(l, p, then)}</details>`).join('') || '<p class="home-card__muted">Nothing in this time yet.</p>';
-    }
-    const load = ui.view === 'week' && !ui.cal ? loadHtml(p) : '';   // above the steps only when there is too much
+    // The panel at the top of the week is Home's first step, so the list below it leaves that one out.
+    const shown = week && !leadOf(p) && p.advice.now[0] ? stepFor(p.advice.now[0], p.items)?.id ?? '' : '', others = l => l.filter(e => !shown || e.item?.id !== shown);
+    const late = others(v.late), list = week ? others(inOrder(coming)).filter(e => !(p.life.facts.examsOn && e.step)) : [];   // in exam weeks, later steps aren't offered
+    // Last year's date is close, and there is none for this year: that can't sit in a fold. Once every course it was for is settled, it can.
+    const settled = e => (e.group === 'tests' ? (p.profile.testPlans ?? []).some(t => t.status === 'taken' && e.title.startsWith(t.test)) : e.targets.length > 0 && e.targets.every(t => p.life.facts.sent.some(s => s.id === t.id)));
+    const soon = v.checks.filter(e => e.soon && !settled(e)), rest = v.checks.filter(e => !soon.includes(e));
+    const agenda = ui.cal ? `<div class="alt-inner">${calendarHtml(p, p.entries.filter(e => (ui.group === 'all' || e.group === ui.group) && e.status === 'open' && e.kind !== 'step'))}</div>`
+      : ui.view === 'all' ? journeyHtml(p, v)
+      : week ? `<div class="alt-section"><h2 class="alt-subheading">${shown ? 'Also coming up' : 'Coming up'}</h2><p class="alt-meta" data-range>${esc(rangeLabel(p, v))}</p></div>${list.length ? rows(list, p) : `<p class="alt-text">Nothing${shown ? ' else' : ''} planned. That’s fine.</p>`}`
+      : monthsHtml(p, coming);
     panel.innerHTML = `
-    <div class="applying week">
-      <header class="applying__header"><h1 class="applying__title" tabindex="-1">My plan</h1>
-        <p class="applying__sub">${esc(p.entryYear ? `For ${p.entryYear} entry` : 'No entry year chosen')} · <span data-range>${esc(ui.cal ? 'Calendar' : rangeLabel(p, v))}</span></p></header>
+    <div class="alt-page alt-wide alt-plan">
+      <header class="alt-section"><h1 class="alt-heading" tabindex="-1">My plan</h1><button type="button" class="alt-link alt-link--tap" data-g="more-views" aria-expanded="${extra}" aria-controls="planMore">More views</button></header>
+      <div class="alt-segs" role="group" aria-label="How far ahead">${VIEW_LABELS.filter(([id]) => MAIN_VIEWS.includes(id)).map(viewBtn).join('')}</div>
+      <div id="planMore" class="alt-plan__more${extra ? '' : ' hidden'}" data-more-views>
+        <div class="alt-segs alt-segs--wrap" role="group" aria-label="Other views">${VIEW_LABELS.filter(([id]) => !MAIN_VIEWS.includes(id)).map(viewBtn).join('')}${tab('cal', '', 'Calendar', ui.cal)}</div>
+        <label class="alt-pick alt-plan__filter" for="planGroup">Show<span class="alt-pick__box"><select id="planGroup" class="alt-field" data-g-change="group">${profileOptions(GROUPS.map(([id, label]) => ({ id, label })), ui.group)}</select></span></label></div>
+      ${week ? `${loadHtml(p)}${topHtml(p, 'plan')}${resultsLink(p)}${overHtml(p)}` : ''}
+      ${week ? '' : `<p class="alt-meta alt-plan__range" data-range>${esc(ui.cal ? 'Calendar' : rangeLabel(p, v))}</p>`}
       ${pendingHtml()}
-      <div class="week-tabs" role="group" aria-label="How far ahead">${VIEW_LABELS.filter(([id]) => MAIN_VIEWS.includes(id)).map(viewBtn).join('')}
-        <button type="button" class="stage-tool${ui.cal ? ' stage-tool--active' : ''}" data-g="cal" aria-pressed="${ui.cal}">Calendar</button></div>
-      <details class="card-uni-info" data-more-views${ui.group !== 'all' || (!ui.cal && !MAIN_VIEWS.includes(ui.view)) ? ' open' : ''}><summary>More views ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
-        <div class="week-tabs" role="group" aria-label="Other lengths of time">${VIEW_LABELS.filter(([id]) => !MAIN_VIEWS.includes(id)).map(viewBtn).join('')}</div>
-        <label class="achv__label week-filter" for="planGroup">Show<div class="select-wrap"><select id="planGroup" class="achv__select" data-g-change="group">${profileOptions(GROUPS.map(([id, label]) => ({ id, label })), ui.group)}</select></div></label></div></details>
-      ${load && p.load.over ? load : ''}
-      ${v.late.length ? `<section aria-labelledby="planLate" data-late-list><h2 class="applying-section__head" id="planLate">Late</h2>${rows(v.late, p, new Map(), firstId)}${v.late.length > 3 ? `<div class="home-next__actions">${btn('go-checkin', 'Start again with a smaller plan')}</div>` : ''}</section>` : ''}
-      ${ui.cal ? '' : risksHtml(p)}
-      ${under.length && !ui.cal ? fold(`Under way now (${under.length})`, rows(under, p), 'data-under-way') : ''}
+      ${ui.cal ? '' : risksHtml(p, week, shown)}
+      ${soon.length ? `<section aria-labelledby="planConfirm" data-checks-now><h2 class="alt-subheading" id="planConfirm">Confirm ${soon.length === 1 ? 'this date' : 'these dates'} now</h2>${rows(soon, p)}</section>` : ''}
+      ${late.length ? `<section aria-labelledby="planLate" data-late-list><h2 class="alt-subheading" id="planLate">Late</h2>${rows(late, p)}${late.length > 3 ? `<div class="alt-answers">${act('go-checkin', 'Make it smaller')}</div>` : ''}</section>` : ''}
       <section aria-label="${ui.cal ? 'Calendar' : VIEW_LABELS.find(x => x[0] === ui.view)[1]}" data-agenda>${agenda}</section>
-      ${load && !p.load.over ? load : ''}
-      ${!ui.cal && v.later ? `<p class="card-uni-note">${plural(v.later, 'later item')} in the longer views.</p>` : ''}
-      ${v.checks.length ? `<section aria-labelledby="planChecks" data-checks><h2 class="applying-section__head" id="planChecks">Dates still to confirm</h2>${rows(ui.view === 'week' ? v.checks.slice(0, 2) : v.checks, p)}${ui.view === 'week' && v.checks.length > 2 ? `<p class="card-uni-note">${v.checks.length - 2} more in the 30-day view.</p>` : ''}</section>` : ''}
-      ${fold('What the dates mean', `<ul class="reqs__items"><li><strong>${SURE.official}</strong>: read on an official page for your entry year. It never moves by itself.</li><li><strong>${SURE.typical}</strong>: the months it usually happens. Plan with it, and check it.</li><li><strong>${SURE.student}</strong>: you added it, or chose the day.</li><li><strong>${SURE.suggested}</strong>: a day or weeks that would work. Move it whenever you like.</li></ul>`, 'data-date-types')}
-      ${adviceLabelHtml(BASIS)}
-      <section class="week-foot"><div class="home-next__actions">${btn('go-checkin', 'Check in')}${review.undo?.planItems?.length ? btn('undo', `Undo: ${review.undo.label || 'last change'}`) : ''}</div>
-      ${fold('Add a date or a task', `${ownDateForm('plan', p, 'Add a date', 'A school date, a university date, or your own.')}
+      <div class="alt-answers">${act('go-checkin', 'Check in')}${review.undo?.planItems?.length ? act('undo', 'Undo last change', { label: `Undo last change: ${review.undo.label || 'your plan'}` }) : ''}</div>
+      <div class="alt-folds alt-gap--small">
+      ${under.length && !ui.cal ? more(`Under way now (${under.length})`, rows(under, p), 'data-under-way') : ''}
+      ${rest.length ? more(`Dates still to confirm (${rest.length})`, rows(rest, p), 'data-checks') : ''}
+      ${more('Add a date or a task', `<div class="alt-inner">${ownDateForm('plan', p, 'Add a date', 'A school date, a university date, or your own.')}
         <form class="achv__form home-card" data-g-form="own"><h2 class="home-card__title">Add a task</h2>
           <label class="achv__label" for="ownText">Task<input id="ownText" name="text" class="achv__input" maxlength="200" required></label>
           <div class="achv__form-row"><label class="achv__label" for="ownDate">Date<input id="ownDate" name="date" type="date" class="achv__input" required></label>
           <label class="achv__label" for="ownMin">Minutes<input id="ownMin" name="minutes" type="number" min="5" max="600" step="5" value="30" class="achv__input"></label>
           <label class="achv__label" for="ownArea">Kind<div class="select-wrap"><select id="ownArea" name="area" class="achv__select">${profileOptions(Counsel.AREAS, 'academics')}</select></div></label></div>
-          <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn fo-btn--primary">Add this task</button></div></form>`, 'data-add')}
-      ${fold('Time you have, and weeks off', availabilityHtml(p, 'plan'), 'data-time')}
-      ${fold('Put dates in my calendar', exportHtml(p), 'data-export')}
-      ${off.length ? fold(`Paused, passed or not relevant (${off.length})`, `<ul class="home-list-plain">${off.map(i => `<li class="achv-card"><div><p class="applying-task__label">${esc(i.text)}</p><p class="achv-card__meta">${{ paused: 'Paused', missed: 'Its time passed' }[i.status] ?? 'Marked not relevant'}</p></div><div class="achv-card__actions"><button type="button" class="achv-card__btn" data-g="back" data-id="${esc(i.id)}" aria-label="Bring back: ${esc(i.text)}">Bring back</button></div></li>`).join('')}</ul>`, 'data-off') : ''}
-      ${v.done.length ? fold(`Finished (${v.done.length})`, rows([...v.done].reverse(), p), 'data-finished') : ''}
-      ${v.passed.length ? fold(`Dates that have passed (${v.passed.length})`, `<p class="card-uni-note">Altiora never assumes an extension. If you missed one, open its source and ask what’s still possible.</p>${rows(v.passed, p)}`, 'data-passed') : ''}</section>
+          <p class="achv__error hidden" role="alert"></p><div class="achv__form-actions"><button type="submit" class="fo-btn">Add this task</button></div></form></div>`, 'data-add')}
+      ${more('Time you have, and weeks off', `<div class="alt-inner">${availabilityHtml(p, 'plan')}</div>`, 'data-time')}
+      ${more('Put dates in my calendar', `<div class="alt-inner">${exportHtml(p)}</div>`, 'data-export')}
+      ${more('What the dates mean', `<ul class="alt-points"><li><strong>${SURE.official}</strong>: read on an official page for your entry year. It never moves by itself.</li><li><strong>${SURE.typical}</strong>: the months it usually happens. Plan with it, and check it.</li><li><strong>${SURE.student}</strong>: you added it, or chose the day.</li><li><strong>${SURE.suggested}</strong>: a day or weeks that would work. Move it whenever you like.</li></ul>`, 'data-date-types')}
+      ${off.length ? more(`Paused, passed or not relevant (${off.length})`, `<ul class="alt-rows">${off.map(i => `<li class="alt-row"><div><strong class="alt-row__title">${esc(i.text)}</strong><p class="alt-meta">${{ paused: 'Paused', missed: 'Its time passed' }[i.status] ?? 'Marked not relevant'}</p></div>${textLink('back', 'Bring back', i.id, `Bring back: ${i.text}`)}</li>`).join('')}</ul>`, 'data-off') : ''}
+      ${v.done.length ? more(`Finished (${v.done.length})`, rows([...v.done].reverse(), p), 'data-finished') : ''}
+      ${v.passed.length ? more(`Dates that have passed (${v.passed.length})`, `<p class="alt-text">Altiora never assumes an extension. If you missed one, open its source and ask what’s still possible.</p>${rows(v.passed, p)}`, 'data-passed') : ''}</div>
+      <div class="alt-meta" data-where>${adviceLabelHtml(BASIS)}</div>
     </div>`;
   }
 
@@ -926,20 +971,29 @@ const AltioraGuide = (() => {
     task: id => (['timeline', 'checkin', 'progress'].includes(state.mode) ? AltioraGuide.openTask(id) : AltioraGuide.openStep(id)), undo,
     'pending-yes': () => answerPending(true), 'pending-no': () => answerPending(false),
     view: id => { ui.view = id; ui.cal = false; renderPlan(); document.querySelector(`[data-g="view"][data-id="${id}"]`)?.focus(); },
+    'more-views': () => { ui.more = document.getElementById('planMore').classList.contains('hidden'); renderPlan(); document.querySelector('[data-g="more-views"]')?.focus(); },
     cal: () => { ui.cal = !ui.cal; ui.pick = ''; ui.month = ''; renderPlan(); document.querySelector('[data-g="cal"]')?.focus(); },
     'cal-day': id => { ui.pick = id; renderPlan(); document.querySelector(`[data-g="cal-day"][data-id="${id}"]`)?.focus(); },
     'cal-prev': () => shiftMonth(-1), 'cal-next': () => shiftMonth(1), 'cal-export': exportChosen, 'checkin-export': () => downloadIcs(checkInEvent()),
     done: id => AltioraGuide.finish(id),
     answer: (id, b) => {
-      const q = position().life.questions.find(x => x.id === id), o = q?.options.find(x => x.value === b.dataset.value);
+      const l = position().life, q = [...l.questions, l.resultsQuestion].find(x => x?.id === id), o = q?.options.find(x => x.value === b.dataset.value);
       if (!o) { render(state.mode); return; }
+      ui.results = false;
       const to = applyEffects(o.effects), r = refresh('Your answer is saved.');
       if (to) { switchMode(to); window.scrollTo(0, 0); return; }
       changeNote('Your answer is saved.', r, null);
-      renderHome();
-      const at = document.querySelector('#panel-home [data-questions] h2') ?? document.querySelector('#panel-home h1');
+      const on = state.mode === 'timeline' ? 'timeline' : 'home';
+      render(on);
+      const at = document.querySelector(`#panel-${on} :is([data-questions], [data-next][data-question]) h2`) ?? document.querySelector(`#panel-${on} h1`);
       at?.scrollIntoView({ block: 'nearest' });
       at?.focus({ preventScroll: true });
+    },
+    'results-now': () => {
+      ui.results = true;
+      if (state.mode !== 'timeline' || ui.view !== 'week' || ui.cal) switchMode('home'); else renderPlan();
+      const h = document.querySelector(`#panel-${state.mode} [data-next][data-question] h2`);
+      h?.scrollIntoView({ block: 'nearest' }); h?.focus({ preventScroll: true });
     },
     drop: id => { change(id, { status: 'dismissed' }); showToast('Set aside. It’s under “Paused, passed or not relevant”.'); render(state.mode); },
     back: id => { change(id, { status: 'open', pinned: true, outcome: '', dueDate: item(id).dueDate < isoToday() ? isoToday() : item(id).dueDate }); render(state.mode); },
@@ -1006,6 +1060,15 @@ const AltioraGuide = (() => {
       if (!AltioraState.addDeadline({ title: d.title, date: d.date, owner: d.owner, courseId: d.course || null })) { fail(f, 'Give it a name and a full date.'); return; }
       render(state.mode);
     },
+    // The day final results come out. A new day replaces the one before it, so a delay is one change.
+    results: f => {
+      const date = f.elements.date.value, l = position().life, old = AltioraState.getState().deadlines.filter(d => AltioraDeadlines.isResultsDay(d.title) && (!l.finals || d.date > l.finals.from)).pop();
+      _busy = true;   // the step is finished before the plan is worked out again
+      const saved = old ? AltioraState.updateDeadline(old.id, { date, done: false }) : AltioraState.addDeadline({ title: AltioraDeadlines.RESULTS_DAY, date, owner: 'school' });
+      _busy = false;
+      if (!saved) { fail(f, 'Give a full date.'); return; }
+      AltioraGuide.finish(AltioraGuide.taskRoute(), '');
+    },
     own: f => {
       const d = Object.fromEntries(new FormData(f)), today = isoToday();
       _busy = true;
@@ -1057,5 +1120,5 @@ const AltioraGuide = (() => {
   }
 
   return { nextHere, nextHereHtml, when, sittingsHtml, tickChecklist, checklistDone, applyEffects, where, when1, SURE, init, render, position, refresh, go, syncNav, destOf, views, acts, forms, changes, item, change, fail, keepOpen, refocus, closeNote, changeNote, downloadIcs, checkInEvent, availabilityHtml, ownDateForm, minutesOptions,
-    whyHtml, dateRow, areaLabel, fold, btn, link, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
+    whyHtml, dateRow, areaLabel, fold, btn, link, act, textLink, more, fmt, day, mins, plural, BASIS, BLOCKS, quiet: fn => { _busy = true; try { return fn(); } finally { _busy = false; } } };
 })();

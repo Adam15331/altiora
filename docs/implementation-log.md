@@ -595,3 +595,21 @@ The full report is `release-readiness.md`. What changed in the code:
 - During the first visit each screen starts at its heading for keyboard and screen reader users.
 - Two simulated students are now said not to send their application. They were always meant not to, but it had depended on the
   order of the advice. What the tests expect of them didn't change.
+
+## A date that has passed (Phase 4, first part)
+
+A missed date used to become a step straight away. Now three things are settled first, in this order:
+
+1. **Did they already apply?** Once every date that covers a course has gone, Altiora asks, and for 28 days the question takes
+   the place of the first step on Home. A yes closes it. An answer given before the date had passed doesn't count.
+2. **Can anything still be done?** After a "no", the first step is to ask today: the school for a school date, the university
+   for its own. It says which of their courses are still open and until when. If they learn it's closed, the date isn't raised again.
+3. **What else is open?** Courses whose date is still ahead keep their own steps, and an application is never suggested for a course
+   that has closed. When nothing is open, another route comes first.
+
+When every saved course has closed, Altiora also stops planning the reference, draft and final checks for them, and stops asking the
+student to check their pages.
+
+A month after the date, other work leads. After 60 days it isn't raised. A date the student set for themselves can be moved.
+Rules: `missedDays` and `missedLeads` in `lifecycle.js`. Tests: `tests/missed-dates.test.mjs`, and one Year 13 plan followed across
+its dates in `tests/e2e/release.e2e.mjs`.

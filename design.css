@@ -36,8 +36,8 @@
 .alt-link:hover { text-decoration-thickness: 2px; }
 .alt-link--tap { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
 /* Several equal answers on the forest panel: outlined, so none looks like the right one. */
-.alt-focus .alt-action--light { background: transparent; border-color: #ffffff8c; color: #fff; }
-.alt-focus .alt-action--light:hover { background: #ffffff1f; }
+.alt-focus .alt-action.alt-action--light { background: transparent; border-color: #ffffff8c; color: #fff; }
+.alt-focus .alt-action.alt-action--light:hover { background: #ffffff1f; }
 
 /* ─── The forest panel: the one thing to do ─── */
 .alt-focus { position: relative; overflow: hidden; isolation: isolate; color: #fff; background: var(--alt-forest); border-radius: var(--alt-radius); padding: clamp(1.5rem, 4vw, 3rem); }
@@ -215,6 +215,7 @@ body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none;
 .alt-notes { display: grid; gap: 8px; margin-bottom: 32px; }
 .alt-notes [data-away] { display: grid; gap: 8px; }
 .alt-answers { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.alt-focus .alt-answers { margin-top: 0; }
 .alt-home [data-questions] .alt-text { margin-top: 8px; }
 .alt-section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; }
 .alt-home [data-journey] .alt-stats { margin-top: 14px; }
@@ -501,34 +502,129 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   .alt-try { padding: 18px 0; }
 }
 
-/* ─── A step's own page, first pass ───
- * Home's button opens it, so it wears the same colours, type and buttons. Phase 4 rebuilds it with My plan, and this
- * block goes with it. The dates students add on Home borrow the same form. */
-.week-task, .alt-home, .alt-inner {
+/* ─── My plan ─── */
+.alt-plan > .alt-section { margin-bottom: 12px; }
+.alt-plan .alt-focus h2 { color: #fff; }
+.alt-plan__more { margin-top: 12px; padding-bottom: 8px; }
+.alt-plan__range { margin: 16px 0 14px; }
+.alt-plan > section:not(.alt-focus) { margin: 0 0 36px; }
+.alt-plan > .alt-focus { margin: 0 0 32px; padding: clamp(1.5rem, 3vw, 2.25rem); }
+.alt-plan > .alt-focus .alt-subheading { max-width: 26ch; font-size: clamp(1.85rem, 2.6vw, 2.6rem); }
+.alt-plan > .alt-focus .alt-text { margin: 10px 0 18px; }
+.alt-plan > .alt-focus > .alt-meta { margin-top: 12px; }
+.alt-plan > [data-load] { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px; min-height: 44px; margin: 4px 0; }
+.alt-plan > [data-load] strong { color: var(--alt-forest); }
+.alt-plan > .alt-segs + .hidden + .alt-focus { margin-top: 14px; }
+.alt-segs { display: flex; gap: 6px; }
+.alt-segs--wrap { flex-wrap: wrap; }
+.alt-seg { flex: none; min-height: 44px; padding: 8px 18px; border: 1px solid var(--alt-outline); border-radius: 99px; background: transparent; color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading); cursor: pointer; }
+.alt-seg:hover { background: var(--alt-active); }
+.alt-seg[aria-pressed="true"] { border-color: var(--alt-forest); background: var(--alt-active); font-weight: 600; }
+.alt-plan__filter { max-width: 260px; margin-top: 16px; }
+.alt-more--small > summary { justify-content: flex-start; min-height: 44px; padding: 8px 0; font-size: var(--alt-small); font-weight: 500; }
+.alt-more--small > .alt-more__body { padding-bottom: 16px; }
+.alt-alert--ask { margin-bottom: 32px; padding: 18px 20px; }
+.alt-points { max-width: var(--alt-measure); margin: 8px 0 0; padding-left: 1.2em; color: var(--alt-body); list-style: disc; }
+.alt-points > li { margin-bottom: 6px; }
+.alt-points strong { color: var(--alt-forest); font-weight: 600; }
+
+/* A step: a circle to tick, its name to open it, and one link to change it. */
+.alt-task { flex-wrap: nowrap; align-items: flex-start; }
+.alt-task:has(> .alt-slot:not(.hidden)) { flex-wrap: wrap; }
+.alt-task > .alt-slot { flex: 1 0 100%; }
+.alt-task > .alt-link { flex: none; margin-top: -11px; }
+.alt-tick { position: relative; flex: none; width: 24px; height: 24px; margin: 1px 2px 0 0; padding: 0; border: 1.5px solid var(--alt-field-line); border-radius: 50%; background: var(--alt-raised); cursor: pointer; }
+.alt-tick::before { content: ''; position: absolute; inset: -11.5px; }   /* 44px to press */
+.alt-tick::after { content: ''; position: absolute; left: 8px; top: 4px; width: 5px; height: 10px; border: solid var(--alt-forest); border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; }
+.alt-tick:is(:hover, :focus-visible)::after { opacity: .7; }
+.alt-open { position: relative; width: 100%; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.alt-open::before { content: ''; position: absolute; inset: -11px 0; }
+.alt-open { text-decoration: underline; text-decoration-color: var(--alt-outline); text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.alt-open:hover { text-decoration-color: currentColor; }
+.alt-row__title + .alt-meta { margin-top: 3px; }
+.alt-row__acts { display: flex; gap: 20px; }
+.alt-rows > .alt-row:last-child { border-bottom: 0; }
+@media (max-width: 640px) { .alt-row[data-check-row] > div { flex-basis: 100%; } }
+
+/* The way there: a line, with a stop for each term or month. */
+.alt-line { margin: 0; padding: 0; list-style: none; }
+.alt-stop { position: relative; padding: 0 0 22px 34px; }
+.alt-stop::before { content: ''; position: absolute; left: 7px; top: 16px; bottom: -16px; width: 2px; background: var(--alt-outline); }
+.alt-stop:last-child::before { display: none; }
+.alt-stop::after { content: ''; position: absolute; left: 1px; top: 16px; width: 14px; height: 14px; border: 2px solid var(--alt-field-line); border-radius: 50%; background: var(--alt-paper); }
+.alt-stop--now::after { left: -1px; top: 0; width: 18px; height: 18px; border-color: var(--alt-forest); background: var(--alt-forest); box-shadow: inset 0 0 0 3px var(--alt-paper); }
+.alt-stop > .alt-eyebrow { line-height: 1.35; color: var(--alt-sage); }
+.alt-stop > .alt-more > summary { min-height: 44px; padding: 8px 0; }
+.alt-stop__name { font: 400 1.5rem/1.2 var(--alt-display); letter-spacing: -.02em; margin-right: 6px; }
+.alt-stop > .alt-more > summary .alt-meta { font-weight: 400; white-space: nowrap; }
+.alt-glance { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; color: var(--alt-body); line-height: 1.4; }
+.alt-glance strong { margin-right: 4px; color: var(--alt-forest); font-weight: 500; }
+.alt-more[open] + .alt-glance { display: none; }
+
+/* A date the student added is outlined with dashes, as everywhere else, so it never looks like an official one. */
+.alt-row[data-source-type="student"] { margin: 10px 0; padding: 16px; border: 1px dashed var(--alt-outline); border-radius: var(--alt-radius-field); }
+
+/* ─── A step's own page: one reading column ─── */
+.alt-wide.alt-step-page { max-width: 760px; }
+.alt-step-page .alt-heading { font-size: clamp(2rem, 4vw, 3rem); }
+.alt-step-page .alt-top .alt-eyebrow { margin-bottom: 8px; color: var(--alt-sage); }
+.alt-step-page .alt-top .alt-meta { margin-top: 10px; }
+.alt-step-page > :is(.alt-inner, [data-evidence], [data-outcome-done]) { margin-bottom: 24px; }
+.alt-step-page > .alt-inner:empty { display: none; }
+.alt-step-page > .alt-inner > * + :is(.achv__form, .achv__label, form, .fo-btn, .home-next__actions, .card-uni-note) { margin-top: 20px; }
+.alt-step-page > .alt-answers { margin: 20px 0 8px; }
+.alt-step-page > .alt-focus { margin: 0 0 28px; padding: clamp(1.5rem, 3vw, 2.25rem); }
+.alt-step-page > .alt-focus .alt-subheading { font-size: clamp(1.6rem, 2.4vw, 2.2rem); color: #fff; }
+.alt-step-page > .alt-focus .alt-meta { margin: 8px 0 16px; }
+.alt-step-page__ask { margin: 28px 0 20px; padding-top: 24px; border-top: 1px solid var(--alt-line); }
+.alt-step-page__ask .alt-meta { margin-top: 12px; }
+.alt-steps { max-width: var(--alt-measure); margin: 20px 0 24px; padding: 0; list-style: none; counter-reset: step; }
+.alt-steps > li { position: relative; padding: 0 0 14px 42px; counter-increment: step; }
+.alt-steps > li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 50%; background: var(--alt-active); font: 600 var(--alt-label)/28px var(--alt-reading); text-align: center; }
+
+/* ─── Forms and cards from the older pages, inside the new ones ───
+ * Shared with My progress and Your profile, which move over next. Until then they take the new colours and type here. */
+:is(.alt-home, .alt-plan, .alt-inner) {
   --ce-bg: var(--alt-paper); --ce-surface: var(--alt-paper); --ce-ink: var(--alt-forest); --ce-ink-60: var(--alt-muted); --ce-hairline: 1px solid var(--alt-line); --ce-accent: var(--alt-active);
   --ce-font-display: var(--alt-display); --ce-font-mono: var(--alt-reading); --ce-font-body: var(--alt-reading);
   --font-display: var(--alt-display); --font-sans: var(--alt-reading); --font-mono: var(--alt-reading);
   --color-text-primary: var(--alt-forest); --color-text-secondary: var(--alt-body); --color-text-tertiary: var(--alt-muted); --color-border: var(--alt-line); --color-surface: var(--alt-raised);
   --text-xs: var(--alt-label); --text-sm: var(--alt-small);
 }
-.week-task .card-uni-info > summary { min-height: 44px; }
-.week-task .week-steps { margin-top: 20px; }
-.week-task .applying__title { font: 400 clamp(2rem, 4vw, 3.2rem)/1.08 var(--alt-display); letter-spacing: -.04em; text-wrap: balance; }
-.week-task .home-card__title, .alt-home .home-card__title { font: 600 1.1rem/1.4 var(--alt-reading); letter-spacing: 0; }
-:is(.week-task, .alt-home, .alt-inner) :is(.home-next__btn, .fo-btn) { min-height: var(--alt-tap); padding: .75rem 1.5rem; border: 1px solid var(--alt-outline); border-radius: 99px; background: transparent; color: var(--alt-forest); font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; transition: background-color var(--alt-quick), transform var(--alt-quick) var(--alt-ease); }
-:is(.week-task, .alt-home, .alt-inner) :is(.home-next__btn, .fo-btn):hover { background: var(--alt-active); }
-:is(.week-task, .alt-home, .alt-inner) :is(.home-next__btn--primary, .fo-btn--primary) { border-color: transparent; background: var(--alt-forest); color: #fff; }
-:is(.week-task, .alt-home, .alt-inner) :is(.home-next__btn--primary, .fo-btn--primary):hover { background: var(--alt-forest-hover); }
-:is(.week-task, .alt-home, .alt-inner) :is(.achv__input, .achv__select, .achv__textarea) { min-height: var(--alt-tap); border: 1px solid var(--alt-field-line); border-radius: var(--alt-radius-field); font-size: 1rem; }
+.alt-home .home-card__title, .alt-inner .home-card__title { font: 600 1.1rem/1.4 var(--alt-reading); letter-spacing: 0; }
+.alt-inner .home-card { margin: 0 0 24px; padding: 0; border: 0; background: none; }
+.alt-inner .achv__form { max-width: 720px; margin: 0; padding: 0; border: 0; background: none; }
+.alt-inner .achv__form-row { display: flex; flex-flow: row wrap; gap: 16px; }
+.alt-inner .card-uni-info > summary { min-height: 44px; }
+.alt-inner .applying-task__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: 400 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.alt-inner .achv__label { min-width: 0; font: 500 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; color: var(--alt-forest); }
+.alt-inner .achv__form-row > .achv__label { flex: 1 1 180px; }
+.alt-inner .achv__opt { font-weight: 400; color: var(--alt-muted); }
+.alt-inner .achv__input, .alt-inner .achv__select { width: 100%; }
+:is(.alt-home, .alt-inner) :is(.home-next__btn, .fo-btn) { min-height: var(--alt-tap); padding: .75rem 1.5rem; border: 1px solid var(--alt-outline); border-radius: 99px; background: transparent; color: var(--alt-forest); font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; transition: background-color var(--alt-quick), transform var(--alt-quick) var(--alt-ease); }
+:is(.alt-home, .alt-inner) :is(.home-next__btn, .fo-btn):hover { background: var(--alt-active); }
+:is(.alt-home, .alt-inner) :is(.home-next__btn--primary, .fo-btn--primary) { border-color: transparent; background: var(--alt-forest); color: #fff; }
+:is(.alt-home, .alt-inner) :is(.home-next__btn--primary, .fo-btn--primary):hover { background: var(--alt-forest-hover); }
+:is(.alt-home, .alt-inner) :is(.achv__input, .achv__select, .achv__textarea) { min-height: var(--alt-tap); border: 1px solid var(--alt-field-line); border-radius: var(--alt-radius-field); font-size: 1rem; }
 
 @media (max-width: 810px) {
+  .alt-plan > .alt-section { margin-bottom: 6px; }
+  .alt-seg { padding-inline: 14px; }
+  .alt-plan > .alt-focus { margin-bottom: 26px; padding: 20px 22px; }
+  .alt-plan > .alt-focus .alt-eyebrow { margin-bottom: 8px; }
+  .alt-plan > .alt-focus .alt-text { margin: 8px 0 16px; }
   .alt-title { font-size: clamp(3.1rem, 10.7vw, 4.7rem); line-height: 1.01; }
   .alt-logo { font-size: 1.75rem; gap: 6px; }
   .alt-logo svg { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .alt-page, .alt-page *, .alt-page *::before, .alt-page *::after, .week-task * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  .alt-page, .alt-page *, .alt-page *::before, .alt-page *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
 /* The short message after a press */
 .alt-toast { max-width: calc(100vw - 32px); padding: 12px 20px; border-radius: 99px; background: var(--alt-forest); font: 500 1rem/1.35 var(--alt-reading); }
+@media (max-width: 374px) {
+  .alt-segs { gap: 4px; }
+  .alt-seg { padding-inline: 10px; }
+}
+@media (max-width: 340px) { .alt-seg { padding-inline: 8px; font-size: var(--alt-small); } }

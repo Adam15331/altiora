@@ -8,8 +8,9 @@ don't change.
 |---|---|---|
 | 1 | Shared foundation, public homepage | Approved |
 | 2 | First questions, navigation, Home | Approved |
-| 3 | Explore and Universities | In review |
-| 4 | Plan, progress and applying | Not started |
+| 3 | Explore and Universities | Approved |
+| 4, part A | My plan and each step's page | In review |
+| 4, part B | Progress, the check-in, applying, your story and interviews | Not started |
 | 5 | Everything else, including the generated pages | Not started |
 
 ## How it fits together
@@ -21,8 +22,8 @@ don't change.
   repository. If the art changes, give the files new names: they carry no `?v=`.
 - **Type:** Georgia for headings and Helvetica Neue or Arial for reading, from the student's own device. Android has
   no Georgia and uses its own serif.
-- **Temporary:** the "A step's own page, first pass" block in `design.css` gives a step the new colours and type on its
-  present markup. Phase 4 rebuilds it and deletes the block.
+- **Temporary:** the "Forms and cards from the older pages" block in `design.css` gives the shared forms the new colours and
+  type. My progress and Your profile use the same forms, so it goes when they move over.
 - **Short copy:** each piece of advice in `counsel.js` has a `why` (said in full on its own page) and a `short` (one
   sentence, on Home). Button words come from `LABELS` there: a few words, never minutes or dates.
 
@@ -140,7 +141,7 @@ Still in the old style, for the phases that redesign them:
 
 | Phase | Where | What |
 |---|---|---|
-| 4 | My plan, My progress, Applying, Your story and the statement, Interview practice | Yellow main buttons and the selected view; Space Mono labels, buttons and fields; Bricolage headings; Hanken text |
+| 4B | My progress, Applying, Your story and the statement, Interview practice | Yellow main buttons and the selected view; Space Mono labels, buttons and fields; Bricolage headings; Hanken text |
 | 5 | Your profile, the weekly check-in, saved-plan dialogs | The same |
 | 5 | `courses/`, `universities/`, `fields/`, the information pages and `404.html` | The same, plus the yellow highlight under headings |
 
@@ -213,3 +214,50 @@ Choosing one thing closes its list. Choosing several keeps it open.
   Mathematics. "Maths at any level" is 34, and "Mathematics as a named subject" is 25.
 - **327 or 328 courses.** Trinity College Dublin's Business and Economics course is in the data under both fields. That
   is 328 records and 327 courses. All courses lists it once.
+
+## Phase 4, part A: My plan and a step's page
+
+`guide-ui.js` draws My plan and `guide-tasks.js` a step. What is advised, the dates, the calendar file and what is saved come from
+the same places as before.
+
+- **One first thing.** The panel at the top of This week is Home's first step, or the question or honest pause Home shows in its
+  place. `topHtml` draws both, so they can't disagree. The list below leaves that step out.
+- **The week's time is one line above it.** On a phone the main button is in view without scrolling. A test holds this for six kinds
+  of student at 375 × 667 and 360 × 640.
+- **Nothing to do is an answer.** The page says so. In exam weeks it no longer offers later steps to add.
+- **Full journey** is a line of terms, all closed. Each shows its dates, whose they are, and how many steps it holds; the current one
+  is marked with its phase. The prototype opened the first term. Here none is open, so the later dates come into
+  view sooner.
+- **Four labels for a date**: official, expected, school (or your own), and suggested. A date the student added keeps its dashed
+  outline and "Altiora hasn't checked this date".
+- **Suggested days are in words** in a list ("this weekend"). The step itself, and the calendar file, give the exact day. A step tied to
+  a deadline always shows it.
+- **Other views** (30 days, both school years, the calendar and the filter) are behind "More views".
+- **Dates that need attention** are said in full in This week and fold to one line in the longer views.
+- **A step's page** has one order for every kind of step: what it is, the button if it opens a tool, how to do it, the place to write,
+  how to know it's done, then Done or the question that ends it. Moving it, notes and the reasons are a tap away.
+
+| Phone, 375 × 667, screens to scroll | Before | After |
+|---|---|---|
+| Year 12, This week | 3.5 | 2.1 |
+| Year 12, Full journey | 6.7 | 3.3 |
+| Year 10, Full journey | 8.4 | 4.5 |
+
+### Results day
+
+`lifecycle.js` decides the day and the question, `counsel.js` what helps around it, and Home and My plan draw both with `topHtml`.
+
+1. **Before.** Two steps: find out when and how, and decide what to do with each result. The first can save the day itself.
+2. **From the day.** Both steps go and one question takes their place. In a saved plan they move to "Paused, passed or not relevant",
+   with any notes, even if they were started or moved to a later date. Finished ones stay finished. The question leads for 28 days,
+   then waits on Home.
+3. **"Not yet".** The step becomes finding the results. Altiora asks again after 1 day once a day the student gave has come, after
+   2 days while a university decision depends on them, and after 7 days otherwise. A new day replaces the old one and stops the asking.
+4. **Early.** "Already have your results?" is on Home and in This week once exams are over. Final grades logged after the exams do the same.
+5. **Recorded.** The next step follows from the answer and the student's applications: enrolment, a call to the university, another route,
+   an application that needed results, or a reply to an offer.
+
+A date without a confirmation leaves the fold in every view of My plan from 42 days before last year's date to 30 days after it. So does a warning about a test
+day that is only expected and is within 30 days. Confirmed dates, and the student's own, still fold to one line there.
+
+Tests: `tests/results-day.test.mjs` and `tests/e2e/results.e2e.mjs`.
