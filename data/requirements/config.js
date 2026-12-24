@@ -59,7 +59,12 @@
  * @property {string[]} [grades]  A-Level: the grade for each subject taken, in any order.
  * @property {string[]} [also]    What the source also accepts and Altiora can't look for.
  * @property {string} [when]      When the rule applies, if it doesn't always ("if your school offers it").
- * @property {string} quote       The words it is read from, found in this entry's sourceSnippet.
+ * @property {string[]} [unclear] Subjects a student can pick that may or may not count, by name.
+ * @property {true | string[]} [sl]  IB: Standard Level counts too, for every subject or the ones named.
+ * @property {string} [ask]       What the student has to find out, when the rule can't be settled.
+ * @property {string} [quote]     The words it is read from, found in this entry's sourceSnippet. Or one of:
+ * @property {string} [read]      No quote is held: who read the page, and when. The row stays partial.
+ * @property {string} [unconfirmed]  Not read on this qualification's page: where it comes from. Never "not met".
  *
  * @typedef {object} RequirementEntry
  * @property {SubjectRule[]} [rules]

@@ -21,6 +21,9 @@
  *     known about the grades too.
  *   - A figure that was not checked against a source is not compared.
  *   - A partly checked figure is compared, and its label says "look".
+ *   - A subject requirement that is missing, still open, or met gives three
+ *     different results. While one is open the label says so first, and
+ *     nothing calls the subjects suitable.
  *   - Requirements for another entry year say which year they are for.
  *   - Meeting requirements is never described as a chance of an offer.
  *   - Altiora's own ideas about a field never count as a requirement.
@@ -39,9 +42,10 @@
   const Scales = node ? require('./grade-scales.js') : root.AltioraGradeScales;
 
   /**
-   * @typedef {'fits' | 'close' | 'below' | 'ungraded' | 'whole' | 'unclear' | 'gap' | 'missing' | 'start'} Key
+   * @typedef {'fits' | 'close' | 'below' | 'ungraded' | 'confirm' | 'whole' | 'unclear' | 'gap' | 'missing' | 'start'} Key
    * @typedef {{kind: 'test' | 'interview' | 'portfolio' | 'language' | 'condition' | 'note', text: string, name?: string, optional?: boolean, done?: boolean}} Extra
-   * @typedef {{state: 'met' | 'missing' | 'level' | 'rule' | 'none-listed' | 'unknown', missing: string[], level: string[], rule: '' | 'choice' | 'unread', check: string[], preferred: string[], sure: boolean}} Subjects
+   * @typedef {{state: 'met' | 'missing' | 'level' | 'rule' | 'none-listed' | 'unknown', missing: string[], level: string[], rule: '' | 'choice' | 'unread', check: string[], asks: string[], open: boolean, has: string[], preferred: string[], sure: boolean}} Subjects
+   *   open: the course requires something about subjects that Altiora can't settle. has: the required subjects they do take
    * @typedef {{state: 'meets' | 'close' | 'below' | 'unknown', reason: '' | 'no-grades' | 'few-grades' | 'whole' | 'unchecked' | 'no-offer', offer: string, yours: string, short: {subjects: number, steps: number} | null, named: Array<{subject: string, have: string, need: string}>, sure: boolean}} Grades
    * @typedef {{level: 'verified' | 'partly' | 'unchecked', forYear: number | null, yourYear: number | null, sameYear: boolean | null, text: string, lastChecked: string | null}} Confidence
    * @typedef {{courseId: string, key: Key, tone: string, icon: string, label: string, subjects: Subjects, grades: Grades, extras: Extra[], confidence: Confidence, sentences: string[], explanation: string,
@@ -59,6 +63,8 @@
     fits:     { tone: 'green', icon: '✓', group: 'Your subjects and grades look right' },
     close:    { tone: 'amber', icon: '◑', group: 'Your predicted grades look right, your current ones don’t yet' },
     ungraded: { tone: 'amber', icon: '◑', group: 'Subjects look right, or none are listed. Add your grades to compare' },
+    // Everything else may be right, but one thing the course requires isn’t settled.
+    confirm:  { tone: 'amber', icon: '◔', group: 'A subject requirement to confirm first' },
     below:    { tone: 'amber', icon: '◯', group: 'Your predicted grades look below the offer' },
     whole:    { tone: 'unconfirmed', icon: '◔', group: 'No set grades: the whole application is read' },
     unclear:  { tone: 'amber', icon: '◔', group: 'Not enough checked information' },
@@ -159,8 +165,8 @@
     /* ── Subjects ── */
     const have = new Set(codes);
     if (have.has('Mathematics_Advanced')) have.add('Mathematics_Standard');
-    // A subject a rule already names isn't a preference as well.
-    const listed = new Set(Records.rulesFor(own?.entry, system).flatMap((/** @type {any} */ x) => x.of));
+    // A subject the course names in a required choice isn't a preference as well, whichever qualification's row holds the choice.
+    const listed = new Set(records.flatMap(r => r.entry?.rules ?? []).flatMap((/** @type {any} */ x) => x.of));
     const wanted = own?.entry?.subjects?.preferred ?? (course.requirements?.preferred ?? []).map((/** @type {string} */ code) => ({ code, name: subjectName(code, records) }));
     const preferred = hasSubjects ? uniq(wanted.filter((/** @type {any} */ x) => x.code && !have.has(x.code) && !listed.has(x.code)).map((/** @type {any} */ x) => x.name)) : [];
     const subjectsRead = [own, subjectRow].some(r => r && ['verified', 'needs-review'].includes(shown(r)));
@@ -170,13 +176,18 @@
     const settled = have.has('Mathematics_Advanced') && (subjectRow?.entry?.items ?? []).some((/** @type {string} */ i) => /^Further Mathematics .*if your school offers/i.test(i));
     // Rules held as data are answered one by one; what can't be answered is put to the student in its own words.
     // Only a rule nobody has turned into data is left as "read it on the page".
-    const check = hasSubjects ? uniq(rules.filter(c => c.status === 'insufficient-data' && c.yours !== 'No predicted grade entered').map(c => c.required)) : [];
+    const pending = hasSubjects ? rules.filter(c => c.status === 'insufficient-data' && c.yours !== 'No predicted grade entered') : [], check = uniq(pending.map(c => c.required));
     const ruled = check.length ? 'choice' : rules.length ? '' : subjectRow && !settled && ['verified', 'needs-review'].includes(shown(subjectRow)) ? ruleInWords(subjectRow, subjectChecks.length > 0) : '';
+    const noteKey = /** @type {Record<string, string>} */ ({ UK_A_Level: 'aLevels', IB: 'ib' })[system ?? ''], note = noteKey ? course.subjectNote?.[noteKey] : null;
+    // The fixed subjects they take, once each: "Chemistry at Higher Level" says more than "Chemistry".
+    const taken = subjectChecks.filter(c => isSubject(c) && c.status === 'met').map(c => c.required.replace(/ \([^)]*\)/g, '')), has = uniq(taken.filter(x => !taken.some(y => y !== x && y.startsWith(x))));
+    // "Chemistry at Higher Level" already says "Chemistry".
+    const once = (/** @type {string[]} */ l) => uniq(l).filter(x => !l.includes(`${x} at Higher Level`));
     /** @type {Subjects} */
     const subjects = {
-      rule: ruled, check, level: hasSubjects ? uniq(level_) : [],
+      rule: ruled, check, asks: uniq(pending.map(c => c.ask).filter(Boolean)), has, open: hasSubjects && !lacking.length && (ruled === 'choice' || level_.length > 0 || !!note), level: hasSubjects ? uniq(level_) : [],
       state: !hasSubjects ? 'unknown' : lacking.length ? 'missing' : level_.length ? 'level' : subjectChecks.length ? 'met' : ruled ? 'rule' : subjectsRead ? 'none-listed' : 'unknown',
-      missing: uniq((lacking.some(sure) ? lacking.filter(sure) : lacking).map(c => (c.gap?.higherLevel ? `${c.gap.name.replace(/ at Higher Level$/, '')} at Higher Level` : c.gap?.name ?? c.label))),
+      missing: once((lacking.some(sure) ? lacking.filter(sure) : lacking).map(c => (c.gap?.higherLevel ? `${c.gap.name.replace(/ at Higher Level$/, '')} at Higher Level` : c.gap?.name ?? c.label))),
       preferred, sure: (lacking.length ? lacking.some(sure) : subjectChecks.every(sure)) && (subjectChecks.length > 0 || (!!subjectRow && shown(subjectRow) === 'verified')),
     };
 
@@ -208,14 +219,12 @@
     const conditions = [...(gcse ? ['GCSE grades: read them on the official page.'] : []),...all.filter(c => /#hl-grades$/.test(c.key)).map(c => `Higher Level grades: ${c.required}.`),
       ...(result?.notCompared ?? []).filter((/** @type {any} */ n) => /^Further condition: /.test(n.text)).map((/** @type {any} */ n) => n.text)];
     conditions.forEach(text => extras.push({ kind: 'condition', text }));
-    const noteKey = /** @type {Record<string, string>} */ ({ UK_A_Level: 'aLevels', IB: 'ib' })[system ?? ''];
-    const note = noteKey ? course.subjectNote?.[noteKey] : null;
     if (note) extras.push({ kind: 'note', text: `The university’s page also asks for “${note}”. Altiora can’t check this for you.` });
 
     /* ── How sure ── */
     const deciding = [offer && own, subjectChecks.length || !offer ? (subjectChecks.length && own && subjectChecks[0].requirementId === own.id ? own : subjectRow) : null].filter(Boolean);
     const statuses = deciding.map(shown), years = uniq(deciding.map(r => r.entryYear).filter(Number.isFinite));
-    const level = !deciding.length || statuses.includes('unverified') ? 'unchecked' : statuses.every(s => s === 'verified') ? 'verified' : 'partly';
+    const level = !deciding.length || statuses.includes('unverified') ? 'unchecked' : statuses.every(s => s === 'verified') && !result?.borrowed ? 'verified' : 'partly';
     const forYear = years.length ? Math.min(...years) : null;
     const sameYear = forYear == null || entryYear == null ? null : forYear === entryYear;
     /** @type {Confidence} */
@@ -224,28 +233,32 @@
       : sameYear === false ? `These requirements are for ${forYear} entry${level === 'partly' ? ', and some details aren’t confirmed' : ''}. ${/** @type {number} */ (forYear) < /** @type {number} */ (entryYear) ? `The ones for ${entryYear}, when you’d start, haven’t been checked yet.` : `You’d start in ${entryYear}, so ask which ones apply to you.`}`
       : level === 'partly' ? `Some of the details${forYear ? ` for ${forYear} entry` : ''} aren’t confirmed yet, so check the official page.`
       : `Checked on the university’s page${forYear ? ` for ${forYear} entry` : ''}.`;
+    // A missing subject the page asks of the student's own qualification is confirmed, whatever the rest is.
+    if (result?.borrowed && level === 'partly' && !(subjects.state === 'missing' && subjects.sure)) confidence.text = `The subjects come from what the university asks of students with other qualifications${forYear ? ` for ${forYear} entry` : ''}. Altiora hasn’t confirmed them for yours, so ask the university.`;
 
     /* ── One label ── */
     /** @type {Key} */
     const key = !hasSubjects ? 'start' : subjects.state === 'missing' ? (subjects.sure && sameYear !== false ? 'missing' : 'gap')
-      : grades.state === 'below' ? 'below' : grades.state === 'close' ? 'close' : grades.state === 'meets' ? (['unknown', 'level'].includes(subjects.state) ? 'unclear' : 'fits')
+      : grades.state === 'below' ? 'below' : subjects.open ? 'confirm' : grades.state === 'close' ? 'close' : grades.state === 'meets' ? (subjects.state === 'unknown' ? 'unclear' : 'fits')
         : grades.reason === 'whole' ? 'whole' : ['no-grades', 'few-grades'].includes(grades.reason) && subjects.state !== 'unknown' ? 'ungraded' : 'unclear';
-    const none = subjects.state === 'none-listed', rule1 = (none && !!note) || subjects.state === 'rule', toCheck = !!subjects.rule, certain = subjects.sure && !toCheck && (grades.sure || !offer);
+    // Guidance to read ("we suggest four years of maths") is not a requirement, so it leaves the label standing.
+    const none = subjects.state === 'none-listed', guide = subjects.state === 'rule' && subjects.rule === 'unread', certain = subjects.sure && !subjects.rule && (grades.sure || !offer), suit = subjects.sure ? 'Subjects fit' : 'Subjects look right';
     const words = /** @type {Record<Key, string>} */ ({
-      fits: rule1 ? `Grades ${certain ? 'fit' : 'look right'}. One subject rule to check` : toCheck ? 'Subjects and grades look right. One rule to check' : none ? (certain ? 'Grades fit. No required subjects listed' : 'Grades look right. No required subjects listed') : certain ? 'Subjects and grades fit' : 'Subjects and grades look right',
+      fits: guide ? 'Grades look right. Subject advice to read' : none ? (certain ? 'Grades fit. No required subjects listed' : 'Grades look right. No required subjects listed') : certain ? 'Subjects and grades fit' : 'Subjects and grades look right',
       close: 'Predicted grades fit, current grades don’t yet',
+      confirm: subjects.state === 'level' ? 'Subject level to confirm' : subjects.rule === 'choice' ? 'Subject requirement to confirm' : 'One requirement to confirm',
       below: offer?.status !== 'not-met' ? `${named.length === 1 ? 'One grade' : 'Some grades'} ${grades.sure ? '' : named.length === 1 ? 'looks ' : 'look '}below what it asks for` : grades.sure ? 'Grades below the offer' : 'Grades look below the offer',
-      ungraded: subjects.state === 'rule' ? 'One subject rule to check. Grades not compared yet' : subjects.state === 'level' ? 'One subject level to check' : none ? 'Grades not compared yet' : check.length ? 'One subject rule to check. Grades not compared yet' : 'Subjects fit. Grades not compared yet',
-      whole: subjects.state === 'met' ? 'Subjects fit. No set grades' : 'No set grades: whole application read',
-      unclear: subjects.state === 'rule' ? 'One subject rule to check' : subjects.state === 'level' ? 'One subject level to check' : subjects.state === 'met' ? (check.length ? 'One subject rule to check' : 'Subjects fit. Grades can’t be compared') : 'Not enough checked information',
+      ungraded: guide || none ? 'Grades not compared yet' : `${suit}. Grades not compared yet`,
+      whole: subjects.state === 'met' ? `${suit}. No set grades` : 'No set grades: whole application read',
+      unclear: subjects.state === 'met' ? `${suit}. Grades can’t be compared` : 'Not enough checked information',
       missing: 'Missing a required subject',
       gap: subjects.sure ? 'Missing a required subject' : 'May be missing a required subject',
       start: 'Add your subjects to compare',
     });
     const dated = sameYear === false && !['start', 'whole', 'unclear', 'ungraded'].includes(key);
-    const label = words[key] + (dated ? ` (${forYear} entry)` : '');
+    const label = words[key] + (key === 'below' && subjects.open ? '. Subject to confirm' : '') + (dated ? ` (${forYear} entry)` : '');
     // Green is for what is known, for the student's own year. Anything less is amber.
-    const known = key !== 'fits' || (certain && sameYear !== false && !rule1), tone = !known ? 'amber' : KINDS[key].tone;
+    const known = key !== 'fits' || (certain && sameYear !== false), tone = !known ? 'amber' : KINDS[key].tone;
 
     /* ── In plain words ── */
     /** @type {string[]} */ const say = [];
@@ -262,12 +275,16 @@
       say.push(`${key === 'gap' && subjects.sure ? `For ${forYear} entry, this course requires` : `This course ${subjects.sure ? 'requires' : 'seems to require'}`} ${joinAnd(subjects.missing)}, which you ${subjects.missing.some(m => / at Higher Level$/.test(m)) ? 'don’t take at that level' : 'don’t take'}. Ask the university or your school about it before you plan around this course.`);
       if (gradeClause) say.push(`${cap(gradeClause)}.`);
     } else {
-      const start = subjects.state === 'met' ? 'Your subjects are suitable for this course' : none && !note ? 'This course doesn’t list any required subjects' : '';
+      const start = subjects.open ? '' : subjects.state === 'met' ? (subjects.sure ? 'Your subjects are suitable for this course' : 'Your subjects look suitable for this course') : none ? 'This course doesn’t list any required subjects' : '';
       const ask = subjects.state === 'level' ? `This course requires ${joinAnd(subjects.level)}. You take the subject, but Altiora hasn’t checked which level counts for your qualification, so ask the university.` : '';
+      // What isn't settled comes first, then what is.
       if (ask) say.push(ask);
-      else if (subjects.state === 'rule' && check.length) say.push(...check.map(c => `This course asks for ${c}. Altiora can’t confirm that for you, so check it on the official page.`));
-      else if (subjects.state === 'rule' && !note) say.push(subjects.rule === 'unread' ? 'Altiora hasn’t compared your subjects with this course. Read what it suggests under Entry requirements.' : 'This course has a rule about subjects that Altiora can’t compare. Read it under Entry requirements.');
-      say.push(gradeClause ? (start ? `${start}, ${grades.state === 'below' && offer?.status === 'not-met' ? 'but' : 'and'} ${gradeClause}.` : `${cap(gradeClause)}.`) : start ? `${start}.` : note || ask || subjects.state === 'rule' ? '' : 'Altiora hasn’t checked which subjects this course needs.');
+      if (check.length) say.push(...uniq(pending.map(c => c.ask || `This course requires ${c.required}. Altiora can’t tell whether you have that, so check it on the official page.`)));
+      else if (subjects.rule === 'choice' && !note) say.push('This course has a subject requirement Altiora can’t compare. Read it under Entry requirements, and check that you meet it.');
+      else if (guide) say.push('Altiora hasn’t compared your subjects with this course. Read what it suggests under Entry requirements.');
+      if (note) say.push(extras[extras.length - 1].text);
+      if (subjects.open && has.length) say.push(`You take ${joinAnd(has)}, which it ${subjects.sure ? 'requires' : 'seems to require'}.`);
+      say.push(gradeClause ? (start ? `${start}, ${grades.state === 'below' && offer?.status === 'not-met' ? 'but' : 'and'} ${gradeClause}.` : `${cap(gradeClause)}.`) : start ? `${start}.` : subjects.open || guide ? '' : 'Altiora hasn’t checked which subjects this course needs.');
     }
     if (hasSubjects && !gradeClause) {
       if (grades.reason === 'no-grades') say.push(`Add your predicted ${total ? 'total to compare it' : 'grades to compare them'} with ${published} (${grades.offer}).`);
@@ -277,10 +294,9 @@
       else if (subjects.state !== 'unknown') say.push('Altiora hasn’t checked the grades it asks for with your qualification.');
     }
     if (named.length && offer?.status === 'not-met' && subjects.state !== 'missing') say.push(`It also asks for ${asked}.`);
-    if (check.length && subjects.state !== 'rule') say.push(...check.map(c => `It also asks for ${c}. Altiora can’t confirm that for you, so check it on the official page.`));
-    else if (subjects.rule === 'choice' && subjects.state !== 'rule') say.push('It also asks for a subject from a list, or has another subject rule Altiora can’t compare. Read it under Entry requirements.');
+    if (subjects.state === 'missing' && subjects.rule === 'choice') say.push(...(check.length ? uniq(pending.map(c => c.ask || `It also requires ${c.required}. Altiora can’t tell whether you have that.`)) : ['It has another subject requirement too. Read it under Entry requirements.']));
     if (preferred.length && subjects.state !== 'missing') say.push(`It prefers ${joinAnd(preferred)}, which you don’t take. Check how much that matters.`);
-    if (note) say.push(extras[extras.length - 1].text);
+    if (note && subjects.state === 'missing') say.push(extras[extras.length - 1].text);
     const tests = extras.filter(e => e.kind === 'test' && !e.optional && !e.done).map(e => e.name);
     const need = [tests.length ? `for ${tests.length === 1 ? `an admissions test (${tests[0]})` : `admissions tests (${joinAnd(/** @type {string[]} */ (tests))})`}` : '',
       interview && !interview.some ? 'for an interview' : '', portfolio && !/optional/i.test(portfolio) ? 'a portfolio' : ''].filter(Boolean);
@@ -300,7 +316,8 @@
    */
   function describe(a) {
     const s = a.subjects, g = a.grades;
-    const subjects = s.state === 'missing' ? `${s.sure ? 'Missing' : 'May be missing'}: ${joinAnd(s.missing)}.` : s.state === 'level' ? `Check the level: ${joinAnd(s.level)}.` : s.state === 'rule' ? (s.rule === 'unread' ? 'Not compared. Read its guidance.' : s.check.length ? `Check: ${s.check.join('; ')}.` : 'Has a rule Altiora can’t compare.') : s.state === 'met' ? (s.check.length ? `You have the fixed ones. Check: ${s.check.join('; ')}.` : s.rule ? 'You have the fixed ones. Check the rest.' : 'You have the ones it requires.') : s.state === 'none-listed' ? 'None listed as required.' : 'Not enough information.';
+    const subjects = s.state === 'missing' ? `${s.sure ? 'Missing' : 'May be missing'}: ${joinAnd(s.missing)}.` : s.open ? `To confirm: ${s.state === 'level' ? `the level of ${joinAnd(s.level)}` : s.check.length ? s.check.join('; ') : 'a requirement Altiora can’t compare'}.${s.has.length ? ` You take ${joinAnd(s.has)}.` : ''}`
+      : s.state === 'rule' ? 'Not compared. Read its advice.' : s.state === 'met' ? (s.sure ? 'You have the ones it requires.' : 'You seem to have the ones it requires.') : s.state === 'none-listed' ? 'None listed as required.' : 'Not enough information.';
     const grades = g.offer ? `Asks for ${g.offer}${g.named.length ? `, with ${joinAnd(g.named.map(x => `${x.need} in ${x.subject}`))}` : ''}. You: ${g.yours.replace(/^No .*/, 'not added yet')}.` : g.reason === 'whole' ? 'None set. The whole application is read.' : 'Not enough information.';
     return [
       { label: 'Subjects', text: `${subjects}${s.preferred.length ? ` Also prefers ${joinAnd(s.preferred)}.` : ''}` },
@@ -333,7 +350,7 @@
     const is = (kind, why = '', need = []) => ({ kind, why, need, sure: s.sure, forYear, sameYear });
     if (s.state === 'missing') return s.sure ? is('missing', '', s.missing) : is('check', 'maybe', s.missing);
     if (s.state === 'level') return is('check', 'level', s.level);
-    if (s.rule || s.state === 'rule' || s.check.length) return is('check', s.rule === 'unread' ? 'unread' : 'choice');
+    if (s.open || s.rule || s.state === 'rule') return is('check', s.rule === 'unread' ? 'unread' : 'choice');
     return s.state === 'unknown' ? is('check', 'unknown') : is('fits');
   }
 
@@ -419,16 +436,17 @@
    */
   function reviewList(items) {
     const of = (/** @type {Key[]} */ ...ks) => items.filter(x => ks.includes(x.assessment.key));
-    const within = of('fits', 'close'), above = of('below'), missing = of('missing', 'gap'), whole = of('whole'), open = of('unclear', 'ungraded', 'start');
+    const within = of('fits', 'close'), above = of('below'), missing = of('missing', 'gap'), whole = of('whole'), confirm = of('confirm'), open = of('unclear', 'ungraded', 'start');
     const compared = within.length + above.length, far = above.filter(x => isFar(x.assessment));
     const n = (/** @type {number} */ k, one = 'course', many = 'courses') => `${k} ${k === 1 ? one : many}`;
-    const kind = !items.length ? 'empty' : of('ungraded').length === items.length ? 'add-grades' : !compared ? (whole.length === items.length ? 'whole' : 'unclear')
+    const kind = !items.length ? 'empty' : of('ungraded').length === items.length ? 'add-grades' : !compared ? (whole.length === items.length ? 'whole' : confirm.length === items.length ? 'confirm' : 'unclear')
       : !within.length ? (far.length === above.length ? 'very-ambitious' : 'ambitious') : !above.length ? 'comfortable' : far.length >= 3 && within.length === 1 ? 'top-heavy' : 'mixed';
     const all = above.length === items.length;
     const headline = /** @type {Record<string, string>} */ ({
       empty: 'Save a course to start your list.',
       'add-grades': 'Your subjects suit these courses. Add predicted grades to see how the offers compare.',
       whole: 'These universities read the whole application, so there are no set grades to compare.',
+      confirm: items.length === 1 ? 'Your course has a subject requirement to confirm first.' : 'Every course on your list has a subject requirement to confirm first.',
       unclear: 'Altiora can’t compare enough of these courses with your grades yet.',
       'very-ambitious': `${all ? (items.length === 1 ? 'Your course asks' : 'Every course on your list asks') : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? 'asks' : 'ask'}`} for grades well above your predicted ones.`,
       ambitious: `${all ? (items.length === 1 ? 'Your course asks' : 'Every course on your list asks') : `The ${above.length === 1 ? 'course' : 'courses'} Altiora can compare ${above.length === 1 ? 'asks' : 'ask'}`} for a little more than your predicted grades.`,
@@ -443,15 +461,17 @@
       comfortable: 'If there’s a course you’d love that asks for more, it can go on the list too.',
       mixed: 'That’s a useful spread. Make sure you’d be glad to do every one of them.',
       whole: 'Grades still matter, alongside essays, activities and references. A course that publishes its grades would give you something firmer to plan around.',
+      confirm: 'Open it to see exactly what to check. Ask the university if its page doesn’t say.',
       unclear: 'Check each official page, or save a course whose grades Altiora has checked.',
     })[kind] ?? '';
     const lines = [
       ...missing.map(x => { const { sure, missing: lacks } = x.assessment.subjects, c = x.assessment.confidence; return `${sure && c.sameYear === false ? `For ${c.forYear} entry, ` : ''}${x.name} ${sure ? 'requires' : 'seems to require'} ${joinAnd(lacks)}, which you don’t take.`; }),
       ...(whole.length && kind !== 'whole' ? [`${joinAnd(whole.map(x => x.name))} ${whole.length === 1 ? 'reads' : 'read'} the whole application, so ${whole.length === 1 ? 'it isn’t' : 'they aren’t'} counted as within or above your grades.`] : []),
+      ...(kind === 'confirm' && items.length === 1 ? [] : confirm).map(x => `${x.name} has a subject requirement to confirm.`),
       ...(open.length && compared ? [`${n(open.length)} can’t be compared yet.`] : []),
     ];
     return { kind, headline, advice, lines, needsAlternative: ['very-ambitious', 'ambitious', 'top-heavy'].includes(kind) || (missing.length > 0 && !within.length),
-      counts: { within: within.length, above: above.length, missing: missing.length, whole: whole.length, open: open.length } };
+      counts: { within: within.length, above: above.length, missing: missing.length, whole: whole.length, open: open.length + confirm.length } };
   }
 
   /**
@@ -477,7 +497,7 @@
    * is only partly checked can look open; it is listed apart and never counted.
    * @param {Assessment} a
    */
-  const isReliable = a => a.grades.sure && a.subjects.sure && !a.subjects.rule && ['met', 'none-listed'].includes(a.subjects.state);
+  const isReliable = a => a.grades.sure && a.subjects.sure && !a.subjects.rule && !a.subjects.open && ['met', 'none-listed'].includes(a.subjects.state);
 
   /**
    * What better grades would open, and which subjects and grades make the difference.

@@ -52,7 +52,7 @@ const AltioraDiscover = (() => {
   // A fit against another year's requirements is still a fit: the line under it says which year. A missing
   // subject keeps its year in the label, because the rule may be different for theirs.
   function fit(a) {
-    const good = ['fits', 'close'].includes(a.key), tone = a.tone === 'green' ? 'ok' : a.tone === 'red' ? 'stop' : good ? 'plain' : ['below', 'gap', 'missing'].includes(a.key) ? 'caution' : 'quiet';
+    const good = ['fits', 'close'].includes(a.key), tone = a.tone === 'green' ? 'ok' : a.tone === 'red' ? 'stop' : good ? 'plain' : ['below', 'confirm', 'gap', 'missing'].includes(a.key) ? 'caution' : 'quiet';
     return { tone, text: a.key === 'gap' ? a.label : a.label.replace(/ \(\d{4} entry\)$/, ''), icon: { ok: 'green', plain: 'green', stop: 'red', caution: 'amber', quiet: 'unconfirmed' }[tone] };
   }
   const fitHtml = a => { const f = fit(a); return `<p class="alt-fit alt-fit--${f.tone}" data-assessment="${a.key}">${toneIcon(f.icon, 20)}<span>${esc(f.text)}</span></p>`; };
@@ -73,9 +73,10 @@ const AltioraDiscover = (() => {
     const s = a.subjects;
     if (a.key === 'start') { const l = needs(course); return s.state === 'unknown' ? 'Not checked' : l.length ? joinAnd(l) : 'None listed'; }
     if (s.state === 'missing') return `${s.sure ? 'Needs' : 'May need'} ${joinAnd(s.missing)}`;
-    if (s.state === 'level') return `Check the level of ${joinAnd(s.level)}`;
+    if (s.state === 'level') return `Confirm the level of ${joinAnd(s.level)}`;
+    // The question itself, in its first sentence: the rest is under Requirements and sources.
+    if (s.open) return s.asks.length ? /** @type {string} */ (s.asks[0].match(/^.*?[.?](?= |$)/)?.[0] ?? s.asks[0]) : s.check.length ? `Confirm: ${s.check[0]}` : 'One requirement to confirm';
     if (s.rule === 'unread') return 'Read its advice';
-    if (s.state === 'rule' || s.rule === 'choice') return 'Has a list to check';
     return s.state === 'met' ? 'You have them' : s.state === 'none-listed' ? 'None required' : 'Not checked';
   }
   const testNames = a => a.extras.filter(e => e.kind === 'test' && !e.optional).map(e => e.name);
@@ -527,7 +528,7 @@ const AltioraDiscover = (() => {
     const saved = savedCourses(), s = suggestedCourses(saved);
     if (saved.length > 1) return saved.slice(0, wide.matches ? 3 : 2);
     if (saved.length) return [saved[0], ...s.list.slice(0, 1).map(x => byId(x.id))];
-    const f = kept().filter(id => CATEGORY_LABEL_MAP[id]), pool = courses.filter(c => f.includes(c.category)), good = pool.filter(c => ['fits', 'close', 'below', 'ungraded'].includes(assessmentFor(c).key));
+    const f = kept().filter(id => CATEGORY_LABEL_MAP[id]), pool = courses.filter(c => f.includes(c.category)), good = pool.filter(c => ['fits', 'close', 'below', 'ungraded', 'confirm'].includes(assessmentFor(c).key));
     return f.length ? [...good, ...pool].filter((c, i, l) => l.findIndex(x => x.university === c.university) === i).slice(0, 2) : [];
   }
   /** Start a comparison: these courses, or the best starting pair. @param {string[]} [ids] */

@@ -86,7 +86,7 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
 }
 
 // How a source may write a subject, where that isn't the code's own words.
-const SAID = /** @type {Record<string, RegExp>} */ ({ Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i });
+const SAID = /** @type {Record<string, RegExp>} */ ({ Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
 // The qualifications the "other qualifications" row covers.
 const SHARED_ROW = ['SG_A_Level', 'HK_DSE', 'US_AP'];
 const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
@@ -98,13 +98,13 @@ const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
  * On the row several qualifications share, each rule names its own ("for").
  * @param {any} e @param {boolean} [shared] @returns {string[]}
  */
-export function ruleProblems(e, shared = false) {
+export function ruleProblems(e, shared = false, ib = false) {
   if (!Array.isArray(e.rules) || !e.rules.length) return ['"rules" must be a non-empty array'];
   /** @type {string[]} */ const out = [];
   const snippets = [e.sourceSnippet].flat().filter(isNonEmptyString);
   e.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     const say = (/** @type {string} */ m) => out.push(`rules[${i}] ${m}`);
-    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'quote'].includes(k));
+    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'quote'].includes(k));
     if (extra.length) say(`has unknown field ${extra.map(k => `"${k}"`).join(', ')}`);
     if (!isNonEmptyStringArray(r?.of) || new Set(r.of).size !== r.of.length) { say('needs "of": subject codes, each once'); return; }
     if (!Number.isInteger(r.take) || r.take < 1 || r.take > Math.min(4, r.of.length)) say('needs "take": how many of them, from 1 to 4');
@@ -112,8 +112,18 @@ export function ruleProblems(e, shared = false) {
     if ('also' in r && !isNonEmptyStringArray(r.also)) say('"also" must be a non-empty array of strings');
     if ('when' in r && !isNonEmptyString(r.when)) say('"when" must be a non-empty string');
     if ('unclear' in r && !isNonEmptyStringArray(r.unclear)) say('"unclear" must be a non-empty array of subject names');
+    if ('sl' in r && !(ib && (r.sl === true || isNonEmptyStringArray(r.sl)))) say('"sl" is for IB rows: true, or the Standard Level subjects that count, by name');
+    if ('ask' in r && !(isNonEmptyString(r.ask) && /[.?]$/.test(r.ask))) say('"ask" must be a sentence');
+    if (('unclear' in r || 'unconfirmed' in r) && !('ask' in r)) say('needs an "ask": what the student has to find out');
     if (shared !== 'for' in r) say(shared ? 'needs "for": the qualifications it applies to' : 'takes no "for": the row is about one qualification');
     else if (shared && !(isNonEmptyStringArray(r.for) && r.for.every((/** @type {string} */ q) => SHARED_ROW.includes(q)))) say(`"for" must name ${SHARED_ROW.join(', ')}`);
+    // Without a quote it must say how it is known, and the row can't claim to be fully checked.
+    if ('read' in r || 'unconfirmed' in r) {
+      if ('quote' in r || ('read' in r && 'unconfirmed' in r)) say('takes one of "quote", "read" and "unconfirmed"');
+      else if (!isNonEmptyString(r.read ?? r.unconfirmed)) say('must say in words where it was read');
+      if ('read' in r && e.status !== 'partial') say('has no quote, so the row must be "partial"');
+      return;
+    }
     if (!isNonEmptyString(r.quote) || !snippets.some(s => s.includes(r.quote))) { say('needs a "quote" found word for word in this entry’s sourceSnippet'); return; }
     for (const c of r.of) if (!(SAID[c] ?? new RegExp(c.replace(/_/g, '.'), 'i')).test(r.quote)) say(`names ${c}, which its quote doesn’t`);
     for (const g of r.grades ?? []) if (!new RegExp(`${g.replace('*', '\\*')}(?![A-Za-z])|${g.replace('*', '\\*')}(?=[A-E])`).test(r.quote)) say(`asks for ${g}, which its quote doesn’t`);
@@ -123,9 +133,9 @@ export function ruleProblems(e, shared = false) {
 
 /**
  * The structured fields of a qualification entry (A-Level, IB).
- * @param {RequirementEntry} e @param {(m: string) => void} err
+ * @param {RequirementEntry} e @param {(m: string) => void} err @param {boolean} [catIsIb]
  */
-function validateQualificationFields(e, err) {
+function validateQualificationFields(e, err, catIsIb = false) {
   for (const k of QUAL_TEXT_KEYS) if (k in e && !isNonEmptyString(/** @type {any} */ (e)[k])) err(`"${k}" must be a non-empty string`);
   if ('overallScore' in e && !(Number.isInteger(e.overallScore) && /** @type {number} */ (e.overallScore) >= 1 && /** @type {number} */ (e.overallScore) <= 45)) {
     err('"overallScore" must be a whole number of IB points (1–45)');
@@ -143,7 +153,7 @@ function validateQualificationFields(e, err) {
       }
     }
   }
-  if ('rules' in e) for (const m of ruleProblems(e)) err(m);
+  if ('rules' in e) for (const m of ruleProblems(e, false, catIsIb)) err(m);
   if ('withheld' in e) {
     if (!Array.isArray(e.withheld) || !e.withheld.length || !e.withheld.every(w => WITHHOLDABLE.includes(w))) {
       err(`"withheld" must be a non-empty array of ${WITHHOLDABLE.join(', ')}`);
@@ -195,7 +205,7 @@ export function validateEntry(e, where, todayIso, out, kind = 'list', opts = {})
   if (kind === 'qualification') {
     if (e.accepted !== 'yes' && e.accepted !== 'unknown') err('a verified/partial qualification entry needs accepted: "yes" or "unknown" (use notApplicable when it is not an entry route)');
     if (!QUAL_VALUE_KEYS.some(k => k in e)) err(`a verified/partial qualification entry needs at least one of ${QUAL_VALUE_KEYS.join(', ')}`);
-    validateQualificationFields(e, err);
+    validateQualificationFields(e, err, where.endsWith('ib'));
   } else {
     const hasItems = 'items' in e, hasNone = 'none' in e;
     if (hasItems === hasNone) err('needs exactly one of "items" (the requirement as published) or "none": true (source lists none)');

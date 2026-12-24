@@ -30,7 +30,7 @@ const HL = { chem: /^Chemistry HL$/, bio: /^Biology HL$/, phys: /^Physics HL$/, 
 
 test('Glasgow Mechanical Engineering: Physics or Design & Technology for A-Level, Physics at Higher Level for the IB', () => {
   const id = 'uk-engineering-glasgow';
-  assert.equal(uk(id, { Mathematics: 'A', 'Design and Technology': 'A', Economics: 'A' }).subjects.state, 'met');
+  assert.equal(uk(id, { Mathematics: 'A', 'Product Design': 'A', Economics: 'A' }).subjects.state, 'met');
   assert.equal(uk(id, { Mathematics: 'A', Physics: 'A', Economics: 'A' }).subjects.state, 'met');
   // Partly verified, because only one kind of Design & Technology counts: said as a possible gap, never as certain.
   assert.equal(uk(id, { Mathematics: 'A', Chemistry: 'A', Economics: 'A' }).key, 'gap');
@@ -56,12 +56,12 @@ test('Singapore, Hong Kong DSE and AP students keep a warning or a question, in 
     // Neither page rules them out: a Honors course, or Mathematics Extended Module 1 or 2, may do.
     for (const a of [dse(id, ['Mathematics Compulsory Part', 'Economics', 'History']), ap(id, ['AP Calculus BC', 'AP Microeconomics', 'AP US History'])]) {
       assert.equal(a.tone, 'amber', id);
-      assert.match(a.label, /^One subject rule to check/, `${id}: a rule still open is never “Subjects fit”`);
-      assert.match(a.explanation, /It also asks for .*Physics/, id);
+      assert.ok(['confirm', 'gap'].includes(a.key), `${id}: a rule still open, or another qualification’s, is never “Subjects fit”`);
+      assert.match(a.explanation, /Physics/, id);
     }
   }
-  assert.match(sg('hk-sciences-hkust', ['H2 Mathematics', 'H1 Physics', 'H2 Economics']).label, /^One subject rule to check/, 'HKUST doesn’t say whether H1 counts');
-  assert.match(dse('hk-sciences-hkust', ['Mathematics Compulsory Part', 'Combined Science', 'History']).label, /^One subject rule to check/);
+  assert.match(sg('hk-sciences-hkust', ['H2 Mathematics', 'H1 Physics', 'H2 Economics']).label, /^Subject requirement to confirm/, 'HKUST doesn’t say whether H1 counts');
+  assert.match(dse('hk-sciences-hkust', ['Mathematics Compulsory Part', 'Combined Science', 'History']).label, /^Subject requirement to confirm/);
 });
 
 test('a recommendation is never a missing subject: SUTD, HKU and CUHK Architectural Studies', () => {

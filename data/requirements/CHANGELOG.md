@@ -4989,4 +4989,32 @@ and were not worked around.
 - `uk-biochemistry-oxford` · Subject prerequisites, A-Level, IB: read again; the source’s new address, and “another science or maths” added to the prerequisites.
 - `uk-medicine-oxford`, `uk-biochemistry-oxford`, `uk-biomedical-ucl`: the rows were right. The course note in `data/courseRequirements.js`, which
   students don’t see, disagreed with them and has been corrected.
-- `course-assessment.js`: where grades can’t be compared and a subject rule is still open, the label is “One subject rule to check”, not “Subjects fit”.
+- `course-assessment.js`: where grades can’t be compared and a subject rule is still open, the label is never “Subjects fit” (now “Subject requirement to confirm”: see the next entry).
+
+## 2026-12-24 — 2027 entry — Choices a university requires are held as rules
+
+Independent testing found three courses that said “Subjects fit” or “look right” while something required was missing or unknown. The same
+faults were then looked for in every record. No grade offer changed.
+
+- `sg-medicine-nus` · Subject prerequisites, IB, Other qualifications: Biology and Physics “preferred” → Chemistry and either Biology or Physics
+  required (Higher Level, or H2). Confirmed by a person on 24 December 2026. NUS’s site refuses automated checks and no quote is held, so the
+  rows stay partial. Source: https://medicine.nus.edu.sg/prospective-students/nus-medicine-pre-requisites/
+- `uk-engineering-glasgow` · A-Level: “Design and Technology” is now a question (only 3D or Product Design counts). Physics no longer “preferred”.
+  `uk-engineering-edinburgh` · A-Level: the same, because Edinburgh excludes Food Technology.
+- `uk-pharmacy-ucl`, `uk-psychology-ucl` · IB: UCL’s A-Level choice is shown as a question for the IB, which Altiora hasn’t confirmed. The
+  choices are no longer “preferred”.
+- The choice was already in the row’s own quote, or in the same page’s quote, and is now a rule: `uk-naturalsciences-cambridge`,
+  `uk-chemical-imperial`, `uk-engineering-edinburgh`, `uk-psychology-edinburgh`, `uk-law-edinburgh`, `uk-economics-glasgow`, `uk-law-glasgow`,
+  `uk-cs-standrews`, `uk-medicine-glasgow`, `uk-economics-leeds`, `uk-economics-bristol`, `ie-economics-trinity`, `ie-business-trinity`,
+  `hk-engineering-hku` (IB); `uk-pharmacy-nottingham` (A-Level); `uk-maths-bristol`, `uk-pharmacy-bath` (A-Level and IB).
+- The page asks for “a science” or “relevant subjects” without listing them, so the course asks the student to check: `uk-cs-manchester`,
+  `uk-pharmacy-nottingham`, `uk-biochemistry-oxford` (IB).
+- `uk-economics-bristol` · IB: Higher Level Mathematics no longer the only way; Bristol also takes 7 in Analysis & Approaches at Standard Level.
+- `sg-cs-ntu`, `sg-economics-ntu`, `sg-business-ntu`, `sg-medicine-ntu`, `sg-maths-ntu` · Subject prerequisites, IB, Other qualifications: read
+  again on 24 December 2026. Computing takes Mathematics, Physics or Computing; Economics and Business take Standard Level (or H1) Mathematics;
+  Medicine needs Chemistry and Biology or Physics. Subjects NTU doesn’t call preferred are no longer listed. Sources:
+  https://www.ntu.edu.sg/media/docs/default-source/undergraduate-admissions/msr/emsr_ib.pdf and …/emsr_alevel.pdf
+- `sg-cs-nus`, `sg-pharmacy-nus`, `sg-economics-nus`, `sg-business-nus`, `sg-engineering-nus`, `sg-sciences-nus` · Subject prerequisites, IB, Other
+  qualifications: verified → partial, and corrected to match Altiora’s own notes of the page. No quote is held and the site can’t be read again.
+- `uk-medicine-cambridge`, `uk-medicine-standrews`, `uk-medicine-birmingham`, `hk-sciences-hkust`: the required choice is no longer also “preferred”.
+- `hk-medicine-hku`, `hk-sciences-hkust` · Other qualifications: each open question now says what to ask. No change to the requirement.

@@ -80,7 +80,7 @@ test('(a, b) BBB for Imperial and Cambridge: the same words on every page, and n
   await details(t.p.locator(`[data-target-row="${IMPERIAL}"]`));
   const text = await t.p.locator('#panel-shortlist').textContent();
   assert.match(text, /Every course on your list asks for grades well above your predicted ones/);
-  assert.match(text, /Your subjects are suitable for this course, but your predicted grades \(BBB\) are below the published offer \(A\*A\*A\)\. You would also need to prepare for an admissions test \(ESAT\)/);
+  assert.match(text, /Your subjects (?:are|look) suitable for this course, but your predicted grades \(BBB\) are below the published offer \(A\*A\*A\)\. You would also need to prepare for an admissions test \(ESAT\)/);
   // My progress folds the same courses under the same line. Applications leads to them and doesn't say it again.
   await t.show('progress');
   assert.match(await t.p.locator('#panel-progress [data-ambitions] > summary').innerText(), /^Every course on your list asks for grades well above your predicted ones$/);

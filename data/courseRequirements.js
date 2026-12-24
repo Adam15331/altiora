@@ -177,7 +177,7 @@ const courses = [
   {
     id: "uk-medicine-cambridge", name: "Medicine MBBChir",
     university: "University of Cambridge", country: "UK", degreeLevel: "MBBChir", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Physics","Biology"], useful: ["Mathematics_Standard"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Mathematics_Standard"] },
     grades: { aLevels: "A*A*A", ib: 41, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "776 at HL" },
     admissionTests: ["UCAT"],
     universityContext: {
@@ -216,7 +216,7 @@ const courses = [
   {
     id: "uk-naturalsciences-cambridge", name: "Natural Sciences BA/MSci",
     university: "University of Cambridge", country: "UK", degreeLevel: "MSci", category: "sciences",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics","Chemistry"], useful: ["Biology"] },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Biology"] },
     grades: { aLevels: "A*A*A", ib: 41, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "776 at HL" },
     admissionTests: ["ESAT"],
     universityContext: {
@@ -321,7 +321,7 @@ const courses = [
   {
     id: "uk-chemical-imperial", name: "Chemical Engineering MEng",
     university: "Imperial College London", country: "UK", degreeLevel: "MEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard","Chemistry"], preferred: ["Physics"], useful: ["Biology"] },
+    requirements: { essential: ["Mathematics_Standard","Chemistry"], preferred: [], useful: ["Biology"] },
     grades: { aLevels: "A*A*A", ib: 41, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced", "Chemistry"], ibHLNote: "776 at HL" },
     admissionTests: ["ESAT"],
     universityContext: {
@@ -543,7 +543,7 @@ const courses = [
   {
     id: "uk-psychology-ucl", name: "Psychology BSc",
     university: "University College London", country: "UK", degreeLevel: "BSc", category: "psychology",
-    requirements: { essential: [], preferred: ["Psychology","Mathematics_Standard"], useful: ["Biology","Chemistry"] },
+    requirements: { essential: [], preferred: [], useful: ["Biology","Chemistry"] },
     grades: { aLevels: "A*AA", ib: 39, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "766 at HL" },
     admissionTests: [],
     universityContext: {
@@ -556,7 +556,7 @@ const courses = [
   {
     id: "uk-pharmacy-ucl", name: "Pharmacy MPharm",
     university: "University College London", country: "UK", degreeLevel: "MPharm", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
     grades: { aLevels: "AAB", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "665 at HL" },
     admissionTests: [],
     universityContext: {
@@ -634,7 +634,7 @@ const courses = [
   {
     id: "uk-law-edinburgh", name: "LLB Law",
     university: "University of Edinburgh", country: "UK", degreeLevel: "LLB", category: "law",
-    requirements: { essential: [], preferred: ["English"], useful: ["Economics","Philosophy"] },
+    requirements: { essential: [], preferred: [], useful: ["Economics","Philosophy"] },
     grades: { aLevels: "A*AA", ib: 39, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "666 at HL" },
     admissionTests: [],
     universityContext: {
@@ -1006,7 +1006,7 @@ const courses = [
     id: "uk-economics-bristol", name: "Economics BSc",
     university: "University of Bristol", country: "UK", degreeLevel: "BSc", category: "economics",
     requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Statistics"] },
-    grades: { aLevels: "A*AA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: null },
+    grades: { aLevels: "A*AA", ib: 38, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: null },
     admissionTests: [],
     universityContext: {
       tier: "world-top-100",
@@ -1236,7 +1236,7 @@ const courses = [
     admissionTests: ["LNAT"],
     // Subject requirements the engine cannot match on, in Glasgow's own words
     // (checked against the 2027 aLevel and ib rows by npm run validate).
-    subjectNote: { aLevels: "A-level Humanities at A", ib: "HL English at 6" },
+    subjectNote: { aLevels: "A-level Humanities at A" },
     universityContext: {
       tier: "world-top-100",
       intlFriendly: true,
@@ -1260,7 +1260,7 @@ const courses = [
   {
     id: "uk-engineering-glasgow", name: "Engineering (Mechanical) BEng/MEng",
     university: "University of Glasgow", country: "UK", degreeLevel: "MEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics"], useful: ["Chemistry"] },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Chemistry"] },
     grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced", "Physics"], ibHLNote: "666 at HL incl HL Maths (A&A) and Physics at 6 (BEng: 36 with 665)" },
     admissionTests: [],
     universityContext: {
@@ -1299,7 +1299,7 @@ const courses = [
   {
     id: "uk-medicine-standrews", name: "Medicine MBChB",
     university: "University of St Andrews", country: "UK", degreeLevel: "MBChB", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
     grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "666 at HL incl Chemistry + one of Biology/Maths/Physics" },
     admissionTests: ["UCAT"],
     universityContext: {
@@ -1442,7 +1442,7 @@ const courses = [
   {
     id: "uk-pharmacy-nottingham", name: "Pharmacy MPharm",
     university: "University of Nottingham", country: "UK", degreeLevel: "MPharm", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
     grades: { aLevels: "AAA", ib: 34, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "66 in HL Chemistry and a second HL science" },
     admissionTests: [],
     universityContext: {
@@ -1455,7 +1455,7 @@ const courses = [
   {
     id: "uk-medicine-birmingham", name: "Medicine MBChB",
     university: "University of Birmingham", country: "UK", degreeLevel: "MBChB", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
     grades: { aLevels: "AAA", ib: 32, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "666 at HL incl Chemistry and a second science" },
     admissionTests: ["UCAT"],
     universityContext: {
@@ -2413,8 +2413,8 @@ const courses = [
   {
     id: "sg-cs-nus", name: "Computer Science BComp",
     university: "National University of Singapore", country: "SG", degreeLevel: "BComp", category: "cs",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics"], useful: ["Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Prerequisite: pass in HL Mathematics (AA), Physics or Computer Science (mirrors the H2 requirement). NUS does not publish an indicative IB score profile." },
+    requirements: { essential: [], preferred: [], useful: ["Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: [], ibHLNote: "Prerequisite: pass in HL Mathematics (AA), Physics or Computer Science (mirrors the H2 requirement). NUS does not publish an indicative IB score profile." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2426,7 +2426,7 @@ const courses = [
   {
     id: "sg-engineering-nus", name: "Engineering (Electrical) BEng",
     university: "National University of Singapore", country: "SG", degreeLevel: "BEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard","Physics"], preferred: ["Mathematics_Advanced"], useful: ["Chemistry","Computer_Science"] },
+    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics"], useful: ["Chemistry","Computer_Science"] },
     grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Prerequisite: pass in HL Mathematics (AA); Physics recommended but not compulsory for Electrical Engineering. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
@@ -2439,7 +2439,7 @@ const courses = [
   {
     id: "sg-medicine-nus", name: "Medicine MBBS",
     university: "National University of Singapore", country: "SG", degreeLevel: "MBBS", category: "medicine",
-    requirements: { essential: ["Chemistry"], preferred: ["Biology","Physics"], useful: ["Mathematics_Standard"] },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Mathematics_Standard"] },
     grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Prerequisite: HL Chemistry plus HL Biology or Physics. No indicative IB score profile published." },
     admissionTests: ["UCAT (international/IB-forecast applicants only)"],
     universityContext: {
@@ -2480,8 +2480,8 @@ const courses = [
   {
     id: "sg-economics-nus", name: "Economics BSocSci",
     university: "National University of Singapore", country: "SG", degreeLevel: "BSocSci", category: "economics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "Very good H2 Mathematics pass (or SL/HL Maths equivalent) needed for the Economics major. No indicative IB score profile published." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Very good H2 Mathematics pass (or SL/HL Maths equivalent) needed for the Economics major. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2493,8 +2493,8 @@ const courses = [
   {
     id: "sg-business-nus", name: "Business Administration BBA",
     university: "National University of Singapore", country: "SG", degreeLevel: "BBA", category: "business",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Business","Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/C", hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "Mathematics prerequisite is modest: SL Mathematics pass suffices (A-Level equivalent is H1 Maths or O-Level Additional Maths). No indicative IB score profile published." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Business","Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/C", hkDse: null, ibHL: [], ibHLNote: "Mathematics prerequisite is modest: SL Mathematics pass suffices (A-Level equivalent is H1 Maths or O-Level Additional Maths). No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2506,8 +2506,8 @@ const courses = [
   {
     id: "sg-sciences-nus", name: "Science (Chemistry/Physics major) BSc (Hons)",
     university: "National University of Singapore", country: "SG", degreeLevel: "BSc", category: "sciences",
-    requirements: { essential: ["Chemistry"], preferred: ["Physics","Mathematics_Standard"], useful: ["Biology","Mathematics_Advanced"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "HL Chemistry (or Physics for the Physics major) expected for the intended major; bridging courses available if lacking. No indicative IB score profile published." },
+    requirements: { essential: [], preferred: [], useful: ["Biology","Mathematics_Advanced"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "HL Chemistry (or Physics for the Physics major) expected for the intended major; bridging courses available if lacking. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2532,8 +2532,8 @@ const courses = [
   {
     id: "sg-pharmacy-nus", name: "Pharmacy BPharm",
     university: "National University of Singapore", country: "SG", degreeLevel: "BPharm", category: "medicine",
-    requirements: { essential: ["Chemistry","Biology"], preferred: ["Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry","Biology"], ibHLNote: "Very good HL Chemistry required, plus HL Biology, Physics or Mathematics - Biology itself is not compulsory. No indicative IB score profile published." },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Very good HL Chemistry required, plus HL Biology, Physics or Mathematics - Biology itself is not compulsory. No indicative IB score profile published." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -2545,8 +2545,8 @@ const courses = [
   {
     id: "sg-cs-ntu", name: "Computer Science BComp (Hons)",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BComp", category: "cs",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics"], useful: ["Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAB/C (IGP 10th percentile, AY2025-26)", hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "Pass in HL Mathematics (AA or AI) plus a pass in one HL science/Computer Science; NTU publishes no IB total — admission is competitive well above minimums" },
+    requirements: { essential: [], preferred: [], useful: ["Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAB/C (IGP 10th percentile, AY2025-26)", hkDse: null, ibHL: [], ibHLNote: "Mathematics, or Physics or Computer Science, at Higher Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -2558,8 +2558,8 @@ const courses = [
   {
     id: "sg-maths-ntu", name: "Mathematical Sciences BSc",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BSc", category: "mathematics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced"], useful: ["Physics","Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: null },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Physics","Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "Mathematics at Higher Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -2584,8 +2584,8 @@ const courses = [
   {
     id: "sg-business-ntu", name: "Business BBus (Hons) (Nanyang Business School)",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BBus", category: "business",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Business","Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/A (indicative — IGP 10th percentile of A-Level applicants offered places, AY2025-26; 90th percentile BBC/B)", hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "NTU publishes no IB total; NBS subject prerequisite is minimal (Mathematics at H1/SL standard for NBS programmes) but admission is highly competitive" },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Business","Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/A (indicative — IGP 10th percentile of A-Level applicants offered places, AY2025-26; 90th percentile BBC/B)", hkDse: null, ibHL: [], ibHLNote: "Mathematics at Standard Level, and a good grade in English at Standard Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -2597,8 +2597,8 @@ const courses = [
   {
     id: "sg-medicine-ntu", name: "Medicine MBBS (LKCMedicine)",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "MBBS", category: "medicine",
-    requirements: { essential: ["Chemistry","Biology"], preferred: ["Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry", "Biology"], ibHLNote: "655 at HL" },
+    requirements: { essential: ["Chemistry"], preferred: [], useful: ["Physics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Chemistry at Higher Level, plus Biology or Physics at Higher Level. NTU publishes no IB total." },
     admissionTests: ["UCAT"], // verify
     universityContext: {
       tier: "world-top-25",
@@ -2610,8 +2610,8 @@ const courses = [
   {
     id: "sg-economics-ntu", name: "Economics BSocSci",
     university: "Nanyang Technological University", country: "SG", degreeLevel: "BSocSci", category: "economics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Statistics"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "NTU publishes no IB total; no HL subject prerequisite confirmed for Economics as of 2026-07-03" },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Statistics"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "A good grade in Mathematics at Standard Level, and in English at Standard Level. NTU publishes no IB total." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
@@ -3007,7 +3007,7 @@ const courses = [
   {
     id: "hk-sciences-hkust", name: "Science (Physics/Chemistry) BSc",
     university: "HKUST", country: "HK", degreeLevel: "BSc", category: "sciences",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics","Chemistry","Biology"], useful: ["Mathematics_Advanced"] },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Mathematics_Advanced"] },
     grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: [], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics plus one senior-level science (Physics for Group A physical sciences; Chemistry/Biology for Group B). IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus), indicative." },
     admissionTests: [],
     universityContext: {

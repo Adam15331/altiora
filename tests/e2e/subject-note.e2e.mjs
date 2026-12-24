@@ -1,7 +1,7 @@
 // @ts-check
 /* global localStorage, courses, assessmentFor, switchMode -- used only inside page.evaluate / addInitScript (run in the browser: top-level names of main.js and the data files) */
 // End-to-end: course.subjectNote. A subject requirement the engine cannot match on (Glasgow Law:
-// "A-level Humanities at A", IB "HL English at 6") shows on the card in the university's own words,
+// "A-level Humanities at A") shows on the card in the university's own words,
 // on every status and in place of the generic Law line. A note never turns a course green or red.
 // Run: npm run test:e2e  (playwright-core is a devDependency; set CHROMIUM_PATH if Chromium is not at /opt/pw-browsers/chromium)
 import { test, before, after } from 'node:test';
@@ -73,7 +73,7 @@ test('no humanities subject: the card quotes Glasgow\'s requirement instead of t
   assert.equal(r.status, 'amber');
   assert.deepEqual(r.lines, [], 'not the generic Law line too');
   assert.ok(r.text.includes(ukLine), r.text);
-  assert.match(r.label, /one subject rule to check/i);
+  assert.match(r.label, /subject requirement to confirm/i);
 });
 
 test('History at B: the requirement shows, and the card is not called a match', async () => {
@@ -83,9 +83,10 @@ test('History at B: the requirement shows, and the card is not called a match', 
   assert.ok(r.text.includes(ukLine), r.text);
 });
 
-test('IB: the card quotes the IB requirement', async () => {
+test('IB: Higher Level English is compared, not only quoted', async () => {
   const r = await glasgowLaw(STUDENTS.ib);
-  assert.ok(r.text.includes('The university’s page also asks for “HL English at 6”. Altiora can’t check this for you.'), r.text);
+  assert.match(r.label, /May be missing a required subject/i);
+  assert.match(r.text, /^This course seems to require English Literature or English Language at Higher Level, which you don’t take at that level\./);
 });
 
 test('a system with no subjectNote keeps the existing card', async () => {

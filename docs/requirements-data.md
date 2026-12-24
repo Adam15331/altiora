@@ -101,15 +101,28 @@ named one. Each rule says: take `take` of the subjects in `of`.
 | `when` | The rule only applies sometimes, in words ("if your school offers it"). |
 | `for` | Other-qualifications row only, and needed there: which of `SG_A_Level`, `HK_DSE` and `US_AP` the rule is about. |
 | `unclear` | Subjects a student can pick in Altiora that may or may not count, by name ("H1 Biology", "Combined Science"). Taking one makes it a question. |
+| `sl` | IB only: Standard Level counts too. `true` for any course at that level, or a list of the ones that do (`["Mathematics: Analysis and Approaches SL"]`). |
+| `ask` | What the student has to find out, as a sentence. Needed with `unclear` and `unconfirmed`. It leads the course's explanation while the rule is open. |
 | `quote` | Word for word from this row's own `sourceSnippet`. It must name every subject and grade in the rule. |
+| `read` | Instead of `quote`, where Altiora holds none: who read the page and when. The row must be "partial", so it is never red or green. |
+| `unconfirmed` | Instead of `quote`, where the page states the rule for another qualification, or asks for "a science" without saying which. Never "not met": always a question. |
 
 A rule with `also` or `when`, or a subject Altiora doesn't recognise, is never "not met": it becomes a question.
 Give Singapore A-Level, HKDSE or AP a rule only when the source covers that qualification, and never carry one over from A-Level or IB.
 HKU Medicine is the example: HKU states the rule for HKDSE, Singapore A-Level and AP separately, so each has its own.
 "Mathematics required, Further Mathematics preferred" needs no rule: use `subjects.required` and `subjects.preferred`.
-If the wording is unclear, add no rule. The course then keeps saying there is a rule to read. IB rules count Higher
-Level subjects only. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
+A choice the university requires is a rule, never `subjects.preferred`: a student without it would be told it was optional.
+If the wording is unclear, use `unclear` or `unconfirmed` with an `ask`. IB rules count Higher Level subjects only, unless
+they have `sl`. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
 (`compareRules`) compares it.
+
+A course reads as one of three things, and never as two (`tests/open-requirements.test.mjs`): a required subject is
+missing; something required is still to confirm (key `confirm`, amber, "Subject requirement to confirm"); or the
+subjects are met. Nothing positive about the subjects leads while one is open.
+
+The subject list is compared with a qualification only when its source covers it: the row names the qualification or
+says "equivalent", or its quote names none. Otherwise it is **borrowed** (`coversQualification` in
+`requirement-records.js`), and the course says the subjects aren't confirmed for the student's qualification.
 
 `notApplicable` means the official source was checked and the qualification
 is not an entry route (e.g. a graduate-entry law or medicine programme). It

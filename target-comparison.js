@@ -56,7 +56,7 @@
   /**
    * @typedef {'met' | 'not-met' | 'at-risk' | 'insufficient-data'} CheckStatus
    * @typedef {{key: string, requirementId: string, category: string, label: string, status: CheckStatus,
-   *   required: string, yours: string, sourceUrl: string, sourceLabel: string, lastChecked: string, gap: Gap | null}} Check
+   *   required: string, yours: string, sourceUrl: string, sourceLabel: string, lastChecked: string, gap: Gap | null, ask?: string}} Check
    * @typedef {{kind: 'grades', subjects: Array<{subject: string, have: string, need: string}>, named?: boolean}
    *   | {kind: 'points', have: number, need: number}
    *   | {kind: 'subject', code: string, name: string, higherLevel: boolean, from?: string[], take?: number}
@@ -65,7 +65,8 @@
    *   sourceUrl: string | null, sourceLabel: string | null, lastChecked: string | null}} Listed
    * @typedef {Listed & {text: string}} NotCompared
    * @typedef {{targetId: string, system: string | null, checks: Check[], unverified: Listed[], notCompared: NotCompared[],
-   *   provisional: Check[], counts: Record<CheckStatus, number>}} TargetResult
+   *   provisional: Check[], counts: Record<CheckStatus, number>, borrowed: boolean}} TargetResult
+   *   borrowed: the subjects come from a page about other qualifications, so nothing about them is confirmed
    */
 
   const STATUS_LABEL = /** @type {Record<CheckStatus, string>} */ ({
@@ -105,9 +106,9 @@
    * @param {any} r @param {string} part @param {string} label @param {CheckStatus} status
    * @param {string} required @param {string} yours @param {Gap | null} [gap] @returns {Check}
    */
-  const check = (r, part, label, status, required, yours, gap = null) => ({
+  const check = (r, part, label, status, required, yours, gap = null, ask = '') => ({
     key: `${r.id}#${part}`, requirementId: r.id, category: r.category, label, status, required, yours,
-    sourceUrl: r.sourceUrl, sourceLabel: r.sources?.[0]?.label ?? 'Source', lastChecked: r.lastChecked, gap,
+    sourceUrl: r.sourceUrl, sourceLabel: r.sources?.[0]?.label ?? 'Source', lastChecked: r.lastChecked, gap, ...(ask ? { ask } : {}),
   });
 
   /** @param {string[]} list */
@@ -215,8 +216,11 @@
    *   also  accepted too, but nothing Altiora can look for: a subject it has no code for, or a GCSE
    *   when  the rule only applies sometimes ("if your school offers it")
    *   for   the qualifications it is about, on the row that several share
-   *   unclear  the student's own subjects that may or may not count ("H1 Biology", "Combined Science")
-   * Either one turns "you don't have it" into a question, and so does a subject Altiora doesn't
+   *   unclear  the student's own subjects that may or may not count ("H1 Biology", "Design and Technology")
+   *   unconfirmed  where the rule was read, when that isn't the page for this qualification
+   *   sl    IB: Standard Level counts too, for every subject (true) or only for the ones named
+   *   ask   what the student needs to find out, in one or two sentences
+   * `also`, `when`, `unclear` and `unconfirmed` turn "you don't have it" into a question, and so does a subject Altiora doesn't
    * recognise: only a plain, complete rule can be not met.
    * @param {any} r @param {any} profile @param {string} system @param {Set<string>} hlCodes @param {Record<string, string>} codeOf @param {Check[]} checks
    */
@@ -232,18 +236,20 @@
         const own = codeOf[s], rank = Scales.rank(system, profile.predictedGrades?.[s]);
         // Higher maths stands in for maths only when maths isn't one of their subjects.
         const code = !rule.of.includes(own) && own === 'Mathematics_Advanced' && !names.some((/** @type {string} */ n) => codeOf[n] === 'Mathematics_Standard') ? 'Mathematics_Standard' : own;
-        if (!rule.of.includes(code) || (ib && !(satisfied.has(code) && isHigher(s)))) continue;
+        if (!rule.of.includes(code) || (ib && !(rule.sl === true || rule.sl?.includes(s) || (satisfied.has(code) && isHigher(s))))) continue;
         const had = best.get(code);
         if (!had || (rank >= 0 && (had.rank < 0 || rank < had.rank))) best.set(code, { subject: s, have: profile.predictedGrades?.[s] ?? '', rank });
       }
-      const mine = [...best.values()], text = Records.ruleText(rule, ib), open = !!(rule.also?.length || rule.when || unsure.length) || unknown;
-      const add = (/** @type {CheckStatus} */ status, /** @type {string} */ yours, /** @type {any} */ gap = null) => checks.push(check(r, `rule:${i}`, `Subject rule: ${text}`, status, text, yours, gap));
+      const mine = [...best.values()], text = Records.ruleText(rule, ib), open = !!(rule.also?.length || rule.when || rule.unconfirmed || unsure.length) || unknown;
+      // Its own question, where the rule is what leaves it open. A rule open only for some subjects asks only when one of them is taken.
+      const ask = rule.ask && (rule.unclear ? unsure.length : true) ? rule.ask : '';
+      const add = (/** @type {CheckStatus} */ status, /** @type {string} */ yours, /** @type {any} */ gap = null) => checks.push(check(r, `rule:${i}`, `Subject rule: ${text}`, status, text, yours, gap, ask));
       if (!names.length) { add('insufficient-data', 'No subjects entered'); continue; }
       const short = rule.take - mine.length;
       if (short > 0) {
         const have = joinAnd([...mine.map(m => m.subject), ...unsure]), left = rule.of.filter((/** @type {string} */ c) => !best.has(c));
         if (open) add('insufficient-data', `${have ? `You take ${have}` : 'None of these are in your subjects'}. Altiora can’t tell whether that’s enough`);
-        else add('not-met', have ? `You take ${have}` : 'None of these are in your subjects', { kind: 'subject', code: rule.of.length === 1 ? rule.of[0] : '', from: left, take: short, name: Records.ruleText({ ...rule, take: short, of: left, grades: undefined, also: undefined, when: undefined }, false, mine.length > 0), higherLevel: ib });
+        else add('not-met', have ? `You take ${have}` : 'None of these are in your subjects', { kind: 'subject', code: rule.of.length === 1 ? rule.of[0] : '', from: left, take: short, name: Records.ruleText({ ...rule, take: short, of: left, grades: undefined, also: undefined, when: undefined }, !!rule.sl, mine.length > 0, ib), higherLevel: ib && !rule.sl });
         continue;
       }
       if (!rule.grades?.length || scale?.predicted !== 'per-subject') { add('met', `You take ${joinAnd(mine.map(m => m.subject))}`); continue; }
@@ -252,7 +258,7 @@
       const need = [...rule.grades].sort((a, b) => Scales.rank(system, a) - Scales.rank(system, b));
       const low = graded.flatMap((m, k) => (m.rank > Scales.rank(system, need[k]) ? [{ subject: m.subject, have: m.have, need: need[k] }] : []));
       const yours = `Predicted ${joinAnd(graded.map(m => `${m.have} in ${m.subject}`))}`;
-      if (low.length && (rule.also?.length || rule.when)) add('insufficient-data', `${yours}. Altiora can’t tell whether something else you have counts`);
+      if (low.length && (rule.also?.length || rule.when || rule.unconfirmed || unsure.length)) add('insufficient-data', `${yours}. Altiora can’t tell whether something else you have counts`);
       else add(low.length ? 'not-met' : 'met', yours, low.length ? { kind: 'grades', subjects: low, named: true } : null);
     }
   }
@@ -283,7 +289,7 @@
   /**
    * @param {object} p
    * @param {{qualificationSystem?: string | null, subjects?: string[], predictedGrades?: any, currentGrades?: any, testPlans?: any[]}} p.profile
-   * @param {{id: string, admissionTestRelations?: Record<string, string>, requirements?: any, grades?: any, apRequirement?: any}} p.target
+   * @param {{id: string, admissionTestRelations?: Record<string, string>, requirements?: any, grades?: any, country?: string, apRequirement?: any}} p.target
    * @param {any[]} p.records             requirement-records.js records for the target
    * @param {Iterable<string>} [p.studentCodes]    subject codes of the student's subjects
    * @param {Iterable<string>} [p.studentHLCodes]  IB: subject codes taken at Higher Level
@@ -316,7 +322,7 @@
             if (system === 'US_AP') apConditions(target).forEach(text => notCompared.push({ ...listed(r), text }));
             compareSubjects(r, profile, /** @type {string} */ (system), codes, hlCodes, provisional);
             compareRules(r, profile, /** @type {string} */ (system), hlCodes, codeOf, provisional);
-          }
+          } else if (r.category === rule?.recordCategory) compareRules(r, profile, /** @type {string} */ (system), hlCodes, codeOf, provisional);
         }
         continue;
       }
@@ -335,17 +341,17 @@
       }
     }
     // With no checked row for the student's own qualification that lists subjects,
-    // the course's subject row says which ones it needs.
+    // the course's subject row says which ones it needs. A row written about other qualifications is only a sign of it.
     const own = rule ? records.find(r => r.category === rule.recordCategory) : null, prereq = (records ?? []).find(r => r.category === 'subjectPrerequisites');
     const ownLists = own && ['aLevel', 'ib'].includes(own.category) && (isVerified(own) || isPartly(own));
-    const essential = target?.requirements?.essential ?? [];
+    const essential = target?.requirements?.essential ?? [], borrowed = !!prereq && !ownLists && essential.length > 0 && !Records.coversQualification(prereq, system, target?.country);
     if (system && !ownLists && prereq && essential.length && (isVerified(prereq) || isPartly(prereq))) {
       const named = (/** @type {string} */ code) => (records ?? []).flatMap(r => Object.values(r.entry?.subjects ?? {}).flat()).find((/** @type {any} */ s) => s.code === code)?.name ?? code.replace(/_(Standard|Advanced)$/, '').replace(/_/g, ' ');
       compareSubjects({ ...prereq, entry: { subjects: { required: essential.map((/** @type {string} */ code) => ({ code, name: named(code) })) } } },
-        profile, '', codes, hlCodes, isVerified(prereq) ? checks : provisional, true);
+        profile, '', codes, hlCodes, isVerified(prereq) && !borrowed ? checks : provisional, true);
     }
     const counts = /** @type {Record<CheckStatus, number>} */ (Object.fromEntries(STATUSES.map(s => [s, checks.filter(c => c.status === s).length])));
-    return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts };
+    return { targetId: target.id, system, checks, unverified, notCompared, provisional, counts, borrowed };
   }
 
   const api = { compareTarget, STATUS_LABEL, STATUSES };
