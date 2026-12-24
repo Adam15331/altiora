@@ -10,8 +10,8 @@
  * block in index.html (between <!-- course-links:start --> and
  * <!-- course-links:end -->).
  *
- * The pages state nothing of their own: each embeds the app's Entry
- * requirements panel (requirements-view.js). See scripts/lib/course-pages.mjs.
+ * The pages state nothing of their own: each requirement is drawn
+ * by requirements-view.js, as inside Altiora. See scripts/lib/public-pages.mjs.
  *
  * Everything is built in memory first; nothing is written if any page fails.
  *
@@ -20,7 +20,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { ROOT, loadConfig, loadCourses, loadCycle } from './lib/requirements-io.mjs';
-import { appPieces, fileHash, writePages, replaceMarkedBlock } from './lib/site-pages.mjs';
+import { appPieces, writePages, replaceMarkedBlock } from './lib/site-pages.mjs';
 import { writeSitemap } from './lib/sitemap.mjs';
 import { buildModel, buildAll } from './lib/course-pages.mjs';
 
@@ -30,7 +30,7 @@ const { universityProfiles } = require(path.join(ROOT, 'data/university-profiles
 
 const config = loadConfig();
 const model = buildModel({ courses: loadCourses(), cycle: loadCycle(config.currentCycle), config, fieldProfiles, universityProfiles });
-const pages = buildAll(model, { pieces: appPieces(), pagesCssV: fileHash('course-pages.css') });
+const pages = buildAll(model, { pieces: appPieces() });
 
 // "N course pages": the build's own count of the pages it writes (courses/index.html is not one).
 const coursePageCount = pages.courses.size - 1;

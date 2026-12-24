@@ -27,11 +27,11 @@ test('every ?v= asset version in every page is the file content hash', () => {
 });
 
 test('syncAssetVersions rewrites stale versions and is idempotent', () => {
-  const stale = '<script src="main.js?v=1"></script><link href="../styles.css?v=2">'
+  const stale = '<script src="main.js?v=1"></script><link href="../design.css?v=2">'
     + '<meta content="https://usealtiora.com/og-image.png?v=3">';
   const synced = syncAssetVersions(stale);
   assert.ok(synced.includes(`main.js?v=${fileHash('main.js')}`));
-  assert.ok(synced.includes(`../styles.css?v=${fileHash('styles.css')}`));
+  assert.ok(synced.includes(`../design.css?v=${fileHash('design.css')}`));
   assert.ok(synced.includes(`https://usealtiora.com/og-image.png?v=${fileHash('og-image.png')}`));
   assert.equal(syncAssetVersions(synced), synced);
 });

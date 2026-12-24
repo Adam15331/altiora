@@ -24,7 +24,7 @@
   const check = (attrs, title, meta = '', more = '') => `<label class="alt-check"${more ? ` ${more}` : ''}><input type="checkbox" ${attrs}><span><span class="alt-row__title">${esc(title)}</span>${meta ? `<span class="alt-meta">${esc(meta)}</span>` : ''}</span></label>`;
   const row = (...parts) => `<div class="alt-fields__row">${parts.join('')}</div>`;
   const save = text => `<button type="submit" class="alt-action">${esc(text)}</button>`;
-  const err = '<p class="alt-error achv__error hidden" role="alert"></p>';
+  const err = '<p class="alt-error hidden" role="alert"></p>';
   // A button that opens its form in place.
   const add = (text, body, attrs, { open = false, main = false } = {}) => `<details class="alt-add" ${attrs}${open ? ' open' : ''}><summary class="alt-action alt-action--small${main ? '' : ' alt-action--quiet'}">${esc(text)}</summary><div class="alt-add__body">${body}</div></details>`;
   const list = (body, attrs = '') => `<ul class="alt-rows"${attrs ? ` ${attrs}` : ''}>${body}</ul>`;

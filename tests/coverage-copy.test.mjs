@@ -110,8 +110,8 @@ test('"N courses" counts distinct courses: one course listed under two fields co
   assert.ok(read('llms.txt').includes(`The dataset holds ${f.records} course records for ${f.total} courses: a course listed under two fields has a record under each`));
   // University pages use the same count.
   const trinity = courses.filter(c => c.university === 'Trinity College Dublin');
-  assert.match(read('universities/trinity-college-dublin.html'), new RegExp(`Entry requirements for the ${distinctCourseCount(trinity)} courses Altiora holds at Trinity College Dublin`));
-  assert.match(read('universities/index.html'), new RegExp(`Trinity College Dublin</a> <span class="cp-muted">· ${distinctCourseCount(trinity)} courses<`));
+  assert.match(read('universities/trinity-college-dublin.html'), new RegExp(`${distinctCourseCount(trinity)} courses on Altiora</p>`));
+  assert.match(read('universities/index.html'), new RegExp(`Trinity College Dublin<small>${distinctCourseCount(trinity)} courses<`));
 });
 
 test('the landing browse link and courses/index.html say "N course pages", the number of pages built', () => {
@@ -119,7 +119,7 @@ test('the landing browse link and courses/index.html say "N course pages", the n
   assert.ok(pages > 0);
   assert.ok(read('index.html').includes(`Browse entry requirements on ${pages} course pages at `));
   const idx = read('courses/index.html');
-  assert.ok(idx.includes(`<p class="fo__desc">${pages} course pages at `));
+  assert.ok(idx.includes(`<p class="alt-text alt-lead">${pages} course pages at `));
   assert.ok(idx.includes(`content="Entry requirements on ${pages} course pages at `));
   assert.doesNotMatch(idx + read('index.html'), /\d+ courses at \d+ universities/);
 });

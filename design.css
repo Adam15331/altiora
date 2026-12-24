@@ -1,11 +1,10 @@
 /* Altiora: design.css. The shared parts of the approved redesign: type, buttons, links, the forest panel,
  * rows, status labels, disclosure, fields, focus and motion. Values come from the --alt-* set in tokens.css.
  *
- * Nothing here touches a screen that hasn't moved over: every rule needs an alt- class, and the element
- * defaults (focus, links, reduced motion) apply only inside .alt-page. */
+ * Every page loads this. What only the Check my subjects page needs is in app.css; the public pages' own parts are in pages.css. */
 
 .alt-page { color: var(--alt-forest); background: var(--alt-paper); font: 1rem/1.5 var(--alt-reading); -webkit-font-smoothing: antialiased; }
-.alt-page :focus-visible, .alt-bar :focus-visible, .alt-tray :focus-visible, .alt-stepbar :focus-visible { outline: 3px solid var(--alt-ring, var(--alt-focus)) !important; outline-offset: 3px !important; }   /* over the older screens' ring in styles.css */
+.alt-page :focus-visible, .alt-bar :focus-visible, .alt-tray :focus-visible, .alt-stepbar :focus-visible { outline: 3px solid var(--alt-ring, var(--alt-focus)) !important; outline-offset: 3px !important; }
 .alt-shell { width: min(90%, var(--alt-content)); margin-inline: auto; }
 
 /* ─── Type ─── */
@@ -132,20 +131,19 @@ body:has(> .alt-bar) { --bar-h: 77px; }
 }
 @media print { .alt-bar, .alt-skip { display: none !important; } }
 
-/* The pages inside a place. The buttons keep their old names while the screens under them move over. */
-.alt-sub { background: none; }
+/* The pages inside a place. */
 .alt-sub.stage-bar { margin-bottom: 28px; padding: 0 0 14px; border-bottom: 1px solid var(--alt-line); }
 .alt-sub .section-nav { gap: 6px; margin: 0; }
-.alt-sub :is(.stage-tool, .shortlist-link) { gap: 0; white-space: pre-wrap; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--alt-forest); font: 500 var(--alt-small)/1.2 var(--alt-reading); letter-spacing: 0; text-transform: none; }
-.alt-sub .stage-tool[aria-current="page"], .alt-sub :is(.stage-tool, .shortlist-link):hover { border-color: transparent; color: var(--alt-forest); }
+.alt-sub .stage-tool { gap: 0; white-space: pre-wrap; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--alt-forest); font: 500 var(--alt-small)/1.2 var(--alt-reading); letter-spacing: 0; text-transform: none; }
+.alt-sub .stage-tool[aria-current="page"], .alt-sub .stage-tool:hover { border-color: transparent; color: var(--alt-forest); }
 .alt-sub .stage-tool[aria-current="page"] { background: var(--alt-active); }
-@media (hover: hover) { .alt-sub :is(.stage-tool, .shortlist-link):hover { background: var(--alt-active); } }
+@media (hover: hover) { .alt-sub .stage-tool:hover { background: var(--alt-active); } }
 .alt-sub .stage-tool[aria-current="page"] { font-weight: 600; }
 @media (max-width: 810px) {
   .alt-sub .section-nav { gap: 2px 0; width: calc(100% + 16px); max-width: none; margin-inline: -8px; }
-  .alt-sub :is(.stage-tool, .shortlist-link) { flex: none; padding-inline: 8px; font-size: var(--alt-label); }
+  .alt-sub .stage-tool { flex: none; padding-inline: 8px; font-size: var(--alt-label); }
 }
-@media (max-width: 370px) { .alt-sub :is(.stage-tool, .shortlist-link) { padding-inline: 6px; } }
+@media (max-width: 370px) { .alt-sub .stage-tool { padding-inline: 6px; } }
 
 /* What a change did, over the bottom of the page. */
 .alt-note { position: fixed; left: 50%; bottom: calc(var(--tabs-h, 0px) + 14px); z-index: 60; width: min(520px, calc(100vw - 28px)); max-height: 45vh; overflow: auto; transform: translateX(-50%); padding: 16px 18px 12px; border: 1px solid var(--alt-outline); border-radius: var(--alt-radius-field); background: var(--alt-raised); color: var(--alt-forest); font: 400 var(--alt-small)/1.45 var(--alt-reading); box-shadow: 0 10px 30px #133f3426; }
@@ -267,14 +265,12 @@ body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none;
 .alt-basis p { margin: 0 0 6px; }
 .alt-pick { display: grid; gap: 6px; min-width: 0; font: 600 var(--alt-small)/1.4 var(--alt-reading); }
 .alt-pick__box { position: relative; display: block; }
-:is(.alt-pick__box, .select-wrap):focus-visible { border-radius: var(--alt-radius-field); }   /* where refocus() puts the focus on an iPhone */
+.alt-pick__box:focus-visible { border-radius: var(--alt-radius-field); }   /* where refocus() puts the focus on an iPhone */
 .alt-pick__box::after { content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border: solid var(--alt-forest); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 .alt-pick select { width: 100%; padding-right: 40px; appearance: none; -webkit-appearance: none; text-overflow: ellipsis; }
 
 h3.alt-meta { font-family: var(--alt-reading); }
 .alt-wide :is(h1, h2, h3, h4) { color: var(--alt-forest); }
-.alt-wide .card-ib-hl { display: inline; font: 400 var(--alt-small)/1.5 var(--alt-reading); }
-.alt-wide .card-ib-chip { padding: 0; border: 0; background: none; color: var(--alt-muted); font: 400 var(--alt-small)/1.5 var(--alt-reading); letter-spacing: 0; }
 
 /* One course on its own page. */
 .alt-one .alt-fit { gap: 12px; font: 400 clamp(1.5rem, 3vw, 2.1rem)/1.2 var(--alt-display); letter-spacing: -.02em; }
@@ -386,43 +382,9 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .alt-profile .alt-text { flex: 1 1 240px; }
 .alt-profile strong { color: var(--alt-forest); font-weight: 600; }
 .alt-edit { padding: 18px 0; border-bottom: 1px solid var(--alt-line); }
-/* The grade and subject editor, here and as a question of its own. The parts are main.js's. */
-:is(.alt-edit, .alt-ask) :is(.grade-input-section, .subject-picker-section) { margin: 0; padding: 0; border: 0; background: none; }
-:is(.alt-edit, .alt-ask) :is(.control-label, .grade-setall__label) { font: 600 1.05rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; color: var(--alt-forest); }
-:is(.alt-edit, .alt-ask) :is(.grade-setall__label, .grade-pair__subject) { font: 500 1rem/1.4 var(--alt-reading); color: var(--alt-forest); }
-:is(.alt-edit, .alt-ask) :is(.grade-input-help, .grade-input-note, .grade-incomplete, .grade-conversion-hint, .grade-rows__empty, .count-badge, .picker-hint-inline, .grade-option-label) { padding: 0; border: 0; background: none; font: 400 var(--alt-small)/1.5 var(--alt-reading); letter-spacing: 0; text-transform: none; color: var(--alt-body); }
-:is(.alt-edit, .alt-ask) :is(.grade-input-header, .grade-input-header__actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; }
-:is(.alt-edit, .alt-ask) .grade-input-header { justify-content: space-between; margin-bottom: 10px; }
-:is(.alt-edit, .alt-ask) .grade-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 36px; margin: 0; }
-:is(.alt-edit, .alt-ask) .grade-pair { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--alt-line); }
-:is(.alt-edit, .alt-ask) .grade-setall { display: flex; align-items: center; gap: 10px; }
-:is(.alt-edit, .alt-ask) :is(.grade-inline-select, .grade-number-input, .subject-filter-input) { min-height: 44px; padding: 8px 14px; border: 1px solid var(--alt-field-line); border-radius: var(--alt-radius-field); background-color: var(--alt-raised); color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading); }
-:is(.alt-edit, .alt-ask) .grade-inline-select { width: 84px; }
-:is(.alt-edit, .alt-ask) .subject-filter-input { width: 100%; }
-:is(.alt-edit, .alt-ask) :is(.subject-summary__edit, .clear-subjects-btn) { min-height: 44px; padding: 8px 16px; border: 1px solid var(--alt-outline); border-radius: 99px; background: none; color: var(--alt-forest); font: 600 1rem/1.3 var(--alt-reading); letter-spacing: 0; text-transform: none; }
-:is(.alt-edit, .alt-ask) :is(.subject-summary__edit, .clear-subjects-btn):hover { background: var(--alt-active); }
-:is(.alt-edit, .alt-ask) .subject-picker-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 18px 0 12px; }
-.alt-edit--new > .grade-input-section, .alt-ask:not(:has(.subject-chip.selected)) .grade-input-section, .alt-ask #gradeEditSubjects { display: none; }
-.alt-ask .grade-input-section { margin-top: 28px; }
-:is(.alt-edit, .alt-ask) .subject-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: none; -webkit-mask-image: none; mask-image: none; margin-top: 12px; padding: 0; border: 0; overflow: visible; }
-:is(.alt-edit, .alt-ask) .subject-chip { max-width: 100%; min-height: 46px; white-space: normal; padding: 8px 15px; border: 1px solid var(--alt-outline); border-radius: 99px; background: var(--alt-raised); color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading); letter-spacing: 0; }
-:is(.alt-edit, .alt-ask) .subject-chip:is(:hover, .selected) { border-color: var(--alt-sage); background: var(--alt-active); color: var(--alt-forest); }
-.alt-course .alt-more__body summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; margin: 0; padding: 8px 28px 8px 0; font: 600 1rem/1.4 var(--alt-reading); color: var(--alt-forest); }
-.alt-course .alt-more__body summary svg { position: absolute; right: 6px; }
+.alt-course .alt-more__body summary { gap: 4px 10px; min-height: 44px; margin: 0; padding: 8px 0; font: 600 1rem/1.4 var(--alt-reading); color: var(--alt-forest); }
 .alt-course .alt-more__body > * + * { margin-top: 12px; }
 .alt-course .alt-more__body details { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--alt-line); }
-/* Evidence reads as lines of a list: no boxes, no indents, one size of text. */
-.alt-inner .reqs__badge--partial, .alt-inner .reqs__cycle { background: none; box-shadow: inset 0 0 0 1px currentColor; }   /* a caution, without the old yellow */
-.alt-inner :is(.reqs__meta, .reqs__label, .reqs__body, .reqs__note) { padding-inline: 0; }
-.alt-inner .reqs__meta { padding-block: 0; border: 0; font-size: var(--alt-small); }
-.alt-inner .reqs__label { padding-block: 12px 2px; font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; }
-.alt-inner .reqs__list { gap: 0 36px; margin: 0; }
-.alt-inner .reqs__row { padding-bottom: 14px; border: 0; border-top: 1px solid var(--alt-line); border-radius: 0; overflow: visible; }
-.alt-inner :is(.reqs__value, .reqs__items) { font-size: 1rem; line-height: 1.55; }
-.alt-inner .reqs__body { padding-block: 0; }
-.alt-inner :is(.reqs__note, .reqs__recorded, .reqs__foot, .card-uni-note, .card-field-core) { border: 0; font: 400 var(--alt-small)/1.5 var(--alt-reading); color: var(--alt-body); }
-.alt-inner .card-ib-chip { height: auto; border-radius: 99px; font: 500 var(--alt-label)/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; }
-.alt-course :is(.card-more__guide-link, .applying-task__link) { min-height: 44px; }
 .alt-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 16px 0 20px; }
 .alt-filters .alt-pick { flex: 0 1 250px; }
 .alt-beyond { margin-top: 10px; }
@@ -581,7 +543,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .alt-step-page .alt-top .alt-meta { margin-top: 10px; }
 .alt-step-page > :is(.alt-inner, [data-evidence], [data-outcome-done]) { margin-bottom: 24px; }
 .alt-step-page > .alt-inner:empty { display: none; }
-.alt-step-page > .alt-inner > * + :is(.achv__form, .achv__label, form, .fo-btn, .home-next__actions, .card-uni-note) { margin-top: 20px; }
+.alt-step-page > .alt-inner > * + :is(form, .alt-fields, .alt-action, .alt-answers) { margin-top: 20px; }
 .alt-step-page > .alt-answers { margin: 20px 0 8px; }
 .alt-step-page > .alt-focus { margin: 0 0 28px; padding: clamp(1.5rem, 3vw, 2.25rem); }
 .alt-step-page > .alt-focus .alt-subheading { font-size: clamp(1.6rem, 2.4vw, 2.2rem); color: #fff; }
@@ -776,31 +738,6 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   .alt-lines > div { grid-template-columns: 1fr; gap: 2px; }
 }
 
-/* ─── Forms and cards from the older pages, inside the new ones ───
- * For Home, My plan's folded forms and the step pages. Your profile and the printed summary still use the older rules in styles.css. */
-:is(.alt-home, .alt-plan, .alt-inner) {
-  --ce-bg: var(--alt-paper); --ce-surface: var(--alt-paper); --ce-ink: var(--alt-forest); --ce-ink-60: var(--alt-muted); --ce-hairline: 1px solid var(--alt-line); --ce-accent: var(--alt-active);
-  --ce-font-display: var(--alt-display); --ce-font-mono: var(--alt-reading); --ce-font-body: var(--alt-reading);
-  --font-display: var(--alt-display); --font-sans: var(--alt-reading); --font-mono: var(--alt-reading);
-  --color-text-primary: var(--alt-forest); --color-text-secondary: var(--alt-body); --color-text-tertiary: var(--alt-muted); --color-border: var(--alt-line); --color-surface: var(--alt-raised);
-  --text-xs: var(--alt-label); --text-sm: var(--alt-small);
-}
-.alt-home .home-card__title, .alt-inner .home-card__title { font: 600 1.1rem/1.4 var(--alt-reading); letter-spacing: 0; }
-.alt-inner .home-card { margin: 0 0 24px; padding: 0; border: 0; background: none; }
-.alt-inner .achv__form { max-width: 720px; margin: 0; padding: 0; border: 0; background: none; }
-.alt-inner .achv__form-row { display: flex; flex-flow: row wrap; gap: 16px; }
-.alt-inner .card-uni-info > summary { min-height: 44px; }
-.alt-inner .applying-task__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: 400 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.alt-inner .achv__label { min-width: 0; font: 500 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; color: var(--alt-forest); }
-.alt-inner .achv__form-row > .achv__label { flex: 1 1 180px; }
-.alt-inner .achv__opt { font-weight: 400; color: var(--alt-muted); }
-.alt-inner .achv__input, .alt-inner .achv__select { width: 100%; }
-:is(.alt-home, .alt-inner) :is(.home-next__btn, .fo-btn) { min-height: var(--alt-tap); padding: .75rem 1.5rem; border: 1px solid var(--alt-outline); border-radius: 99px; background: transparent; color: var(--alt-forest); font: 600 1rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; transition: background-color var(--alt-quick), transform var(--alt-quick) var(--alt-ease); }
-:is(.alt-home, .alt-inner) :is(.home-next__btn, .fo-btn):hover { background: var(--alt-active); }
-:is(.alt-home, .alt-inner) :is(.home-next__btn--primary, .fo-btn--primary) { border-color: transparent; background: var(--alt-forest); color: #fff; }
-:is(.alt-home, .alt-inner) :is(.home-next__btn--primary, .fo-btn--primary):hover { background: var(--alt-forest-hover); }
-:is(.alt-home, .alt-inner) :is(.achv__input, .achv__select, .achv__textarea) { min-height: var(--alt-tap); border: 1px solid var(--alt-field-line); border-radius: var(--alt-radius-field); font-size: 1rem; }
-
 @media (max-width: 810px) {
   .alt-plan > .alt-section { margin-bottom: 6px; }
   .alt-seg { padding-inline: 14px; }
@@ -845,7 +782,6 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .pf-done { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; }
 .pf-done input { width: 22px; height: 22px; accent-color: var(--alt-forest); }
 .pf .alt-rows + .alt-fields { margin-top: 26px; }
-.pf .achv-card__btn { min-height: 44px; }
 .pf .alt-text + .alt-fields { margin-top: 18px; }
 .pf-data .alt-rows > li { border-bottom: 1px solid var(--alt-line); }
 .pf-data .alt-link--tap { width: 100%; min-height: 54px; }
@@ -892,6 +828,11 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .sum__subjects + .alt-text { margin-top: 12px; }
 .sum__courses li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 28px; padding: 16px 0; border-bottom: 1px solid var(--alt-line); }
 .sum__courses li:first-child, .sum__tests li:first-child { padding-top: 4px; }
+.sum__group { margin-top: 26px; }
+.sum__part > .alt-subheading + .sum__group { margin-top: 0; }
+.sum__group > h3 { margin: 0 0 4px; font: 600 1.1rem/1.35 var(--alt-reading); color: var(--alt-forest); }
+.sum__group > .alt-text { margin-bottom: 12px; }
+.sum__group .alt-status { font-size: inherit; white-space: nowrap; }
 .sum__offer { max-width: 11em; margin: 0; text-align: right; overflow-wrap: anywhere; }
 .sum__offer .alt-meta { display: block; }
 .sum__offer strong { font: 400 1.4rem/1.2 var(--alt-display); }
@@ -915,9 +856,10 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 
 /* On paper: the page alone, in points, with white behind it. A line never splits, and a heading stays with what follows. */
 @media print {
-  @page { margin: 14mm 16mm; }
+  @page { margin: 13mm 16mm; }
   .alt-foot, .stage-bar, .toast, .sum__bar, .sum__after { display: none !important; }
   html, body, main, .content { background: #fff !important; }
+  body:has(.sum) { padding: 0 !important; margin: 0; }   /* the phone's bottom menu takes no room on paper */
   body:has(.sum) :is(main, .content, .panel, .sum) { display: block; max-width: none; min-height: 0; margin: 0; padding: 0; }
   .sum { font-size: 9.5pt; line-height: 1.4; animation: none; }
   .sum__page { padding: 0; border-radius: 0; background: none; box-shadow: none; }
@@ -931,18 +873,21 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   .sum__name { display: block; margin: 14pt 0 0; padding-bottom: 3pt; border-bottom: .5pt solid var(--alt-outline); color: var(--alt-muted); }
   .sum__facts { grid-template-columns: repeat(4, auto); justify-content: space-between; margin-top: 12pt; padding: 0 0 10pt; border-top: 0; }
   .sum__subjects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .sum__part { margin-top: 13pt; }
+  .sum__part { margin-top: 12pt; }
   .sum__part > .alt-subheading { margin-bottom: 5pt; }
-  .sum__courses li, .sum__tests li { padding: 6pt 0; }
+  .sum__group { margin-top: 10pt; }
+  .sum__group > h3 { margin-bottom: 1pt; font-size: 10.5pt; }
+  .sum__group > .alt-text { margin-bottom: 2pt; break-after: avoid; }
+  .sum__courses li, .sum__tests li { padding: 5pt 0; }
+  .sum__tests .alt-meta a { display: none; }   /* a link means nothing on paper: the line below says where to confirm */
   .sum__tests li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .sum__subjects li, .sum__talk li { padding: 4pt 0; }
   .sum__talk { margin-top: 2pt !important; }
-  .sum__talk li { max-width: none; }
+  .sum :is(.sum__talk li, .alt-text) { max-width: none; }
   .sum__foot { margin-top: 10pt; padding-top: 6pt; }
   .sum a { color: inherit; text-decoration: none; }
   .sum :is(li, .sum__head, .sum__foot, .sum__facts) { break-inside: avoid; }
-  .sum :is(h2, h3, [data-recommendation]) { break-after: avoid; }
+  .sum :is(h2, h3, h4, [data-recommendation]) { break-after: avoid; }
   .sum :is(.sum__part--whole, .sum__end) { break-inside: avoid; }
-  .sum .sum__part .card-ib-hl { margin: 0; }
-  .sum__part > .alt-subheading + * > li:first-child { break-before: avoid; }
+  .sum__part > .alt-subheading + * > li:first-child, .sum__group li:first-child { break-before: avoid; }
 }

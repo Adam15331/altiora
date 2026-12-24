@@ -48,7 +48,8 @@
    *   open: the course requires something about subjects that Altiora can't settle. has: the required subjects they do take
    * @typedef {{state: 'meets' | 'close' | 'below' | 'unknown', reason: '' | 'no-grades' | 'few-grades' | 'whole' | 'unchecked' | 'no-offer', offer: string, yours: string, short: {subjects: number, steps: number} | null, boundary?: boolean, asks?: string, part?: boolean, named: Array<{subject: string, have: string, need: string}>, sure: boolean}} Grades
    * @typedef {{level: 'verified' | 'partly' | 'unchecked', forYear: number | null, yourYear: number | null, sameYear: boolean | null, text: string, lastChecked: string | null}} Confidence
-   * @typedef {{courseId: string, key: Key, tone: string, icon: string, label: string, subjects: Subjects, grades: Grades, extras: Extra[], confidence: Confidence, sentences: string[], explanation: string,
+   * @typedef {{kind: string, text: string, pieces?: Array<{kind: string, text: string}>}} Part  `pieces`: the same, in smaller parts
+   * @typedef {{courseId: string, key: Key, tone: string, icon: string, label: string, subjects: Subjects, grades: Grades, extras: Extra[], confidence: Confidence, parts: Part[], sentences: string[], explanation: string,
    *   checks: {offer: any, subjects: any[], tests: any[]}}} Assessment
    */
 
@@ -57,7 +58,7 @@
   //   green  confirmed for the student's own entry year, and met
   //   red    confirmed for the student's own entry year, and an essential subject isn't taken
   //   amber  everything in between: a grade short, a possible gap, or something not confirmed
-  /** @type {Record<Key, {tone: string, icon: string, group: string}>} tone: a card-status modifier in styles.css */
+  /** @type {Record<Key, {tone: string, icon: string, group: string}>} tone: an .alt-status modifier in design.css */
   const KINDS = {
     // A group holds fully and partly checked courses, so its name says “look”. Each course says how sure it is.
     fits:     { tone: 'green', icon: '✓', group: 'Your subjects and grades look right' },
@@ -246,9 +247,12 @@
       : sameYear === false ? `These requirements are for ${forYear} entry${level === 'partly' ? ', and some details aren’t confirmed' : ''}. ${/** @type {number} */ (forYear) < /** @type {number} */ (entryYear) ? `The ones for ${entryYear}, when you’d start, haven’t been checked yet.` : `You’d start in ${entryYear}, so ask which ones apply to you.`}`
       : level === 'partly' ? `Some of the details${forYear ? ` for ${forYear} entry` : ''} aren’t confirmed yet, so check the official page.`
       : `Checked on the university’s page${forYear ? ` for ${forYear} entry` : ''}.`;
-    if (level === 'partly' && !years.length && deciding.some(r => r.entry?.entryYearUnknown)) confidence.text = 'The university’s page doesn’t say which entry year this is for, so check it before you rely on it.';
+    const undated = level === 'partly' && !years.length && deciding.some(r => r.entry?.entryYearUnknown);
+    if (undated) confidence.text = 'The university’s page doesn’t say which entry year this is for, so check it before you rely on it.';
     // A missing subject the page asks of the student's own qualification is confirmed, whatever the rest is.
-    if (result?.borrowed && level === 'partly' && !(subjects.state === 'missing' && subjects.sure)) confidence.text = `The subjects come from what the university asks of students with other qualifications${forYear ? ` for ${forYear} entry` : ''}. Altiora hasn’t confirmed them for yours, so ask the university.`;
+    // Both are about one course alone, so several courses together still say them for each (together()).
+    const borrowed = !!result?.borrowed && level === 'partly' && !(subjects.state === 'missing' && subjects.sure);
+    if (borrowed) confidence.text = `The subjects come from what the university asks of students with other qualifications${forYear ? ` for ${forYear} entry` : ''}. Altiora hasn’t confirmed them for yours, so ask the university.`;
 
     /* ── One label ── */
     /** @type {Key} */
@@ -275,7 +279,8 @@
     const known = key !== 'fits' || (certain && sameYear !== false && !above.length), tone = !known ? 'amber' : KINDS[key].tone;
 
     /* ── In plain words ── */
-    /** @type {string[]} */ const say = [];
+    /** The sentences, each with the job it does, so several courses can be described together (together()). @type {Part[]} */ const parts = [];
+    const say = { push: (/** @type {string[]} */ ...t) => { t.forEach(text => parts.push({ kind: 'other', text })); } }, tell = (/** @type {string} */ kind, /** @type {string} */ text, /** @type {Array<{kind: string, text: string}>} */ pieces = []) => { parts.push({ kind, text, pieces }); };
     const mine = grades.yours.replace(/^Predicted /, '').replace(/;.*$/, '').replace(/ \(\d needed\)$/, '');
     const total = rule?.predicted === 'total', published = boundary ? indicative : `the published ${first ? `${first} ` : ''}offer`;
     const beyond = above.map((/** @type {any} */ x) => `${x.for} (${x.need})`).join(' or ');
@@ -294,7 +299,7 @@
     if (!hasSubjects) say.push('Add the subjects you take, and Altiora can compare them with this course.');
     else if (subjects.state === 'missing') {
       say.push(`${key === 'gap' && subjects.sure ? `For ${forYear} entry, this course requires` : `This course ${subjects.sure ? 'requires' : 'seems to require'}`} ${joinAnd(subjects.missing)}, which you ${instead ? 'don’t take' : subjects.missing.some(m => / at Higher Level$/.test(m)) ? 'don’t take at that level' : 'don’t take'}.${instead ? ` You take ${instead}, which isn’t the one it asks for.` : ''} Ask the university or your school about it before you plan around this course.`);
-      if (gradeClause) say.push(`${cap(gradeClause)}.`);
+      if (gradeClause) tell('grades', `${cap(gradeClause)}.`);
     } else {
       const start = subjects.open ? '' : subjects.state === 'met' ? (subjects.sure ? 'Your subjects are suitable for this course' : 'Your subjects look suitable for this course') : none ? 'This course doesn’t list any required subjects' : '';
       const ask = subjects.state === 'level' ? `This course requires ${joinAnd(subjects.level)}. You take the subject, but Altiora hasn’t checked which level counts for your qualification, so ask the university.` : '';
@@ -305,7 +310,11 @@
       else if (guide) say.push('Altiora hasn’t compared your subjects with this course. Read what it suggests under Entry requirements.');
       if (note) say.push(extras[extras.length - 1].text);
       if (subjects.open && has.length) say.push(`You take ${joinAnd(has)}, which it ${subjects.sure ? 'requires' : 'seems to require'}.`);
-      say.push(...(beside && start ? [`${start}.`] : []), gradeClause ? (start && !beside ? `${start}, ${grades.state === 'below' && offer?.status === 'not-met' ? 'but' : 'and'} ${gradeClause}.` : `${cap(gradeClause)}.`) : start ? `${start}.` : subjects.open || guide ? '' : 'Altiora hasn’t checked which subjects this course needs.');
+      const joined = !!gradeClause && !!start && !beside;
+      if (beside && start) tell('subjects', `${start}.`);
+      if (joined) tell('fit', `${start}, ${grades.state === 'below' && offer?.status === 'not-met' ? 'but' : 'and'} ${gradeClause}.`, [{ kind: 'subjects', text: `${start}.` }, { kind: 'grades', text: `${cap(gradeClause)}.` }]);
+      else if (gradeClause) tell('grades', `${cap(gradeClause)}.`);
+      else say.push(start ? `${start}.` : subjects.open || guide ? '' : 'Altiora hasn’t checked which subjects this course needs.');
     }
     if (boundary && gradeClause) say.push(`${offer?.status === 'not-met' ? '' : `Reaching ${total ? 'it' : 'them'} isn’t an offer. `}Admission is competitive and considers other factors.`);
     const askFor = (/** @type {any} */ c, /** @type {string} */ who) => `${who} also asks for ${c.required}. Altiora only has your predicted total, so add your current Higher Level grades to compare them.`;
@@ -338,14 +347,55 @@
     const need = [tests.length ? `for ${tests.length === 1 ? `an admissions test (${tests[0]})` : `admissions tests (${joinAnd(/** @type {string[]} */ (tests))})`}` : '',
       interview && !interview.some ? 'for an interview' : '', portfolio && !/optional/i.test(portfolio) ? 'a portfolio' : ''].filter(Boolean);
     if (hasSubjects && maybe) say.push(maybe);
-    if (hasSubjects && need.length) say.push(`You would also need to prepare ${joinAnd(need).replace(/ and for an interview/, ' and an interview')}.`);
+    if (hasSubjects && need.length) tell('prepare', `You would also need to prepare ${joinAnd(need).replace(/ and for an interview/, ' and an interview')}.`, [{ kind: 'prepare', text: `Also needs ${joinAnd([.../** @type {string[]} */ (tests), ...(interview && !interview.some ? ['an interview'] : []), ...(portfolio && !/optional/i.test(portfolio) ? ['a portfolio'] : [])])}.` }]);
     if (conditions.some(t => !scored || !t.startsWith('Higher Level grades: ')) && ['meets', 'close'].includes(grades.state)) say.push(rules.length ? 'Read its full conditions on the official page too.' : 'It also sets conditions Altiora can’t compare, so read them on the official page.');
-    if (hasSubjects && !(level === 'unchecked' && !gradeClause && grades.reason === 'unchecked' && subjects.state === 'unknown')) say.push(confidence.text);
-    else if (hasSubjects) say.push('Read the requirements on the official page.');
+    if (hasSubjects && !(level === 'unchecked' && !gradeClause && grades.reason === 'unchecked' && subjects.state === 'unknown')) tell(borrowed || undated ? 'other' : 'sure', confidence.text);
+    else if (hasSubjects) tell('sure', 'Read the requirements on the official page.');
     if ((key === 'fits' || key === 'close') && !boundary) say.push('Meeting the requirements isn’t the same as an offer.');
 
-    return { courseId: course.id, key, tone, icon: known ? KINDS[key].icon : KINDS.close.icon, label, subjects, grades, extras, confidence, sentences: say.filter(Boolean), explanation: say.filter(Boolean).join(' '),
+    return { courseId: course.id, key, tone, icon: known ? KINDS[key].icon : KINDS.close.icon, label, subjects, grades, extras, confidence, parts: parts.filter(p => p.text), sentences: parts.map(p => p.text).filter(Boolean), explanation: parts.map(p => p.text).filter(Boolean).join(' '),
       checks: { offer, subjects: lacking, tests: all.filter(isTest).map(c => ({ ...c, sure: sure(c) })) } };
+  }
+
+  /* ─── Several courses on one page ─── */
+  /** A sentence about one course, for all of the courses it is true of. @param {string} t */
+  const forAll = t => [[/^This course doesn’t list\b/, 'These courses don’t list'], [/^This course (seem|require|ask)s\b/, 'These courses $1'], [/\bthis course requires\b/, 'these courses require'], [/^This course has a subject requirement\b/, 'Each of these courses has a subject requirement'], [/\bwhich it requires\./, 'which they require.'], [/\bwhich it seems to require\./, 'which they seem to require.'], [/\bisn’t the one it asks for\b/, 'isn’t the one they ask for'],
+    [/^This university reads your whole application\b/, 'These universities read your whole application'], [/\bfor this course\b/, 'for these courses'], [/\bwith this course\b/, 'with these courses'], [/\bplan around this course\b/, 'plan around them'], [/\bthis course needs\b/, 'these courses need'],
+    [/^It doesn’t give\b/, 'They don’t give'], [/^It (also )?(ask|prefer|require|set)s\b/, 'They $1$2'], [/\bgrades it asks for\b/, 'grades they ask for'], [/\bRead what it suggests\b/, 'Read what they suggest'], [/\bRead its full conditions\b/, 'Read their full conditions'],
+    [/\bthe published offer\b/, 'each published offer'], [/\bthe official page\b/, 'each official page'], [/^The university’s page\b/, 'Each university’s page']].reduce((x, [from, to]) => x.replace(/** @type {RegExp} */ (from), /** @type {string} */ (to)), t);
+
+  /**
+   * Saved courses for one page: what is true of several is said once, above them, and each course keeps only what is
+   * its own. The sentences are the ones a course has alone, so the two can't disagree.
+   * @param {Assessment[]} list
+   * @returns {{about: string[], groups: Array<{key: Key, label: string, shared: string[], courses: Array<{id: string, level: Confidence['level'], own: string[]}>}>}}
+   */
+  function together(list) {
+    const compared = list.filter(a => a.key !== 'start'), read = compared.filter(a => a.confidence.level !== 'unchecked');
+    // The year is one line when it is the same year for all of them. Otherwise each course says its own.
+    const years = uniq(read.map(a => `${a.confidence.forYear} ${a.confidence.yourYear}`)), oneYear = years.length === 1;
+    const { forYear, yourYear, sameYear } = read[0]?.confidence ?? { forYear: null, yourYear: null, sameYear: null };
+    const about = [];
+    if (oneYear && forYear != null) about.push(sameYear === false ? `${read.length === compared.length ? 'These requirements' : 'The checked requirements'} are for ${forYear} entry. ${forYear < Number(yourYear) ? `The ones for ${yourYear}, when you’d start, haven’t been checked yet.` : `You’d start in ${yourYear}, so ask which ones apply to you.`}` : `${read.length === compared.length ? 'These requirements' : 'The checked requirements'} are for ${forYear} entry.`);
+    if (read.some(a => a.confidence.level === 'partly')) about.push('Partly verified means some details aren’t confirmed yet, so check the official page.');
+    if (read.length < compared.length) about.push('Not verified means Altiora hasn’t checked enough of the requirements, so read them on the official page.');
+
+    const plain = (/** @type {Assessment} */ a) => (oneYear || a.confidence.level === 'unchecked' ? a.label.replace(/ \(\d{4} entry\)$/, '') : a.label);
+    const same = (/** @type {string} */ label) => label.replace('Grades look below', 'Grades below');   // how sure is said beside each course
+    const heads = uniq(KEYS.flatMap(k => list.filter(a => a.key === k).map(a => same(plain(a)))));
+    const groups = heads.map(head => {
+      const own = list.filter(a => same(plain(a)) === head), many = own.length > 1;
+      const lines = own.map(a => a.parts.filter(p => p.kind !== 'sure' || (!oneYear && a.confidence.level !== 'unchecked')).flatMap(p => (p.pieces?.length && (many || p.kind === 'prepare') ? p.pieces : [p])).map(p => p.text));
+      // An offer is printed beside its course, so the sentence without it is the same sentence for several.
+      const bare = (/** @type {string} */ t, /** @type {number} */ i) => (own[i].grades.offer ? t.replace(` (${own[i].grades.offer})`, '') : t);
+      const shared = many ? uniq(lines[0].map(t => bare(t, 0))).filter(t => lines.every((l, i) => l.some(x => bare(x, i) === t))) : [];
+      // Suitable subjects for most of them: said once, and a course that differs already says so itself.
+      const suits = 'Your subjects are suitable for this course.', fit = lines.filter(l => l.includes(suits)).length;
+      const mostly = many && !shared.includes(suits) && fit > 2 && fit > own.length / 2;
+      return { key: own[0].key, label: own.map(plain).find(l => l !== head) ?? head, shared: [...(mostly ? ['Your subjects are suitable for these courses, unless a course below says otherwise.'] : []), ...shared.map(forAll)],
+        courses: own.map((a, i) => ({ id: a.courseId, level: a.confidence.level, own: lines[i].filter(t => !shared.includes(bare(t, i)) && !(mostly && t === suits)) })) };
+    });
+    return { about, groups };
   }
 
   /**
@@ -650,7 +700,7 @@
     return out;
   }
 
-  const api = { KINDS, KEYS, facts, describe, offerFact, assess, opensWith, standing, standingByName, compareStandings, differenceText, yearText, reviewList, alternatives, isReliable, ladder, ladderText, tradeoffs, isFar, subjectName, joinAnd };
+  const api = { KINDS, KEYS, facts, describe, offerFact, assess, opensWith, standing, standingByName, compareStandings, differenceText, yearText, reviewList, alternatives, isReliable, ladder, ladderText, tradeoffs, isFar, subjectName, joinAnd, together };
   if (node) module.exports = api;
   else root.AltioraAssessment = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

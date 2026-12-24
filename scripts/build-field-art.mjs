@@ -1,10 +1,11 @@
-/* Draws one small scene for each field of study, in the colours of the campus
- * artwork, and saves it to images/fields/<field>.webp. Original drawings: no
+/* Draws one small scene for each field of study (images/fields/<field>.webp) and a few
+ * imagined campuses for the university pages (images/campus/<name>.webp), in the colours
+ * of the campus artwork. Original drawings: no
  * photograph, no other artist's work, and no real building.
  *
  * Development only. Run it after changing a drawing:
  *   CHROMIUM_PATH=/path/to/chromium node scripts/build-field-art.mjs
- * Pass a field id to draw one. The website only loads the saved pictures.
+ * Pass a field or campus id to draw one, or "campus" for all the campuses. The website only loads the saved pictures.
  */
 /* global document, Image */
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -75,9 +76,39 @@ const SCENES = {
     front: `${boat(170, 382, '#c4623f')}${boat(420, 396, '#d8a43e')}${boat(590, 376, '#f6eccf')}` }),
 };
 
+/* Imagined campuses. None is a likeness of a real university, so no page can seem to show one: which picture a
+ * university page carries depends only on its country and its place in the list (public-pages.mjs, campusOf). */
+const dome = (x, y, w, h, fill = '#b9c3bf') => `${path(`M${x} ${y} a${w / 2} ${h} 0 0 1 ${w} 0 z`, fill)}${path(`M${x + w * 0.62} ${y - h * 0.92} q${w * 0.3} ${h * 0.3} ${w * 0.34} ${h * 0.92} h${-w * 0.22} q0 ${-h * 0.6} ${-w * 0.12} ${-h * 0.92} z`, SLATE2, 'opacity=".35"')}${rect(x + w / 2 - 4, y - h - 13, 8, 14, STONE)}${poly(`${x + w / 2 - 6},${y - h - 12} ${x + w / 2},${y - h - 27} ${x + w / 2 + 6},${y - h - 12}`, SLATE)}`;
+const tower = (x, y, w, h, fill, cols, rows, lit = GLASS) => `${rect(x, y, w, h, fill)}${rect(x + w * 0.68, y, w * 0.32, h, SHADE, 'opacity=".4"')}${range(cols).flatMap(i => range(rows).map(j => rect(+(x + 7 + i * ((w - 10) / cols)).toFixed(1), +(y + 10 + j * ((h - 14) / rows)).toFixed(1), +((w - 10) / cols - 4).toFixed(1), +((h - 14) / rows - 5).toFixed(1), lit))).join('')}`;
+const clock = (x, y) => `<circle cx="${x}" cy="${y}" r="11" fill="#f5e8c4" stroke="${LINE}" stroke-width="1.6"/>${line(`M${x} ${y} v-7 M${x} ${y} l5 3`, 1.6)}`;
+const palm = (r, x, y, h) => `${path(`M${x - 3} ${y} q${4 + r() * 4} ${-h / 2} 1 ${-h} h4 q4 ${h / 2} 2 ${h} z`, '#8a6a45')}${range(9).map(i => { const a = Math.PI * (i / 8), l = h * (0.36 + r() * 0.1); return line(`M${x} ${y - h} q${(Math.cos(a) * l * 0.6).toFixed(1)} ${(-Math.sin(a) * l * 0.7 - 5).toFixed(1)} ${(Math.cos(a) * l).toFixed(1)} ${(l * 0.35 - Math.sin(a) * l * 0.5).toFixed(1)}`, 4.5, GREENS[i % 3][i % 2]); }).join('')}`;
+const AUTUMN = [['#c98a3c', '#e2b356', '#a5642f'], ['#b8583a', '#d98554', '#8c4430'], ['#94a655', '#c3c970', '#6d8648']];
+/** @type {Record<string, (r: () => number) => {back: string, front: string, sky?: string[]}>} */
+const CAMPUSES = {
+  quad: r => ({ back: `${hall(70, 250, 250, 78, 10)}${hall(400, 250, 250, 78, 10)}${rect(318, 196, 86, 132, STONE)}${rect(376, 196, 28, 132, SHADE, 'opacity=".5"')}${spire(306, 170, 20, 158)}${spire(396, 170, 20, 158)}${path('M342 328 v-44 a19 19 0 0 1 38 0 v44 z', '#6d5c3c', 'opacity=".75"')}${windows(338, 214, 3, 1, 17, 0, 10, 28)}
+      ${tree(r, 50, 334, 124, 0)}${tree(r, 672, 334, 136, 1)}${bushes(r, 120, 300, 338, 20)}${bushes(r, 424, 610, 338, 20)}${person(352, 336, '#9a4f3c')}${person(372, 338, '#3f6273')}`, front: '' }),
+  clocktower: r => ({ back: `${range(3).map(i => `${rect(60 + i * 90, 244, 84, 84, '#c98d6a')}${rect(120 + i * 90, 244, 24, 84, DEEP, 'opacity=".35"')}${poly(`${54 + i * 90},244 ${102 + i * 90},206 ${150 + i * 90},244`, SLATE)}${windows(74 + i * 90, 258, 3, 2, 21, 32, 11, 22, '#f1e4bf')}`).join('')}
+      ${rect(362, 122, 58, 206, '#c98d6a')}${rect(400, 122, 20, 206, DEEP, 'opacity=".35"')}${rect(356, 114, 70, 10, STONE)}${rect(356, 176, 70, 7, STONE)}${poly('360,114 391,58 422,114', SLATE)}${clock(389, 148)}${windows(376, 200, 2, 3, 20, 40, 10, 28, '#f1e4bf')}
+      ${hall(424, 252, 226, 76, 9)}${tree(r, 30, 334, 96, 2)}${tree(r, 560, 336, 96, 0)}${tree(r, 684, 334, 128, 1)}${bushes(r, 70, 340, 338, 20)}`, front: '' }),
+  riverside: r => ({ back: `${path('M330 330 Q470 214 720 236 V340 H330 Z', '#8fa565')}${hall(440, 214, 210, 62, 8)}${spire(424, 164, 30, 112)}${spire(640, 164, 30, 112)}${bushes(r, 380, 720, 300, 34)}${range(5).map(i => { const x = 24 + i * 66, h = [58, 72, 50, 66, 54][i]; return `${rect(x, 328 - h, 62, h, ['#ead7a8', '#d9b48e', '#e7dcbc', '#dfb58f', '#ead7a8'][i])}${poly(`${x - 4},${328 - h} ${x + 31},${302 - h} ${x + 66},${328 - h}`, i % 2 ? SLATE : '#a86a4c')}${windows(x + 10, 338 - h, 3, 1, 17, 0, 9, 20)}`; }).join('')}${bushes(r, 0, 420, 338, 18)}`,
+    front: `${range(3).map(i => path(`M${-20 + i * 130} 372 v-34 h130 v34 h-16 a49 34 0 0 0 -98 0 z`, i % 2 ? '#dcc692' : STONE)).join('')}${rect(-10, 330, 384, 10, SHADE)}${person(120, 330, '#9a4f3c')}${person(146, 330, '#3a4b46')}${boat(560, 400, '#f6eccf')}` }),
+  library: r => ({ back: `${hall(80, 256, 190, 72, 8)}${hall(450, 256, 190, 72, 8)}${rect(262, 212, 196, 116, STONE)}${range(7).map(i => rect(274 + i * 26, 220, 9, 96, '#f5e8c4')).join('')}${rect(252, 202, 216, 12, SHADE)}${poly('262,202 360,166 458,202', STONE)}${rect(306, 150, 108, 22, STONE)}${dome(302, 152, 116, 56)}${range(3).map(i => rect(262 - i * 9, 314 + i * 6, 196 + i * 18, 7, i % 2 ? STONE : SHADE)).join('')}
+      ${tree(r, 40, 334, 112, 1)}${tree(r, 686, 334, 116, 0)}${bushes(r, 90, 240, 338, 22)}${bushes(r, 480, 640, 338, 22)}${person(330, 330, '#3f6273')}${person(402, 332, '#9a4f3c')}`, front: '' }),
+  lakeside: r => { const at = (x, y, s, k) => { const keep = GREENS.splice(0, 3, ...AUTUMN), t = tree(r, x, y, s, k); GREENS.splice(0, 3, ...keep); return t; };
+    return { back: `${hall(150, 246, 200, 82, 8, '#7c6a5c')}${rect(344, 176, 60, 152, STONE)}${rect(384, 176, 20, 152, SHADE, 'opacity=".5"')}${range(5).map(i => rect(340 + i * 14, 166, 8, 12, STONE)).join('')}${clock(374, 200)}${windows(356, 226, 2, 2, 20, 42, 10, 28)}${hall(404, 246, 180, 82, 7, '#7c6a5c')}${[[40, 130, 0], [112, 104, 1], [620, 122, 1], [688, 140, 0], [560, 84, 2], [186, 66, 0]].map(([x, s, k]) => at(x, 336, s, k)).join('')}${range(18).map(i => at(16 + i * 41, 340, 22 + r() * 10, i % 3)).join('')}`,
+      front: `${boat(300, 392, '#f6eccf')}` }; },
+  harbour: r => ({ back: `${path('M0 330 Q120 190 270 236 T560 206 T720 250 V340 H0 Z', '#8fa57a')}${tower(120, 150, 62, 178, '#e7dcbc', 4, 11)}${tower(196, 196, 74, 132, '#dfe0cc', 5, 8)}${tower(470, 128, 58, 200, '#e7dcbc', 4, 12)}${tower(540, 178, 78, 150, '#dfe0cc', 5, 9)}
+      ${rect(280, 262, 182, 66, STONE)}${range(7).map(i => path(`M${290 + i * 24} 328 v-36 a8 8 0 0 1 16 0 v36 z`, '#8b7a55', 'opacity=".6"')).join('')}${rect(272, 252, 198, 12, SHADE)}${rect(346, 214, 50, 40, STONE)}${dome(342, 216, 58, 30)}${palm(r, 100, 334, 78)}${palm(r, 652, 334, 92)}${palm(r, 628, 336, 62)}${bushes(r, 0, 280, 338, 26)}${bushes(r, 470, 720, 338, 26)}`,
+    front: `${boat(190, 396, '#c4623f')}${boat(520, 386, '#f6eccf')}` }),
+  gardens: r => ({ back: `${rect(150, 214, 420, 114, '#e7dcbc')}${range(4).map(j => `${rect(138, 208 + j * 29, 444, 8, STONE)}${range(26).map(i => `<ellipse cx="${(150 + i * 17 + r() * 8).toFixed(0)}" cy="${206 + j * 29}" rx="${(8 + r() * 6).toFixed(1)}" ry="${(4 + r() * 4).toFixed(1)}" fill="${GREENS[i % 3][i % 2]}"/>`).join('')}`).join('')}${range(18).flatMap(i => range(3).map(j => rect(160 + i * 23, 220 + j * 29, 16, 15, GLASS))).join('')}
+      ${tower(300, 118, 104, 88, '#dfe0cc', 6, 5)}${range(12).map(i => `<ellipse cx="${300 + i * 9.5}" cy="116" rx="8" ry="6" fill="${GREENS[i % 3][0]}"/>`).join('')}${palm(r, 110, 334, 104)}${palm(r, 62, 336, 76)}${palm(r, 622, 334, 112)}${tree(r, 684, 336, 104, 1)}${bushes(r, 0, 720, 340, 24)}`, front: '' }),
+  arcade: r => ({ back: `${rect(96, 236, 528, 92, '#ecd3a0')}${range(13).map(i => path(`M${108 + i * 40} 328 v-44 a14 14 0 0 1 28 0 v44 z`, '#8b6a45', 'opacity=".6"')).join('')}${poly('84,236 104,214 616,214 636,236', '#b8684a')}${range(12).map(i => rect(118 + i * 42, 246, 11, 15, '#8b7a55', 'opacity=".5"')).join('')}${rect(330, 150, 60, 88, '#ecd3a0')}${rect(370, 150, 20, 88, SHADE, 'opacity=".5"')}${path('M344 206 v-22 a16 16 0 0 1 32 0 v22 z', '#6d5c3c', 'opacity=".7"')}${poly('322,150 360,120 398,150', '#b8684a')}
+      ${[48, 72, 654, 684].map((x, i) => `${path(`M${x} 334 q-15 -66 0 -${118 + (i % 2) * 22} q15 ${52 + (i % 2) * 22} 0 ${118 + (i % 2) * 22} z`, i % 2 ? '#5b7a43' : '#446a42')}`).join('')}${tree(r, 146, 338, 48, 2)}${tree(r, 566, 338, 52, 2)}${person(300, 336, '#3f6273')}${person(430, 337, '#9a4f3c')}`, front: '' }),
+};
+
 /** The whole picture: sky, hills, the scene, its reflection and the near bank. @param {string} id */
 function draw(id) {
-  const r = random(id), s = SCENES[id](r), [top, low] = s.sky ?? ['#fbf5e6', '#f6eacb'];
+  const r = random(id), s = (SCENES[id] ?? CAMPUSES[id])(r), [top, low] = s.sky ?? ['#fbf5e6', '#f6eacb'];
   const dusk = !!s.sky, hills = dusk ? ['#6d7f78', '#5b7263'] : ['#cfd5bd', '#b3c09b'];
   const reeds = range(120).map(() => { const x = r() * W, y = H + 4, h = 14 + r() * 30; return line(`M${x.toFixed(0)} ${y} q${(r() * 6 - 3).toFixed(1)} ${(-h / 2).toFixed(0)} ${(r() * 16 - 8).toFixed(1)} ${(-h).toFixed(0)}`, 1.6, ['#6d8648', '#8fa95c', '#4c6b41', '#b9b56a'][Math.floor(r() * 4)]); }).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
@@ -110,8 +141,8 @@ function draw(id) {
 
 const only = process.argv[2], browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const page = await browser.newPage({ viewport: { width: W, height: H } });
-await mkdir('images/fields', { recursive: true });
-for (const id of Object.keys(SCENES).filter(x => !only || x === only)) {
+for (const dir of ['fields', 'campus']) await mkdir(`images/${dir}`, { recursive: true });
+for (const id of [...Object.keys(SCENES), ...Object.keys(CAMPUSES)].filter(x => !only || x === only || (only === 'campus' && x in CAMPUSES))) {
   await page.setContent(`<style>body{margin:0}svg{display:block}</style>${draw(id)}`);
   const png = (await page.screenshot({ type: 'png' })).toString('base64');
   // The browser is the encoder, so no image library is needed.
@@ -120,6 +151,6 @@ for (const id of Object.keys(SCENES).filter(x => !only || x === only)) {
     const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height }); c.getContext('2d')?.drawImage(img, 0, 0);
     return c.toDataURL('image/webp', 0.8).split(',')[1];
   }, png);
-  await writeFile(`images/fields/${id}.webp`, Buffer.from(webp, 'base64'));
+  await writeFile(`images/${id in SCENES ? 'fields' : 'campus'}/${id}.webp`, Buffer.from(webp, 'base64'));
 }
 await browser.close();

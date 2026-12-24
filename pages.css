@@ -1,5 +1,4 @@
-/* Altiora: pages.css. The public pages in the redesign: a course, a university, a field guide and the
- * site-information pages. Type, colour, buttons and folds come from design.css and tokens.css. */
+/* Altiora: pages.css. The public pages: courses, universities, field guides, their lists, and the site-information pages. Type, colour, buttons and folds come from design.css and tokens.css. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
@@ -23,7 +22,6 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 
 /* ─── The first screen ─── */
 .pg-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: clamp(28px, 5vw, 80px); padding: 24px 0 0; }
-.pg-hero--short { display: block; }
 .pg-hero__text { animation: pg-in 420ms var(--alt-ease) backwards; }
 .pg-art { height: auto; aspect-ratio: 4 / 3.4; border-radius: var(--alt-radius); animation: pg-in 520ms 80ms var(--alt-ease) backwards; }
 @keyframes pg-in { from { opacity: 0; transform: translateY(8px); } }
@@ -33,10 +31,12 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .pg-hero .alt-lead { margin-top: 18px; }
 .pg-at { display: block; margin-top: .22em; font-size: .52em; line-height: 1.2; letter-spacing: -.025em; color: var(--alt-body); }
 .pg-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 24px; margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--alt-line); }
-.pg-facts > div:not(.pg-facts__big) { grid-column: 1 / -1; }
+.pg-facts > div:not(.pg-facts__big), .pg-facts > .pg-facts__big:only-child { grid-column: 1 / -1; }
 .pg-facts dt { font-size: var(--alt-small); color: var(--alt-muted); }
 .pg-facts dd { font-weight: 500; overflow-wrap: anywhere; }
 .pg-facts__big dd { font: 400 clamp(2rem, 3.4vw, 2.9rem)/1.1 var(--alt-display); letter-spacing: -.04em; }
+.pg-facts__big dd:is(.pg-facts__words, .pg-facts__subjects) { font: 500 1rem/1.4 var(--alt-reading); letter-spacing: 0; }
+.pg-facts__big dd + .pg-facts__subjects { margin-top: 6px; }
 .pg-do { margin-top: 26px; }
 .pg-do .alt-meta { margin-top: 12px; }
 
@@ -90,8 +90,20 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .pg-table tbody th a { display: inline-block; padding-block: 10px; margin-block: -10px; color: var(--alt-forest); text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .pg-table small { display: block; font-size: var(--alt-small); font-weight: 400; color: var(--alt-muted); }
 .pg-table td:not(.pg-table__wide) { font: 400 1.5rem/1.2 var(--alt-display); letter-spacing: -.02em; white-space: nowrap; }
-.pg-table td:not(.pg-table__wide) small { font-family: var(--alt-reading); letter-spacing: 0; }
+.pg-table td:not(.pg-table__wide) small { margin-top: 4px; font: 400 var(--alt-small)/1.4 var(--alt-reading); letter-spacing: 0; white-space: normal; color: var(--alt-body); }
 .pg-table td .pg-none { font: 400 var(--alt-small)/1.4 var(--alt-reading); letter-spacing: 0; color: var(--alt-muted); }
+
+/* ─── The lists of courses, universities and fields ─── */
+.pg-jump { display: flex; flex-wrap: wrap; gap: 0 26px; margin-top: 56px; border-block: 1px solid var(--alt-line); }
+.pg-jump a { display: inline-flex; align-items: center; min-height: 52px; color: var(--alt-forest); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.pg-jump + .pg-part { padding-top: 64px; }
+.pg-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px clamp(20px, 3vw, 40px); margin-top: 48px; list-style: none; }
+.pg-cards a { display: block; color: var(--alt-forest); text-decoration: none; }
+.pg-cards img { display: block; width: 100%; height: auto; border-radius: var(--alt-radius); transition: transform 260ms var(--alt-ease); }
+.pg-cards span { display: block; margin-top: 14px; font: 400 1.6rem/1.2 var(--alt-display); letter-spacing: -.02em; }
+.pg-cards a:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.pg-cards a:hover img { transform: translateY(-3px); }
+.pg-head .pg-do { margin-top: 26px; }
 
 /* ─── A field guide ─── */
 .pg-branches { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(28px, 5vw, 72px); margin-top: 18px; }
@@ -138,6 +150,10 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   .pg-do { margin-top: 20px; }
   .pg-do .alt-action { width: 100%; }
   .pg-art { aspect-ratio: 16 / 9; }
+  .pg-art--campus { aspect-ratio: 9 / 4; object-position: 50% 62%; }
+  .pg-jump { margin-top: 36px; }
+  .pg-cards { grid-template-columns: 1fr 1fr; gap: 26px 16px; margin-top: 32px; }
+  .pg-cards span { margin-top: 10px; font-size: 1.2rem; }
   .pg-part { padding-top: 64px; }
   .pg-part--first { padding-top: 44px; }
   .pg-foot { margin-top: 72px; }
@@ -148,7 +164,9 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   .pg-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .pg-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding: 18px 0; border-bottom: 1px solid var(--alt-line); }
   .pg-table tbody :is(th, td) { width: auto; padding: 0; border: 0; }
+  .pg-table td:not(.pg-table__wide) { min-width: 0; white-space: normal; }
   .pg-table tbody th, .pg-table .pg-table__wide { grid-column: 1 / -1; }
+  .pg-table td:only-of-type { grid-column: 1 / -1; }
   .pg-table td::before { content: attr(data-label); display: block; font: 400 var(--alt-small)/1.4 var(--alt-reading); letter-spacing: 0; color: var(--alt-muted); }
   .pg-table td[colspan]::before { display: none; }
   .pg-head { padding-top: 14px; }
@@ -157,5 +175,5 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 }
 .pg-top .alt-logo { min-height: 44px; align-items: center; }
 @media (max-width: 350px) { .pg-top .alt-logo { font-size: 1.6rem; } .pg-top .alt-logo svg { width: 28px; height: 28px; } }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pg-hero__text, .pg-art { animation: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pg-hero__text, .pg-art { animation: none; } .pg-cards img { transition: none; } }
 @media print { .pg-top nav, .pg-foot nav, .pg-do, .pg-toc { display: none; } }

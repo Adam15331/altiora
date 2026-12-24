@@ -24,11 +24,11 @@
     if (state !== 'opening' || !box) return;
     state = 'failed';
     /** @type {any} */ (window).AltioraFirst?.cancel();
-    box.className = 'data-error-banner';
+    box.className = 'alt-page alt-stopped';
     box.setAttribute('role', 'alert');
-    box.innerHTML = '<h1 class="data-error-banner__title">Altiora didn’t finish opening</h1>'
-      + '<p class="data-error-banner__msg">Part of the page didn’t load. Check your connection, then try again. Anything you’ve saved is still on this device.</p>'
-      + '<button type="button" class="data-error-banner__retry">Try again</button>';
+    box.innerHTML = '<h1 class="alt-heading">Altiora didn’t finish opening</h1>'
+      + '<p class="alt-text">Part of the page didn’t load. Check your connection, then try again. Anything you’ve saved is still on this device.</p>'
+      + '<button type="button" class="alt-action">Try again</button>';
     box.querySelector('button')?.addEventListener('click', () => window.location.reload());
   }
 

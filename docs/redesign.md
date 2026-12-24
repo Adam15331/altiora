@@ -322,12 +322,12 @@ a control under 44px.
 
 Tests: `tests/admissions-tests.test.mjs` (every stage of every test, and the headings) and `tests/e2e/admissions.e2e.mjs` (every page and the shared copy agree).
 
-## Phase 5, checkpoint: public pages, Profile and the printed summary
+## Phase 5: public pages, Profile, the printed summary, sharing and messages
 
-Four public pages are in the new design so that it can be reviewed before all of them change: `courses/uk-maths-durham.html`,
-`universities/durham-university.html`, `fields/engineering.html` and `how-altiora-works.html`. `NEW_LOOK` in `scripts/lib/public-pages.mjs` lists them.
-Every other page still uses `styles.css` and `course-pages.css`, which stay until nothing needs them. Tests already run every course, university and field
-through the new templates.
+Every page is in the new design. Four stylesheets are left, each with one job: `tokens.css` (values), `design.css` (shared parts), `app.css` (only
+`app.html`) and `pages.css` (only the public pages). `styles.css`, `course-pages.css`, the unused `tokens/` folder and all web fonts are gone: the site is
+drawn with typefaces the device already has. `tests/security.test.mjs` fails if a font, an older token or a fifth stylesheet comes back, or if a page asks
+for a value that doesn't exist.
 
 - **From a public page to an answer.** A link carries `?course=<id>`, `?university=<slug>` or `?guide=<field>`. Someone new answers three questions
   (qualification, year, subjects) and then sees that course, that university or that field. Someone with a plan goes straight there.
@@ -336,11 +336,26 @@ through the new templates.
   - A course that doesn't exist, or has been retired, opens the ordinary first question or Home.
 - **A course page** opens with the course, the university, the entry year, the checked offers and the required subjects, then one button. Anything
   unverified says so beside it, and never appears as a plain offer.
+  - Subjects are always named under the qualification they belong to: A-level, then IB. `scripts/lib/subject-lines.mjs` writes both lines, and a test
+    reads every course and university page. An IB line never repeats an A-level subject that the IB doesn't have.
+- **A university page** opens with one of eight drawn campuses (`scripts/build-field-art.mjs`). They are imagined places, not pictures of the university,
+  and the page says so.
+- **A field guide** opens with two or three short sentences (`intro` in `data/fieldProfiles.js`). Everything it said before is still on the page.
 - **Profile** says what Altiora has, a line at a time. Each line opens the editor for that one thing. `data-open-profile="<part>"` on any button opens
   Profile at that editor (`school`, `year`, `entry`, `reason`, `time`, `grades`, `tests`, `dates`, `notes`), or the subject picker (`subjects`).
 - **Questions before something is replaced or deleted** (`#planDialog`): keeping the plan is the filled button and has the focus. The other choice is plain
   red text. Deleting offers a copy first.
-- **The summary** is one page for two courses on A4 and US Letter. An offer never splits, a heading stays with its text, and the closing lines never stand
+- **The summary** says what several courses share once, above them, and each course keeps only what is its own (`together()` in `course-assessment.js`; a
+  test checks that no fact is lost or moved to another course). It is one page for two courses on A4 and US Letter. An offer never splits, a heading stays with its text, and the closing lines never stand
   alone on a page. The screen says what is in it, and that notes, current grades, story and drafts are not.
+- **Sharing** is one page: choose what to include, see exactly what will be shared, then download or copy. Suggestions from someone else are below it.
+- **When something goes wrong**, the page says what happened, what is safe, and the one thing to do next. The parts are `.alt-notice` (beside other things)
+  and `.alt-stopped` (the page itself couldn't open).
 
-Tests: `tests/public-pages.test.mjs` and `tests/e2e/arrival.e2e.mjs`.
+Tests: `tests/public-pages.test.mjs`, `tests/e2e/arrival.e2e.mjs`, `tests/e2e/share.e2e.mjs`, `tests/e2e/release.e2e.mjs` and `tests/security.test.mjs`.
+
+### What is left of the older design
+
+- Some class names in `app.css` are the older ones (`reqs__*`, `grade-*`, `subject-*`, `stage-tool`). Their look is new. Renaming them would touch many tests
+  for no visible change.
+- `reqs__` statuses use ✓ ◐ ! characters, and saved courses use drawn icons for the same idea.

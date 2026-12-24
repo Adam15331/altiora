@@ -8,8 +8,8 @@
  * same commit. tests/info-pages.test.mjs checks the facts it can check.
  *
  * Edit the text here, then run: node scripts/build-info-pages.mjs */
-import { SITE, SUPPORT_EMAIL, pageShell, esc } from './site-pages.mjs';
-import { NEW_LOOK, infoHtml } from './public-pages.mjs';
+import { SUPPORT_EMAIL } from './site-pages.mjs';
+import { infoHtml } from './public-pages.mjs';
 
 const GENERATOR = 'scripts/build-info-pages.mjs';
 const SOURCE = 'scripts/lib/info-pages.mjs';
@@ -21,12 +21,11 @@ export const OPERATOR = 'Adam Arab';
 export const LOCATION = 'Dubai, UAE';
 
 const mail = `<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`;
-const ACCENTS = ['fo-accent-yellow', 'fo-accent-coral', 'fo-accent-sage', 'fo-accent-lavender'];
 
 /** @param {string[]} items */
-const list = items => `<ul class="cp-list">${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
+const list = items => `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
 /** @param {string} text */
-const p = text => `<p class="fo-prose">${text}</p>`;
+const p = text => `<p>${text}</p>`;
 
 /**
  * `lead`: what the section comes to, shown first. `body` then unfolds under it, titled `more`.
@@ -50,7 +49,7 @@ const privacy = {
     { head: 'The short version',
       // Audit: zero cookies on every page type; app state only in localStorage;
       // third-party hosts are static.cloudflareinsights.com and
-      // cloudflareinsights.com only (fonts are served from /fonts).
+      // cloudflareinsights.com only (no page downloads a font).
       body: list([
         'There are no accounts. You never give us a name, email address or password to use Altiora.',
         'Altiora does not use cookies.',
@@ -346,22 +345,8 @@ export const INFO_PAGE_CONTENT = [privacy, terms, accessibility, howItWorks];
 
 /**
  * @param {InfoPage} page
- * @param {{pieces: ReturnType<typeof import('./site-pages.mjs').appPieces>, pagesCssV: string}} env
+ * @param {{pieces: ReturnType<typeof import('./site-pages.mjs').appPieces>, }} env
  */
 export function infoPageHtml(page, env) {
-  if (NEW_LOOK.has(page.file)) return infoHtml(page, page.updated ?? LAST_UPDATED, { ...env, generator: GENERATOR, source: SOURCE });
-  const sections = page.sections.map((s, i) =>
-    `      <section class="fo-section"${s.id ? ` id="${esc(s.id)}"` : ''}><h2 class="fo-section__head ${ACCENTS[i % ACCENTS.length]}">${esc(s.head)}</h2>${s.body}</section>`).join('\n');
-  const body = `      <header class="fo__header">
-        <span class="fo__eyebrow">${esc(page.eyebrow)}</span>
-        <h1 class="fo__title">${esc(page.h1)}</h1>
-        <p class="fo__desc">${esc(page.intro)}</p>
-        <p class="cp-crumbs">Last updated <time datetime="${(page.updated ?? LAST_UPDATED).iso}">${(page.updated ?? LAST_UPDATED).text}</time></p>
-      </header>
-${sections}
-      <p><a class="fo-back" href="./">← Back to Altiora</a></p>`;
-  return pageShell({
-    ...env, base: '', generator: GENERATOR, source: SOURCE, body,
-    title: page.title, description: page.description, url: `${SITE}/${page.file}`,
-  });
+  return infoHtml(page, page.updated ?? LAST_UPDATED, { ...env, generator: GENERATOR, source: SOURCE });
 }

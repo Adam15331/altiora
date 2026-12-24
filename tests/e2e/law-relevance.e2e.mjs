@@ -79,7 +79,7 @@ test('the Law card asks the student to check; no card says what Law "expects"', 
   const p = await open(ctx, FIXTURES.UK);
   const card = await findCourse(p, 'uk-law-warwick', 'University of Warwick');
   await details(card);
-  assert.equal((await card.locator('.card-field-core').innerText()).trim(), 'Check whether this course prefers particular subjects.');
+  assert.equal((await card.locator('[data-advice="field-check"] p').innerText()).trim(), 'Check whether this course prefers particular subjects.');
   assert.doesNotMatch(await card.innerText(), /strong match|possible\b/i);
   // Every Law course on the page, with its details open.
   await p.fill('#resultSearchInput', '');

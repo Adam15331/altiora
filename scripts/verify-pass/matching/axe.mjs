@@ -110,7 +110,7 @@ const EXAMS = later('2028-05-18T09:00:00Z', {}), BEFORE_EXAMS = later('2028-04-0
 /** @param {any} p */
 const openSuggestions = async p => {
   const subject = await p.evaluate(() => AltioraState.getProfile().subjects[0]);
-  await p.fill('#proposalText', JSON.stringify({ format: 'altiora-proposal', version: '1.0', createdAt: '2026-12-22T09:00:00Z', source: { name: 'Study helper', note: 'From our chat.' }, changes: [
+  await p.evaluate(() => { const d = document.querySelector('[data-proposal-paste]'); if (d) d.open = true; }); await p.fill('#proposalText', JSON.stringify({ format: 'altiora-proposal', version: '1.0', createdAt: '2026-12-22T09:00:00Z', source: { name: 'Study helper', note: 'From our chat.' }, changes: [
     { id: '1', field: 'plan', action: 'add', value: { text: 'Do one timed paper.', dueDate: '2099-01-15' }, reason: 'You asked for practice.' },
     { id: '2', field: 'profile.currentGrades', action: 'set', subject, from: 'E', to: 'D' },
     { id: '3', field: 'profile.currentGrades', action: 'set', subject: 'Latin', to: 'A' }] }));
@@ -136,7 +136,7 @@ const VIEWS = [
   ['My plan (this week)', '/app.html', st, 'timeline', null, `${appView('timeline')} && ${visible('#panel-timeline [data-task-row]')}`],
   ['My plan (to enrolment, official and own dates)', '/app.html', DEADLINES, 'timeline', wholePlan, `${appView('timeline')} && ${visible('#panel-timeline [data-source-type="student"]')}`],
   ['My plan (dates to confirm)', '/app.html', st, 'timeline', wholePlan, visible('#panel-timeline [data-checks]')],
-  ['My plan (calendar)', '/app.html', DEADLINES, 'timeline', async (/** @type {any} */ p) => { await p.click('#panel-timeline [data-g="more-views"]'); await p.click('#panel-timeline [data-g="cal"]'); }, visible('#panel-timeline .week-cal, #panel-timeline table')],
+  ['My plan (calendar)', '/app.html', DEADLINES, 'timeline', async (/** @type {any} */ p) => { await p.click('#panel-timeline [data-g="more-views"]'); await p.click('#panel-timeline [data-g="cal"]'); }, visible('#panel-timeline .alt-month, #panel-timeline table')],
   ['My plan (moving a step)', '/app.html', st, 'timeline', press('#panel-timeline [data-g="move"]'), visible('#panel-timeline [data-move-slot] input')],
   ['A step', '/app.html', PROFILE_FILLED, null, openTask, visible('#panel-task h1')],
   ['A step (made smaller)', '/app.html', PROFILE_FILLED, null, async (/** @type {any} */ p) => { await openTask(p); await p.click('#panel-task [data-g="t-help"]'); }, visible('#panel-task [data-smaller]')],
@@ -164,7 +164,7 @@ const VIEWS = [
   ['Share a copy (everything ticked, preview open)', '/app.html', PROFILE_FILLED, 'share', shareAll, `${appView('share')} && ${visible('#panel-share [data-share-text]')}`],
   ['Review suggestions (each kind of change)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => openSuggestions(p), `${visible('#panel-share [data-proposal-state="ready"]')} && ${visible('#panel-share [data-proposal-state="blocked"]')}`],
   ['Review suggestions (after applying)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await openSuggestions(p); await p.locator('[data-proposal-choice][value="accept"]').first().check(); await p.click('[data-proposal-apply]'); }, visible('#panel-share [data-proposal-result]')],
-  ['Review suggestions (refused file)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await p.fill('#proposalText', '{"format":'); await p.click('[data-proposal-read]'); }, visible('#proposalErrors')],
+  ['Review suggestions (refused file)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await p.evaluate(() => { const d = document.querySelector('[data-proposal-paste]'); if (d) d.open = true; }); await p.fill('#proposalText', '{"format":'); await p.click('[data-proposal-read]'); }, visible('#proposalErrors')],
   ['Unreadable saved plan', '/app.html', st, null, async (/** @type {any} */ p) => { await p.evaluate(() => localStorage.setItem('altiora_state_v1', '{"profile":')); await p.reload(); }, visible('[data-load-problem]')],
   ['Story', '/app.html', st, 'story', null, appView('story')],
   ['Interview practice', '/app.html', st, 'interview', null, appView('interview')],

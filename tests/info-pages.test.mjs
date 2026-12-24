@@ -11,14 +11,14 @@ import { appPieces, infoLinksHtml, INFO_PAGES, SUPPORT_EMAIL, sitemapUrls, SITE 
 import { INFO_PAGE_CONTENT, infoPageHtml, OPERATOR, LOCATION, LAST_UPDATED } from '../scripts/lib/info-pages.mjs';
 
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-const env = { pieces: appPieces(), pagesCssV: 'test' };
+const env = { pieces: appPieces() };
 const built = Object.fromEntries(INFO_PAGE_CONTENT.map(p => [p.file, infoPageHtml(p, env)]));
 // Site code that runs in the browser (data files hold no behaviour).
 const SITE_CODE = ['boot.js', 'first-questions.js', 'main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'timeline.js', 'roadmap.js', 'progress.js', 'activities.js', 'projects.js', 'counsel.js', 'checkin.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js', 'strengths-param.js', 'about-pill.js', 'resume.js', 'app.html', 'index.html'];
 
 test('the committed info pages are up to date with their source', () => {
   for (const p of INFO_PAGE_CONTENT) {
-    const onDisk = read(p.file).replace(/course-pages\.css\?v=[0-9a-f]+/, 'course-pages.css?v=test');
+    const onDisk = read(p.file);
     assert.equal(onDisk, built[p.file], `${p.file} is stale — run node scripts/build-info-pages.mjs`);
   }
 });

@@ -67,7 +67,7 @@ async function open(/** @type {string} */ raw = seed()) {
 }
 const saved = (/** @type {any} */ p) => p.evaluate((/** @type {string} */ k) => JSON.parse(localStorage.getItem(k) ?? '{}'), KEY);
 const file = (/** @type {any[]} */ changes, /** @type {any} */ extra = {}) => JSON.stringify({ format: 'altiora-proposal', version: '1.0', createdAt: '2026-12-22T09:00:00Z', source: { name: 'Study helper' }, changes, ...extra });
-const read = async (/** @type {any} */ p, /** @type {string} */ text) => { await p.fill('#proposalText', text); await p.click('[data-proposal-read]'); };
+const read = async (/** @type {any} */ p, /** @type {string} */ text) => { const paste = p.locator('[data-proposal-paste]'); if (await paste.getAttribute('open') === null) await paste.locator('summary').click(); await p.fill('#proposalText', text); await p.click('[data-proposal-read]'); };
 const noOverflow = async (/** @type {any} */ p) => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scroll at 375px');
 
 test('share: nothing is ticked, and the preview is exactly what is saved and copied', async () => {
@@ -203,7 +203,7 @@ test('suggestions: a bad file is refused with the reason; discarding changes not
   await go(p, 'plan');
   await p.click('[data-g="view"][data-id="all"]');
   await p.locator('#panel-timeline [data-agenda] details').evaluateAll((/** @type {any[]} */ els) => els.forEach(e => { e.open = true; }));
-  await p.locator('#panel-timeline [data-task-row]', { hasText: 'data-evil' }).locator('.week-open').click();
+  await p.locator('#panel-timeline [data-task-row]', { hasText: 'data-evil' }).locator('.alt-open').click();
   assert.equal(await p.locator('#panel-timeline [data-evil], #panel-timeline [data-task-row] img, #panel-task [data-evil], #panel-task img').count(), 0);
   assert.equal((await saved(p)).planItems.filter((/** @type {any} */ i) => i.type === 'suggested').length, 1);
 

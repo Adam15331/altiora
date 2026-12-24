@@ -84,13 +84,6 @@ export function infoLinksHtml(base, { email = true } = {}) {
     ...(email ? [`<a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>`] : [])].join(' · ');
 }
 
-/** The footer for generated pages (styles.css: footer, .footer-meta). @param {string} base */
-export function footerHtml(base) {
-  return `<footer>
-    <p class="footer-meta">${infoLinksHtml(base)}</p>
-  </footer>`;
-}
-
 /** @param {unknown} str */
 export const esc = str => String(str)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -108,9 +101,7 @@ export function appPieces(root = ROOT) {
     return m[1] ?? m[0];
   };
   return {
-    lockup: pick(/<span class="nav__logo">([\s\S]*?)<\/span>\s*<\/a>/, 'the header lockup'),
     analytics: pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet'),
-    stylesV: fileHash('styles.css', root),
     tokensV: fileHash('tokens.css', root),
     designV: fileHash('design.css', root),
     publicV: fileHash('pages.css', root),
@@ -119,14 +110,14 @@ export function appPieces(root = ROOT) {
 
 
 const PEAK = '<svg viewBox="0 0 88 88" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/></svg>';
-/** The page in the redesign: the homepage's logo, the three ways to browse, and one way into Altiora. @param {string} base @param {string} start @param {string} body */
-const newBody = (base, start, body) => `<body class="alt-page">
+/** The page in the redesign: the homepage's logo, the three ways to browse, and one way into Altiora. A page whose own main button says the same drops the one at the top. @param {string} base @param {boolean} action @param {string} body */
+const pageBody = (base, action, body) => `<body class="alt-page">
   <a class="alt-skip" href="#content">Skip to content</a>
   <header class="pg-top">
     <a class="alt-logo" href="${base || './'}" aria-label="Altiora, home">${PEAK}<span aria-hidden="true">Altiora</span></a>
     <nav aria-label="Main">
-      ${PAGE_DIRS.map(d => `<a class="alt-action alt-action--plain" href="${base}${d}/">${BROWSE[d]}</a>`).join('')}
-      <a class="alt-action alt-action--quiet" href="${esc(start)}">Check my subjects</a>
+      ${PAGE_DIRS.map(d => `<a class="alt-action alt-action--plain" href="${base}${d}/">${BROWSE[d]}</a>`).join('')}${action ? `
+      <a class="alt-action alt-action--quiet" href="${base}app.html">Check my subjects</a>` : ''}
     </nav>
   </header>
   <main id="content" tabindex="-1" class="pg-main">${body}
@@ -148,18 +139,12 @@ const newBody = (base, start, body) => `<body class="alt-page">
  * @param {string} p.description
  * @param {string | null} p.url  canonical URL (null: a page with no address of its own, e.g. 404.html)
  * @param {boolean} [p.noindex]  keep the page out of search results
- * @param {string} p.pagesCssV   cache-busting version for course-pages.css
- * @param {string | null} [p.accent]  field key for the accent colour
  * @param {unknown[]} [p.structuredData]  schema.org objects
  * @param {string} p.body        inner HTML of the page
  * @param {string} [p.base]      path from the page to the site root
- * @param {'old' | 'new'} [p.look]  'new': the redesign (design.css, pages.css; see public-pages.mjs)
- * @param {string} [p.start]     where “Check my subjects” leads: Altiora, with what this page is about
+ * @param {boolean} [p.action]   false: the page's own main button already says “Check my subjects”
  */
-export function pageShell({ pieces, generator, source, title, description, url, pagesCssV, accent = null, structuredData = [], body, base = '../', noindex = false, look = 'old', start = `${base}app.html` }) {
-  const accentStyle = accent
-    ? ` style="--fo-accent: var(--color-cat-${esc(accent)}); --fo-accent-bg: var(--color-cat-${esc(accent)}-bg);"`
-    : '';
+export function pageShell({ pieces, generator, source, title, description, url, structuredData = [], body, base = '../', noindex = false, action = true }) {
   return `<!DOCTYPE html>
 <!-- GENERATED FILE — DO NOT EDIT BY HAND.
      Built by ${generator} from ${source}. Any manual edit here is
@@ -179,30 +164,11 @@ ${url ? `  <meta property="og:url" content="${esc(url)}" />\n` : ''}  <meta prop
 ${socialImageTags()}
 ${structuredData.map(d => `  <script type="application/ld+json">${jsonLd(d)}</script>`).join('\n')}
   <link rel="stylesheet" href="${base}tokens.css?v=${pieces.tokensV}" />
-${look === 'new' ? `  <link rel="stylesheet" href="${base}design.css?v=${pieces.designV}" />
-  <link rel="stylesheet" href="${base}pages.css?v=${pieces.publicV}" />` : `  <link rel="stylesheet" href="${base}styles.css?v=${pieces.stylesV}" />
-  <link rel="stylesheet" href="${base}course-pages.css?v=${pagesCssV}" />`}
+  <link rel="stylesheet" href="${base}design.css?v=${pieces.designV}" />
+  <link rel="stylesheet" href="${base}pages.css?v=${pieces.publicV}" />
   ${pieces.analytics}
 </head>
-${look === 'new' ? newBody(base, start, body) : `<body>
-  <nav class="nav" aria-label="Main navigation">
-    <div class="nav__inner">
-      <a class="nav__brand" href="${base || './'}" aria-label="Altiora — home" title="Altiora">
-        <span class="nav__logo">${pieces.lockup}</span>
-        <span class="nav__tagline">Your journey, guided.</span>
-      </a>
-      <div class="about-wrap"><a class="about-pill" href="${base}app.html">Check my subjects →</a></div>
-    </div>
-  </nav>
-  <main>
-    <div class="content">
-      <div class="fo cp"${accentStyle}>
-${body}
-      </div>
-    </div>
-  </main>
-  ${footerHtml(base)}
-</body>`}
+${pageBody(base, action, body)}
 </html>
 `;
 }

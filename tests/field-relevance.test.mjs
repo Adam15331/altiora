@@ -66,5 +66,5 @@ test('the field-check lines are Altiora\'s own check, never what a field "expect
     assert.match(line, /Altiora's field check looks for /, line);
   }
   // Each line is shown with the recommendation label linking to how matching works.
-  assert.match(main, /<div data-advice="field-check">\$\{adviceLabelHtml\(MATCHING_BASIS\)\}<p class="card-field-core">/);
+  assert.match(main, /<div data-advice="field-check">\$\{adviceLabelHtml\(MATCHING_BASIS\)\}<p class="alt-text">/);
 });
