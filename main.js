@@ -2883,7 +2883,7 @@ function statementSectionHtml() {
         <div class="alt-draft__write"><p class="alt-text">${esc(STATEMENT_PROMPTS[q.id])}</p>
           <textarea class="alt-field" data-stmt-input="${q.id}" aria-label="Your answer to: ${esc(q.text)}" spellcheck="true">${esc(drafts[q.id] ?? '')}</textarea>
           <button type="button" class="alt-link alt-link--tap" data-stmt-copy="${q.id}">Copy as plain text</button></div>
-        <aside class="alt-draft__from" aria-label="Your story entries relevant to this question"><p class="alt-row__title">From your story</p>
+        <aside class="alt-draft__from" aria-label="From your story, for question ${i + 1}"><p class="alt-row__title">From your story</p>
           <div data-stmt-refs="${q.id}"></div></aside>
       </div>
     </details>`).join('');
