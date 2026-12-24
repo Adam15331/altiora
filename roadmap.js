@@ -118,7 +118,7 @@
    * @param {string[]} [s.fields]
    * @param {any[]} [s.items]           saved plan steps
    * @param {any} s.life                lifecycle.js build()
-   * @param {Array<{id: string, name?: string, need: string, timing: any, targetIds: string[]}>} [s.tests]
+   * @param {Array<{id: string, name?: string, need: string, stage?: string, timing: any, targetIds: string[]}>} [s.tests]
    * @param {any} [s.deadlines]
    * @param {any} [s.earlier]
    * @param {string[]} [s.interviews]
@@ -249,6 +249,11 @@
       if (!T || plan?.status === 'taken' || t.need === 'not-required' || applied || done) continue;
       const booked = plan?.status === 'registered', own = plan?.targetDate && plan.targetDate >= today ? plan.targetDate : '', sit = own || T.sitFrom;
       if (T.sitEnd < today) continue;
+      // Not registered, or not known to be: no practice or results are planned for a sitting they may not have.
+      if (['ask', 'check', 'missed', 'dropped', 'later'].includes(t.stage ?? '')) {
+        if (T.closed) tight.push(shortOf(t, name, sit, fit({ anchor: sit, today, list: PREP, blocks }), { own, booked, needed: t.targetIds.length > 0 }));
+        continue;
+      }
       if (T.afterOffers && !has(`sit:${id}`)) {
         if (targets.length) step(`maybe:${id}`, 'tests', `Sit the ${name}, if an offer asks for it`, T.sitFrom, T.sitEnd, { sure: T.sitSure ? 'official' : 'typical', major: true, note: 'Universities ask for it after making an offer.', targetIds: t.targetIds, after: ['answers'] });
         continue;

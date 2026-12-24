@@ -240,7 +240,31 @@
     return { topics, mistake: kind, mistakeTimes: kinds.filter(k => k === kind).length, practised: new Set(steps.filter(i => i.type === 'test-topic').map(i => (i.params?.topic ?? '').toLowerCase()).filter(Boolean)) };
   }
 
-  const api = { KINDS, DIFFICULTIES, FIXES, fix, pattern, named, aims, TESTS, LINKS, pagesFor, testFindings, series, percent, trend, latest, byDate, onScale, attemptProblems, testSummary };
+  /**
+   * The newest result that went up on the one before it, of the same kind: a grade, a mark or a test total. With none, the
+   * newest finished part of a project. Null when nothing recent has moved up: a fall, or a single result, is never shown as a gain.
+   * Predicted grades and targets are set, not achieved, so they don't count.
+   * @param {{gradeLog: GradeEntry[], attempts: Attempt[], projects: any[], scale: string[], today: string}} p
+   */
+  function latestGain({ gradeLog, attempts, projects, scale, today }) {
+    const from = new Date(Date.parse(`${today}T12:00:00Z`) - GAIN_DAYS * 864e5).toISOString().slice(0, 10), recent = (/** @type {string} */ d) => d >= from && d <= today;
+    /** @type {any[]} */ const up = [];
+    for (const subject of new Set(gradeLog.map(e => e.subject))) for (const kind of ['assessment', 'working', 'final']) {
+      const t = trend({ entries: gradeLog, subject, kind, scale }), last = latest(gradeLog, subject, kind);
+      if (t && t.steps > 0 && recent(t.toDate)) up.push({ area: 'grades', id: last?.id, name: subject, kind, from: t.from, to: t.to, by: t.steps, graded: t.graded, fromDate: t.fromDate, on: t.toDate });
+    }
+    for (const test of new Set(attempts.map(a => a.test))) {
+      const s = testSummary(attempts, test);
+      if (s?.change != null && s.change > 0 && s.was && recent(s.last.date)) up.push({ area: 'tests', id: s.last.id, name: test, kind: s.last.official ? 'official' : 'practice', from: String(s.was.total), to: String(s.last.total), by: s.change, graded: false, fromDate: s.was.date, on: s.last.date });
+    }
+    const best = up.sort((a, b) => b.on.localeCompare(a.on))[0];
+    if (best) return best;
+    const part = projects.flatMap(x => (x.milestones ?? []).filter((/** @type {any} */ m) => m.doneOn && recent(m.doneOn)).map((/** @type {any} */ m) => ({ area: 'projects', id: x.id, name: x.title, text: m.text, on: m.doneOn }))).sort((a, b) => b.on.localeCompare(a.on))[0];
+    return part ?? null;
+  }
+  const GAIN_DAYS = 90;
+
+  const api = { latestGain, KINDS, DIFFICULTIES, FIXES, fix, pattern, named, aims, TESTS, LINKS, pagesFor, testFindings, series, percent, trend, latest, byDate, onScale, attemptProblems, testSummary };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraProgress = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
