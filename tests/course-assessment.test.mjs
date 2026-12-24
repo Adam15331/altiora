@@ -401,14 +401,14 @@ test('HKU Medicine asks for Biology or Chemistry, never both, and always says th
   assert.match(standard.explanation, /Biology or Chemistry at Higher Level/);
 });
 
-test('HKU Medicine: a missing science is said outright for HKDSE and Singapore, and asked about where HKU accepts more than Altiora holds', () => {
+test('HKU Medicine: a missing science is said outright for HKDSE, Singapore and AP, and asked about where HKU doesn’t say if a subject counts', () => {
   const hku = byId('hk-medicine-hku');
   const look = (/** @type {string} */ system, /** @type {string} */ grade, /** @type {string[]} */ subjects) => {
     for (const s of subjects) assert.ok(CODE_OF[system][s], `${system}: ${s}`);
     return assess(hku, student({ qualificationSystem: system, subjects, predictedGrades: all(grade, subjects) }), { codes: subjects.map(s => CODE_OF[system][s]), entryYear: 2027 });
   };
   const DSE = ['Chinese Language', 'English Language', 'Mathematics Compulsory Part', 'Physics'], SG = ['H2 Mathematics', 'H2 Physics', 'H2 Economics'], AP = ['AP Calculus BC', 'AP Physics C: Mechanics'];
-  for (const [system, grade, rest] of /** @type {const} */ ([['HK_DSE', '5**', [...DSE, 'Economics']], ['SG_A_Level', 'A', SG]])) {
+  for (const [system, grade, rest] of /** @type {const} */ ([['HK_DSE', '5**', [...DSE, 'Economics']], ['SG_A_Level', 'A', SG], ['US_AP', '5', AP]])) {
     const a = look(system, grade, [...rest]);
     assert.deepEqual([a.key, a.tone, a.subjects.missing], ['missing', 'red', ['Biology or Chemistry']], system);
     assert.match(a.explanation, /^This course requires Biology or Chemistry, which you don’t take\./, system);
@@ -416,13 +416,12 @@ test('HKU Medicine: a missing science is said outright for HKDSE and Singapore, 
   for (const [system, grade, rest, one] of /** @type {const} */ ([['HK_DSE', '5**', DSE, 'Biology'], ['HK_DSE', '5**', DSE, 'Chemistry'], ['SG_A_Level', 'A', SG, 'H2 Biology'], ['SG_A_Level', 'A', SG, 'H2 Chemistry'], ['US_AP', '5', AP, 'AP Biology'], ['US_AP', '5', AP, 'AP Chemistry']])) {
     assert.equal(look(system, grade, [...rest, one]).subjects.state, 'met', `${system}: ${one}`);
   }
-  // HKU doesn't say whether these count, and it accepts SAT Subject Tests, which Altiora doesn't hold: a question, never a verdict.
-  for (const [system, grade, rest] of /** @type {const} */ ([['HK_DSE', '5**', [...DSE, 'Combined Science']], ['HK_DSE', '5**', [...DSE, 'Integrated Science']], ['SG_A_Level', 'A', [...SG, 'H1 Biology']], ['US_AP', '5', AP]])) {
+  // HKU doesn't say whether these count: a question, never a verdict.
+  for (const [system, grade, rest] of /** @type {const} */ ([['HK_DSE', '5**', [...DSE, 'Combined Science']], ['HK_DSE', '5**', [...DSE, 'Integrated Science']], ['SG_A_Level', 'A', [...SG, 'H1 Biology']]])) {
     const a = look(system, grade, [...rest]);
     assert.deepEqual([a.subjects.state, a.tone], ['rule', 'amber'], `${system}: ${rest.at(-1)}`);
     assert.match(a.explanation, /asks for (one of )?Biology or Chemistry/, system);
   }
-  assert.match(look('US_AP', '5', AP).explanation, /Biology or Chemistry, or a SAT Subject Test in either/);
 });
 
 test('every subject a rule leaves open is one a student can pick', () => {

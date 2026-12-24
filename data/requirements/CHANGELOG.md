@@ -4956,6 +4956,6 @@ Sources: [HKUMed](https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-m
 - `hk-medicine-hku` · `subjectNote`: “A good working knowledge of Chinese (for both local & non-local students)”, so every A-Level and IB
   comparison says it. Subjects and grades alone would leave it out.
 - `hk-medicine-hku` · Other qualifications: the Biology or Chemistry rule added for HKDSE (“HKDSE Biology or Chemistry is required”),
-  Singapore A-Level and AP (“requires Biology or Chemistry, as evidenced by public exam results taken at high school level, such as HKDSE …
-  GCEAL / IAL … SAT / AP”). H1 Biology or Chemistry, and HKDSE Combined or Integrated Science, are left as questions: HKU doesn’t mention
-  them. So is an AP student with neither: HKU also accepts SAT Subject Tests, which Altiora doesn’t hold. Source: the HKUMed page above.
+  Singapore A-Level (“Biology or Chemistry”) and AP (“Grade 3 or above in AP Biology / Chemistry”), each from HKU’s own words for that
+  qualification. Left as questions, because HKU doesn’t mention them: H1 Biology or Chemistry, and HKDSE Combined or Integrated Science.
+  Sources: the HKUMed page above and https://admissions.hku.hk/apply/international-qualifications (choose the qualification).

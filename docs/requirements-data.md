@@ -105,9 +105,7 @@ named one. Each rule says: take `take` of the subjects in `of`.
 
 A rule with `also` or `when`, or a subject Altiora doesn't recognise, is never "not met": it becomes a question.
 Give Singapore A-Level, HKDSE or AP a rule only when the source covers that qualification, and never carry one over from A-Level or IB.
-If the source also accepts something Altiora doesn't hold, say so in `also`. HKU Medicine shows all three cases: HKDSE and
-Singapore students without Biology or Chemistry are told it is missing; AP students are asked to check, because HKU also
-accepts SAT Subject Tests.
+HKU Medicine is the example: HKU states the rule for HKDSE, Singapore A-Level and AP separately, so each has its own.
 "Mathematics required, Further Mathematics preferred" needs no rule: use `subjects.required` and `subjects.preferred`.
 If the wording is unclear, add no rule. The course then keeps saying there is a rule to read. IB rules count Higher
 Level subjects only. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`
