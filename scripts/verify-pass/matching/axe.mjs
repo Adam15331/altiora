@@ -75,7 +75,7 @@ const wholePlan = press('[data-g="view"][data-id="all"]');
 const openTask = async (p) => { await p.evaluate(() => switchMode('home')); await p.locator('#panel-home [data-g="advice"]').first().click(); };
 /** @param {any} p */
 const statementReview = async (p) => {
-  await p.locator('textarea.stmt__ta').first().click();
+  await p.locator('textarea[data-stmt-input]').first().click();
   await p.keyboard.type('I became curious about systems at the robotics club.');
   await p.getByRole('button', { name: 'Review my statement' }).click();
 };
@@ -178,8 +178,8 @@ const VIEWS = [
   ['Compare subjects (two fields)', '/app.html', with_({ candidateFields: ['engineering', 'cs'] }), 'plan', null, appView('plan')],
   ['Counsellor summary', '/app.html', st, 'summary', null, appView('summary')],
   // Applying, other states
-  ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying input.applying-task__box')}`],
-  ['Applying (empty shortlist)', '/app.html', Y13_EMPTY, 'applying', null, `${appView('applying')} && ${visible('#panel-applying .applying-empty')}`],
+  ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-app-task]')}`],
+  ['Applying (empty shortlist)', '/app.html', Y13_EMPTY, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-empty]')}`],
   // Onboarding (fresh browser, real clicks)
   ['Onboarding: reason', '/app.html', null, null, onboardTo(0), visible('#reasonSelect')],
   ['Onboarding: qualification', '/app.html', null, null, onboardTo(1), visible('#systemSelect')],

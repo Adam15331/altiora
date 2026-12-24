@@ -261,3 +261,43 @@ A date without a confirmation leaves the fold in every view of My plan from 42 d
 day that is only expected and is within 30 days. Confirmed dates, and the student's own, still fold to one line there.
 
 Tests: `tests/results-day.test.mjs` and `tests/e2e/results.e2e.mjs`.
+
+## Phase 4, part B: My progress, check-in, Applications, Your story and interview practice
+
+What is advised, how grades are compared and what is saved are unchanged. `guide-progress.js` draws My progress and the check-in. `main.js`
+draws Applications, Your story and interview practice.
+
+- **One filled button.** Each page opens with its one action: the next step, "Add to your story", or "Start" on the timer. Adding a mark, a score
+  or a project is an outlined button beside its heading, and the form opens under it.
+- **A result is a number first.** The latest mark or score is the largest thing in its row, with how it moved beside it. Two or more of the same
+  kind also get columns. Each column shows its value and date in words, so the chart is its own table. One result gets no chart and no trend.
+  Practice and official scores, and mocks and homework, are never in the same chart. A dashed column is the student's own target.
+- **On a phone** the chart shows the last result, the one before it and the target. The rest are in the list below it.
+- **"What this means for your courses"** shows each saved course with the same assessment as Universities (`AltioraDiscover.fitHtml`). It reads the
+  predicted grades, says so, and links to change them. A mark never changes them.
+- **Check-in.** Tick what's finished; everything else is one fold. The suggested week shows the time planned against the time there is, and a
+  reason that every change shares is said once.
+- **Applications** has four stages: Prepare, Send, Decisions, Enrol. A course sits in the stage it has reached and asks one question. Earlier
+  answers are under "Change". A stage that is over folds. The bars count what the student ticked and recorded, never a chance of a place.
+- **A year early**, what's coming has no circle to tick, and nothing asks about sending. The page no longer says "Later", because
+  the order already does.
+- **Your story.** Three small bars show how much of an entry is told. The statement has a bar for each answer, which fills at the UCAS minimum of 350
+  characters. The first answer that needs more is open.
+- **Interview practice** shows one question at a time with the clock. All the questions, their sources, the format and the
+  university's advice are in folds.
+
+| Phone, 390 × 844 | Words before | Words after | Height before | Height after |
+|---|---|---|---|---|
+| My progress, nothing logged | 110 | 77 | 1484 | 1518 |
+| My progress, filled in | 244 | 218 | 3235 | 3219 |
+| Check-in | 73 | 69 | 1306 | 1282 |
+| Check-in, suggested week | 225 | 163 | 1787 | 1761 |
+| Applications, a year early | 399 | 170 | 2815 | 2341 |
+| Applications, applying now | 421 | 178 | 3258 | 2350 |
+| Your story, empty | 387 | 170 | 3215 | 2415 |
+| Your story, filled in | 515 | 207 | 4645 | 2784 |
+| Your story, statement reviewed | 603 | 294 | 5348 | 3547 |
+| Interview practice | 340 | 81 | 2780 | 1672 |
+
+Tests: `tests/e2e/records.e2e.mjs`. It opens every fold on these pages and fails on monospace, strong yellow, a left border, text under 14px or
+a control under 44px.

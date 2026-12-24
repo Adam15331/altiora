@@ -118,14 +118,15 @@ test('"Verified" never shows without a source link beside it; badges are labelle
 
 test('the advice itself sits in a labelled section, not just somewhere on the same screen', async () => {
   const { ctx, p } = await open('applying');
-  const advice = p.locator('#panel-applying .applying-diag:has(.applying-diag__advice)');
+  const advice = p.locator('#panel-applying [data-list-note]');
+  assert.match(await advice.locator('summary').innerText(), /\S/);
   assert.equal(await advice.locator('[data-recommendation] a[data-source-link]').count(), 1);
   await ctx.close();
 });
 
 test('every test row in Applying has a last-checked date and an official page', async () => {
   const { ctx, p } = await open('applying');
-  const rows = await p.locator('#applyingChecklist .applying-task').evaluateAll((/** @type {any[]} */ els) => els.filter(e => /^(Register for|Sit) /.test(e.querySelector('.applying-task__label')?.textContent ?? ''))
+  const rows = await p.locator('#applyingChecklist [data-app-row]').evaluateAll((/** @type {any[]} */ els) => els.filter(e => /^(Register for|Sit) /.test(e.querySelector('.alt-row__title')?.textContent ?? ''))
     .map(e => ({ date: !!e.querySelector('[data-last-checked] time'), official: /https:\/\/(www\.ucat|esat-tmua|lnat|www\.ocr)/.test(Array.from(e.querySelectorAll('a')).map((/** @type {any} */ a) => a.href).join(' ')) })));
   assert.ok(rows.length >= 4);
   for (const r of rows) assert.deepEqual(r, { date: true, official: true });

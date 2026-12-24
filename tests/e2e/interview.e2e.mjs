@@ -45,6 +45,6 @@ test('Toronto Engineering: practice view titled with the university\'s term, nev
   const headings = await p.locator('#panel-interview h1, #panel-interview h2, #panel-interview h3').allInnerTexts();
   for (const h of headings) assert.doesNotMatch(h, /interview/i, h);
   assert.ok(headings.includes('How the Personal Profile works'), JSON.stringify(headings));
-  assert.match(await p.locator('#panel-interview .applying__sub').innerText(), /^Practise for the Personal Profile\./);
+  assert.match(await p.locator('#panel-interview [data-iv-sub]').innerText(), /^Practise for the Personal Profile\./);
   await ctx.close();
 });

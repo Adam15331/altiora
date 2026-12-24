@@ -91,6 +91,11 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 - On the shortest phones with the browser's bar showing (375 by 553), Home's first button is about 60 pixels below the
   screen. It is in view at 375 by 667 and on 390-wide phones.
 
+- **Proposed, waiting for approval.** From late autumn, Applications still lists "Register for" a test whose registration has closed for the
+  student's own year, with next year's usual window beside it ("Usually opens ~20 July"). `cycleBucket` in `main.js` looks only at the next time
+  the window opens. My plan and Home already use the verified dates and say that registration has closed. The fix is for the checklist to use
+  the same record: once the date has passed, ask "Did you register?" in place of the task. This changes what is advised, so it wasn't part of the redesign.
+
 **P3**
 
 - Unexplained: on 23 December 2026 one automated check of the live site waited 30 seconds and Altiora never became ready. It began about
@@ -99,9 +104,9 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
   and PR 208's files: it says Altiora didn't finish opening, and "Try again" fixes it. If it happens again, record `AltioraBoot.state` and
   the failed requests.
 - A fast double tap on one of the first questions also answers the next one, where the finger still is. Back undoes it.
-- The story bank calls a field with one entry "thin".
-- "3 steps finished" counts steps Altiora ticked off from what the student recorded.
 - `index.html` has no `<main>` landmark.
+- `styles.css` still holds the older rules for My progress, the check-in, Applications, the story bank and interview practice. Nothing on those
+  pages uses them, but the profile and the printed summary share some. Remove them with those two pages.
 - The course and field pages still say "Check your subjects against real courses". True, but narrower than what Altiora now is.
 
 ## Unable to reproduce

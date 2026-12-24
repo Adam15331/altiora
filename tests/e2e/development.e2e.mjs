@@ -80,7 +80,10 @@ test('a test: their own target, like compared with like, and their own topics', 
   const { p, close } = await visit({ ...Y12, qualificationSystem: 'US_AP', subjects: ['AP Calculus BC'], candidateFields: ['cs'], testPlans: [{ id: 't1', test: 'SAT', status: 'planned', targetDate: '' }],
     attempts: [{ id: 'a', test: 'SAT', date: '2026-10-01', official: false, total: 990, sections: { math: 530, rw: 460 }, weak: 'Quadratics', notes: '' }, { id: 'b', test: 'SAT', date: '2026-12-15', official: false, total: 1240, sections: {}, weak: 'quadratics', notes: '' }] });
   await go(p, 'progress');
-  assert.match(await text(p.locator('[data-test-change]').first()), /Latest practice total 1240\. \+250 since the practice score before\. Add Reading and Writing and Math/);
+  const sat = p.locator('[data-test-log="SAT"]');
+  assert.match(await text(sat), /1240 Latest practice total, out of 1600/);
+  assert.equal(await text(p.locator('[data-test-change]').first()), '+250 since your last practice score');
+  assert.match(await text(p.locator('[data-test-missing]').first()), /^Add Reading and Writing and Math/);
   assert.match(await text(p.locator('[data-test-topics]').first()), /Quadratics \(2 times\)/i);
   await p.locator('[data-goal] summary').first().click();
   await p.fill('#gt-SAT', '1405');
@@ -89,6 +92,7 @@ test('a test: their own target, like compared with like, and their own topics', 
   await p.fill('#gt-SAT', '1400');
   await p.click('[data-g-form="goal"] [type="submit"]');
   assert.match(await text(p.locator('[data-test-goal]').first()), /160 below the target you set \(1400\)/);
+  assert.deepEqual(await sat.locator('[data-chart] li').allInnerTexts().then((/** @type {string[]} */ l) => l.map(t => t.replace(/\s+/g, ' ').trim())), ['990 1 Oct', '1240 15 Dec', '1400 Target'], 'the chart says its numbers in words');
   await fits(p);
   await go(p, 'home');
   await p.locator('#panel-home [data-advice]', { hasText: 'SAT' }).first().locator('[data-g="advice"]').click();

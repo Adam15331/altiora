@@ -67,7 +67,7 @@ function wordsTo([box, stop]) {
 /** Runs in the page: the filled buttons on show, and where the first one ends. */
 function filled() {
   scrollTo(0, 0);
-  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is([data-main], .home-next__btn--primary, .fo-btn--primary)')).filter(e => e.checkVisibility() && e.getClientRects().length);
+  const all = Array.from(document.querySelectorAll('#workspace > .panel:not(.hidden) :is(button, summary, a)')).filter(e => e.checkVisibility() && e.getClientRects().length && (e.matches('[data-main], .home-next__btn--primary, .fo-btn--primary') || ['rgb(16, 62, 51)', 'rgb(220, 240, 153)'].includes(getComputedStyle(e).backgroundColor)));
   return { text: all.map(e => e.textContent?.trim()), bottom: all[0]?.getBoundingClientRect().bottom ?? 0, screen: innerHeight, wide: document.documentElement.scrollWidth > window.innerWidth };
 }
 
@@ -398,7 +398,7 @@ test('coming back: what changed, where they stand and what’s next, before anyt
   const item = (/** @type {string} */ key, /** @type {any} */ more) => ({ id: key, key, type: 'own', area: 'academics', text: key, minutes: 20, origin: 'student', status: 'open', addedOn: '2026-12-10', dueDate: '2026-12-15', targetIds: [], requirementIds: [], pinned: true, ...more });
   const { p, close } = await open(student({}, { planItems: [item('Read chapter 3', { done: true, doneOn: '2026-12-16' }), item('Finish the worksheet', {})], meta: { hasOnboarded: true, lastVisit: '2026-12-16T18:00:00Z' } }));
   const since = await p.locator('[data-since]').innerText();
-  assert.match(since, /^Since Wed,? 16 Dec: 1 step finished/);
+  assert.match(since, /^Since Wed,? 16 Dec: 1 step now done/);
   assert.match(since, /1 step late/);
   const top = await p.evaluate(() => ['[data-next]', '[data-since]', '[data-where]', '[data-journey]'].map(q => document.querySelector(`#panel-home ${q}`)?.getBoundingClientRect().top ?? NaN));
   assert.deepEqual([...top].sort((a, b) => a - b), top, 'the next step, what changed, what follows, then where they stand');
