@@ -11,7 +11,7 @@
 | SAT / ACT | 158 | 62 | 108 | 0 |
 | English language | 177 | 39 | 112 | 0 |
 | Admissions tests | 262 | 56 | 10 | 0 |
-| Subject prerequisites | 145 | 171 | 12 | 0 |
+| Subject prerequisites | 143 | 173 | 12 | 0 |
 | A-Level requirements | 156 | 93 | 79 | 0 |
 | IB requirements | 214 | 93 | 21 | 0 |
 | Other qualifications | 151 | 85 | 92 | 0 |
@@ -209,7 +209,7 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-pharmacy-ucl` | Admissions tests | This is the School of Pharmacy’s own selection test, not a national admissions test such as UCAT; the matcher holds no test. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-pharmacy-ucl` | Subject prerequisites | Official (2027 entry): Chemistry plus one of Biology, Mathematics or Physics is required. The “one of” rule cannot be held by the matcher, which keeps Chemistry essential and Biology/Mathematics preferred (Physics is not held). |
 | `uk-pharmacy-ucl` | A-Level requirements | Official (2027 entry): AAB with Chemistry and either Biology, Mathematics or Physics (contextual offer BBB). |
-| `uk-pharmacy-ucl` | IB requirements | Partly verified: checked on 28 Jun 2026 against UCL’s 2026-entry page; the 2027-entry course page’s IB tab was not captured by the r.jina.ai text reader on 19 Oct 2026. |
+| `uk-pharmacy-ucl` | IB requirements | Partly verified: checked on 28 Jun 2026 against UCL’s 2026-entry page. UCL’s 2027 page asks A-Level students for Chemistry and one of Biology, Mathematics or Physics. Altiora couldn’t confirm which second subject UCL asks for at Higher Level, so check it on UCL’s page. |
 | `uk-pharmacy-ucl` | Other qualifications | UCL’s 2027 international equivalency for the AAB band, which the course page’s country selector loads for this course. UCL also says one year at a recognised US university or college (CGPA 3.3/4.0, around 30 semester credits) may be considered. Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-pharmacy-ucl` | Other requirements | Not re-checked automatically. Confirm this on the university’s page. |
 | `uk-maths-ucl` | SAT / ACT | Chain: the 2027-entry course page (offer A*A*A) loads UCL’s international equivalency for its A-level band through its country selector; that data’s United States entry is shown here. Not re-checked automatically. Confirm this on the university’s page. |
@@ -400,9 +400,8 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-economics-glasgow` | Subject prerequisites | English or a Humanities subject is also required (one-of choice the engine cannot express); no preferred subjects are listed. |
 | `uk-economics-glasgow` | A-Level requirements | MA(SocSci) L150: AAB including A-level English or a Humanities subject at A/B and A-level Mathematics at B; only Mathematics is coded. |
 | `uk-economics-glasgow` | IB requirements | IB 36 (6,6,5 HL) with HL English or HL Humanities at 6 and HL Mathematics at 6; only HL Mathematics is coded. |
-| `uk-engineering-glasgow` | Subject prerequisites | Design & Technology (3D or Product Design only) may replace Physics for UK A-level applicants; the engine keeps Physics essential. Further Mathematics is not listed as preferred. |
-| `uk-engineering-glasgow` | A-Level requirements | MEng (H302): AAA with Mathematics at A and Physics or Design & Technology (3D or Product Design only) at A; BEng (H300): AAB. The engine keeps Physics essential. |
-| `uk-engineering-glasgow` | IB requirements | MEng (H302) standard entry for 2027: 38 with 6,6,6 at HL, including HL Mathematics (Analysis & Approaches) at 6 and HL Physics at 6. The BEng figures in the HL note are not confirmed by this source. |
+| `uk-engineering-glasgow` | Subject prerequisites | Physics is one of two choices for A-level applicants, so it is not required by name. Design & Technology counts only as 3D or Product Design. IB applicants need Physics at Higher Level. |
+| `uk-engineering-glasgow` | A-Level requirements | MEng (H302): AAA with Mathematics at A and Physics or Design & Technology (3D or Product Design only) at A. BEng (H300): AAB. Partly verified: only 3D or Product Design counts, and Altiora can’t tell which kind of Design & Technology a student takes. |
 | `uk-cs-standrews` | Subject prerequisites | A pass in one of a listed set of subjects (Further Mathematics is one option) is also required; the engine cannot express the one-of choice. |
 | `uk-cs-standrews` | A-Level requirements | Standard entry AAA, including A in Mathematics and a pass in one of Biology, Chemistry, Computing Science, Further Mathematics, Geology, Geography, Physics or Psychology; only Mathematics is coded. |
 | `uk-cs-standrews` | IB requirements | Standard entry 38 (HL 6,6,6), including HL6 in Mathematics and SL5 in one of Biology, Chemistry, Computer Science, Geography, Geology, Physics or Psychology; the page does not restrict the HL Mathematics course. |
@@ -538,12 +537,14 @@ Shown with a "Partly verified" badge and the note below.
 | `us-economics-duke` | Subject prerequisites | Official: Duke recommends four years of English and at least three years of mathematics, natural sciences, world language and social studies (recommended, not required). The Pratt-only calculus requirement does not apply: this course is in Trinity College of Arts & Sciences. |
 | `us-biomedical-jhu` | Subject prerequisites | Official: Hopkins does not require any specific courses; it recommends four years each of English, mathematics, foreign language, laboratory science and history/social science (recommendations only, not requirements). Hopkins’ admissions pages apply to all first-year applicants, including Whiting School of Engineering majors. |
 | `us-cs-jhu` | Subject prerequisites | Official: Hopkins does not require any specific courses; it recommends four years each of English, mathematics, foreign language, laboratory science and history/social science (recommendations only, not requirements). Hopkins’ admissions pages apply to all first-year applicants, including Whiting School of Engineering majors. |
+| `sg-medicine-nus` | Subject prerequisites | Partly verified: read on 3 July 2026. NUS’s site couldn’t be read again on 24 December 2026, so check this on NUS’s page. Biology and Physics are alternatives: neither is required by name. |
+| `sg-medicine-nus` | IB requirements | Partly verified: read on 3 July 2026. NUS’s site couldn’t be read again on 24 December 2026, so check this on NUS’s page. Biology and Physics are alternatives: neither is required by name. |
 | `sg-engineering-sutd` | Admissions tests | Confirmed on the university's page for one specific qualification route — check the same applies to your qualification. |
-| `sg-engineering-sutd` | Subject prerequisites | Confirmed on the university's page for one specific qualification route — check the same applies to your qualification. |
-| `sg-engineering-sutd` | IB requirements | Confirmed on the university's page for A-Level-type applicants, not on a page for IB applicants — check it applies to IB. |
+| `sg-engineering-sutd` | Subject prerequisites | Confirmed for Singapore A-Level and IB students. SUTD has separate pages for other qualifications, so check yours. |
+| `sg-engineering-sutd` | IB requirements | Partly verified: confirmed on SUTD’s page for IB schools in Singapore. SUTD’s page for other IB schools names no subjects. |
 | `sg-architecture-sutd` | Admissions tests | Partly verified: SUTD’s list of what it looks for names no admissions test, but it doesn’t say outright that there isn’t one. |
-| `sg-architecture-sutd` | Subject prerequisites | Partly verified: Mathematics is recommended, with a science (Physics or Chemistry). The architecture page that held this before no longer exists, and no page found says Art & Design is preferred. |
-| `sg-architecture-sutd` | IB requirements | Partly verified: the score and the Mathematics and science recommendation are confirmed, on SUTD’s page for IB schools in Singapore. No page found says Visual Arts is preferred. |
+| `sg-architecture-sutd` | Subject prerequisites | Confirmed for Singapore A-Level and IB students. SUTD has separate pages for other qualifications, so check yours. |
+| `sg-architecture-sutd` | IB requirements | Partly verified: confirmed on SUTD’s page for IB schools in Singapore. SUTD’s page for other IB schools names no subjects. |
 | `hk-engineering-hku` | Admissions tests | Partly verified: the programme pages list grades, subjects and an interview and name no admissions test, but they don’t say outright that there isn’t one. |
 | `hk-cs-cuhk` | Admissions tests | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-cs-cuhk` | Subject prerequisites | The official source could only be partly confirmed for this course — check it before relying on this. |
@@ -558,6 +559,7 @@ Shown with a "Partly verified" badge and the note below.
 | `hk-psychology-cuhk` | Admissions tests | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-psychology-cuhk` | Subject prerequisites | The official source could only be partly confirmed for this course — check it before relying on this. |
 | `hk-psychology-cuhk` | IB requirements | The official source could only be partly confirmed for this course — check it before relying on this. |
+| `hk-architecture-cuhk` | Subject prerequisites | Confirmed for IB students. CUHK says its courses have different subject requirements for A-Level, and its admission page for this course names none. |
 | `hk-business-cityu` | Admissions tests | Partly verified: the page lists subject levels, scores and a possible interview and names no admissions test, but it doesn’t say outright that there isn’t one. |
 | `hk-business-cityu` | Subject prerequisites | Partly verified: Mathematics at Level 3 is confirmed for HKDSE applicants on all five BBA programmes. The college page that covered other qualifications has been removed, so the Mathematics requirement for A-Level and IB applicants, and the preferred subjects, are not confirmed. |
 | `hk-business-cityu` | A-Level requirements | Partly verified: the university-wide minimum of three A-Levels at grade E is confirmed for 2027. Whether Mathematics must be one of them, and the preferred subjects, are not: the college page that said so has been removed. |
@@ -1415,6 +1417,7 @@ note says why — e.g. an admitted-student figure). Replace each with the publis
 |---|---|---|
 | `hk-cs-hkust` | IB requirements | overallScore, detail |
 | `hk-engineering-hkust` | IB requirements | overallScore, detail |
+| `hk-sciences-hkust` | A-Level requirements | typicalOffer |
 | `hk-sciences-hkust` | IB requirements | overallScore, detail |
 | `hk-maths-hkust` | IB requirements | overallScore, detail |
 | `hk-engineering-polyu` | IB requirements | overallScore, detail |

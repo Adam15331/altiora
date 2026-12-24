@@ -54,7 +54,7 @@ const courses = [
       intlFriendly: true,
       notes: "Requires a separate college application; all courses include a rigorous interview.",
     },
-    notes: "UCAT required. A*AA. Chemistry and Biology essential. Interview essential.",
+    notes: "UCAT required. A*AA. Chemistry essential, plus at least one of Biology, Physics, Mathematics or Further Mathematics. Interview essential.",
   },
   {
     id: "uk-cs-oxford", name: "Computer Science BA",
@@ -146,7 +146,7 @@ const courses = [
       intlFriendly: true,
       notes: "Requires a separate college application; all courses include a rigorous interview.",
     },
-    notes: "A*AA. Chemistry and Biology at A-level essential.",
+    notes: "A*AA. Chemistry essential, plus another science or Mathematics.",
   },
   {
     id: "uk-economics-oxford", name: "Economics and Management BA",
@@ -538,7 +538,7 @@ const courses = [
       intlFriendly: true,
       notes: "Large research university in central London with broad faculty coverage.",
     },
-    notes: "AAB. Biology essential; Chemistry strongly preferred.",
+    notes: "AAA. Biology and Chemistry essential; Mathematics preferred.",
   },
   {
     id: "uk-psychology-ucl", name: "Psychology BSc",
@@ -557,7 +557,7 @@ const courses = [
     id: "uk-pharmacy-ucl", name: "Pharmacy MPharm",
     university: "University College London", country: "UK", degreeLevel: "MPharm", category: "medicine",
     requirements: { essential: ["Chemistry"], preferred: ["Biology","Mathematics_Standard"], useful: ["Physics"] },
-    grades: { aLevels: "AAB", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Chemistry", "Biology"], ibHLNote: "665 at HL" },
+    grades: { aLevels: "AAB", ib: 36, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "665 at HL" },
     admissionTests: [],
     universityContext: {
       tier: "world-top-10",
@@ -1260,15 +1260,15 @@ const courses = [
   {
     id: "uk-engineering-glasgow", name: "Engineering (Mechanical) BEng/MEng",
     university: "University of Glasgow", country: "UK", degreeLevel: "MEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard","Physics"], preferred: [], useful: ["Chemistry"] },
-    grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced", "Physics"], ibHLNote: "666 at HL incl HL Maths (A&A) + Physics (BEng standard AAB)" },
+    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics"], useful: ["Chemistry"] },
+    grades: { aLevels: "AAA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced", "Physics"], ibHLNote: "666 at HL incl HL Maths (A&A) and Physics at 6 (BEng: 36 with 665)" },
     admissionTests: [],
     universityContext: {
       tier: "world-top-100",
       intlFriendly: true,
       notes: "One of Scotland's ancient universities; large international student community in a vibrant city.",
     },
-    notes: "AAB. Mathematics and Physics essential.",
+    notes: "MEng AAA, BEng AAB. Mathematics essential, plus Physics or Design & Technology (3D or Product Design only).",
   },
   {
     id: "uk-cs-standrews", name: "Computer Science BSc",
@@ -2440,7 +2440,7 @@ const courses = [
     id: "sg-medicine-nus", name: "Medicine MBBS",
     university: "National University of Singapore", country: "SG", degreeLevel: "MBBS", category: "medicine",
     requirements: { essential: ["Chemistry"], preferred: ["Biology","Physics"], useful: ["Mathematics_Standard"] },
-    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: ["Chemistry","Biology"], ibHLNote: "Prerequisite: HL Chemistry plus HL Biology or Physics. No indicative IB score profile published." },
+    grades: { aLevels: null, ib: null, sgALevels: "AAA/A", hkDse: null, ibHL: ["Chemistry"], ibHLNote: "Prerequisite: HL Chemistry plus HL Biology or Physics. No indicative IB score profile published." },
     admissionTests: ["UCAT (international/IB-forecast applicants only)"],
     universityContext: {
       tier: "world-top-10",
@@ -2688,8 +2688,8 @@ const courses = [
   {
     id: "sg-engineering-sutd", name: "Engineering Product Development BEng",
     university: "Singapore University of Technology & Design", country: "SG", degreeLevel: "BEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics","Chemistry"], useful: ["Computer_Science"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced","Physics"], ibHLNote: "No minimum IB score (holistic review). HL Maths (AA or AI) plus one HL science (Physics or Chemistry) recommended, not compulsory." },
+    requirements: { essential: [], preferred: ["Mathematics_Standard","Physics","Chemistry"], useful: ["Computer_Science"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No minimum IB score (holistic review). HL Maths (AA or AI) plus one HL science (Physics or Chemistry) recommended, not compulsory." },
     admissionTests: [],
     universityContext: {
       tier: "national-leading",
@@ -2701,8 +2701,8 @@ const courses = [
   {
     id: "sg-architecture-sutd", name: "Architecture & Sustainable Design BSc",
     university: "Singapore University of Technology & Design", country: "SG", degreeLevel: "BSc", category: "architecture",
-    requirements: { essential: [], preferred: ["Mathematics_Standard","Art_Design"], useful: ["Physics","History"] },
-    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Advanced"], ibHLNote: "No minimum IB score (holistic review). University-wide recommendation of HL Maths (AA or AI) plus one HL science; not compulsory since admission is to SUTD, not to the ASD pillar." },
+    requirements: { essential: [], preferred: ["Mathematics_Standard","Physics","Chemistry"], useful: ["Art_Design","History"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No minimum IB score (holistic review). University-wide recommendation of HL Maths (AA or AI) plus one HL science; not compulsory since admission is to SUTD, not to the ASD pillar." },
     admissionTests: [],
     universityContext: {
       tier: "national-leading",
@@ -2811,15 +2811,16 @@ const courses = [
   {
     id: "hk-architecture-hku", name: "Architectural Studies BA(ArchStud)",
     university: "University of Hong Kong", country: "HK", degreeLevel: "BA", category: "architecture",
-    requirements: { essential: [], preferred: ["Mathematics_Standard","Art_Design"], useful: ["Physics","History"] },
-    grades: { aLevels: null, ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "No fixed HL subjects; IB 38 is HKU's published expected lower boundary (indicative). Portfolio quality is decisive." },
+    requirements: { essential: [], preferred: [], useful: ["Mathematics_Standard","Art_Design","Physics","History"] },
+    noSubjectRequirements: true,
+    grades: { aLevels: null, ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No specific subjects are required. 34 is HKU’s expected lower boundary, not a guarantee. A portfolio is required." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Hong Kong's flagship university; consistently ranked among Asia's top 3; all teaching is in English.",
     },
-    notes: "HKU's architecture entry is the 4-year BA in Architectural Studies (JUPAS JS6004), followed by the MArch for professional qualification. Portfolio required (max 5 A4 pages, PDF); indicative expected lower boundary IB 38.",
+    notes: "HKU's architecture entry is the 4-year BA in Architectural Studies (JUPAS JS6004), followed by the MArch for professional qualification. Portfolio required (max 5 A4 pages, PDF); expected lower boundary IB 34.",
   },
   {
     id: "hk-pharmacy-hku", name: "Pharmacy BPharm",
@@ -2941,15 +2942,15 @@ const courses = [
   {
     id: "hk-architecture-cuhk", name: "Architectural Studies BSSc",
     university: "Chinese University of Hong Kong", country: "HK", degreeLevel: "BSSc", category: "architecture",
-    requirements: { essential: [], preferred: ["Mathematics_Standard","Art_Design"], useful: ["Physics","History"] },
-    grades: { aLevels: null, ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: "No published HL subject requirement; IB 38 is an indicative competitive/scholarship benchmark, formal general minimum is 30/45" },
+    requirements: { essential: [], preferred: [], useful: ["Mathematics_Standard","Art_Design","Physics","History"] },
+    grades: { aLevels: null, ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "No required subjects. CUHK prefers good grades in English, at Standard or Higher Level. The general minimum is 30 out of 45. Altiora found no typical score published for this course." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-25",
       intlFriendly: true,
       notes: "Bilingual Chinese-English university; broad-based entry system; strong China-related research.",
     },
-    notes: "Bachelor of Social Science in Architectural Studies (JUPAS JS4812). Design portfolio strongly encouraged; applicants complete a drawing-based admission test and shortlisted candidates are interviewed.",
+    notes: "Bachelor of Social Science in Architectural Studies (JUPAS JS4812). Design portfolio required; applicants complete a drawing-based admission test and shortlisted candidates are interviewed.",
   },
   {
     id: "hk-cs-hkust", name: "Computer Science BSc",
@@ -3006,8 +3007,8 @@ const courses = [
   {
     id: "hk-sciences-hkust", name: "Science (Physics/Chemistry) BSc",
     university: "HKUST", country: "HK", degreeLevel: "BSc", category: "sciences",
-    requirements: { essential: ["Chemistry"], preferred: ["Physics","Mathematics_Standard"], useful: ["Biology","Mathematics_Advanced"] },
-    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Advanced","Chemistry"], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics plus one senior-level science (Physics for Group A physical sciences; Chemistry/Biology for Group B). IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus), indicative." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: ["Physics","Chemistry","Biology"], useful: ["Mathematics_Advanced"] },
+    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: [], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics plus one senior-level science (Physics for Group A physical sciences; Chemistry/Biology for Group B). IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus), indicative." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",

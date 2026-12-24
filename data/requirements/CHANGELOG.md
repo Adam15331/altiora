@@ -4959,3 +4959,34 @@ Sources: [HKUMed](https://hkumed-ugadmissions.hku.hk/ug_programmes/bachelor-of-m
   Singapore A-Level (“Biology or Chemistry”) and AP (“Grade 3 or above in AP Biology / Chemistry”), each from HKU’s own words for that
   qualification. Left as questions, because HKU doesn’t mention them: H1 Biology or Chemistry, and HKDSE Combined or Integrated Science.
   Sources: the HKUMed page above and https://admissions.hku.hk/apply/international-qualifications (choose the qualification).
+
+## 2026-12-24 — 2027 entry — Twelve records whose own fields disagreed
+
+Each was checked against the university's current page where it can be read automatically. Oxford's, UCL's and NUS's sites refuse that,
+and were not worked around.
+
+- `uk-engineering-glasgow` · Subject prerequisites, A-Level, IB: Physics required → Mathematics required, plus Physics or Design & Technology
+  (3D or Product Design only) for A-Level. The IB still needs HL Mathematics (Analysis & Approaches) and HL Physics. IB row partial → verified:
+  the BEng’s 36 with 6,6,5 confirmed. Physics is still required for Singapore A-Level and AP, from Glasgow’s own lists. Its list for Hong Kong
+  wasn’t found, so an HKDSE student is asked to check. Sources: https://www.gla.ac.uk/feeds/apex/ugEntryRequirements/253/H302 and …/H300
+- `hk-sciences-hkust` · Subject prerequisites, A-Level, IB: Chemistry required → Mathematics required, plus one of Physics, Chemistry or Biology
+  (Group A: Physics or Chemistry; Group B: Chemistry or Biology). HL Mathematics (A&A) and HL Chemistry removed: HKUST names no IB level.
+  Singapore, AP and Hong Kong DSE rules added from HKUST’s and JUPAS’s pages. The A-Level offer AAA is now withheld: it is the grades of admitted students. Source: https://join.hkust.edu.hk/admissions/international-qualifications
+- `hk-architecture-hku` · Subject prerequisites: “preferred” Mathematics and Art & Design → no specific subjects required. IB: 38 → 34, HL Mathematics
+  removed. Sources: https://admissions.hku.hk/apply/international-qualifications and
+  https://www.arch.hku.hk/programmes/arch/bachelor-of-arts-in-architectural-studies/admissions/
+- `hk-architecture-cuhk` · Subject prerequisites: “preferred” Mathematics and Art & Design → none required; English preferred for the IB (verified →
+  partial: confirmed for the IB only). IB: 38 and HL Mathematics removed; the general minimum is 30. Admissions tests: none → CUHK’s own drawing test.
+  Sources: https://www.cuhk.edu.hk/adm/intl/adm_guide/IB.pdf and https://www.arch.cuhk.edu.hk/programmes/admissions/ug-architecture-studies/
+- `sg-engineering-sutd` · Subject prerequisites, IB: Mathematics required, with HL Mathematics (A&A) and HL Physics → all recommended, none required.
+  `sg-architecture-sutd`: HL Mathematics (A&A) removed; Art & Design is no longer called preferred. Source: https://www.sutd.edu.sg/admissions/undergraduate/
+  international-baccalaureate-diploma-singapore/criteria-for-admission/
+- `sg-medicine-nus` · Subject prerequisites, IB: HL Biology no longer required by name (NUS asks for Biology or Physics), and verified → partial: NUS’s
+  site could not be read again.
+- `uk-pharmacy-ucl` · IB: HL Biology removed. No quoted source asks for it, and UCL’s A-Level wording is “either Biology, Mathematics or Physics”.
+  Still partial: UCL’s page could not be read again.
+- `uk-medicine-glasgow` · IB: read again, no change. Chemistry and Biology are both required at Higher Level.
+- `uk-biochemistry-oxford` · Subject prerequisites, A-Level, IB: read again; the source’s new address, and “another science or maths” added to the prerequisites.
+- `uk-medicine-oxford`, `uk-biochemistry-oxford`, `uk-biomedical-ucl`: the rows were right. The course note in `data/courseRequirements.js`, which
+  students don’t see, disagreed with them and has been corrected.
+- `course-assessment.js`: where grades can’t be compared and a subject rule is still open, the label is “One subject rule to check”, not “Subjects fit”.
