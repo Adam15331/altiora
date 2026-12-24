@@ -455,3 +455,45 @@ test('every link to a source is a full-size touch target', async () => {
   assert.ok(n > 20, `${n} links checked`);
   await close();
 });
+
+test('nothing fails behind the scenes when something is saved, on any page', async () => {
+  const { p, errors, close } = await open(student({}, { shortlist: ['uk-electrical-imperial'] }));
+  // A failure while a page is brought up to date is logged, not thrown, so pageerror alone never sees it.
+  p.on('console', (/** @type {any} */ m) => { if (m.type() === 'error' && !/^Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  await p.goto(base + '/app.html');
+  await p.locator('#panel-home:not(.hidden)').waitFor();
+  const views = await p.evaluate(() => Array.from(document.querySelectorAll('[id^="panel-"]')).map(e => e.id.slice(6)).filter(m => !['task', 'field-overview'].includes(m)));
+  assert.ok(views.length > 12, views.join());
+  for (const view of views) {
+    await p.evaluate((/** @type {string} */ m) => {
+      switchMode(m);
+      AltioraState.addToShortlist('uk-maths-durham'); AltioraState.removeFromShortlist('uk-maths-durham');
+      AltioraState.setProfile({ predictedGrades: { Mathematics: 'A', Physics: 'A' } });
+    }, view);
+    assert.deepEqual(errors, [], view);
+  }
+  // Through the page itself: a course saved with its button.
+  await p.evaluate(() => switchMode('check'));
+  await p.locator('#panel-check .alt-course [data-g="save"], #panel-check .alt-course button', { hasText: /^Save/ }).first().click();
+  assert.equal(await p.evaluate(() => AltioraState.getShortlist().length), 2);
+  assert.deepEqual(errors, []);
+  await close();
+});
+
+test('a page drawn from the student’s interests is drawn again when they change', async () => {
+  const { p, close } = await open(student());
+  await p.goto(base + '/app.html');
+  await p.locator('#panel-home:not(.hidden)').waitFor();
+  for (const view of ['strengths', 'check']) {
+    const drawn = await p.evaluate((/** @type {string} */ m) => {
+      switchMode(m);
+      const panel = /** @type {any} */ (document.getElementById(`panel-${m}`)), before = panel.innerText;
+      AltioraState.removeCandidateField('engineering'); AltioraState.addCandidateField('law');
+      const after = panel.innerText;
+      AltioraState.removeCandidateField('law'); AltioraState.addCandidateField('engineering');
+      return { changed: before !== after, law: /law/i.test(after) };
+    }, view);
+    assert.deepEqual(drawn, { changed: true, law: true }, view);
+  }
+  await close();
+});

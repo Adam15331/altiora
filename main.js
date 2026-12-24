@@ -3094,24 +3094,13 @@ function updateStoryCount() {
   $('storyLink')?.classList.toggle('shortlist-link--active', state.mode === 'story');
 }
 
-/* ─── Reactive candidateFields fan-out ────────────────────────────
- * ONE subscription keeps EVERY surface in sync. Two layers, both driven off
- * the single source of truth (AltioraState.candidateFields):
- *   1. syncKeepButtons() + updateFieldsIndicator() run UNCONDITIONALLY on
- *      every change — cheap DOM toggles that directly project the kept-state
- *      onto every keep-button and the nav count/dropdown. This is what makes
- *      a stale KEPT card impossible: the button visual is re-derived from the
- *      source every time, never relying on a full re-render firing.
- *   2. A content re-render of the active view (new cards / combos / summary)
- *      fires only when the SET actually changed — an optimisation layered on
- *      top of (1), never a substitute for it. */
+/* ─── When the student's interests change ─────────────────────────
+ * Explore and All courses are drawn from them, so whichever is open is drawn
+ * again. Only when the set really changed: this runs on every save. */
 let _lastCandidateSig = null;
 function syncCandidateFieldSurfaces() {
-  syncKeepButtons();           // ← every keep-button's state, directly from the source (always)
-  updateFieldsIndicator();     // nav count + dropdown (always)
-
   const sig = (typeof AltioraState !== 'undefined' ? AltioraState.getCandidateFields() : []).join('|');
-  if (sig === _lastCandidateSig) return;   // content re-render only when the SET changed
+  if (sig === _lastCandidateSig) return;
   _lastCandidateSig = sig;
 
   if (['strengths', 'check'].includes(state.mode)) AltioraDiscover.render(state.mode);

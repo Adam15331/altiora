@@ -1,16 +1,30 @@
 // ESLint (flat config). Lints the modules added for the requirements data
-// model, the Node tooling and the tests. The legacy browser files — main.js
-// (8.5k lines), state.js and the large data/*.js files — predate any
-// linter; they are syntax-checked by scripts/check-syntax.mjs instead and
-// can be brought under ESLint in their own cleanup pass.
+// model, the Node tooling and the tests. main.js and state.js predate any
+// linter: they get one rule, that every name they use exists, so a function
+// can't be deleted while something still calls it. The large data/*.js files
+// are syntax-checked by scripts/check-syntax.mjs instead.
 import js from '@eslint/js';
 import globals from 'globals';
 
+const OLDER = ['main.js', 'state.js'];
+/** What main.js uses from the other scripts app.html loads. */
+const FROM_OTHER_FILES = Object.fromEntries(['AltioraAssessment', 'AltioraCounsel', 'AltioraDeadlines', 'AltioraDiscover', 'AltioraFirst', 'AltioraFlags',
+  'AltioraGradeScales', 'AltioraGuide', 'AltioraInterviewData', 'AltioraInterviewView', 'AltioraOfficialDates', 'AltioraProposals', 'AltioraRequirementCycles',
+  'AltioraRequirementRecords', 'AltioraRequirementsConfig', 'AltioraRequirementsView', 'AltioraSharedContext', 'AltioraState', 'AltioraStatementReview',
+  'AltioraTargetComparison', 'AltioraTestSittings', 'AltioraTrustUI', 'admissionTestInfo', 'courses', 'fieldProfiles', 'qualificationMappings',
+  'retiredCourses', 'universityProfiles'].map(n => [n, 'readonly']));
+
 export default [
   {
-    ignores: ['node_modules/**', 'fields/**', 'courses/**', 'universities/**', 'main.js', 'state.js', 'data/*.js', 'scripts/check-links.mjs'],
+    ignores: ['node_modules/**', 'fields/**', 'courses/**', 'universities/**', 'data/*.js', 'scripts/check-links.mjs'],
   },
-  js.configs.recommended,
+  { ...js.configs.recommended, ignores: OLDER },
+  {
+    files: OLDER,
+    languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: { ...globals.browser, ...FROM_OTHER_FILES } },
+    linterOptions: { reportUnusedDisableDirectives: 'off' },
+    rules: { 'no-undef': 'error' },
+  },
   {
     files: ['**/*.mjs'],
     languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: { ...globals.node } },
@@ -36,6 +50,7 @@ export default [
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   {
+    ignores: OLDER,
     rules: {
       'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       eqeqeq: ['error', 'smart'],
