@@ -87,27 +87,33 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
 
 // How a source may write a subject, where that isn't the code's own words.
 const SAID = /** @type {Record<string, RegExp>} */ ({ Mathematics_Standard: /math/i, Mathematics_Advanced: /further math/i, Computer_Science: /comput/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i });
+// The qualifications the "other qualifications" row covers.
+const SHARED_ROW = ['SG_A_Level', 'HK_DSE', 'US_AP'];
 const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
 
 /**
  * Problems with an entry's subject rules (docs/requirements-data.md, "Subject rules"). A rule is a
  * reading of the entry's own quote, so the quote must be there word for word and must name every
  * subject and grade the rule uses.
- * @param {any} e @returns {string[]}
+ * On the row several qualifications share, each rule names its own ("for").
+ * @param {any} e @param {boolean} [shared] @returns {string[]}
  */
-export function ruleProblems(e) {
+export function ruleProblems(e, shared = false) {
   if (!Array.isArray(e.rules) || !e.rules.length) return ['"rules" must be a non-empty array'];
   /** @type {string[]} */ const out = [];
   const snippets = [e.sourceSnippet].flat().filter(isNonEmptyString);
   e.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     const say = (/** @type {string} */ m) => out.push(`rules[${i}] ${m}`);
-    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'quote'].includes(k));
+    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'quote'].includes(k));
     if (extra.length) say(`has unknown field ${extra.map(k => `"${k}"`).join(', ')}`);
     if (!isNonEmptyStringArray(r?.of) || new Set(r.of).size !== r.of.length) { say('needs "of": subject codes, each once'); return; }
     if (!Number.isInteger(r.take) || r.take < 1 || r.take > Math.min(4, r.of.length)) say('needs "take": how many of them, from 1 to 4');
     if ('grades' in r && !(isNonEmptyStringArray(r.grades) && r.grades.length === r.take && r.grades.every((/** @type {string} */ g) => RULE_GRADES.includes(g)))) say('"grades" must give one A-Level grade for each subject taken');
     if ('also' in r && !isNonEmptyStringArray(r.also)) say('"also" must be a non-empty array of strings');
     if ('when' in r && !isNonEmptyString(r.when)) say('"when" must be a non-empty string');
+    if ('unclear' in r && !isNonEmptyStringArray(r.unclear)) say('"unclear" must be a non-empty array of subject names');
+    if (shared !== 'for' in r) say(shared ? 'needs "for": the qualifications it applies to' : 'takes no "for": the row is about one qualification');
+    else if (shared && !(isNonEmptyStringArray(r.for) && r.for.every((/** @type {string} */ q) => SHARED_ROW.includes(q)))) say(`"for" must name ${SHARED_ROW.join(', ')}`);
     if (!isNonEmptyString(r.quote) || !snippets.some(s => s.includes(r.quote))) { say('needs a "quote" found word for word in this entry’s sourceSnippet'); return; }
     for (const c of r.of) if (!(SAID[c] ?? new RegExp(c.replace(/_/g, '.'), 'i')).test(r.quote)) say(`names ${c}, which its quote doesn’t`);
     for (const g of r.grades ?? []) if (!new RegExp(`${g.replace('*', '\\*')}(?![A-Za-z])|${g.replace('*', '\\*')}(?=[A-E])`).test(r.quote)) say(`asks for ${g}, which its quote doesn’t`);
@@ -157,7 +163,8 @@ function validateQualificationFields(e, err) {
 export function validateEntry(e, where, todayIso, out, kind = 'list', opts = {}) {
   const err = (/** @type {string} */ message) => out.push({ level: 'error', where, message });
   if (!e || typeof e !== 'object' || Array.isArray(e)) { err('entry must be an object'); return; }
-  const allowed = [...COMMON_KEYS, ...(kind === 'qualification' ? QUAL_KEYS : LIST_KEYS)];
+  const shared = where.endsWith('otherQualifications');
+  const allowed = [...COMMON_KEYS, ...(kind === 'qualification' ? QUAL_KEYS : LIST_KEYS), ...(shared ? ['rules'] : [])];
   for (const k of Object.keys(e)) if (!allowed.includes(k)) err(`unknown field "${k}"${kind === 'qualification' && LIST_KEYS.includes(k) ? ' (qualification categories use structured fields, not items/none/codes)' : ''}`);
   if (!STATUSES.includes(e.status)) { err(`status must be one of ${STATUSES.join(', ')} (got ${JSON.stringify(e.status)})`); return; }
   if ('note' in e && !isNonEmptyString(e.note)) err('"note" must be a non-empty string');
@@ -195,6 +202,7 @@ export function validateEntry(e, where, todayIso, out, kind = 'list', opts = {})
     if (hasItems && !isNonEmptyStringArray(e.items)) err('"items" must be a non-empty array of strings');
     if (hasNone && e.none !== true) err('"none" must be true');
     if ('codes' in e && !(Array.isArray(e.codes) && e.codes.every(c => typeof c === 'string'))) err('"codes" must be an array of strings');
+    if ('rules' in e) for (const m of ruleProblems(e, true)) err(m);
   }
 
   // A source written for an earlier entry year: say which, and never call it verified for this cycle.

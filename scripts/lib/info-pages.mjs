@@ -37,7 +37,7 @@ const p = text => `<p>${text}</p>`;
 const privacy = {
   file: 'privacy.html',
   // Its own date, so a change here does not move the date on terms.html (which uses LAST_UPDATED).
-  updated: { iso: '2026-12-23', text: '23 December 2026' },
+  updated: { iso: '2026-12-24', text: '24 December 2026' },
   title: 'Privacy policy · Altiora',
   eyebrow: 'Privacy',
   h1: 'Privacy policy',
@@ -65,6 +65,7 @@ const privacy = {
         list([
           'your qualification system, year group, intended entry year and the stage you’re at;',
           'what brought you to Altiora, the time you have each week, any weeks off or exam weeks, and your time zone;',
+          'if you came from a course, university or field page, which one it was, from your first answer until you finish the first questions;',
           'your subjects, with your current and predicted grades and when you last changed the predicted ones (if you change qualification, the ones you had before are kept too), and the marks you log: date, topic, what your teacher said, the topic and what made it hard;',
           'your test plans (which test, how far you’ve got, a target date, and a target score if you set one), your practice and official scores, and your notes;',
           'projects you’re working on: what each is for, its parts and any dates you give them, how far it is, and what you recorded along the way;',

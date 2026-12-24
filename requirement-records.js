@@ -128,6 +128,9 @@
     return `${grade}${which}${mixed && every ? ', in either order' : ''}${higher ? ' at Higher Level' : ''}${apart.length ? `, or ${joinOr(apart)}` : ''}${rule.when ? `, ${rule.when}` : ''}`;
   }
 
+  /** The rules that apply to one qualification: a rule with "for" names its own. @param {any} entry @param {string | null} system @returns {any[]} */
+  const rulesFor = (entry, system) => (entry?.rules ?? []).filter((/** @type {any} */ x) => !x.for || x.for.includes(system));
+
   const RULE_LABEL = 'Also needed';
   /** Every rule a row holds, in one line. Only an IB row states Higher Level. @param {RequirementEntry} entry */
   const rulesText = entry => (entry.rules ?? []).map(x => ruleText(x, entry.overallScore != null || !!entry.subjects?.higherLevel)).join('; ').replace(/^\w/, c => c.toUpperCase());
@@ -286,7 +289,7 @@
 
   const api = {
     toRecord, recordsFor, valueOf, displayStatus, recordProblems, courseStatus, lastCheckedOf,
-    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ruleText, rulesText,
+    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ruleText, rulesText, rulesFor,
     INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
