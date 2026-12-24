@@ -155,6 +155,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   .pg-info { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 28px; }
   .pg-toc { position: static; border-block: 1px solid var(--alt-line); }
 }
+.pg-top .alt-logo { min-height: 44px; align-items: center; }
 @media (max-width: 350px) { .pg-top .alt-logo { font-size: 1.6rem; } .pg-top .alt-logo svg { width: 28px; height: 28px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pg-hero__text, .pg-art { animation: none; } }
 @media print { .pg-top nav, .pg-foot nav, .pg-do, .pg-toc { display: none; } }

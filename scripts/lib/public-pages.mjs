@@ -212,7 +212,7 @@ export function fieldHtml(key, fp, profiles, model, description, env) {
   const [lead, ...rest] = String(fp.whatItIs).split('\n\n');
   const countries = Object.keys(COUNTRY_NAMES).map(k => /** @type {const} */ ([k, list.filter(c => c.country === k)])).filter(([, l]) => l.length);
   const myths = fp.misconceptions.map((/** @type {any} */ m) => `<div class="pg-myth"><p class="pg-myth__think"><span>People think</span>${esc(m.myth)}</p><p><span>Actually</span>${esc(m.reality)}</p></div>`).join('');
-  const others = (fp.oftenComparedWith ?? []).map((/** @type {any} */ c) => `<h3>${esc(fp.name)} or ${esc(profiles[c.fieldId].name)}?</h3><p>${esc(c.howToThinkAboutIt)}</p><p><a href="${esc(c.fieldId)}.html">Read about ${esc(profiles[c.fieldId].name)}</a></p>`).join('');
+  const others = (fp.oftenComparedWith ?? []).map((/** @type {any} */ c) => `<h3>${esc(fp.name)} or ${esc(profiles[c.fieldId].name)}?</h3><p>${esc(c.howToThinkAboutIt)}</p><p><a class="alt-link--tap" href="${esc(c.fieldId)}.html">Read about ${esc(profiles[c.fieldId].name)}</a></p>`).join('');
   const body = `
     <section class="pg-hero">
       <div class="pg-hero__text">
