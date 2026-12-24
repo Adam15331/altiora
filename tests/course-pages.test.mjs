@@ -1,20 +1,19 @@
 // @ts-check
 // The generated course / university pages (scripts/lib/course-pages.mjs).
 import { test } from 'node:test';
-import { NEW_LOOK } from '../scripts/lib/public-pages.mjs';
+import { courseHtml } from '../scripts/lib/public-pages.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-io.mjs';
 import { appPieces, INFO_PAGES } from '../scripts/lib/site-pages.mjs';
-import { buildModel, buildAll, hasPage, universitySlug, courseDescription, coursePage } from '../scripts/lib/course-pages.mjs';
+import { buildModel, buildAll, hasPage, universitySlug, courseDescription } from '../scripts/lib/course-pages.mjs';
 
 const require = createRequire(import.meta.url);
-const view = require('../requirements-view.js');
 const { fieldProfiles } = require('../data/fieldProfiles.js');
 
 const config = loadConfig();
 const data = { courses: loadCourses(), cycle: loadCycle(config.currentCycle), config, fieldProfiles };
-const env = { pieces: appPieces(), pagesCssV: 'test' };
+const env = { pieces: appPieces() };
 const model = buildModel(data);
 const pages = buildAll(model, env);
 
@@ -33,19 +32,6 @@ test('a course gets a page only when a requirement has been checked', () => {
   for (const c of data.courses) {
     assert.equal(pages.courses.has(`${c.id}.html`), model.pageOf(c) === c, c.id);
     if (model.primary(c) === c) assert.equal(model.pageOf(c) === c, hasPage(data.cycle.courses[c.id]), c.id);
-  }
-});
-
-test('every course page embeds exactly the panel the app renders', () => {
-  for (const c of model.paged.filter(x => !NEW_LOOK.has(`courses/${x.id}.html`))) {   // the redesign's pages: public-pages.test.mjs
-    const html = /** @type {string} */ (pages.courses.get(`${c.id}.html`));
-    const panel = view.panelHtml({
-      // The typed records, as the app's cards use them (main.js cardRequirementsHtml): each row carries its requirement id.
-      records: model.records(c), categories: config.categories, cycleLabel: model.cycleLabel,
-      fallbackUrl: /^https?:\/\//i.test(c.verification?.source ?? '') && (c.verification?.sourceStatus ?? 'ok') === 'ok' ? c.verification.source : null,
-    }).replace('<details class="reqs">', '<details class="reqs" open>');
-    assert.ok(html.includes(panel), c.id);
-    assert.match(panel, new RegExp(`data-requirement-id="2027:${c.id}:aLevel"`), c.id);
   }
 });
 
@@ -69,7 +55,7 @@ test('unsourced free text is never rendered', () => {
   const rec = Object.fromEntries(config.categories.map(c => [c.id, { status: 'unverified' }]));
   rec.satAct = /** @type {any} */ ({ status: 'verified', none: true, sources: [{ url: 'https://example.ac.uk', label: 'Official source' }], lastVerified: '2026-10-19' });
   const m = buildModel({ ...data, courses: [course], cycle: { cycle: '2027', label: '2027 entry', courses: { 'x-test': rec } } });
-  assert.doesNotMatch(coursePage(m, course, env), /ZZ-/);
+  assert.doesNotMatch(courseHtml(m, course, env), /ZZ-/);
 });
 
 test('titles and canonical URLs are unique, and every internal link resolves', () => {

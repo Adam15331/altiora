@@ -8,6 +8,9 @@
  * percentages are authored here. Paragraphs are separated by \n\n
  * and split at render time.
  *
+ * `intro` is the short way in at the top of the public field guide; it says
+ * nothing the profile doesn't.
+ *
  * oftenComparedWith[].fieldId uses category ids and resolves through
  * the existing resolveFieldId → openFieldOverview path.
  * ═══════════════════════════════════════════════════════════════ */
@@ -17,6 +20,7 @@ const fieldProfiles = {
   engineering: {
     id: 'engineering',
     name: 'Engineering',
+    intro: 'Why doesn’t a bridge fall down? How does a phone find a signal? Engineers take an idea and make it work in the real world: safely, on time and at a price someone will pay.',
     reflect: 'the degree is far more maths than building things — the making comes later.',
     whatItIs: 'Engineering is the discipline of making things work in the real world — where materials bend, budgets run out, and safety matters. An engineer takes something that exists as an idea (a bridge, a jet engine, a water system, a phone antenna) and works out how to build it so that it actually functions, doesn’t fail, and can be made at a price someone will pay.\n\nWhat separates engineering from pure science is the word "constraint". A physicist asks what is true; an engineer asks what will work, by Friday, within budget, without hurting anyone. That sounds less romantic, but it’s the reason everything around you exists — every building, vehicle, network and machine was engineered by someone who had to make real decisions with incomplete information.\n\nThe degree trains you to make those decisions properly: how to model a system mathematically, how to know how strong is strong enough, how to find the failure point before the failure finds you.',
     branches: [
@@ -49,6 +53,7 @@ const fieldProfiles = {
   cs: {
     id: 'cs',
     name: 'Computer Science',
+    intro: 'Every map, message and bank payment runs on code someone had to think through. Computer science is learning to solve a problem so clearly that a machine can do the rest.',
     reflect: 'the degree is theory and systems, not just coding — coding is the lab work, not the subject.',
     whatItIs: 'Computer science is the study of information: how it can be represented, transformed, and reasoned about. Programming is its lab technique — the way you make ideas run — but the subject itself is bigger: what can be computed at all, how to organise millions of lines of code so humans can still change them safely, how machines learn patterns from data, how to keep systems secure against people actively trying to break them.\n\nIt is a young field with an unusual property: the things you build are made of pure thought, and yet they run the modern world. Banks, hospitals, transport, communication — all of it now sits on software, which means computer scientists inherit both enormous leverage and real responsibility.\n\nThe degree teaches you to think in abstractions and then make those abstractions concrete and fast. It rewards precision: a program does exactly what you told it to, which is frequently not what you meant.',
     branches: [
@@ -80,6 +85,7 @@ const fieldProfiles = {
   mathematics: {
     id: 'mathematics',
     name: 'Mathematics',
+    intro: 'At university, maths stops being about getting the answer and becomes about proving why it has to be true. If you’ve ever asked “but why does that work?”, start here.',
     reflect: 'a maths degree is proof and abstraction, not harder calculations — most students meet a wall in first year and climb it.',
     whatItIs: 'Mathematics at university is not a harder version of school maths — it is a different subject wearing the same name. School maths teaches methods: differentiate this, solve that. A maths degree teaches proof: how to establish, with complete certainty, that something is true, and to build towers of ideas on top of things proven before. It is the closest an education gets to pure structured thinking.\n\nThat shift — from "compute the answer" to "prove it must be so" — is the famous first-year wall. Numbers largely disappear, replaced by symbols, definitions and arguments. Students who cross the wall describe the far side as the most beautiful subject there is: vast connected structures where a result about prime numbers turns out to secure the internet.\n\nIt is also, quietly, one of the most practically powerful degrees, because every quantitative field downstream — finance, data science, machine learning, physics — runs on the machinery mathematicians build and understand best.',
     branches: [
@@ -111,6 +117,7 @@ const fieldProfiles = {
   sciences: {
     id: 'sciences',
     name: 'Natural Sciences',
+    intro: 'How do we know what’s true? You come up with an idea, test it, and keep only what survives. Physics, chemistry, biology and the new ground between them all work this way.',
     reflect: 'real science is mostly experiments not working yet — patience with failure is the core skill.',
     whatItIs: 'Natural science is the organised attempt to find out how the universe actually works — from quarks to cells to climates — using the one method that reliably separates truth from wishful thinking: propose an idea, test it against reality, keep only what survives. Physics, chemistry and biology are the classic pillars, but the modern frontier is largely between them: biochemistry, materials science, neuroscience, climate science.\n\nWhat a science degree really trains is a habit of mind: quantitative scepticism. You learn to ask "how do we know that?", to design a test that could prove yourself wrong, and to read claims — scientific or otherwise — with an eye for what the evidence can and cannot support. That habit is valuable far beyond laboratories.\n\nBe aware the three pillars feel like different subjects at university: physics becomes deeply mathematical, chemistry lives substantially in the lab, and biology becomes molecular, mechanistic and statistical.',
     branches: [
@@ -143,6 +150,7 @@ const fieldProfiles = {
   medicine: {
     id: 'medicine',
     name: 'Medicine',
+    intro: 'You learn how the body works and how it fails, then use that to help one person at a time. It takes science, but also listening, judgement and a head for hard days.',
     reflect: 'it’s a long, structured path where the daily work is people and paperwork as much as science.',
     whatItIs: 'Medicine is applied science in service of one person at a time. The scientific core is real — you will learn how the body works and fails in extraordinary detail — but the profession itself is the craft of using that knowledge on actual humans: listening to a history, noticing what doesn’t fit, deciding under uncertainty, and carrying responsibility for the outcome.\n\nIt is less a degree than an entry into a long, highly structured training path: medical school, then supervised foundation years, then progressive specialty training over many further years. The system tells you where to be and what to learn for a decade or more; in exchange it delivers a profession of unusual meaning, security and trust.\n\nThe part rarely said out loud: medicine is a job about people who are frightened, in pain, or dying — and about their families. The science gets you in the door; the human load is the actual job.',
     branches: [
@@ -173,6 +181,7 @@ const fieldProfiles = {
   economics: {
     id: 'economics',
     name: 'Economics & Finance',
+    intro: 'Why are some countries rich and others poor? What happens when a government prints money or caps rents? Economics gives you a way to work it out, not just an opinion.',
     reflect: 'a serious economics degree is maths and statistics at its core — the essays sit on top of models.',
     whatItIs: 'Economics is the study of how people, firms and governments make choices when they can’t have everything — and how millions of those choices add up to prices, wages, booms, crashes and inequality. It sits unusually between the sciences and the humanities: it builds mathematical models like physics, tests them on messy human data like medicine, and argues about what should be done like philosophy.\n\nThe questions are among the biggest available: why are some countries rich and others poor? What actually happens when a government prints money, taxes carbon, or caps rents? Why do markets sometimes work brilliantly and sometimes fail catastrophically? Economics gives you a disciplined machinery for thinking about these instead of just having opinions.\n\nFinance, its applied sibling, narrows the lens to how money, risk and investment move through time — the plumbing of the whole economy.',
     branches: [
@@ -205,6 +214,7 @@ const fieldProfiles = {
   law: {
     id: 'law',
     name: 'Law',
+    intro: 'Every app’s terms, every rented flat and every arrest comes down to rules. Law teaches you to read them closely and build the strongest honest argument.',
     reflect: 'a law degree is reading and argument in volume — courtrooms are a tiny minority of legal life.',
     whatItIs: 'Law is the operating system of a society: the rules that decide what a contract means, who owns what, what the state may do to you, and what happens when any of it is disputed. Studying law means learning to read that system precisely, argue within it persuasively, and notice how it shapes everything — every app’s terms of service, every flat rental, every arrest, every merger.\n\nAs an intellectual training, law is really the discipline of structured argument: taking a mess of facts, finding the rules that bear on them, and constructing the strongest honest case for a conclusion — while understanding the other side’s best case, because you must beat it. That skill explains why law graduates scatter successfully across business, politics, journalism and policy.\n\nIt is also a reading subject, in volume: cases, statutes, commentary. The people who thrive genuinely like the reading.',
     branches: [
@@ -236,6 +246,7 @@ const fieldProfiles = {
   business: {
     id: 'business',
     name: 'Business',
+    intro: 'What should a company make, what should it charge, and who should it hire? Business is about how organisations really work, and how to decide well when a hundred things need fixing.',
     reflect: 'the degree is a broad toolkit — what you get out depends heavily on internships and initiative alongside it.',
     whatItIs: 'Business studies how organisations create value: how a company decides what to make, prices it, markets it, finances it, hires for it, and organises hundreds of people so the whole thing doesn’t collapse. It is the generalist’s degree — a structured tour of every function an organisation runs on, from accounting to strategy to human behaviour at work.\n\nThe intellectual content is real but applied: frameworks for decisions, cases about real companies’ triumphs and disasters, numbers that must be read fluently even if you never become the accountant. The best business education teaches judgement — how to look at a struggling company and diagnose which of its hundred problems actually matters.\n\nIts breadth is both the pitch and the caveat: you graduate conversant in everything and deeply specialised in nothing, which suits future generalists and frustrates future specialists.',
     branches: [
@@ -267,6 +278,7 @@ const fieldProfiles = {
   psychology: {
     id: 'psychology',
     name: 'Psychology & Social Sciences',
+    intro: 'Why do people remember, decide and behave the way they do? Psychology finds out by experiment, not guesswork. Expect far more statistics than therapy couches.',
     reflect: 'the degree is a research science full of statistics — it is not therapy training, which comes later and is very competitive.',
     whatItIs: 'Psychology is the scientific study of mind and behaviour: how people perceive, remember, decide, develop, differ and break down — established not by intuition but by experiment. The wider social sciences (sociology, anthropology, political science) zoom out from the individual to groups, cultures and institutions, asking how societies shape people and vice versa.\n\nThe word "scientific" is doing real work in that definition. A psychology degree is built on research methods and statistics: designing studies that can actually answer a question, and analysing data honestly — including the field’s own hard reckoning with findings that failed to replicate. You will spend far more time with statistical software than with anything resembling a therapy couch.\n\nWhat you gain is a rigorous lens on the most interesting subject available — people — and a training in evidence that transfers anywhere humans and data meet.',
     branches: [
@@ -299,6 +311,7 @@ const fieldProfiles = {
   architecture: {
     id: 'architecture',
     name: 'Architecture',
+    intro: 'What should a building feel like to be in, and how does it stay standing? Architecture sits between art and engineering. You design it, model it, defend it, then make it better.',
     reflect: 'it’s a long studio-hours path where your work is publicly critiqued — resilience matters as much as talent.',
     whatItIs: 'Architecture is the design of the built world — the discipline that decides what it feels like to be a human in a building, a street, a city. It sits deliberately between art and engineering: an architect must imagine a space that moves people and simultaneously resolve how it stands up, keeps rain out, meets fire regulations, and gets built for the money available.\n\nThe education is unlike any other degree on this list. It happens in the studio: you are set a brief, you design a response over weeks — drawings, models, iterations — and then you pin your work on a wall and defend it while tutors and peers critique it in public. This cycle, repeated for years, is the actual curriculum. It teaches design thinking, visual argument, and a thick skin.\n\nThe path is famously long: in the UK and similar systems, full qualification as an architect takes around seven years of alternating study and supervised practice.',
     branches: [

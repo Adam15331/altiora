@@ -89,16 +89,16 @@ test('fields/ and universities/ have index pages that link to every page in the 
     assert.deepEqual([...linked].sort(), pages.sort(), dir);
     assert.equal((index.match(/<h1[\s>]/g) ?? []).length, 1, dir);
   }
-  assert.match(read('courses/index.html'), /<a href="\.\.\/universities\/">Browse by university<\/a>/);
+  assert.match(read('courses/index.html'), /<a [^>]*href="\.\.\/universities\/">Universities<\/a>/);
 });
 
 test('404.html: kept out of search, no canonical, every link and asset root-absolute', () => {
   const html = read('404.html');
   assert.match(html, /<meta name="robots" content="noindex" \/>/);
   assert.doesNotMatch(html, /rel="canonical"|og:url/);
-  assert.match(html, /<h1 class="fo__title">This page doesn’t exist<\/h1>/);
+  assert.match(html, /<h1 class="alt-heading">This page doesn’t exist<\/h1>/);
   const refs = [...html.matchAll(/\s(?:href|src)="([^"]+)"/g)].map(m => m[1]);
   assert.ok(refs.length > 10);
-  for (const r of refs) assert.ok(/^(\/|https:\/\/|mailto:)/.test(r), r);
+  for (const r of refs) assert.ok(/^(\/|https:\/\/|mailto:|#)/.test(r), r);
   for (const target of ['/courses/', '/universities/', '/fields/', '/app.html', '/']) assert.ok(refs.includes(target), target);
 });
