@@ -5780,11 +5780,18 @@ function init() {
   if (/^[a-z]+$/.test(_view) && !['task', 'home', 'course'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
   const _kept = _profile.arrivedFrom?.split(':');   // the questions for it were begun and not finished
   _arrival = arrivalFrom(AltioraFirst.arrival(window.location.search)) ?? (_kept ? arrivalFrom({ kind: _kept[0], id: _kept[1] }) : null);
+  if (_arrival && !AltioraFirst.arrival(window.location.search)) history.replaceState({}, '', `${window.location.pathname}?${_arrival.kind}=${_arrival.id}`);   // picked up again: a refresh keeps it too
   AltioraFirst.frame(_arrival?.kind ?? '', _arrival?.name);
   if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) startQuestions(early);
   else if (needsSystem(_profile)) showSystemSelect();
+  else if (_arrival && _kept && (_profile.yearsUntilApplication == null || (_savedSystem && !_profile.subjects.length))) {
+    // Part way through: the questions already answered go back underneath, so Back still reaches them.
+    _firstVisit = true;
+    showSystemSelect();
+    showYearSelect();
+    if (_profile.yearsUntilApplication != null) showSubjectOnboard({ grades: true });
+  }
   else if (_profile.yearsUntilApplication == null) showYearSelect();
-  else if (_arrival && _kept && _savedSystem && !_profile.subjects.length) { _firstVisit = true; showSubjectOnboard({ grades: true }); }
   else if (_arrival) finishOnboarding();   // straight to what they came for: nothing of Home underneath, so Back returns to that page
   // A new school year has started since the year group was set: ask, never advance it silently.
   // Someone whose entry year has arrived has left school: Home asks about results and starting instead.
