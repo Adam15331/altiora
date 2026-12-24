@@ -86,7 +86,7 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
 }
 
 // How a source may write a subject, where that isn't the code's own words.
-const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math|calculus/i, Mathematics_Advanced: /further math|calculus bc/i, Computer_Science: /comput|\bICT\b/i, Economics: /economics/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
+const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math|calculus/i, Mathematics_Advanced: /further math|calculus bc/i, Computer_Science: /comput|\bICT\b|information and communication technology/i, Economics: /economics/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
 // The qualifications the "other qualifications" row covers.
 const SHARED_ROW = ['SG_A_Level', 'HK_DSE', 'US_AP'];
 const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];

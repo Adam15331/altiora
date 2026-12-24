@@ -19,7 +19,6 @@ None open.
 
 - **IB maths course not confirmed on 79 records.** The page’s own words aren’t held, so students taking Applications and Interpretation are asked to check. LSE, UCL Mathematics,
   Oxford Economics and Engineering, and HKUST matter most. Evidence: `"hl":"unstated"` in `data/requirements/2027.js`.
-- **HKUST Computer Science, Engineering and Mathematics, A-Level AAA.** The IB figures beside them were withdrawn because they describe students who got in, and the A-Level ones may too. No quote is held.
 - **Verified without a quote.** 66 IB and 24 A-Level rows are marked verified and were checked by a person before quotes were required. They can’t be checked again without opening the page.
 - **Maths conditions held only as words.** Leeds asks for different grades in the two maths courses. Durham, Bristol and Bath accept Standard Level only at a stated grade. The
   student is told to read the conditions.
@@ -42,6 +41,9 @@ None open.
 
 ## Closed
 
+- **HKUST Business, Economics, Engineering and Computer Science, 24 December 2026.** Business no longer requires Mathematics, Economics accepts Analysis and Approaches at SL, and
+  Engineering and Computer Science ask for one of four sciences (`tests/hkust-subjects.test.mjs`). The A-Level AAA held for Computer Science, Engineering and Mathematics described
+  students who got in, so it is no longer shown as an offer.
 - **HKU’s indicative scores, 24 December 2026.** Seven courses no longer call an out-of-date minimum “the published offer”. All seven hold HKU’s 2027 figures, marked as indicative
   (`tests/hku-indicative.test.mjs`).
 - **IB maths course, 24 December 2026.** 18 courses that ask for Analysis and Approaches no longer tell a student taking Applications and Interpretation that their subjects fit

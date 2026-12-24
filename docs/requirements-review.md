@@ -25,10 +25,10 @@ What students see is decided by the row’s status. This is who read the page, a
 
 | Evidence | Rows |
 |---|---:|
-| Altiora opened the official page and holds its words | 1579 |
+| Altiora opened the official page and holds its words | 1595 |
 | A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
 | Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
-| Checked, but no wording from the page is held | 269 |
+| Checked, but no wording from the page is held | 253 |
 | A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 6 |
 | Not checked. Students see “Not verified” | 510 |
 
@@ -1453,7 +1453,9 @@ note says why — e.g. an admitted-student figure). Replace each with the publis
 
 | Course | Category | Withheld |
 |---|---|---|
+| `hk-cs-hkust` | A-Level requirements | typicalOffer |
 | `hk-cs-hkust` | IB requirements | overallScore, detail |
+| `hk-engineering-hkust` | A-Level requirements | typicalOffer |
 | `hk-engineering-hkust` | IB requirements | overallScore, detail |
 | `hk-sciences-hkust` | A-Level requirements | typicalOffer |
 | `hk-sciences-hkust` | IB requirements | overallScore, detail |

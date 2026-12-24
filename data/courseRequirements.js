@@ -2959,8 +2959,8 @@ const courses = [
   {
     id: "hk-cs-hkust", name: "Computer Science BSc",
     university: "HKUST", country: "HK", degreeLevel: "BSc", category: "cs",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Mathematics_Advanced","Physics"], useful: ["Computer_Science"] },
-    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Advanced"], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics (HL Maths or SL Maths Analysis & Approaches) plus one senior-level science (Physics/Chemistry/Biology/Computer Science). IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus points), indicative." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Physics","Computer_Science","Mathematics_Advanced"] },
+    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: [], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics (HL Maths or SL Maths Analysis & Approaches) plus one senior-level science (Physics/Chemistry/Biology/Computer Science). IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus points), indicative." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",
@@ -2972,8 +2972,8 @@ const courses = [
   {
     id: "hk-engineering-hkust", name: "Engineering BEng",
     university: "HKUST", country: "HK", degreeLevel: "BEng", category: "engineering",
-    requirements: { essential: ["Mathematics_Standard","Physics"], preferred: ["Mathematics_Advanced"], useful: ["Chemistry","Computer_Science"] },
-    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Advanced","Physics"], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics (HL Maths or SL Maths Analysis & Approaches) plus one senior-level science; IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus points), indicative." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Physics","Mathematics_Advanced","Chemistry","Computer_Science"] },
+    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: [], ibHLNote: "No HL grade cutoff published. Requires senior-level Mathematics (HL Maths or SL Maths Analysis & Approaches) plus one senior-level science; IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus points), indicative." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",
@@ -2985,28 +2985,29 @@ const courses = [
   {
     id: "hk-economics-hkust", name: "Economics BBA",
     university: "HKUST", country: "HK", degreeLevel: "BBA", category: "economics",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Statistics"] },
-    grades: { aLevels: "A*A*A*", ib: 41, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Standard"], ibHLNote: "No specific HL subject grades published; IB 41+ described by the Business School as typically competitive (indicative)." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Economics","Mathematics_Advanced","Statistics"] },
+    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: "English 4, Chinese 3, Mathematics 3 + two electives at Level 3 (programme minimum)", ibHL: [], ibHLNote: "Mathematics: Analysis and Approaches SL, or Mathematics at Higher Level, required. HKUST’s indicative boundary scores are 36 to 42 across its business programmes." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",
       intlFriendly: true,
       notes: "Young research-intensive university; exceptional in business and engineering; fully English-medium instruction.",
     },
-    notes: "Offered as BBA in Economics (JUPAS JS5311) in the Business School; also reachable via school-based Business and Management entry with major selection after Year 1. Strong maths expected; video assessment used.",
+    notes: "Offered as BBA in Economics (JUPAS JS5311) in the Business School; also reachable via school-based Business and Management entry with major selection after Year 1. Mathematics required; video assessment used.",
   },
   {
     id: "hk-business-hkust", name: "Business & Management BBA",
     university: "HKUST", country: "HK", degreeLevel: "BBA", category: "business",
-    requirements: { essential: ["Mathematics_Standard"], preferred: ["Economics","Mathematics_Advanced"], useful: ["Business","Statistics"] },
-    grades: { aLevels: "A*A*A*", ib: 41, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Standard"], ibHLNote: "No specific HL subject grades published; IB 41+ and ~3A* at GCEAL described by the Business School as typically competitive (indicative)." },
+    requirements: { essential: [], preferred: [], useful: ["Mathematics_Standard","Economics","Business","Statistics"] },
+    noSubjectRequirements: true,
+    grades: { aLevels: "AAB", ib: 34, sgALevels: null, hkDse: "English 4, Chinese 3, Mathematics 3 + two electives at Level 3 (programme minimum)", ibHL: [], ibHLNote: "No specific subjects required. HKUST’s indicative boundary score is 34." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",
       intlFriendly: true,
       notes: "Young research-intensive university; exceptional in business and engineering; fully English-medium instruction.",
     },
-    notes: "School-based entry to the Business School (JUPAS JS5300): BBA major chosen after Year 1. Kira video assessment routinely required; strong maths expected.",
+    notes: "School-based entry to the Business School (JUPAS JS5300): BBA major chosen after Year 1. Kira video assessment routinely required; no specific subjects required.",
   },
   {
     id: "hk-sciences-hkust", name: "Science (Physics/Chemistry) BSc",
