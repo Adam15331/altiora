@@ -208,6 +208,7 @@ export function universityHtml(model, uni, env) {
       </table>
       <p class="alt-text">Open a course for every requirement, the date it was checked and the official source. ${CONFIRM}</p>${uni.websiteUrl ? `
       <p><a class="alt-action alt-action--quiet" href="${esc(uni.websiteUrl)}" target="_blank" rel="noopener noreferrer">Official university website <span aria-hidden="true">↗</span><span class="alt-sr"> (opens in a new tab)</span></a></p>` : ''}
+      <p class="alt-meta">The drawing at the top is an imagined campus, not this one.</p>
     </section>
     <section class="pg-part" aria-labelledby="guideHead">
       <h2 class="alt-heading" id="guideHead">What would you be studying?</h2>

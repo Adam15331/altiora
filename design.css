@@ -131,7 +131,7 @@ body:has(> .alt-bar) { --bar-h: 77px; }
 }
 @media print { .alt-bar, .alt-skip { display: none !important; } }
 
-/* The pages inside a place. The buttons keep their old names while the screens under them move over. */
+/* The pages inside a place. */
 .alt-sub.stage-bar { margin-bottom: 28px; padding: 0 0 14px; border-bottom: 1px solid var(--alt-line); }
 .alt-sub .section-nav { gap: 6px; margin: 0; }
 .alt-sub .stage-tool { gap: 0; white-space: pre-wrap; min-height: 44px; padding: 0 14px; border: 1px solid transparent; border-radius: 99px; background: none; color: var(--alt-forest); font: 500 var(--alt-small)/1.2 var(--alt-reading); letter-spacing: 0; text-transform: none; }
@@ -265,7 +265,7 @@ body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none;
 .alt-basis p { margin: 0 0 6px; }
 .alt-pick { display: grid; gap: 6px; min-width: 0; font: 600 var(--alt-small)/1.4 var(--alt-reading); }
 .alt-pick__box { position: relative; display: block; }
-:is(.alt-pick__box, .select-wrap):focus-visible { border-radius: var(--alt-radius-field); }   /* where refocus() puts the focus on an iPhone */
+.alt-pick__box:focus-visible { border-radius: var(--alt-radius-field); }   /* where refocus() puts the focus on an iPhone */
 .alt-pick__box::after { content: ''; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px; border: solid var(--alt-forest); border-width: 0 1.5px 1.5px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none; }
 .alt-pick select { width: 100%; padding-right: 40px; appearance: none; -webkit-appearance: none; text-overflow: ellipsis; }
 
@@ -382,8 +382,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .alt-profile .alt-text { flex: 1 1 240px; }
 .alt-profile strong { color: var(--alt-forest); font-weight: 600; }
 .alt-edit { padding: 18px 0; border-bottom: 1px solid var(--alt-line); }
-.alt-course .alt-more__body summary { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-height: 44px; margin: 0; padding: 8px 28px 8px 0; font: 600 1rem/1.4 var(--alt-reading); color: var(--alt-forest); }
-.alt-course .alt-more__body summary svg { position: absolute; right: 6px; }
+.alt-course .alt-more__body summary { gap: 4px 10px; min-height: 44px; margin: 0; padding: 8px 0; font: 600 1rem/1.4 var(--alt-reading); color: var(--alt-forest); }
 .alt-course .alt-more__body > * + * { margin-top: 12px; }
 .alt-course .alt-more__body details { margin: 0; padding: 0; border: 0; border-top: 1px solid var(--alt-line); }
 .alt-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 16px 0 20px; }
@@ -783,7 +782,6 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 .pf-done { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 1rem; }
 .pf-done input { width: 22px; height: 22px; accent-color: var(--alt-forest); }
 .pf .alt-rows + .alt-fields { margin-top: 26px; }
-.pf .achv-card__btn { min-height: 44px; }
 .pf .alt-text + .alt-fields { margin-top: 18px; }
 .pf-data .alt-rows > li { border-bottom: 1px solid var(--alt-line); }
 .pf-data .alt-link--tap { width: 100%; min-height: 54px; }
@@ -861,7 +859,7 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
   @page { margin: 13mm 16mm; }
   .alt-foot, .stage-bar, .toast, .sum__bar, .sum__after { display: none !important; }
   html, body, main, .content { background: #fff !important; }
-  body:has(.sum) { padding: 0; margin: 0; }
+  body:has(.sum) { padding: 0 !important; margin: 0; }   /* the phone's bottom menu takes no room on paper */
   body:has(.sum) :is(main, .content, .panel, .sum) { display: block; max-width: none; min-height: 0; margin: 0; padding: 0; }
   .sum { font-size: 9.5pt; line-height: 1.4; animation: none; }
   .sum__page { padding: 0; border-radius: 0; background: none; box-shadow: none; }

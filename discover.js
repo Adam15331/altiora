@@ -504,6 +504,7 @@ const AltioraDiscover = (() => {
     panel.innerHTML = `<div class="alt-wide">${notice}
       <header class="alt-top"><h1 class="alt-heading" tabindex="-1">Your saved courses</h1><p class="alt-text alt-lead" data-list-review="${esc(review.kind)}">${esc(review.headline)}</p></header>
       <div class="alt-answers alt-lead-actions">${saved.length > 1 ? button('compare-saved', saved.length === 2 ? 'Compare both' : 'Compare courses', { kind: 'main' }) : button('compare-saved', 'Compare with another', { kind: 'main' })}${button('all-courses', 'Find another course')}</div>
+      <h2 class="alt-sr">Courses, in your order</h2>
       <ol class="alt-courses" data-targets aria-label="Your saved courses, in your order">${saved.map((c, i) => rowHtml(c, { place: i + 1, last: saved.length, saved: true })).join('')}</ol>
       ${review.lines.length || review.advice ? `<section class="alt-gap" aria-labelledby="listHead"><h2 class="alt-subheading" id="listHead">Your list as a whole</h2><p class="alt-text">${esc(review.advice)}</p>${review.lines.map(l => `<p class="alt-text">${esc(l)}</p>`).join('')}<div class="alt-basis">${adviceLabelHtml()}</div></section>` : ''}
       ${ideas.length ? `<section class="alt-gap" aria-labelledby="ideasHead" data-suggested><h2 class="alt-subheading" id="ideasHead">${review.needsAlternative ? 'Grades nearer yours' : 'Similar courses'}</h2>${s.within || !s.limit ? '' : `<p class="alt-text" data-coverage-limit>${esc(s.limit)}</p>`}<ul class="alt-courses">${ideas.map(c => rowHtml(c)).join('')}</ul></section>`

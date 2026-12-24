@@ -51,16 +51,16 @@ const MIN_SUBJECTS = {
 };
 
 const CATEGORIES = [
-  { id: 'medicine',      label: 'Medicine',            icon: '🏥' },
-  { id: 'cs',           label: 'Computer Science',     icon: '💻' },
-  { id: 'engineering',  label: 'Engineering',          icon: '⚙️' },
-  { id: 'economics',    label: 'Economics & Finance',  icon: '📊' },
-  { id: 'law',          label: 'Law',                  icon: '⚖️' },
-  { id: 'business',     label: 'Business',             icon: '🏢' },
-  { id: 'sciences',     label: 'Natural Sciences',     icon: '🔬' },
-  { id: 'psychology',   label: 'Psychology & Social',  icon: '🧠' },
-  { id: 'architecture', label: 'Architecture',         icon: '🏛️' },
-  { id: 'mathematics',  label: 'Mathematics',           icon: '∑' },
+  { id: 'medicine',      label: 'Medicine' },
+  { id: 'cs',           label: 'Computer Science' },
+  { id: 'engineering',  label: 'Engineering' },
+  { id: 'economics',    label: 'Economics & Finance' },
+  { id: 'law',          label: 'Law' },
+  { id: 'business',     label: 'Business' },
+  { id: 'sciences',     label: 'Natural Sciences' },
+  { id: 'psychology',   label: 'Psychology & Social' },
+  { id: 'architecture', label: 'Architecture' },
+  { id: 'mathematics',  label: 'Mathematics' },
 ];
 
 const SYSTEM_GRADE_KEY = {
@@ -3393,7 +3393,7 @@ function targetCheckRowHtml(c) {
           <div class="reqs__fact"><dt>Yours</dt><dd>${esc(c.yours)}</dd></div>
         </dl>
       </div>
-      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(c.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="alt-link alt-link--tap" data-goto-requirement="${esc(c.requirementId)}" aria-label="Show requirement ${esc(c.requirementId)} in this course’s entry requirements">Requirement ${esc(c.requirementId)}</button></div>
+      <div class="reqs__meta">${UI.statusBadgeHtml('verified')}${UI.lastCheckedHtml(c.lastChecked)}<span class="reqs__sources">${source}</span><button type="button" class="alt-link alt-link--tap" data-goto-requirement="${esc(c.requirementId)}" aria-label="Show requirement ${esc(c.requirementId)} in this course’s entry requirements">Show requirement</button></div>
     </div>`;
 }
 
@@ -3753,7 +3753,7 @@ function proposalResultHtml() {
         <h4 class="alt-row__title">What changed</h4>
         ${r.checks.length
     ? `<ul class="alt-points" data-result-checks>${r.checks.map(c => `<li>${esc(c.targetName)}, ${esc(c.label)}: ${UI.checkStatusHtml(c.from)} → ${UI.checkStatusHtml(c.to)}
-          <button type="button" class="alt-link alt-link--tap" data-home-requirement="${esc(c.requirementId)}" data-home-target="${esc(c.targetId)}" aria-label="Show requirement ${esc(c.requirementId)} on your Shortlist">Requirement ${esc(c.requirementId)}</button></li>`).join('')}</ul>`
+          <button type="button" class="alt-link alt-link--tap" data-home-requirement="${esc(c.requirementId)}" data-home-target="${esc(c.targetId)}" aria-label="Show requirement ${esc(c.requirementId)} on your Shortlist">Show requirement</button></li>`).join('')}</ul>`
     : '<p class="alt-text" data-result-checks>No requirement changed status.</p>'}
         <h4 class="alt-row__title">Your top priorities now</h4>
         ${r.priorities.length ? `${adviceLabelHtml(PRIORITIES_BASIS)}<ol class="alt-points" data-result-priorities>${r.priorities.map(p => `<li>${esc(p.title)}${p.isNew ? ' (new)' : ''}</li>`).join('')}</ol>`
@@ -4512,7 +4512,7 @@ function buildSubjectPicker(systemKey) {
     const help = document.createElement('div');
     help.id = 'ibMathsHelp';
     help.className = 'ib-maths-help';
-    help.textContent = 'ℹ️ IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
+    help.textContent = 'IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
     picker.insertAdjacentElement('afterend', help);
   }
 
@@ -4610,7 +4610,7 @@ let _ibMathsHelpTimer = null;
 function updateIbMathsHelp(subjectName) {
   const help = $('ibMathsHelp');
   if (!help) return;
-  const DEFAULT = 'ℹ️ IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
+  const DEFAULT = 'IB students take only one mathematics course. Choose the level (HL/SL) that suits your target course.';
   help.textContent = `✓ Switched to ${subjectName} – only one maths allowed.`;
   help.classList.add('ib-maths-help--confirm');
   clearTimeout(_ibMathsHelpTimer);
@@ -5427,12 +5427,12 @@ function combosForDisplay(category, system, isQuant, limit) {
 // Six strengths a student can recognise in themselves. Each maps to a set
 // of FIELDS (degree areas) — never to specific courses or universities.
 const STRENGTHS_OPTIONS = [
-  { id:'maths_physics',     label:'Maths & Physics',          icon:'📐', description:'You enjoy problem-solving, patterns, and understanding how things work.',                          fields:['engineering','cs','physics','mathematics','architecture'] },
-  { id:'biology_chemistry', label:'Biology & Chemistry',      icon:'🧬', description:"You're curious about living systems, health, and the molecular world.",                          fields:['medicine','natural-sciences','psychology'] },
-  { id:'essays_writing',    label:'Essay writing & argument', icon:'📝', description:'You express ideas clearly, love reading, and can argue both sides.',                              fields:['law','economics','psychology'] },
-  { id:'data_code',         label:'Data & code',              icon:'📊', description:'You spot patterns in data and enjoy making computers do the work.',                              fields:['cs','mathematics','economics'] },
-  { id:'creative_design',   label:'Creative & design',        icon:'🎨', description:'You think visually and enjoy creating things that are both beautiful and functional.',           fields:['architecture','business'] },
-  { id:'people_society',    label:'People & society',         icon:'👥', description:'You care about how people think, behave, and organise themselves.',                              fields:['psychology','law','business','economics'] },
+  { id:'maths_physics',     label:'Maths & Physics', description:'You enjoy problem-solving, patterns, and understanding how things work.',                          fields:['engineering','cs','physics','mathematics','architecture'] },
+  { id:'biology_chemistry', label:'Biology & Chemistry', description:"You're curious about living systems, health, and the molecular world.",                          fields:['medicine','natural-sciences','psychology'] },
+  { id:'essays_writing',    label:'Essay writing & argument', description:'You express ideas clearly, love reading, and can argue both sides.',                              fields:['law','economics','psychology'] },
+  { id:'data_code',         label:'Data & code', description:'You spot patterns in data and enjoy making computers do the work.',                              fields:['cs','mathematics','economics'] },
+  { id:'creative_design',   label:'Creative & design', description:'You think visually and enjoy creating things that are both beautiful and functional.',           fields:['architecture','business'] },
+  { id:'people_society',    label:'People & society', description:'You care about how people think, behave, and organise themselves.',                              fields:['psychology','law','business','economics'] },
 ];
 
 // Fields of study (degree areas). `category` is the course-data category
