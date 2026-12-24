@@ -2,7 +2,7 @@
 
 Phase 6A, 24 December 2026. Not approved, not in production. It replaces the 85-field list.
 
-{{COUNTS}}. A subject is something universities teach as a degree. A specialism is usually a branch or option of one, so it is shown under its parent.
+{{COUNTS}}. A subject is something universities teach as a degree. A specialism sits under a parent. It can also be a degree in its own right, and its page says so.
 
 {{TREE}}
 
@@ -10,7 +10,8 @@ Phase 6A, 24 December 2026. Not approved, not in production. It replaces the 85-
 
 | Line | What it is |
 | --- | --- |
-| Interests | General guidance. The first ones count double when Altiora orders ideas. |
+| Interests | General guidance. They order ideas and never remove one. The order for each interest is fixed in `taxonomy-check.mjs`. |
+| You'd study | Typical first topics. General guidance, waiting for editorial approval. |
 | Related school subjects | General guidance on useful background. **Never an entry requirement.** |
 | Dedicated courses, joint courses | Courses Altiora has checked. Joint means the subject is in the course's name with another. |
 | Inside a wider degree | Checked courses whose university names this branch on its own page. The quoted words were found there on 24 December 2026. |
@@ -26,7 +27,9 @@ Entry requirements are not in this file. They stay in Altiora's checked course r
 
 **Split.** Economics and finance; statistics and data science; politics and international relations; energy and sustainability.
 
-**Moved down a level.** Artificial intelligence, human-computer interaction, actuarial science, astrophysics, behavioural economics, cognitive science, human sciences, bioinformatics, marine biology and computational linguistics are now specialisms under a parent subject.
+**Moved down a level.** Human-computer interaction, astrophysics, behavioural economics, marine biology and computational linguistics are specialisms under a parent subject.
+
+**Moved back up in the final revision.** Artificial intelligence, actuarial science, bioinformatics, cognitive science, human sciences, international relations and music technology stand alone. Each is a degree in its own right or sits between several subjects, so one parent misled.
 
 **Widened or renamed.** Engineering is General engineering. Land economy joined Real estate and land economy. Middle Eastern or Asian studies is Area studies. Game design is Computer games development, the name courses use.
 

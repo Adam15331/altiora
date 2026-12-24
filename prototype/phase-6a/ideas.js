@@ -2,7 +2,7 @@
  *
  *   area        a broad discipline, such as Engineering
  *   field       a subject universities teach as a degree, such as Mechanical engineering
- *   specialism  a field with a parent: usually a branch or option of it, such as Computational linguistics
+ *   specialism  a field with a parent. It can be a degree in its own right as well as a branch of the parent
  *
  * Nothing in this file is an entry requirement. Related school subjects, interests and related fields are general
  * academic guidance, written here and waiting for the owners' approval. Which courses are checked, and what they ask
@@ -24,13 +24,13 @@ const IDEAS = (() => {
     ['maths', 'Mathematics and statistics', [
       ['mathematics', 'Mathematics', 'Algebra, calculus, geometry and proof, and how they are used in science, computing and finance.', 'ma', 'wo co', 'M', '09-01-01', '27.0101', 'statistics physics cs philosophy'],
       ['statistics', 'Statistics', 'Collecting and analysing data, measuring uncertainty and testing whether a pattern is real.', 'ma', 'co sc mo', 'M St CS', '09-01-03', '27.0501', 'mathematics data-science economics public-health'],
-      ['actuarial', 'Actuarial science', 'Using probability and statistics to work out financial risk, mainly for insurance and pensions.', 'ma mo', '', 'M St E', '17-01-07 09-01-03', '52.1304', 'mathematics finance', 'statistics'],
+      ['actuarial', 'Actuarial science', 'Using probability and statistics to work out financial risk, mainly for insurance and pensions.', 'ma mo', '', 'M St E', '17-01-07 09-01-03', '52.1304', 'mathematics finance'],
     ]],
     ['computing', 'Computing', [
       ['cs', 'Computer science', 'Programming, algorithms and how computer systems are designed and built.', 'co ma', 'wo', 'M CS P', '11-01-01', '11.0701', 'software-engineering computer-engineering mathematics cognitive-science'],
       ['software-engineering', 'Software engineering', 'Designing, building and testing large, reliable software, usually in teams.', 'co', 'wo de', 'CS M', '11-01-04', '14.0903', 'cs information-systems computer-engineering'],
       ['data-science', 'Data science', 'Using programming and statistics to find useful information in large sets of data.', 'co ma', 'sc mo', 'M St CS', '11-01-05 09-01-03', '30.7001', 'statistics cs bioinformatics business'],
-      ['ai', 'Artificial intelligence', 'Building computer systems that learn from data, recognise patterns and make decisions.', 'co ma', 'mi', 'M CS', '11-01-05', '11.0102', 'cs data-science cognitive-science', 'cs'],
+      ['ai', 'Artificial intelligence', 'Building computer systems that learn from data, recognise patterns and make decisions.', 'co ma', 'mi', 'M CS', '11-01-05', '11.0102', 'cs data-science cognitive-science'],
       ['cybersecurity', 'Cybersecurity', 'Protecting computers, networks and data from attack, and investigating when something goes wrong.', 'co', 'ma so', 'CS M', '11-01-01 11-01-02', '11.1003', 'cs information-systems criminology'],
       ['information-systems', 'Information systems', 'How organisations use technology and data to run and make decisions.', 'co mo', '', 'CS Bu M', '11-01-03 11-01-07', '52.1201', 'cs business software-engineering'],
       ['games', 'Computer games development', 'Programming, designing and testing games, from graphics to how a game is played.', 'co de', 'wo mu', 'CS M A', '11-01-06', '11.0204', 'cs animation graphic-design'],
@@ -71,7 +71,7 @@ const IDEAS = (() => {
       ['ecology', 'Ecology and conservation', 'How living things depend on each other and their surroundings, and how to protect them.', 'na', 'sc', 'B G En', '03-01-03', '26.1301', 'environment biology zoology geography', '', 'Ecology'],
       ['plant-science', 'Plant science', 'How plants grow, fight disease and adapt, and how to improve crops.', 'na', 'sc', 'B C', '03-01-05', '26.0301', 'biology agriculture genetics', 'biology'],
       ['marine', 'Marine biology', 'Life in the sea, and how oceans and coasts are changing.', 'na', 'sc', 'B C G', '03-01-03', '26.1302', 'biology ecology earth', 'biology'],
-      ['bioinformatics', 'Bioinformatics', 'Writing programs to study biological data, such as DNA sequences.', 'co sc', 'ma', 'B M CS', '03-01-07', '26.1103', 'genetics cs data-science', 'genetics'],
+      ['bioinformatics', 'Bioinformatics', 'Writing programs to study biological data, such as DNA sequences.', 'co sc', 'ma', 'B M CS', '03-01-07', '26.1103', 'genetics cs data-science'],
     ]],
     ['health', 'Medicine and health', [
       ['medicine', 'Medicine', 'How the body works, and how to diagnose and treat illness.', 'he ca', 'sc', 'C B', '01-01-02', '51.1201', 'biomedical-sciences nursing dentistry pharmacy'],
@@ -79,7 +79,7 @@ const IDEAS = (() => {
       ['nursing', 'Nursing', 'Caring for patients, giving treatment and planning care, with long placements in hospitals and the community.', 'ca he', '', 'B S', '02-04-01 02-04-02', '51.3801', 'medicine midwifery biomedical-sciences public-health'],
       ['midwifery', 'Midwifery', 'Caring for women and babies through pregnancy, birth and the first weeks.', 'ca he', '', 'B S', '02-04-04', '51.3401 51.3807', 'nursing medicine social-work'],
       ['pharmacy', 'Pharmacy', 'How medicines are made, how they work and how patients should use them.', 'he sc', 'ca', 'C B M', '02-02-03', '51.2001', 'pharmacology medicine chemistry'],
-      ['physiotherapy', 'Physiotherapy', 'Helping people recover movement after injury or illness, using exercise and hands-on treatment.', 'he ca', '', 'B Sp P', '02-06-05', '51.2308', 'sport-science occupational-therapy medicine biomedical-engineering'],
+      ['physiotherapy', 'Physiotherapy', 'Helping people recover movement after injury or illness, using exercise and hands-on treatment.', 'he ca', '', 'B Sp P', '02-06-05', '51.2308', 'sport-science occupational-therapy nursing biology'],
       ['occupational-therapy', 'Occupational therapy', 'Helping people with illness or disability manage everyday life at home, school or work.', 'ca he', 'mi', 'B S So', '02-06-07', '51.2306', 'physiotherapy nursing psychology social-work'],
       ['speech-therapy', 'Speech and language therapy', 'Helping people who have difficulty speaking, understanding language or swallowing.', 'ca la', 'he mi', 'B S L', '02-06-01', '51.0203', 'linguistics psychology occupational-therapy', '', 'Speech and language therapy'],
       ['radiography', 'Radiography', 'Using X-rays and other scans to diagnose illness, or radiation to treat cancer.', 'he ca', 'wo', 'P B', '02-05-01', '51.0911', 'medicine biomedical-engineering nursing'],
@@ -109,10 +109,10 @@ const IDEAS = (() => {
       ['economics', 'Economics', 'How people, businesses and governments make choices, and why prices, jobs and incomes change.', 'mo so', 'ma mi', 'M E', '15-02-01', '45.0601', 'finance politics business statistics'],
       ['behavioural-economics', 'Behavioural economics', 'How psychology influences economic decisions, such as saving, spending and taking risks.', 'mi mo', 'so', 'E S M', '15-02-01', '45.0601', 'economics psychology marketing', 'economics'],
       ['psychology', 'Psychology', 'How people think, feel and behave, studied through experiments and evidence.', 'mi', 'sc ca he', 'S B M', '04-01-01 04-01-02 04-01-03', '42.0101', 'neuroscience cognitive-science sociology education'],
-      ['cognitive-science', 'Cognitive science', 'How the mind works, combining psychology, computing, linguistics, philosophy and neuroscience.', 'mi co', 'sc la', 'S CS M Ph', '04-01-05', '30.2501', 'psychology neuroscience ai linguistics', 'psychology'],
+      ['cognitive-science', 'Cognitive science', 'How the mind works, combining psychology, computing, linguistics, philosophy and neuroscience.', 'mi co', 'sc la', 'S CS M Ph', '04-01-05', '30.2501', 'psychology neuroscience ai linguistics'],
       ['sociology', 'Sociology', 'How societies are organised, and how class, gender, race and family shape people’s lives.', 'so', 'mi wr', 'So H S', '15-01-02', '45.1101', 'anthropology social-policy criminology politics'],
       ['anthropology', 'Anthropology', 'How people live in different cultures, often by spending time in a community.', 'la so', 'mi', 'So H G', '15-01-04', '45.0201', 'sociology human-sciences archaeology area-studies'],
-      ['human-sciences', 'Human sciences', 'Human evolution, health and society, using both biology and social science.', 'so sc', 'mi he la', 'B G So S', '15-01-04 15-01-01', '30.2701', 'anthropology biology psychology geography', 'anthropology'],
+      ['human-sciences', 'Human sciences', 'Human evolution, health and society, using both biology and social science.', 'so sc', 'mi he la', 'B G So S', '15-01-04 15-01-01', '30.2701', 'anthropology biology psychology geography'],
       ['criminology', 'Criminology', 'Why crime happens, how it affects people, and how police, courts and prisons respond.', 'so', 'mi ca', 'So S Lw', '15-01-02', '45.0401', 'law sociology psychology forensic'],
       ['social-policy', 'Social policy', 'How governments deal with housing, health, education and poverty, and whether it works.', 'so', 'ca wr', 'So Po E', '15-01-03', '44.0501', 'politics sociology economics public-health'],
       ['development', 'International development', 'Why living standards differ between countries, and how to reduce poverty.', 'so', 'ca la mo na', 'G E Po', '15-01-05', '45.0604', 'economics geography politics anthropology'],
@@ -120,7 +120,7 @@ const IDEAS = (() => {
     ['law-politics', 'Law and politics', [
       ['law', 'Law', 'How laws are made and interpreted, and how to argue from real cases.', 'wr so', '', 'L H Lw', '16-01-01', '22.0000 22.0101', 'politics criminology philosophy history'],
       ['politics', 'Politics', 'How governments work, how power is won and used, and the ideas behind it.', 'so wr', '', 'Po H E', '15-03-01', '45.1001', 'law economics history international-relations social-policy'],
-      ['international-relations', 'International relations', 'How countries deal with each other, including war, trade, diplomacy and human rights.', 'so', 'la wr', 'Po H G F', '15-03-01', '45.0901', 'politics area-studies history development', 'politics'],
+      ['international-relations', 'International relations', 'How countries deal with each other, including war, trade, diplomacy and human rights.', 'so', 'la wr', 'Po H G F', '15-03-01', '45.0901', 'politics area-studies history development'],
       ['ppe', 'Philosophy, politics and economics', 'Three subjects studied together, often called PPE, to understand how societies make decisions.', 'so wr', 'mo ma', 'H E M Po', '15-03-01 15-02-01 20-02-01', '30.5101', 'politics economics philosophy', '', 'Philosophy politics economics'],
     ]],
     ['business', 'Business and finance', [
@@ -165,7 +165,7 @@ const IDEAS = (() => {
     ]],
     ['performing', 'Music and performing arts', [
       ['music', 'Music', 'Performing, composing and studying music from different times and cultures.', 'mu', 'la', 'Mu', '25-02-02', '50.0901', 'music-technology drama history'],
-      ['music-technology', 'Music technology', 'Recording, producing and creating sound with software and electronics.', 'mu co', 'wo', 'Mu P M CS', '25-02-02', '50.0913', 'music electrical film', 'music'],
+      ['music-technology', 'Music technology', 'Recording, producing and creating sound with software and electronics.', 'mu co', 'wo', 'Mu P M CS', '25-02-02', '50.0913', 'music electrical film'],
       ['drama', 'Drama and theatre', 'Acting, directing and staging plays, and studying how theatre has changed.', 'mu', 'wr de', 'Dr L', '25-02-03 25-02-01', '50.0501', 'english film dance'],
       ['dance', 'Dance', 'Performing and creating dance, and studying its history and the science of movement.', 'mu', 'he', 'Dr Mu Sp', '25-02-04', '50.0301', 'drama music sport-science'],
     ]],
@@ -176,14 +176,36 @@ const IDEAS = (() => {
     ]],
   ];
 
-  // The most widely taught fields for each interest, so the familiar ones come before the narrow ones.
+  // What a student who picks this interest would expect to see, in that order. taxonomy-check.mjs holds the order it must give.
   const LEAD = {
-    ma: 'mathematics statistics physics cs economics finance', wo: 'mechanical electrical physics civil product-design engineering', co: 'cs software-engineering ai cybersecurity computer-engineering information-systems', sc: 'chemistry biology physics biochemistry sciences food-science',
-    he: 'medicine sport-science biomedical-sciences physiotherapy biomedical-engineering nutrition', ca: 'nursing medicine social-work teaching occupational-therapy psychology', mi: 'psychology neuroscience cognitive-science behavioural-economics hci philosophy', so: 'history politics sociology economics law geography',
-    mo: 'business economics finance accounting marketing information-systems', wr: 'english law history philosophy journalism politics', la: 'languages linguistics area-studies anthropology classics international-relations', de: 'architecture graphic-design fine-art product-design film fashion',
-    mu: 'music drama dance music-technology', na: 'environment biology geography veterinary ecology zoology',
+    ma: 'mathematics statistics economics physics cs actuarial data-science finance', wo: 'mechanical electrical civil engineering physics aerospace chemical robotics', co: 'cs software-engineering ai cybersecurity data-science computer-engineering games information-systems', sc: 'biology chemistry physics biochemistry sciences biomedical-sciences genetics',
+    he: 'medicine nursing sport-science physiotherapy biomedical-sciences pharmacy nutrition dentistry', ca: 'nursing medicine teaching social-work psychology occupational-therapy physiotherapy midwifery', mi: 'psychology neuroscience philosophy cognitive-science sociology', so: 'history politics sociology law international-relations economics geography criminology',
+    mo: 'business economics finance accounting marketing entrepreneurship', wr: 'english law history journalism philosophy politics creative-writing media', la: 'languages linguistics area-studies international-relations translation classics anthropology', de: 'graphic-design architecture product-design fine-art fashion animation interior-design film',
+    mu: 'music drama dance music-technology', na: 'biology environment zoology geography ecology veterinary marine',
   };
-  const LEADS = new Set(Object.values(LEAD).join(' ').split(' '));
+  // How early a field comes in any interest's list: 10 for a first place. With subjects alone, it puts familiar fields first.
+  const EXPECTED = {};
+  Object.values(LEAD).forEach(l => l.split(' ').forEach((f, at) => { EXPECTED[f] = Math.max(EXPECTED[f] ?? 0, 10 - at); }));
+  // Regulated work: a degree in a neighbouring subject doesn't lead into it, so none is ever offered in its place.
+  const REGULATED = new Set('medicine dentistry nursing midwifery pharmacy physiotherapy occupational-therapy speech-therapy radiography optometry nutrition veterinary architecture social-work teaching'.split(' '));
+  // Typical first topics. General guidance, waiting for the owners' approval like the descriptions.
+  const STUDY = {
+    mathematics: 'calculus, algebra, proof, probability', statistics: 'probability, data analysis, modelling, programming', actuarial: 'probability, statistics, finance, economics', cs: 'programming, algorithms, computer systems, discrete maths', 'software-engineering': 'programming, software design, testing, team projects', 'data-science': 'statistics, programming, databases, machine learning', ai: 'programming, maths, machine learning, robotics', cybersecurity: 'networks, programming, cryptography, digital forensics', 'information-systems': 'databases, programming, business processes, project management', games: 'programming, game design, 3D graphics, team projects', hci: 'interface design, psychology, programming, testing with users',
+    engineering: 'maths, mechanics, electronics, materials, design projects', mechanical: 'mechanics, thermodynamics, materials, design projects', electrical: 'circuits, electronics, signals, programming', civil: 'structures, materials, soil, water', chemical: 'chemistry, heat and fluids, reactions, process design', aerospace: 'aerodynamics, structures, propulsion, flight control', 'biomedical-engineering': 'anatomy, mechanics, electronics, materials for the body', 'computer-engineering': 'digital circuits, processors, programming, networks', materials: 'structure of materials, mechanics, chemistry, lab work', robotics: 'mechanics, electronics, programming, control', industrial: 'operations, statistics, production systems, management', 'environmental-engineering': 'water treatment, chemistry, air quality, design projects', energy: 'thermodynamics, electrical power, renewables, energy storage',
+    physics: 'mechanics, electromagnetism, quantum physics, lab work', astrophysics: 'physics, maths, stars and galaxies, telescope data', chemistry: 'organic, inorganic and physical chemistry, lab work', sciences: 'a choice of sciences, maths, lab work', forensic: 'analytical chemistry, biology, evidence, lab work',
+    biology: 'cells, genetics, evolution, ecology, lab work', biochemistry: 'proteins, DNA, metabolism, lab work', microbiology: 'bacteria, viruses, immunity, lab work', genetics: 'inheritance, DNA, gene editing, lab work', biotechnology: 'cell biology, genetic engineering, production, lab work', 'biomedical-sciences': 'anatomy, physiology, disease, lab work', neuroscience: 'brain anatomy, nerve cells, behaviour, lab work', pharmacology: 'drug action, physiology, toxicology, lab work', zoology: 'animal behaviour, evolution, physiology, fieldwork', ecology: 'ecosystems, conservation, statistics, fieldwork', 'plant-science': 'plant biology, genetics, crops, lab work', marine: 'ocean life, oceanography, conservation, fieldwork', bioinformatics: 'genetics, programming, statistics, databases',
+    medicine: 'anatomy, physiology, disease, time with patients', dentistry: 'anatomy, oral health, practical skills, time with patients', nursing: 'anatomy, patient care, medicines, long placements', midwifery: 'pregnancy and birth, newborn care, long placements', pharmacy: 'chemistry, how drugs work, patient care, placements', physiotherapy: 'anatomy, movement, treatment skills, placements', 'occupational-therapy': 'anatomy, psychology, daily living skills, placements', 'speech-therapy': 'speech and language, anatomy, psychology, placements', radiography: 'anatomy, imaging, radiation physics, placements', optometry: 'optics, eye anatomy, eye disease, time with patients', nutrition: 'human nutrition, biochemistry, physiology, health', 'sport-science': 'physiology, biomechanics, psychology, lab work', 'public-health': 'causes of disease, statistics, health policy, society',
+    environment: 'climate, ecosystems, pollution, fieldwork', earth: 'rocks, plate tectonics, fossils, fieldwork', geography: 'climate, cities, development, mapping, fieldwork', sustainability: 'climate, policy, economics, environmental science', agriculture: 'crops, livestock, soil, farm business', 'food-science': 'food chemistry, microbiology, nutrition, production', veterinary: 'animal anatomy, disease, surgery, placements', 'animal-science': 'animal physiology, behaviour, nutrition, breeding',
+    architecture: 'design projects, structures, history of buildings, models', 'urban-planning': 'planning law, housing, transport, design', landscape: 'design projects, plants, ecology, drawing', construction: 'building methods, cost, contract law, project management', 'interior-design': 'design projects, drawing, materials, lighting',
+    economics: 'microeconomics, macroeconomics, maths, statistics', 'behavioural-economics': 'economics, psychology, statistics, experiments', psychology: 'the brain, development, social behaviour, statistics', 'cognitive-science': 'psychology, programming, linguistics, the brain', sociology: 'inequality, family, identity, research methods', anthropology: 'cultures, kinship, religion, fieldwork', 'human-sciences': 'evolution, genetics, population, society', criminology: 'causes of crime, policing, prisons, research methods', 'social-policy': 'welfare, health, education, research methods', development: 'poverty, economics, politics, research methods',
+    law: 'contract, criminal and public law, reading cases', politics: 'political ideas, governments, elections, research methods', 'international-relations': 'diplomacy, conflict, trade, world history', ppe: 'logic, political ideas, economics, statistics',
+    business: 'management, accounting, marketing, strategy', finance: 'investment, company finance, accounting, statistics', accounting: 'financial accounts, tax, auditing, finance', marketing: 'consumer behaviour, research, branding, digital marketing', 'quant-finance': 'probability, calculus, programming, financial markets', entrepreneurship: 'business planning, finance, marketing, starting a project', 'human-resources': 'recruitment, employment law, behaviour at work', 'supply-chain': 'operations, logistics, purchasing, data analysis', 'real-estate': 'valuation, property law, finance, planning', hospitality: 'operations, marketing, finance, placements',
+    history: 'periods and places you choose, sources, essay writing', philosophy: 'ethics, logic, mind, essay writing', classics: 'Latin or Greek, literature, ancient history', archaeology: 'excavation, artefacts, past societies, lab work', 'art-history': 'looking at works closely, periods, museums, essay writing', religion: 'sacred texts, history, ethics, essay writing', 'liberal-arts': 'subjects you choose, then one main subject',
+    english: 'novels, poetry, plays, criticism', 'creative-writing': 'fiction, poetry, scripts, feedback workshops', languages: 'language classes, literature, culture, often time abroad', linguistics: 'sounds, grammar, meaning, how children learn language', 'computational-linguistics': 'grammar, programming, statistics, speech technology', 'area-studies': 'a language, history, politics, culture', translation: 'language classes, translation practice, interpreting',
+    'fine-art': 'studio work, exhibitions, art theory', 'graphic-design': 'typography, layout, branding, studio projects', 'product-design': 'sketching, prototypes, materials, studio projects', fashion: 'pattern cutting, textiles, design projects, the industry', animation: 'drawing, 2D and 3D animation, storytelling', film: 'camera work, editing, film history, projects', media: 'media theory, audiences, production, research', journalism: 'reporting, media law, writing, audio and video',
+    music: 'performance, composition, theory, history', 'music-technology': 'recording, sound design, acoustics, production', drama: 'acting, directing, theatre history, productions', dance: 'technique, choreography, dance history, performance',
+    education: 'how children learn, school systems, inequality, policy', teaching: 'subject teaching, child development, school placements', 'social-work': 'social policy, law, child and adult care, placements',
+  };
   // Discover Uni matches any word it is given, so each search uses the one word that belongs to the subject.
   const UK_WORD = {
     actuarial: 'Actuarial', cs: 'Computing', 'software-engineering': 'Software', 'data-science': 'Data', ai: 'Artificial', cybersecurity: 'Cyber', games: 'Games', hci: 'Interaction', mechanical: 'Mechanical', electrical: 'Electronic', civil: 'Civil', chemical: 'Chemical', aerospace: 'Aerospace',
@@ -192,11 +214,14 @@ const IDEAS = (() => {
     'behavioural-economics': 'Behavioural', 'cognitive-science': 'Cognitive', 'social-policy': 'Policy', development: 'Development', 'international-relations': 'International', business: 'Business', 'human-resources': 'Resource', 'supply-chain': 'Supply', 'real-estate': 'Estate', 'liberal-arts': 'Liberal',
     english: 'Literature', 'creative-writing': 'Writing', languages: 'Languages', 'computational-linguistics': 'Computational', 'graphic-design': 'Graphic', 'product-design': 'Product', media: 'Media', drama: 'Drama', education: 'Education', teaching: 'Teaching',
   };
-  // Studied after a first degree in these countries, so a search for US bachelor's degrees would mislead or come back empty.
-  const LATER = { ...Object.fromEntries('medicine dentistry veterinary optometry physiotherapy occupational-therapy speech-therapy law'.split(' ').map(k => [k, 'the US and Canada'])), midwifery: 'the US' };
+  // The site matches any one word, so these searches also bring up other subjects.
+  const LOOSE = new Set('art-history human-sciences public-health ppe area-studies data-science sciences urban-planning social-policy development international-relations product-design supply-chain liberal-arts human-resources hci energy computational-linguistics speech-therapy environmental-engineering biomedical-sciences biomedical-engineering'.split(' '));
+  // Where the route differs by country. A search for US bachelor's degrees would mislead for the first group.
+  const AFTER = 'Usually after a first degree in another subject';
+  const LATER = { ...Object.fromEntries('medicine dentistry veterinary optometry physiotherapy occupational-therapy speech-therapy law'.split(' ').map(k => [k, ['the US and Canada', AFTER]])), midwifery: ['the US', AFTER] };
   const words = t => t.split(' ').filter(Boolean), list = [], areas = [];
   for (const [id, name, rows] of AREAS) {
-    const fields = rows.map(([fid, title, text, strong, also, school, cah, cip, near, parent = '', uk = title]) => ({ id: fid, name: title, line: text, area: id, parent, strong: words(strong), also: words(also), school: words(school), cah: words(cah), cip: words(cip), near: words(near), uk, later: LATER[fid] ?? null }));
+    const fields = rows.map(([fid, title, text, strong, also, school, cah, cip, near, parent = '', uk = title]) => ({ id: fid, name: title, line: text, area: id, parent, strong: words(strong), also: words(also), school: words(school), cah: words(cah), cip: words(cip), near: words(near), uk, later: LATER[fid] ?? null, study: STUDY[fid] ?? '', regulated: REGULATED.has(fid), loose: LOOSE.has(fid) }));
     areas.push({ id, name, fields }); list.push(...fields);
   }
   const byId = id => list.find(x => x.id === id), areaOf = i => areas.find(a => a.id === i.area), under = i => list.filter(x => x.parent === i.id);
@@ -206,15 +231,15 @@ const IDEAS = (() => {
   const school = i => i.school.map(k => SUBJECTS[k][0]), shared = (i, subjects) => i.school.filter(k => studies(k, real(subjects))).map(k => SUBJECTS[k][0]);
 
   /* ─── The checked courses ───
-   * own      the degree is in this field        joint    it is taught with another subject, by name
-   * inside   a wider degree whose university names this as a branch, option or major on its own page */
+   * alone    the degree is this field         joint    taught with another subject, both in its name
+   * own      both of those                     inside   a wider degree whose university names this as a branch, option or major */
   const HOME = { engineering: 'engineering', cs: 'cs', mathematics: 'mathematics', economics: 'economics', business: 'business', sciences: 'sciences', medicine: 'medicine', psychology: 'psychology', law: 'law', architecture: 'architecture' };
   const BY_NAME = [[/^(Mechanical Eng|Mechanical & Aero|Engineering \(Mech)/, 'mechanical'], [/^(Electrical|Engineering \(Elec)/, 'electrical'], [/^Civil Eng/, 'civil'], [/^Chemical Eng/, 'chemical'], [/^Biomedical Eng/, 'biomedical-engineering'], [/^Accounting/, 'accounting'], [/^Finance/, 'finance'], [/^Quantitative Fin/, 'quant-finance'],
     [/^Politics|^Government|^Political/, 'politics'], [/^Philosophy, Politics/, 'ppe'], [/^History/, 'history'], [/^Nursing/, 'nursing'], [/^Pharmacy/, 'pharmacy'], [/^(Biomedical Sci|Health Sci|Medical Sci)/, 'biomedical-sciences'], [/^Life Sci/, 'biology'], [/^(Biochem|Molecular)/, 'biochemistry'], [/^Physics/, 'physics'], [/^Art, Design/, 'fine-art']];
   const EXCEPT = { 'us-cs-berkeley': 'cs' };
   const home = c => EXCEPT[c.id] ?? BY_NAME.find(([p]) => p.test(c.name))?.[1] ?? HOME[c.category];
   const JOINT = { 'us-engineering-princeton': 'aerospace', 'us-engineering-cmu': 'computer-engineering', 'us-engineering-mit': 'cs', 'us-cs-berkeley': 'electrical', 'es-cs-ie': 'ai', 'hk-cs-polyu': 'ai', 'uk-accounting-bath': 'finance', 'uk-accounting-lse': 'finance', 'uk-accounting-manchester': 'finance', 'uk-accounting-warwick': 'finance', 'ca-business-waterloo': 'finance',
-    'hk-economics-hku': 'finance', 'hk-quantfin-hkust': 'finance', 'uk-ppe-oxford': 'politics economics philosophy', 'uk-politics-lse': 'economics', 'uk-economics-oxford': 'business', 'us-business-cornell': 'economics', 'ie-business-trinity': 'economics', 'hk-economics-cityu': 'business', 'sg-sciences-nus': 'chemistry physics', 'hk-sciences-hkust': 'chemistry physics', 'sg-architecture-ntu': 'media' };
+    'hk-economics-hku': 'finance', 'uk-ppe-oxford': 'politics economics philosophy', 'uk-politics-lse': 'economics', 'uk-economics-oxford': 'business', 'us-business-cornell': 'economics', 'ie-business-trinity': 'economics', 'hk-economics-cityu': 'business', 'sg-architecture-ntu': 'media' };
   // [course, { field: the words on the university's own page }]. Each was found word for word on the page on 24 December 2026.
   const INSIDE = [
     ['uk-engineering-cambridge', { aerospace: 'Aerospace and Aerothermal Engineering', 'biomedical-engineering': 'Bioengineering', civil: 'Civil, Structural and Environmental Engineering', electrical: 'Electrical and Electronic Engineering', 'computer-engineering': 'Information and Computer Engineering', energy: 'Energy, Sustainability and the Environment', mechanical: 'Mechanical Engineering' }],
@@ -230,6 +255,9 @@ const IDEAS = (() => {
     ['ca-business-concordia', { accounting: 'Accountancy', finance: 'Finance', 'human-resources': 'Human Resource Management', 'information-systems': 'Business Technology Management', marketing: 'Marketing', 'supply-chain': 'Supply Chain Operations Management' }],
     ['ca-cs-ubc', { ai: 'Artificial Intelligence (AI) Option', 'software-engineering': 'Options include Software Engineering' }],
     ['us-maths-ucla', { actuarial: 'Financial Actuarial Mathematics', 'data-science': 'Data Theory' }],
+    // Named in the course title Altiora already holds.
+    ['sg-sciences-nus', { chemistry: 'Science (Chemistry/Physics major)', physics: 'Science (Chemistry/Physics major)' }],
+    ['hk-sciences-hkust', { chemistry: 'Science (Physics/Chemistry)', physics: 'Science (Physics/Chemistry)' }],
     ['uk-maths-manchester', { statistics: 'Probability & Statistics' }],
     ['ca-maths-toronto', { statistics: 'probability/statistics' }],
   ];
@@ -237,31 +265,30 @@ const IDEAS = (() => {
   function courses(i, all) {
     if (!_by.has(i.id)) {
       const own = all.filter(c => home(c) === i.id), joint = all.filter(c => (JOINT[c.id] ?? '').split(' ').includes(i.id)), ids = INSIDE.filter(([, f]) => f[i.id]).map(([id]) => id);
-      _by.set(i.id, { own: [...own, ...joint], joint, inside: all.filter(c => ids.includes(c.id)) });
+      const two = c => JOINT[c.id] && home(c) !== 'ppe';
+      _by.set(i.id, { own: [...own, ...joint], alone: own.filter(c => !two(c)), joint: [...own.filter(two), ...joint], inside: all.filter(c => ids.includes(c.id)) });
     }
     return _by.get(i.id);
   }
   const every = (i, all) => { const k = courses(i, all); return [...k.own, ...k.inside.filter(c => !k.own.includes(c))]; };
-  // Nothing checked in this field: the nearest ones that have courses, always labelled as related and not the same.
-  const nearby = (i, all) => i.near.map(byId).filter(x => courses(x, all).own.length).slice(0, 2);
 
   /* ─── What to show first ───
-   * A strong link counts double. Matching two interests beats matching one. School subjects only settle near ties,
-   * and nothing here removes a field: rank() returns every field that matches and All fields lists the rest. */
+   * Relevance only: the fields a student would expect from an interest come first, in LEAD's order, and one that two
+   * interests share gains. Nothing is moved up or down to spread the list. School subjects settle near ties.
+   * rank() keeps every field that matches, and the full list is always there to browse or search. */
   function rank(likes, subjects) {
     return list.map(i => {
       const strong = i.strong.filter(k => likes.includes(k)), also = i.also.filter(k => likes.includes(k)), uses = shared(i, subjects), first = i.school[0] && uses.includes(SUBJECTS[i.school[0]][0]);
-      const lead = likes.reduce((k, l) => { const at = LEAD[l].split(' ').indexOf(i.id); return at < 0 ? k : k + 3 - at * 0.5; }, 0) * (likes.length > 1 ? 0.3 : 1);
-      const score = likes.length ? strong.length * 4 + also.length * 2 + lead - (i.strong.length - strong.length) * 0.4 + Math.min(uses.length, 3) * 0.3 : uses.length * 2 - (i.school.length - uses.length) * 0.75 + (first ? 1 : 0) + (LEADS.has(i.id) ? 1 : 0);
-      return { i, strong, also, liked: [...strong, ...also], uses, score: score - (i.parent ? 0.6 : 0) };
+      const lead = likes.filter(l => LEAD[l].split(' ').includes(i.id)), points = l => (lead.includes(l) ? 10 - LEAD[l].split(' ').indexOf(i.id) : strong.includes(l) ? 3 : also.includes(l) ? 1.5 : 0);
+      const both = new Set([...strong, ...lead]).size, score = likes.length ? likes.reduce((k, l) => k + points(l), 0) + (both > 1 ? 3 : 0) + Math.min(uses.length, 3) * 0.4 : (first ? 4 : 0) + uses.length * 1.2 - (i.school[1] && !uses.includes(SUBJECTS[i.school[1]][0]) ? 2 : 0) + (EXPECTED[i.id] ?? 0) * 0.3;
+      return { i, strong, also, liked: [...new Set([...strong, ...also, ...lead])], near: both > 0, both, uses, score: score - (i.parent ? 0.6 : 0) };
     }).filter(x => (likes.length ? x.liked.length : x.uses.length)).sort((a, b) => b.score - a.score);
   }
-  // The closest matches, spread across areas where there are enough, then good matches from areas the first list left out.
-  function pick(ranked, k = 6, m = 4) {
-    const per = {}, top = [], wider = [], seen = new Set();
-    const take = ok => ranked.forEach(x => { if (top.length < k && !top.includes(x) && ok(x)) { top.push(x); per[x.i.area] = (per[x.i.area] ?? 0) + 1; } });
-    take(x => (per[x.i.area] ?? 0) < 2 && (!x.liked.length || x.strong.length)); take(x => x.strong.length || !x.liked.length); take(() => true);
-    for (const x of ranked) if (wider.length < m && !top.includes(x) && !per[x.i.area] && !seen.has(x.i.area)) { wider.push(x); seen.add(x.i.area); }
+  // The strongest matches. Then, apart and labelled, fields that join two interests or sit in an area the first list doesn't reach.
+  function pick(ranked, k = 6, m = 3) {
+    const top = ranked.filter(x => x.near || !x.liked.length).slice(0, k), areas2 = new Set(top.map(x => x.i.area)), wider = [], used = new Set();
+    const left = ranked.filter(x => !top.includes(x) && (x.liked.length > 1 || !areas2.has(x.i.area))).sort((a, b) => (b.liked.length > 1) - (a.liked.length > 1) || b.score - a.score);
+    for (const x of left) if (wider.length < m && !used.has(x.i.area)) { wider.push(x); used.add(x.i.area); }
     return { top, wider, rest: ranked.filter(x => !top.includes(x) && !wider.includes(x)) };
   }
   // Searching by name: the field itself, then anything whose name or description uses the word.
@@ -271,6 +298,6 @@ const IDEAS = (() => {
   /* ─── Official searches ─── */
   const searches = i => [['UK', 'Discover Uni', `https://discoveruni.gov.uk/course-finder/results/?query=${encodeURIComponent(UK_WORD[i.id] ?? i.uk)}`], ...(LATER[i.id] ? [] : [['US', 'College Navigator', `https://nces.ed.gov/collegenavigator/?s=all&l=93&p=${i.cip.join('+')}`]])];
   const FINDERS = [['UK', 'UCAS', 'https://www.ucas.com/'], ['US', 'BigFuture', 'https://bigfuture.collegeboard.org/'], ['Ireland', 'CAO', 'https://www.cao.ie/'], ['Hong Kong', 'JUPAS', 'https://www.jupas.edu.hk/']];
-  return { LIKES, SUBJECTS, INSIDE, JOINT, FINDERS, areas, list, byId, areaOf, under, home, courses, every, nearby, school, shared, used: l => l.filter(x => list.some(i => shared(i, [x]).length)), rank, pick, find, searches };
+  return { LIKES, SUBJECTS, INSIDE, JOINT, FINDERS, areas, list, byId, areaOf, under, home, LEAD, STUDY, courses, every, school, shared, used: l => l.filter(x => list.some(i => shared(i, [x]).length)), rank, pick, find, searches };
 })();
 globalThis.IDEAS = IDEAS;

@@ -2,30 +2,31 @@
 
 Phase 6A, 24 December 2026. Not approved, not in production. It replaces the 85-field list.
 
-16 broad areas, 101 subjects and 20 specialisms. A subject is something universities teach as a degree. A specialism is usually a branch or option of one, so it is shown under its parent.
+16 broad areas, 108 subjects and 13 specialisms. A subject is something universities teach as a degree. A specialism sits under a parent. It can also be a degree in its own right, and its page says so.
 
-- **Mathematics and statistics**: Mathematics; Statistics (Actuarial science)
-- **Computing**: Computer science (Artificial intelligence, Human-computer interaction); Software engineering; Data science; Cybersecurity; Information systems; Computer games development
+- **Mathematics and statistics**: Mathematics; Statistics; Actuarial science
+- **Computing**: Computer science (Human-computer interaction); Software engineering; Data science; Artificial intelligence; Cybersecurity; Information systems; Computer games development
 - **Engineering**: General engineering (Energy engineering); Mechanical engineering; Electrical and electronic engineering; Civil engineering (Environmental engineering); Chemical engineering; Aerospace engineering; Biomedical engineering; Computer engineering; Materials science and engineering; Robotics and mechatronics; Industrial engineering
 - **Physical sciences**: Physics (Astronomy and astrophysics); Chemistry; Natural sciences; Forensic science
-- **Biological sciences**: Biology (Plant science, Marine biology); Biochemistry and molecular biology; Microbiology; Genetics (Bioinformatics); Biotechnology; Biomedical and health sciences; Neuroscience; Pharmacology; Zoology; Ecology and conservation
+- **Biological sciences**: Biology (Plant science, Marine biology); Biochemistry and molecular biology; Microbiology; Genetics; Biotechnology; Biomedical and health sciences; Neuroscience; Pharmacology; Zoology; Ecology and conservation; Bioinformatics
 - **Medicine and health**: Medicine; Dentistry; Nursing; Midwifery; Pharmacy; Physiotherapy; Occupational therapy; Speech and language therapy; Radiography; Optometry; Nutrition and dietetics; Sport and exercise science; Public health
 - **Environment, land and animals**: Environmental science; Earth sciences and geology; Geography; Sustainability; Agriculture; Food science; Veterinary medicine; Animal science
 - **Architecture and planning**: Architecture; Urban planning; Landscape architecture; Construction and surveying; Interior design
-- **Social sciences**: Economics (Behavioural economics); Psychology (Cognitive science); Sociology; Anthropology (Human sciences); Criminology; Social policy; International development
-- **Law and politics**: Law; Politics (International relations); Philosophy, politics and economics
+- **Social sciences**: Economics (Behavioural economics); Psychology; Cognitive science; Sociology; Anthropology; Human sciences; Criminology; Social policy; International development
+- **Law and politics**: Law; Politics; International relations; Philosophy, politics and economics
 - **Business and finance**: Business and management (Entrepreneurship, Human resource management, Operations and supply chains); Finance (Quantitative finance); Accounting; Marketing; Real estate and land economy; Tourism, hospitality and events
 - **Humanities**: History; Philosophy; Classics; Archaeology; History of art; Theology and religious studies; Liberal arts
 - **Languages and literature**: English literature; Creative writing; Modern languages (Translation and interpreting); Linguistics (Computational linguistics); Area studies
 - **Art, design and media**: Fine art; Graphic design; Product design; Fashion; Animation and illustration; Film and photography; Media and communications; Journalism
-- **Music and performing arts**: Music (Music technology); Drama and theatre; Dance
+- **Music and performing arts**: Music; Music technology; Drama and theatre; Dance
 - **Education and social work**: Education; Teaching; Social work
 
 ## How to read an entry
 
 | Line | What it is |
 | --- | --- |
-| Interests | General guidance. The first ones count double when Altiora orders ideas. |
+| Interests | General guidance. They order ideas and never remove one. The order for each interest is fixed in `taxonomy-check.mjs`. |
+| You'd study | Typical first topics. General guidance, waiting for editorial approval. |
 | Related school subjects | General guidance on useful background. **Never an entry requirement.** |
 | Dedicated courses, joint courses | Courses Altiora has checked. Joint means the subject is in the course's name with another. |
 | Inside a wider degree | Checked courses whose university names this branch on its own page. The quoted words were found there on 24 December 2026. |
@@ -33,7 +34,7 @@ Phase 6A, 24 December 2026. Not approved, not in production. It replaces the 85-
 
 Entry requirements are not in this file. They stay in Altiora's checked course records, which this work did not change.
 
-34 fields have courses of their own, 22 more appear inside a wider checked degree, 55 show related degrees, and 10 have official searches only. A field with no checked courses says so, and links to official searches for that subject.
+33 fields have courses of their own, 23 more appear inside a wider checked degree, and 65 have official searches only. A field with no checked courses says so, and links to official searches for that subject.
 
 ## What changed from the 85 fields
 
@@ -41,7 +42,9 @@ Entry requirements are not in this file. They stay in Altiora's checked course r
 
 **Split.** Economics and finance; statistics and data science; politics and international relations; energy and sustainability.
 
-**Moved down a level.** Artificial intelligence, human-computer interaction, actuarial science, astrophysics, behavioural economics, cognitive science, human sciences, bioinformatics, marine biology and computational linguistics are now specialisms under a parent subject.
+**Moved down a level.** Human-computer interaction, astrophysics, behavioural economics, marine biology and computational linguistics are specialisms under a parent subject.
+
+**Moved back up in the final revision.** Artificial intelligence, actuarial science, bioinformatics, cognitive science, human sciences, international relations and music technology stand alone. Each is a degree in its own right or sits between several subjects, so one parent misled.
 
 **Widened or renamed.** Engineering is General engineering. Land economy joined Real estate and land economy. Middle Eastern or Asian studies is Area studies. Game design is Computer games development, the name courses use.
 
@@ -69,6 +72,7 @@ UNESCO's ISCED fields, UCAS and HESA could not be read from our environment, so 
 
 Algebra, calculus, geometry and proof, and how they are used in science, computing and finance.
 
+- You’d study: calculus, algebra, proof, probability
 - Interests: Maths and puzzles. Also: How things work, Computers and technology
 - Related school subjects: Mathematics
 - Dedicated courses checked (34): University of Oxford: Mathematics BA; University of Cambridge: Mathematics BA/MMath; Imperial College London: Mathematics BSc/MSci; University College London: Mathematics BSc/MSci; and 30 more
@@ -79,16 +83,18 @@ Algebra, calculus, geometry and proof, and how they are used in science, computi
 
 Collecting and analysing data, measuring uncertainty and testing whether a pattern is real.
 
+- You’d study: probability, data analysis, modelling, programming
 - Interests: Maths and puzzles. Also: Computers and technology, Science and experiments, Business and money
 - Related school subjects: Mathematics, Statistics, Computer Science
 - Inside a wider degree (2): University of Manchester: “Probability & Statistics”; University of Toronto: “probability/statistics”
 - Similar: Mathematics, Data science, Economics, Public health
 - UK: statistics (CAH09-01-03). US: Statistics, General (CIP 27.0501)
 
-### Statistics › Actuarial science
+### Actuarial science
 
 Using probability and statistics to work out financial risk, mainly for insurance and pensions.
 
+- You’d study: probability, statistics, finance, economics
 - Interests: Maths and puzzles, Business and money
 - Related school subjects: Mathematics, Statistics, Economics
 - Inside a wider degree (1): UCLA: “Financial Actuarial Mathematics”
@@ -101,31 +107,22 @@ Using probability and statistics to work out financial risk, mainly for insuranc
 
 Programming, algorithms and how computer systems are designed and built.
 
+- You’d study: programming, algorithms, computer systems, discrete maths
 - Interests: Computers and technology, Maths and puzzles. Also: How things work
 - Related school subjects: Mathematics, Computer Science, Physics
-- Dedicated courses checked (66): University of Oxford: Computer Science BA; University of Cambridge: Computer Science BA/MEng; Imperial College London: Computing MEng; University College London: Computer Science BSc/MEng; and 62 more
-- Joint courses checked (1): MIT: Electrical Engineering with Computing BS
+- Dedicated courses checked (63): University of Oxford: Computer Science BA; University of Cambridge: Computer Science BA/MEng; Imperial College London: Computing MEng; University College London: Computer Science BSc/MEng; and 59 more
+- Joint courses checked (4): UC Berkeley: Electrical Engineering & Computer Sciences (EECS) BS; Hong Kong Polytechnic University: Computing and AI BSc (Hons) Scheme; IE University: Bachelor in Computer Science and Artificial Intelligence; MIT: Electrical Engineering with Computing BS
 - Similar: Software engineering, Computer engineering, Mathematics, Cognitive science
 - UK: computer science (CAH11-01-01). US: Computer Science (CIP 11.0701)
-
-### Computer science › Artificial intelligence
-
-Building computer systems that learn from data, recognise patterns and make decisions.
-
-- Interests: Computers and technology, Maths and puzzles. Also: How people think
-- Related school subjects: Mathematics, Computer Science
-- Joint courses checked (2): Hong Kong Polytechnic University: Computing and AI BSc (Hons) Scheme; IE University: Bachelor in Computer Science and Artificial Intelligence
-- Inside a wider degree (1): University of British Columbia: “Artificial Intelligence (AI) Option”
-- Similar: Computer science, Data science, Cognitive science
-- UK: artificial intelligence (CAH11-01-05). US: Artificial Intelligence (CIP 11.0102)
 
 ### Computer science › Human-computer interaction
 
 How people use technology, and how to design it so it is easy and safe to use.
 
+- You’d study: interface design, psychology, programming, testing with users
 - Interests: Computers and technology, How people think. Also: Creating and designing
 - Related school subjects: Computer Science, Psychology, Design and Technology
-- No checked courses. Shows related degrees in: Computer science, Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Computer science, Psychology, Product design
 - UK: information systems (CAH11-01-03). US: Human Computer Interaction (CIP 30.3101)
 
@@ -133,6 +130,7 @@ How people use technology, and how to design it so it is easy and safe to use.
 
 Designing, building and testing large, reliable software, usually in teams.
 
+- You’d study: programming, software design, testing, team projects
 - Interests: Computers and technology. Also: How things work, Creating and designing
 - Related school subjects: Computer Science, Mathematics
 - Inside a wider degree (4): McGill University: “Software Engineering”; University of British Columbia: “Options include Software Engineering”; University of Waterloo: “Software Engineering”; McMaster University: “Software Engineering”
@@ -143,19 +141,33 @@ Designing, building and testing large, reliable software, usually in teams.
 
 Using programming and statistics to find useful information in large sets of data.
 
+- You’d study: statistics, programming, databases, machine learning
 - Interests: Computers and technology, Maths and puzzles. Also: Science and experiments, Business and money
 - Related school subjects: Mathematics, Statistics, Computer Science
 - Inside a wider degree (1): UCLA: “Data Theory”
 - Similar: Statistics, Computer science, Bioinformatics, Business and management
 - UK: artificial intelligence (CAH11-01-05), statistics (CAH09-01-03). US: Data Science, General (CIP 30.7001)
 
+### Artificial intelligence
+
+Building computer systems that learn from data, recognise patterns and make decisions.
+
+- You’d study: programming, maths, machine learning, robotics
+- Interests: Computers and technology, Maths and puzzles. Also: How people think
+- Related school subjects: Mathematics, Computer Science
+- Joint courses checked (2): Hong Kong Polytechnic University: Computing and AI BSc (Hons) Scheme; IE University: Bachelor in Computer Science and Artificial Intelligence
+- Inside a wider degree (1): University of British Columbia: “Artificial Intelligence (AI) Option”
+- Similar: Computer science, Data science, Cognitive science
+- UK: artificial intelligence (CAH11-01-05). US: Artificial Intelligence (CIP 11.0102)
+
 ### Cybersecurity
 
 Protecting computers, networks and data from attack, and investigating when something goes wrong.
 
+- You’d study: networks, programming, cryptography, digital forensics
 - Interests: Computers and technology. Also: Maths and puzzles, Society, politics and history
 - Related school subjects: Computer Science, Mathematics
-- No checked courses. Shows related degrees in: Computer science
+- No checked courses. Says so, and links to official searches
 - Similar: Computer science, Information systems, Criminology
 - UK: computer science (CAH11-01-01), information technology (CAH11-01-02). US: Computer and Information Systems Security/Auditing/Information Assurance (CIP 11.1003)
 
@@ -163,6 +175,7 @@ Protecting computers, networks and data from attack, and investigating when some
 
 How organisations use technology and data to run and make decisions.
 
+- You’d study: databases, programming, business processes, project management
 - Interests: Computers and technology, Business and money
 - Related school subjects: Computer Science, Business, Mathematics
 - Inside a wider degree (2): University of British Columbia: “Business Technology Management”; Concordia University: “Business Technology Management”
@@ -173,9 +186,10 @@ How organisations use technology and data to run and make decisions.
 
 Programming, designing and testing games, from graphics to how a game is played.
 
+- You’d study: programming, game design, 3D graphics, team projects
 - Interests: Computers and technology, Creating and designing. Also: How things work, Music and performing
 - Related school subjects: Computer Science, Mathematics, Art and Design
-- No checked courses. Shows related degrees in: Computer science
+- No checked courses. Says so, and links to official searches
 - Similar: Computer science, Animation and illustration, Graphic design
 - UK: computer games and animation (CAH11-01-06). US: Computer Game Programming (CIP 11.0204)
 
@@ -185,6 +199,7 @@ Programming, designing and testing games, from graphics to how a game is played.
 
 The maths and physics shared by all engineering, often before choosing a branch.
 
+- You’d study: maths, mechanics, electronics, materials, design projects
 - Interests: How things work, Maths and puzzles. Also: Creating and designing
 - Related school subjects: Mathematics, Physics
 - Dedicated courses checked (25): University of Oxford: Engineering Science MEng; University of Cambridge: Engineering BA/MEng; University of Warwick: Engineering (General) MEng; Durham University: Engineering BEng/MEng; and 21 more
@@ -195,6 +210,7 @@ The maths and physics shared by all engineering, often before choosing a branch.
 
 How electricity and heat are produced, stored and supplied, including wind, solar and nuclear power.
 
+- You’d study: thermodynamics, electrical power, renewables, energy storage
 - Interests: How things work, Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Mathematics, Physics, Chemistry
 - Inside a wider degree (3): University of Cambridge: “Energy, Sustainability and the Environment”; Chinese University of Hong Kong: “Energy and Environmental Engineering”; HKUST: “BEng in Energy & Environmental Engineering”
@@ -205,9 +221,11 @@ How electricity and heat are produced, stored and supplied, including wind, sola
 
 Forces, materials, heat and motion, used to design machines, engines and vehicles.
 
+- You’d study: mechanics, thermodynamics, materials, design projects
 - Interests: How things work. Also: Maths and puzzles, Creating and designing
 - Related school subjects: Mathematics, Physics, Design and Technology
-- Dedicated courses checked (16): Imperial College London: Mechanical Engineering MEng; University College London: Mechanical Engineering MEng; University of Edinburgh: Engineering (Mechanical) BEng/MEng; University of Manchester: Mechanical Engineering BEng/MEng; and 12 more
+- Dedicated courses checked (15): Imperial College London: Mechanical Engineering MEng; University College London: Mechanical Engineering MEng; University of Edinburgh: Engineering (Mechanical) BEng/MEng; University of Manchester: Mechanical Engineering BEng/MEng; and 11 more
+- Joint courses checked (1): Princeton University: Mechanical & Aerospace Engineering BSE
 - Inside a wider degree (8): University of Cambridge: “Mechanical Engineering”; University of Hong Kong: “Bachelor of Engineering in Mechanical Engineering”; Chinese University of Hong Kong: “Mechanical and Automation Engineering”; HKUST: “BEng in Mechanical Engineering”; McGill University: “Mechanical Engineering”; University of Waterloo: “Mechanical Engineering”; McMaster University: “Mechanical Engineering”; Queen's University: “Mechanical Engineering”
 - Similar: Aerospace engineering, Robotics and mechatronics, Materials science and engineering, Physics, Product design
 - UK: mechanical engineering (CAH10-01-02). US: Mechanical Engineering (CIP 14.1901)
@@ -216,10 +234,11 @@ Forces, materials, heat and motion, used to design machines, engines and vehicle
 
 Circuits, power, signals and the electronics inside devices and networks.
 
+- You’d study: circuits, electronics, signals, programming
 - Interests: How things work, Computers and technology. Also: Maths and puzzles
 - Related school subjects: Mathematics, Physics, Computer Science
-- Dedicated courses checked (6): Imperial College London: Electrical & Electronic Engineering MEng; MIT: Electrical Engineering with Computing BS; Caltech: Electrical Engineering BS; Carnegie Mellon University: Electrical & Computer Engineering BS; and 2 more
-- Joint courses checked (1): UC Berkeley: Electrical Engineering & Computer Sciences (EECS) BS
+- Dedicated courses checked (4): Imperial College London: Electrical & Electronic Engineering MEng; Caltech: Electrical Engineering BS; National University of Singapore: Engineering (Electrical) BEng; Nanyang Technological University: Electrical & Electronic Engineering BEng
+- Joint courses checked (3): MIT: Electrical Engineering with Computing BS; Carnegie Mellon University: Electrical & Computer Engineering BS; UC Berkeley: Electrical Engineering & Computer Sciences (EECS) BS
 - Inside a wider degree (8): University of Cambridge: “Electrical and Electronic Engineering”; University of Hong Kong: “Electrical Engineering”; Chinese University of Hong Kong: “Electronic Engineering”; HKUST: “BEng in Electronic Engineering”; McGill University: “Electrical Engineering”; University of Waterloo: “Electrical Engineering”; McMaster University: “Electrical Engineering”; Queen's University: “Electrical Engineering”
 - Similar: Computer engineering, Robotics and mechatronics, Physics, Computer science
 - UK: electrical and electronic engineering (CAH10-01-08). US: Electrical and Electronics Engineering (CIP 14.1001)
@@ -228,6 +247,7 @@ Circuits, power, signals and the electronics inside devices and networks.
 
 Designing and building bridges, roads, tunnels, water supplies and other structures.
 
+- You’d study: structures, materials, soil, water
 - Interests: How things work. Also: Creating and designing, Nature, animals and climate, Maths and puzzles
 - Related school subjects: Mathematics, Physics, Geography
 - Dedicated courses checked (1): University of Leeds: Civil Engineering BEng/MEng
@@ -239,6 +259,7 @@ Designing and building bridges, roads, tunnels, water supplies and other structu
 
 Designing systems for clean water, waste, air quality and flood protection.
 
+- You’d study: water treatment, chemistry, air quality, design projects
 - Interests: How things work, Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Mathematics, Chemistry, Physics, Geography
 - Inside a wider degree (1): University of Waterloo: “Environmental Engineering”
@@ -249,6 +270,7 @@ Designing systems for clean water, waste, air quality and flood protection.
 
 Turning raw materials into products such as fuels, medicines and food, safely and at large scale.
 
+- You’d study: chemistry, heat and fluids, reactions, process design
 - Interests: How things work, Science and experiments. Also: Maths and puzzles
 - Related school subjects: Mathematics, Chemistry, Physics
 - Dedicated courses checked (1): Imperial College London: Chemical Engineering MEng
@@ -260,6 +282,7 @@ Turning raw materials into products such as fuels, medicines and food, safely an
 
 Designing aircraft, spacecraft and satellites, including flight, structures and engines.
 
+- You’d study: aerodynamics, structures, propulsion, flight control
 - Interests: How things work. Also: Maths and puzzles, Science and experiments
 - Related school subjects: Mathematics, Physics
 - Joint courses checked (1): Princeton University: Mechanical & Aerospace Engineering BSE
@@ -271,6 +294,7 @@ Designing aircraft, spacecraft and satellites, including flight, structures and 
 
 Using engineering to solve medical problems, such as artificial joints, scanners and implants.
 
+- You’d study: anatomy, mechanics, electronics, materials for the body
 - Interests: How things work, Health, sport and the body. Also: Science and experiments, Helping people
 - Related school subjects: Mathematics, Physics, Biology
 - Dedicated courses checked (2): Imperial College London: Biomedical Engineering MEng; Johns Hopkins University: Biomedical Engineering BS
@@ -282,6 +306,7 @@ Using engineering to solve medical problems, such as artificial joints, scanners
 
 Designing computer hardware and the software that runs closest to it.
 
+- You’d study: digital circuits, processors, programming, networks
 - Interests: Computers and technology, How things work. Also: Maths and puzzles
 - Related school subjects: Mathematics, Physics, Computer Science
 - Joint courses checked (1): Carnegie Mellon University: Electrical & Computer Engineering BS
@@ -293,6 +318,7 @@ Designing computer hardware and the software that runs closest to it.
 
 What metals, plastics, ceramics and other materials are made of, and developing new ones for different uses.
 
+- You’d study: structure of materials, mechanics, chemistry, lab work
 - Interests: Science and experiments, How things work
 - Related school subjects: Physics, Chemistry, Mathematics
 - Inside a wider degree (3): University of Cambridge: “Materials Science and Metallurgy”; McGill University: “Materials Engineering”; McMaster University: “Materials Engineering”
@@ -303,6 +329,7 @@ What metals, plastics, ceramics and other materials are made of, and developing 
 
 Combining mechanical parts, electronics and programming to build machines that sense and move.
 
+- You’d study: mechanics, electronics, programming, control
 - Interests: How things work, Computers and technology. Also: Creating and designing, Maths and puzzles
 - Related school subjects: Mathematics, Physics, Computer Science
 - Inside a wider degree (4): University of Hong Kong: “Bachelor of Engineering in Robotics Engineering”; University of Waterloo: “Mechatronics Engineering”; McMaster University: “Mechatronics Engineering”; Queen's University: “Mechatronics and Robotics”
@@ -313,6 +340,7 @@ Combining mechanical parts, electronics and programming to build machines that s
 
 Planning how factories, supply chains and services run well, using maths and management.
 
+- You’d study: operations, statistics, production systems, management
 - Interests: How things work, Business and money. Also: Maths and puzzles
 - Related school subjects: Mathematics, Physics, Economics
 - Inside a wider degree (1): HKUST: “BEng in Industrial Engineering”
@@ -325,11 +353,11 @@ Planning how factories, supply chains and services run well, using maths and man
 
 Matter, energy and forces, from particles smaller than atoms to the whole universe.
 
+- You’d study: mechanics, electromagnetism, quantum physics, lab work
 - Interests: Science and experiments, Maths and puzzles. Also: How things work
 - Related school subjects: Mathematics, Physics
 - Dedicated courses checked (5): University of Oxford: Physics BA/MPhys; Imperial College London: Physics BSc/MSci; Durham University: Physics BSc/MPhys; MIT: Physics BS; and 1 more
-- Joint courses checked (2): National University of Singapore: Science (Chemistry/Physics major) BSc (Hons); HKUST: Science (Physics/Chemistry) BSc
-- Inside a wider degree (1): University of Cambridge: “Physics”
+- Inside a wider degree (3): University of Cambridge: “Physics”; National University of Singapore: “Science (Chemistry/Physics major)”; HKUST: “Science (Physics/Chemistry)”
 - Similar: Astronomy and astrophysics, General engineering, Mathematics, Materials science and engineering
 - UK: physics (CAH07-01-01). US: Physics, General (CIP 40.0801)
 
@@ -337,6 +365,7 @@ Matter, energy and forces, from particles smaller than atoms to the whole univer
 
 Space: stars, planets and galaxies, and how the universe has changed over time.
 
+- You’d study: physics, maths, stars and galaxies, telescope data
 - Interests: Science and experiments, Maths and puzzles
 - Related school subjects: Mathematics, Physics
 - Inside a wider degree (1): University of Cambridge: “Astronomy”
@@ -347,10 +376,10 @@ Space: stars, planets and galaxies, and how the universe has changed over time.
 
 What substances are made of, how they react, and how to make new ones.
 
+- You’d study: organic, inorganic and physical chemistry, lab work
 - Interests: Science and experiments. Also: How things work, Maths and puzzles
 - Related school subjects: Chemistry, Mathematics, Physics
-- Joint courses checked (2): National University of Singapore: Science (Chemistry/Physics major) BSc (Hons); HKUST: Science (Physics/Chemistry) BSc
-- Inside a wider degree (1): University of Cambridge: “Chemistry”
+- Inside a wider degree (3): University of Cambridge: “Chemistry”; National University of Singapore: “Science (Chemistry/Physics major)”; HKUST: “Science (Physics/Chemistry)”
 - Similar: Chemical engineering, Materials science and engineering, Biochemistry and molecular biology, Pharmacology
 - UK: chemistry (CAH07-02-01). US: Chemistry, General (CIP 40.0501)
 
@@ -358,6 +387,7 @@ What substances are made of, how they react, and how to make new ones.
 
 Several sciences together, often specialising in one or two later.
 
+- You’d study: a choice of sciences, maths, lab work
 - Interests: Science and experiments. Also: Maths and puzzles, Nature, animals and climate
 - Related school subjects: Chemistry, Biology, Physics, Mathematics
 - Dedicated courses checked (4): University of Cambridge: Natural Sciences BA/MSci; National University of Singapore: Science (Chemistry/Physics major) BSc (Hons); HKUST: Science (Physics/Chemistry) BSc; Trinity College Dublin: Science
@@ -368,9 +398,10 @@ Several sciences together, often specialising in one or two later.
 
 Using chemistry and biology to examine evidence from crimes.
 
+- You’d study: analytical chemistry, biology, evidence, lab work
 - Interests: Science and experiments. Also: Society, politics and history
 - Related school subjects: Chemistry, Biology
-- No checked courses. Shows related degrees in: Chemistry, Biochemistry and molecular biology
+- No checked courses. Says so, and links to official searches
 - Similar: Chemistry, Criminology, Biochemistry and molecular biology
 - UK: forensic and archaeological sciences (CAH07-04-02). US: Forensic Science and Technology (CIP 43.0406)
 
@@ -380,6 +411,7 @@ Using chemistry and biology to examine evidence from crimes.
 
 Living things, from cells and genes to whole animals, plants and ecosystems.
 
+- You’d study: cells, genetics, evolution, ecology, lab work
 - Interests: Science and experiments, Nature, animals and climate. Also: Health, sport and the body
 - Related school subjects: Biology, Chemistry
 - Dedicated courses checked (1): University of Toronto: Life Sciences BSc (pre-med)
@@ -390,6 +422,7 @@ Living things, from cells and genes to whole animals, plants and ecosystems.
 
 How plants grow, fight disease and adapt, and how to improve crops.
 
+- You’d study: plant biology, genetics, crops, lab work
 - Interests: Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Biology, Chemistry
 - Inside a wider degree (1): University of Cambridge: “Plant Sciences”
@@ -400,9 +433,10 @@ How plants grow, fight disease and adapt, and how to improve crops.
 
 Life in the sea, and how oceans and coasts are changing.
 
+- You’d study: ocean life, oceanography, conservation, fieldwork
 - Interests: Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Biology, Chemistry, Geography
-- No checked courses. Shows related degrees in: Biology
+- No checked courses. Says so, and links to official searches
 - Similar: Biology, Ecology and conservation, Earth sciences and geology
 - UK: ecology and environmental biology (CAH03-01-03). US: Marine Biology and Biological Oceanography (CIP 26.1302)
 
@@ -410,6 +444,7 @@ Life in the sea, and how oceans and coasts are changing.
 
 The chemical reactions inside living cells, and how proteins and DNA work.
 
+- You’d study: proteins, DNA, metabolism, lab work
 - Interests: Science and experiments. Also: Health, sport and the body
 - Related school subjects: Chemistry, Biology, Mathematics
 - Dedicated courses checked (3): University of Oxford: Biochemistry MBiochem; Harvard University: Molecular & Cellular Biology AB; Yale University: Molecular, Cellular & Developmental Biology BS
@@ -421,9 +456,10 @@ The chemical reactions inside living cells, and how proteins and DNA work.
 
 Bacteria, viruses and fungi, how they cause disease and how they can be useful.
 
+- You’d study: bacteria, viruses, immunity, lab work
 - Interests: Science and experiments. Also: Health, sport and the body, Nature, animals and climate
 - Related school subjects: Biology, Chemistry
-- No checked courses. Shows related degrees in: Biochemistry and molecular biology, Biology
+- No checked courses. Says so, and links to official searches
 - Similar: Biochemistry and molecular biology, Biology, Biomedical and health sciences, Public health
 - UK: microbiology and cell science (CAH03-01-04). US: Microbiology, General (CIP 26.0502)
 
@@ -431,29 +467,21 @@ Bacteria, viruses and fungi, how they cause disease and how they can be useful.
 
 How genes work, how they are passed on, and what happens when they change.
 
+- You’d study: inheritance, DNA, gene editing, lab work
 - Interests: Science and experiments. Also: Health, sport and the body, Maths and puzzles
 - Related school subjects: Biology, Chemistry, Mathematics
 - Inside a wider degree (1): University of Cambridge: “Genetics”
 - Similar: Biochemistry and molecular biology, Biology, Bioinformatics, Medicine
 - UK: genetics (CAH03-01-07). US: Genetics, General (CIP 26.0801)
 
-### Genetics › Bioinformatics
-
-Writing programs to study biological data, such as DNA sequences.
-
-- Interests: Computers and technology, Science and experiments. Also: Maths and puzzles
-- Related school subjects: Biology, Mathematics, Computer Science
-- No checked courses. Shows related degrees in: Computer science
-- Similar: Genetics, Computer science, Data science
-- UK: genetics (CAH03-01-07). US: Bioinformatics (CIP 26.1103)
-
 ### Biotechnology
 
 Using cells and living organisms to make products such as medicines, crops and fuels.
 
+- You’d study: cell biology, genetic engineering, production, lab work
 - Interests: Science and experiments. Also: How things work, Health, sport and the body, Business and money
 - Related school subjects: Biology, Chemistry
-- No checked courses. Shows related degrees in: Biochemistry and molecular biology, Chemical engineering
+- No checked courses. Says so, and links to official searches
 - Similar: Biochemistry and molecular biology, Chemical engineering, Biomedical engineering
 - UK: biotechnology (CAH10-03-05). US: Biotechnology (CIP 26.1201)
 
@@ -461,6 +489,7 @@ Using cells and living organisms to make products such as medicines, crops and f
 
 How the human body works, what causes disease and how it is diagnosed and treated.
 
+- You’d study: anatomy, physiology, disease, lab work
 - Interests: Health, sport and the body, Science and experiments
 - Related school subjects: Biology, Chemistry
 - Dedicated courses checked (3): University College London: Biomedical Sciences BSc; McMaster University: Health Sciences BHSc (Honours); Western University: Medical Sciences (BMSc)
@@ -471,6 +500,7 @@ How the human body works, what causes disease and how it is diagnosed and treate
 
 How the brain and nervous system work, and how they affect behaviour and health.
 
+- You’d study: brain anatomy, nerve cells, behaviour, lab work
 - Interests: Science and experiments, How people think. Also: Health, sport and the body
 - Related school subjects: Biology, Chemistry, Psychology
 - Inside a wider degree (1): University of Cambridge: “Physiology, Development and Neuroscience”
@@ -481,6 +511,7 @@ How the brain and nervous system work, and how they affect behaviour and health.
 
 How drugs affect the body, and how new medicines are developed and tested.
 
+- You’d study: drug action, physiology, toxicology, lab work
 - Interests: Science and experiments, Health, sport and the body
 - Related school subjects: Chemistry, Biology
 - Inside a wider degree (1): University of Cambridge: “Pharmacology”
@@ -491,6 +522,7 @@ How drugs affect the body, and how new medicines are developed and tested.
 
 Animals: their bodies, behaviour, evolution and conservation.
 
+- You’d study: animal behaviour, evolution, physiology, fieldwork
 - Interests: Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Biology, Chemistry
 - Inside a wider degree (1): University of Cambridge: “Zoology”
@@ -501,11 +533,23 @@ Animals: their bodies, behaviour, evolution and conservation.
 
 How living things depend on each other and their surroundings, and how to protect them.
 
+- You’d study: ecosystems, conservation, statistics, fieldwork
 - Interests: Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Biology, Geography, Environmental Science
-- No checked courses. Shows related degrees in: Biology
+- No checked courses. Says so, and links to official searches
 - Similar: Environmental science, Biology, Zoology, Geography
 - UK: ecology and environmental biology (CAH03-01-03). US: Ecology (CIP 26.1301)
+
+### Bioinformatics
+
+Writing programs to study biological data, such as DNA sequences.
+
+- You’d study: genetics, programming, statistics, databases
+- Interests: Computers and technology, Science and experiments. Also: Maths and puzzles
+- Related school subjects: Biology, Mathematics, Computer Science
+- No checked courses. Says so, and links to official searches
+- Similar: Genetics, Computer science, Data science
+- UK: genetics (CAH03-01-07). US: Bioinformatics (CIP 26.1103)
 
 ## Medicine and health
 
@@ -513,9 +557,10 @@ How living things depend on each other and their surroundings, and how to protec
 
 How the body works, and how to diagnose and treat illness.
 
+- You’d study: anatomy, physiology, disease, time with patients
 - Interests: Health, sport and the body, Helping people. Also: Science and experiments
 - Related school subjects: Chemistry, Biology
-- In the US and Canada: usually studied after a first degree
+- In the US and Canada: usually after a first degree in another subject
 - Dedicated courses checked (18): University of Oxford: Medicine MBChB; University of Cambridge: Medicine MBBChir; Imperial College London: Medicine MBBS; University College London: Medicine MBBS; and 14 more
 - Similar: Biomedical and health sciences, Nursing, Dentistry, Pharmacy
 - UK: medicine (non-specific) (CAH01-01-02). US: Medicine (CIP 51.1201)
@@ -524,10 +569,11 @@ How the body works, and how to diagnose and treat illness.
 
 Preventing and treating problems of the teeth, gums and mouth.
 
+- You’d study: anatomy, oral health, practical skills, time with patients
 - Interests: Health, sport and the body, Helping people. Also: Science and experiments, How things work
 - Related school subjects: Chemistry, Biology
-- In the US and Canada: usually studied after a first degree
-- No checked courses. Shows related degrees in: Medicine, Biomedical and health sciences
+- In the US and Canada: usually after a first degree in another subject
+- No checked courses. Says so, and links to official searches
 - Similar: Medicine, Biomedical and health sciences, Optometry
 - UK: dentistry (CAH01-01-04). US: Dentistry (CIP 51.0401)
 
@@ -535,6 +581,7 @@ Preventing and treating problems of the teeth, gums and mouth.
 
 Caring for patients, giving treatment and planning care, with long placements in hospitals and the community.
 
+- You’d study: anatomy, patient care, medicines, long placements
 - Interests: Helping people, Health, sport and the body
 - Related school subjects: Biology, Psychology
 - Dedicated courses checked (2): King's College London: Nursing BSc; Hong Kong Polytechnic University: Nursing BSc (Hons)
@@ -545,10 +592,11 @@ Caring for patients, giving treatment and planning care, with long placements in
 
 Caring for women and babies through pregnancy, birth and the first weeks.
 
+- You’d study: pregnancy and birth, newborn care, long placements
 - Interests: Helping people, Health, sport and the body
 - Related school subjects: Biology, Psychology
-- In the US: usually studied after a first degree
-- No checked courses. Shows related degrees in: Nursing, Medicine
+- In the US: usually after a first degree in another subject
+- No checked courses. Says so, and links to official searches
 - Similar: Nursing, Medicine, Social work
 - UK: midwifery (CAH02-04-04). US: Direct Entry Midwifery (CIP 51.3401), Nurse Midwife/Nursing Midwifery (CIP 51.3807)
 
@@ -556,6 +604,7 @@ Caring for women and babies through pregnancy, birth and the first weeks.
 
 How medicines are made, how they work and how patients should use them.
 
+- You’d study: chemistry, how drugs work, patient care, placements
 - Interests: Health, sport and the body, Science and experiments. Also: Helping people
 - Related school subjects: Chemistry, Biology, Mathematics
 - Dedicated courses checked (5): University College London: Pharmacy MPharm; University of Bath: Pharmacy MPharm; University of Nottingham: Pharmacy MPharm; National University of Singapore: Pharmacy BPharm; and 1 more
@@ -566,21 +615,23 @@ How medicines are made, how they work and how patients should use them.
 
 Helping people recover movement after injury or illness, using exercise and hands-on treatment.
 
+- You’d study: anatomy, movement, treatment skills, placements
 - Interests: Health, sport and the body, Helping people
 - Related school subjects: Biology, Physical Education, Physics
-- In the US and Canada: usually studied after a first degree
-- No checked courses. Shows related degrees in: Medicine, Biomedical engineering
-- Similar: Sport and exercise science, Occupational therapy, Medicine, Biomedical engineering
+- In the US and Canada: usually after a first degree in another subject
+- No checked courses. Says so, and links to official searches
+- Similar: Sport and exercise science, Occupational therapy, Nursing, Biology
 - UK: physiotherapy (CAH02-06-05). US: Physical Therapy/Therapist (CIP 51.2308)
 
 ### Occupational therapy
 
 Helping people with illness or disability manage everyday life at home, school or work.
 
+- You’d study: anatomy, psychology, daily living skills, placements
 - Interests: Helping people, Health, sport and the body. Also: How people think
 - Related school subjects: Biology, Psychology, Sociology
-- In the US and Canada: usually studied after a first degree
-- No checked courses. Shows related degrees in: Nursing, Psychology
+- In the US and Canada: usually after a first degree in another subject
+- No checked courses. Says so, and links to official searches
 - Similar: Physiotherapy, Nursing, Psychology, Social work
 - UK: counselling, psychotherapy and occupational therapy (CAH02-06-07). US: Occupational Therapy/Therapist (CIP 51.2306)
 
@@ -588,10 +639,11 @@ Helping people with illness or disability manage everyday life at home, school o
 
 Helping people who have difficulty speaking, understanding language or swallowing.
 
+- You’d study: speech and language, anatomy, psychology, placements
 - Interests: Helping people, Languages and cultures. Also: Health, sport and the body, How people think
 - Related school subjects: Biology, Psychology, English
-- In the US and Canada: usually studied after a first degree
-- No checked courses. Shows related degrees in: Psychology
+- In the US and Canada: usually after a first degree in another subject
+- No checked courses. Says so, and links to official searches
 - Similar: Linguistics, Psychology, Occupational therapy
 - UK: health sciences (non-specific) (CAH02-06-01). US: Speech-Language Pathology/Pathologist (CIP 51.0203)
 
@@ -599,9 +651,10 @@ Helping people who have difficulty speaking, understanding language or swallowin
 
 Using X-rays and other scans to diagnose illness, or radiation to treat cancer.
 
+- You’d study: anatomy, imaging, radiation physics, placements
 - Interests: Health, sport and the body, Helping people. Also: How things work
 - Related school subjects: Physics, Biology
-- No checked courses. Shows related degrees in: Medicine, Biomedical engineering
+- No checked courses. Says so, and links to official searches
 - Similar: Medicine, Biomedical engineering, Nursing
 - UK: medical technology (CAH02-05-01). US: Radiologic Technology/Science - Radiographer (CIP 51.0911)
 
@@ -609,10 +662,11 @@ Using X-rays and other scans to diagnose illness, or radiation to treat cancer.
 
 Testing eyesight, prescribing glasses and lenses, and spotting eye disease.
 
+- You’d study: optics, eye anatomy, eye disease, time with patients
 - Interests: Health, sport and the body, Helping people. Also: Science and experiments
 - Related school subjects: Biology, Physics, Chemistry
-- In the US and Canada: usually studied after a first degree
-- No checked courses. Shows related degrees in: Medicine, Biomedical and health sciences
+- In the US and Canada: usually after a first degree in another subject
+- No checked courses. Says so, and links to official searches
 - Similar: Medicine, Biomedical and health sciences, Dentistry
 - UK: ophthalmics (CAH02-06-03). US: Optometry (CIP 51.1701)
 
@@ -620,9 +674,10 @@ Testing eyesight, prescribing glasses and lenses, and spotting eye disease.
 
 How food affects health, and how to plan diets for patients and communities.
 
+- You’d study: human nutrition, biochemistry, physiology, health
 - Interests: Health, sport and the body. Also: Science and experiments, Helping people
 - Related school subjects: Biology, Chemistry
-- No checked courses. Shows related degrees in: Biomedical and health sciences
+- No checked courses. Says so, and links to official searches
 - Similar: Biomedical and health sciences, Food science, Sport and exercise science
 - UK: nutrition and dietetics (CAH02-06-02). US: Dietetics/Dietitian (CIP 51.3101), Nutrition Sciences (CIP 30.1901)
 
@@ -630,9 +685,10 @@ How food affects health, and how to plan diets for patients and communities.
 
 How the body and mind respond to exercise, and how to improve performance and health.
 
+- You’d study: physiology, biomechanics, psychology, lab work
 - Interests: Health, sport and the body. Also: Science and experiments, How people think
 - Related school subjects: Biology, Physical Education, Psychology
-- No checked courses. Shows related degrees in: Biomedical and health sciences, Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Physiotherapy, Nutrition and dietetics, Biomedical and health sciences, Psychology
 - UK: sport and exercise sciences (CAH03-02-01). US: Exercise Science and Kinesiology (CIP 31.0505)
 
@@ -640,9 +696,10 @@ How the body and mind respond to exercise, and how to improve performance and he
 
 Why some groups of people are healthier than others, and how to prevent disease across a population.
 
+- You’d study: causes of disease, statistics, health policy, society
 - Interests: Health, sport and the body, Society, politics and history. Also: Helping people, Maths and puzzles
 - Related school subjects: Biology, Geography, Sociology
-- No checked courses. Shows related degrees in: Biomedical and health sciences
+- No checked courses. Says so, and links to official searches
 - Similar: Biomedical and health sciences, Statistics, Social policy, Geography
 - UK: environmental and public health (CAH02-06-04). US: Public Health, General (CIP 51.2201)
 
@@ -652,9 +709,10 @@ Why some groups of people are healthier than others, and how to prevent disease 
 
 How climate, water, soil and living things affect each other, and the effects people have on them.
 
+- You’d study: climate, ecosystems, pollution, fieldwork
 - Interests: Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Geography, Biology, Chemistry, Environmental Science
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Geography, Ecology and conservation, Earth sciences and geology, Environmental engineering
 - UK: environmental sciences (CAH26-01-04). US: Environmental Science (CIP 03.0104)
 
@@ -662,6 +720,7 @@ How climate, water, soil and living things affect each other, and the effects pe
 
 Rocks, volcanoes, earthquakes, oceans and how the planet has changed.
 
+- You’d study: rocks, plate tectonics, fossils, fieldwork
 - Interests: Nature, animals and climate, Science and experiments
 - Related school subjects: Geography, Physics, Chemistry
 - Inside a wider degree (1): University of Cambridge: “Earth Sciences”
@@ -672,9 +731,10 @@ Rocks, volcanoes, earthquakes, oceans and how the planet has changed.
 
 Landscapes and climate, and how people live in, move between and change places.
 
+- You’d study: climate, cities, development, mapping, fieldwork
 - Interests: Nature, animals and climate, Society, politics and history. Also: Languages and cultures
 - Related school subjects: Geography
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Environmental science, Urban planning, International development, Earth sciences and geology
 - UK: geography (non-specific) (CAH26-01-01), physical geographical sciences (CAH26-01-02), human geography (CAH26-01-03). US: Geography (CIP 45.0701)
 
@@ -682,9 +742,10 @@ Landscapes and climate, and how people live in, move between and change places.
 
 How societies can meet their needs without damaging the environment, through science, policy and business.
 
+- You’d study: climate, policy, economics, environmental science
 - Interests: Nature, animals and climate. Also: Society, politics and history, Business and money
 - Related school subjects: Geography, Economics, Biology, Environmental Science
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Environmental science, Geography, Energy engineering, International development
 - UK: environmental sciences (CAH26-01-04). US: Sustainability Studies (CIP 30.3301)
 
@@ -692,9 +753,10 @@ How societies can meet their needs without damaging the environment, through sci
 
 Growing crops and raising animals, and managing farms and land well.
 
+- You’d study: crops, livestock, soil, farm business
 - Interests: Nature, animals and climate. Also: Science and experiments, Business and money
 - Related school subjects: Biology, Chemistry, Geography
-- No checked courses. Shows related degrees in: Biology
+- No checked courses. Says so, and links to official searches
 - Similar: Plant science, Animal science, Food science, Biology
 - UK: agriculture (CAH06-01-03), agricultural sciences (CAH06-01-02). US: Agriculture, General (CIP 01.0000)
 
@@ -702,9 +764,10 @@ Growing crops and raising animals, and managing farms and land well.
 
 What food is made of, and how to make it safe, nutritious and long-lasting.
 
+- You’d study: food chemistry, microbiology, nutrition, production
 - Interests: Science and experiments. Also: Health, sport and the body, Business and money
 - Related school subjects: Chemistry, Biology
-- No checked courses. Shows related degrees in: Chemistry, Biochemistry and molecular biology
+- No checked courses. Says so, and links to official searches
 - Similar: Nutrition and dietetics, Chemistry, Biochemistry and molecular biology
 - UK: food sciences (CAH06-01-07). US: Food Science (CIP 01.1001)
 
@@ -712,10 +775,11 @@ What food is made of, and how to make it safe, nutritious and long-lasting.
 
 Preventing and treating illness in animals.
 
+- You’d study: animal anatomy, disease, surgery, placements
 - Interests: Nature, animals and climate, Health, sport and the body. Also: Science and experiments, Helping people
 - Related school subjects: Chemistry, Biology
-- In the US and Canada: usually studied after a first degree
-- No checked courses. Shows related degrees in: Medicine
+- In the US and Canada: usually after a first degree in another subject
+- No checked courses. Says so, and links to official searches
 - Similar: Medicine, Animal science, Zoology
 - UK: veterinary medicine and dentistry (CAH05-01-01). US: Veterinary Medicine (CIP 01.8001)
 
@@ -723,9 +787,10 @@ Preventing and treating illness in animals.
 
 Animal health, behaviour, breeding and welfare.
 
+- You’d study: animal physiology, behaviour, nutrition, breeding
 - Interests: Nature, animals and climate. Also: Science and experiments
 - Related school subjects: Biology, Chemistry
-- No checked courses. Shows related degrees in: Biology
+- No checked courses. Says so, and links to official searches
 - Similar: Zoology, Veterinary medicine, Biology, Agriculture
 - UK: animal science (CAH06-01-01). US: Animal Sciences, General (CIP 01.0901)
 
@@ -735,6 +800,7 @@ Animal health, behaviour, breeding and welfare.
 
 Designing buildings: drawing and making models, structures, history and how people use space.
 
+- You’d study: design projects, structures, history of buildings, models
 - Interests: Creating and designing. Also: How things work, Maths and puzzles
 - Related school subjects: Art and Design, Mathematics, Physics, Design and Technology
 - Dedicated courses checked (7): University College London: Architecture BSc/BArch; University of Edinburgh: Architecture MArch; Singapore University of Technology & Design: Architecture & Sustainable Design BSc; University of Hong Kong: Architectural Studies BA(ArchStud); and 3 more
@@ -745,9 +811,10 @@ Designing buildings: drawing and making models, structures, history and how peop
 
 How towns and cities develop, including housing, transport, parks and public services.
 
+- You’d study: planning law, housing, transport, design
 - Interests: Society, politics and history, Creating and designing. Also: Nature, animals and climate
 - Related school subjects: Geography, Economics, Art and Design
-- No checked courses. Shows related degrees in: Architecture
+- No checked courses. Says so, and links to official searches
 - Similar: Architecture, Geography, Social policy
 - UK: planning (urban, rural and regional) (CAH13-01-04). US: City/Urban, Community, and Regional Planning (CIP 04.0301)
 
@@ -755,9 +822,10 @@ How towns and cities develop, including housing, transport, parks and public ser
 
 Designing parks, public spaces and other outdoor places.
 
+- You’d study: design projects, plants, ecology, drawing
 - Interests: Creating and designing, Nature, animals and climate
 - Related school subjects: Art and Design, Geography, Biology
-- No checked courses. Shows related degrees in: Architecture
+- No checked courses. Says so, and links to official searches
 - Similar: Architecture, Urban planning, Ecology and conservation
 - UK: landscape design (CAH13-01-03). US: Landscape Architecture (CIP 04.0601)
 
@@ -765,9 +833,10 @@ Designing parks, public spaces and other outdoor places.
 
 Planning, costing and managing building projects, and measuring land and property.
 
+- You’d study: building methods, cost, contract law, project management
 - Interests: How things work, Business and money
 - Related school subjects: Mathematics, Design and Technology, Business
-- No checked courses. Shows related degrees in: Civil engineering, Architecture
+- No checked courses. Says so, and links to official searches
 - Similar: Civil engineering, Architecture, Real estate and land economy
 - UK: building (CAH13-01-02). US: Construction Management, General (CIP 52.2001)
 
@@ -775,9 +844,10 @@ Planning, costing and managing building projects, and measuring land and propert
 
 Designing the inside of homes, shops and public buildings.
 
+- You’d study: design projects, drawing, materials, lighting
 - Interests: Creating and designing
 - Related school subjects: Art and Design, Design and Technology
-- No checked courses. Shows related degrees in: Architecture
+- No checked courses. Says so, and links to official searches
 - Similar: Architecture, Product design
 - UK: design studies (CAH25-01-03). US: Interior Design (CIP 50.0408)
 
@@ -787,10 +857,11 @@ Designing the inside of homes, shops and public buildings.
 
 How people, businesses and governments make choices, and why prices, jobs and incomes change.
 
+- You’d study: microeconomics, macroeconomics, maths, statistics
 - Interests: Business and money, Society, politics and history. Also: Maths and puzzles, How people think
 - Related school subjects: Mathematics, Economics
-- Dedicated courses checked (48): University of Oxford: Economics and Management BA; University of Cambridge: Economics BA; London School of Economics: Economics BSc; University College London: Economics BSc; and 44 more
-- Joint courses checked (4): University of Oxford: Philosophy, Politics & Economics (PPE) BA; London School of Economics: Politics & Economics BSc; Cornell University: Applied Economics & Management BS (Dyson School); Trinity College Dublin: Business, Economics and Social Studies (BESS)
+- Dedicated courses checked (45): University of Cambridge: Economics BA; London School of Economics: Economics BSc; University College London: Economics BSc; University of Edinburgh: Economics MA; and 41 more
+- Joint courses checked (7): University of Oxford: Economics and Management BA; University of Hong Kong: Economics BEcon/BEcon&Fin; City University of Hong Kong: Business Economics BBA; University of Oxford: Philosophy, Politics & Economics (PPE) BA; and 3 more
 - Similar: Finance, Politics, Business and management, Statistics
 - UK: economics (CAH15-02-01). US: Economics, General (CIP 45.0601)
 
@@ -798,9 +869,10 @@ How people, businesses and governments make choices, and why prices, jobs and in
 
 How psychology influences economic decisions, such as saving, spending and taking risks.
 
+- You’d study: economics, psychology, statistics, experiments
 - Interests: How people think, Business and money. Also: Society, politics and history
 - Related school subjects: Economics, Psychology, Mathematics
-- No checked courses. Shows related degrees in: Economics, Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Economics, Psychology, Marketing
 - UK: economics (CAH15-02-01). US: Economics, General (CIP 45.0601)
 
@@ -808,19 +880,21 @@ How psychology influences economic decisions, such as saving, spending and takin
 
 How people think, feel and behave, studied through experiments and evidence.
 
+- You’d study: the brain, development, social behaviour, statistics
 - Interests: How people think. Also: Science and experiments, Helping people, Health, sport and the body
 - Related school subjects: Psychology, Biology, Mathematics
 - Dedicated courses checked (12): University College London: Psychology BSc; University of Edinburgh: Psychology BSc; King's College London: Psychology BSc; University of Manchester: Psychology BSc; and 8 more
 - Similar: Neuroscience, Cognitive science, Sociology, Education
 - UK: psychology (non-specific) (CAH04-01-01), applied psychology (CAH04-01-02), developmental psychology (CAH04-01-03). US: Psychology, General (CIP 42.0101)
 
-### Psychology › Cognitive science
+### Cognitive science
 
 How the mind works, combining psychology, computing, linguistics, philosophy and neuroscience.
 
+- You’d study: psychology, programming, linguistics, the brain
 - Interests: How people think, Computers and technology. Also: Science and experiments, Languages and cultures
 - Related school subjects: Psychology, Computer Science, Mathematics, Philosophy
-- No checked courses. Shows related degrees in: Psychology, Artificial intelligence
+- No checked courses. Says so, and links to official searches
 - Similar: Psychology, Neuroscience, Artificial intelligence, Linguistics
 - UK: others in psychology (CAH04-01-05). US: Cognitive Science, General (CIP 30.2501)
 
@@ -828,9 +902,10 @@ How the mind works, combining psychology, computing, linguistics, philosophy and
 
 How societies are organised, and how class, gender, race and family shape people’s lives.
 
+- You’d study: inequality, family, identity, research methods
 - Interests: Society, politics and history. Also: How people think, Reading, writing and debating
 - Related school subjects: Sociology, History, Psychology
-- No checked courses. Shows related degrees in: Politics
+- No checked courses. Says so, and links to official searches
 - Similar: Anthropology, Social policy, Criminology, Politics
 - UK: sociology (CAH15-01-02). US: Sociology, General (CIP 45.1101)
 
@@ -838,19 +913,21 @@ How societies are organised, and how class, gender, race and family shape people
 
 How people live in different cultures, often by spending time in a community.
 
+- You’d study: cultures, kinship, religion, fieldwork
 - Interests: Languages and cultures, Society, politics and history. Also: How people think
 - Related school subjects: Sociology, History, Geography
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Sociology, Human sciences, Archaeology, Area studies
 - UK: anthropology (CAH15-01-04). US: Anthropology, General (CIP 45.0201)
 
-### Anthropology › Human sciences
+### Human sciences
 
 Human evolution, health and society, using both biology and social science.
 
+- You’d study: evolution, genetics, population, society
 - Interests: Society, politics and history, Science and experiments. Also: How people think, Health, sport and the body, Languages and cultures
 - Related school subjects: Biology, Geography, Sociology, Psychology
-- No checked courses. Shows related degrees in: Biology, Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Anthropology, Biology, Psychology, Geography
 - UK: anthropology (CAH15-01-04), social sciences (non-specific) (CAH15-01-01). US: Human Biology (CIP 30.2701)
 
@@ -858,9 +935,10 @@ Human evolution, health and society, using both biology and social science.
 
 Why crime happens, how it affects people, and how police, courts and prisons respond.
 
+- You’d study: causes of crime, policing, prisons, research methods
 - Interests: Society, politics and history. Also: How people think, Helping people
 - Related school subjects: Sociology, Psychology, Law
-- No checked courses. Shows related degrees in: Law, Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Law, Sociology, Psychology, Forensic science
 - UK: sociology (CAH15-01-02). US: Criminology (CIP 45.0401)
 
@@ -868,9 +946,10 @@ Why crime happens, how it affects people, and how police, courts and prisons res
 
 How governments deal with housing, health, education and poverty, and whether it works.
 
+- You’d study: welfare, health, education, research methods
 - Interests: Society, politics and history. Also: Helping people, Reading, writing and debating
 - Related school subjects: Sociology, Politics, Economics
-- No checked courses. Shows related degrees in: Politics, Economics
+- No checked courses. Says so, and links to official searches
 - Similar: Politics, Sociology, Economics, Public health
 - UK: social policy (CAH15-01-03). US: Public Policy Analysis, General (CIP 44.0501)
 
@@ -878,9 +957,10 @@ How governments deal with housing, health, education and poverty, and whether it
 
 Why living standards differ between countries, and how to reduce poverty.
 
+- You’d study: poverty, economics, politics, research methods
 - Interests: Society, politics and history. Also: Helping people, Languages and cultures, Business and money, Nature, animals and climate
 - Related school subjects: Geography, Economics, Politics
-- No checked courses. Shows related degrees in: Economics, Politics
+- No checked courses. Says so, and links to official searches
 - Similar: Economics, Geography, Politics, Anthropology
 - UK: development studies (CAH15-01-05). US: Development Economics and International Development (CIP 45.0604)
 
@@ -890,9 +970,10 @@ Why living standards differ between countries, and how to reduce poverty.
 
 How laws are made and interpreted, and how to argue from real cases.
 
+- You’d study: contract, criminal and public law, reading cases
 - Interests: Reading, writing and debating, Society, politics and history
 - Related school subjects: English, History, Law
-- In the US and Canada: usually studied after a first degree
+- In the US and Canada: usually after a first degree in another subject
 - Dedicated courses checked (22): University of Oxford: Law (Jurisprudence) BA; University of Cambridge: Law LLB; London School of Economics: Law LLB; University College London: Laws LLB; and 18 more
 - Similar: Politics, Criminology, Philosophy, History
 - UK: law (CAH16-01-01). US: Legal Studies (CIP 22.0000), Law (CIP 22.0101)
@@ -901,20 +982,22 @@ How laws are made and interpreted, and how to argue from real cases.
 
 How governments work, how power is won and used, and the ideas behind it.
 
+- You’d study: political ideas, governments, elections, research methods
 - Interests: Society, politics and history, Reading, writing and debating
 - Related school subjects: Politics, History, Economics
-- Dedicated courses checked (4): London School of Economics: Politics & Economics BSc; Harvard University: Government AB (pre-law track); Yale University: Political Science BA (pre-law track); Georgetown University: Government BA (pre-law track)
-- Joint courses checked (1): University of Oxford: Philosophy, Politics & Economics (PPE) BA
+- Dedicated courses checked (3): Harvard University: Government AB (pre-law track); Yale University: Political Science BA (pre-law track); Georgetown University: Government BA (pre-law track)
+- Joint courses checked (2): London School of Economics: Politics & Economics BSc; University of Oxford: Philosophy, Politics & Economics (PPE) BA
 - Similar: Law, Economics, History, International relations, Social policy
 - UK: politics (CAH15-03-01). US: Political Science and Government, General (CIP 45.1001)
 
-### Politics › International relations
+### International relations
 
 How countries deal with each other, including war, trade, diplomacy and human rights.
 
+- You’d study: diplomacy, conflict, trade, world history
 - Interests: Society, politics and history. Also: Languages and cultures, Reading, writing and debating
 - Related school subjects: Politics, History, Geography, a language
-- No checked courses. Shows related degrees in: Politics, History
+- No checked courses. Says so, and links to official searches
 - Similar: Politics, Area studies, History, International development
 - UK: politics (CAH15-03-01). US: International Relations and Affairs (CIP 45.0901)
 
@@ -922,6 +1005,7 @@ How countries deal with each other, including war, trade, diplomacy and human ri
 
 Three subjects studied together, often called PPE, to understand how societies make decisions.
 
+- You’d study: logic, political ideas, economics, statistics
 - Interests: Society, politics and history, Reading, writing and debating. Also: Business and money, Maths and puzzles
 - Related school subjects: History, Economics, Mathematics, Politics
 - Dedicated courses checked (1): University of Oxford: Philosophy, Politics & Economics (PPE) BA
@@ -934,10 +1018,11 @@ Three subjects studied together, often called PPE, to understand how societies m
 
 How organisations are run, including people, money, marketing and strategy.
 
+- You’d study: management, accounting, marketing, strategy
 - Interests: Business and money. Also: Society, politics and history
 - Related school subjects: Business, Economics, Mathematics
-- Dedicated courses checked (32): London School of Economics: Management BSc; University of Pennsylvania: Economics BS (Wharton School); Carnegie Mellon University: Business Administration BS (Tepper); UC Berkeley: Business Administration BS (Haas); and 28 more
-- Joint courses checked (2): University of Oxford: Economics and Management BA; City University of Hong Kong: Business Economics BBA
+- Dedicated courses checked (30): London School of Economics: Management BSc; University of Pennsylvania: Economics BS (Wharton School); Carnegie Mellon University: Business Administration BS (Tepper); UC Berkeley: Business Administration BS (Haas); and 26 more
+- Joint courses checked (4): Cornell University: Applied Economics & Management BS (Dyson School); Trinity College Dublin: Business, Economics and Social Studies (BESS); University of Oxford: Economics and Management BA; City University of Hong Kong: Business Economics BBA
 - Similar: Economics, Finance, Accounting, Information systems
 - UK: business and management (non-specific) (CAH17-01-01), business studies (CAH17-01-02), management studies (CAH17-01-04). US: Business Administration and Management, General (CIP 52.0201)
 
@@ -945,6 +1030,7 @@ How organisations are run, including people, money, marketing and strategy.
 
 Starting and growing a business, from testing an idea to finding money and customers.
 
+- You’d study: business planning, finance, marketing, starting a project
 - Interests: Business and money. Also: Creating and designing
 - Related school subjects: Business, Economics
 - Inside a wider degree (1): University of British Columbia: “Entrepreneurship”
@@ -955,6 +1041,7 @@ Starting and growing a business, from testing an idea to finding money and custo
 
 Hiring, training, paying and supporting the people in an organisation.
 
+- You’d study: recruitment, employment law, behaviour at work
 - Interests: Business and money. Also: Helping people, How people think
 - Related school subjects: Business, Psychology
 - Inside a wider degree (2): University of British Columbia: “Organizational Behaviour and Human Resources”; Concordia University: “Human Resource Management”
@@ -965,6 +1052,7 @@ Hiring, training, paying and supporting the people in an organisation.
 
 How goods and services are made, stored and delivered on time.
 
+- You’d study: operations, logistics, purchasing, data analysis
 - Interests: Business and money. Also: How things work, Maths and puzzles
 - Related school subjects: Business, Mathematics, Geography
 - Inside a wider degree (2): University of British Columbia: “Global Supply Chain and Logistics Management”; Concordia University: “Supply Chain Operations Management”
@@ -975,10 +1063,11 @@ How goods and services are made, stored and delivered on time.
 
 How people, companies and investors raise, manage and invest money.
 
+- You’d study: investment, company finance, accounting, statistics
 - Interests: Business and money, Maths and puzzles
 - Related school subjects: Mathematics, Economics
 - Dedicated courses checked (1): London School of Economics: Finance BSc
-- Joint courses checked (7): London School of Economics: Accounting & Finance BSc; University of Manchester: Accounting & Finance BSc; University of Warwick: Accounting & Finance BSc; University of Bath: Accounting & Finance BSc; and 3 more
+- Joint courses checked (6): London School of Economics: Accounting & Finance BSc; University of Manchester: Accounting & Finance BSc; University of Warwick: Accounting & Finance BSc; University of Bath: Accounting & Finance BSc; and 2 more
 - Inside a wider degree (2): University of British Columbia: “Finance”; Concordia University: “Finance”
 - Similar: Economics, Accounting, Mathematics, Business and management
 - UK: finance (CAH17-01-07). US: Finance, General (CIP 52.0801)
@@ -987,6 +1076,7 @@ How people, companies and investors raise, manage and invest money.
 
 Using advanced maths and programming to price investments and manage risk.
 
+- You’d study: probability, calculus, programming, financial markets
 - Interests: Maths and puzzles, Business and money. Also: Computers and technology
 - Related school subjects: Mathematics, Economics, Computer Science
 - Dedicated courses checked (1): HKUST: Quantitative Finance BSc
@@ -997,9 +1087,10 @@ Using advanced maths and programming to price investments and manage risk.
 
 Recording, checking and explaining the money that moves through an organisation.
 
+- You’d study: financial accounts, tax, auditing, finance
 - Interests: Business and money. Also: Maths and puzzles
 - Related school subjects: Mathematics, Economics, Business
-- Dedicated courses checked (5): London School of Economics: Accounting & Finance BSc; University of Manchester: Accounting & Finance BSc; University of Warwick: Accounting & Finance BSc; University of Bath: Accounting & Finance BSc; and 1 more
+- Joint courses checked (5): London School of Economics: Accounting & Finance BSc; University of Manchester: Accounting & Finance BSc; University of Warwick: Accounting & Finance BSc; University of Bath: Accounting & Finance BSc; and 1 more
 - Inside a wider degree (2): University of British Columbia: “Accounting”; Concordia University: “Accountancy”
 - Similar: Finance, Business and management, Economics
 - UK: accounting (CAH17-01-08). US: Accounting (CIP 52.0301)
@@ -1008,6 +1099,7 @@ Recording, checking and explaining the money that moves through an organisation.
 
 Understanding what customers want, and how to price, promote and sell products.
 
+- You’d study: consumer behaviour, research, branding, digital marketing
 - Interests: Business and money. Also: How people think, Creating and designing, Reading, writing and debating
 - Related school subjects: Business, Psychology, Economics
 - Inside a wider degree (2): University of British Columbia: “Marketing”; Concordia University: “Marketing”
@@ -1018,6 +1110,7 @@ Understanding what customers want, and how to price, promote and sell products.
 
 How land and buildings are valued, bought, managed and regulated.
 
+- You’d study: valuation, property law, finance, planning
 - Interests: Business and money. Also: Nature, animals and climate, Society, politics and history
 - Related school subjects: Economics, Geography, Mathematics
 - Inside a wider degree (1): University of British Columbia: “Real Estate”
@@ -1028,9 +1121,10 @@ How land and buildings are valued, bought, managed and regulated.
 
 Running hotels, travel businesses and events.
 
+- You’d study: operations, marketing, finance, placements
 - Interests: Business and money, Languages and cultures. Also: Helping people
 - Related school subjects: Business, Geography, a language
-- No checked courses. Shows related degrees in: Business and management
+- No checked courses. Says so, and links to official searches
 - Similar: Business and management, Marketing, Geography
 - UK: tourism, transport and travel (CAH17-01-06). US: Hospitality Administration/Management, General (CIP 52.0901), Tourism and Travel Services Management (CIP 52.0903)
 
@@ -1040,6 +1134,7 @@ Running hotels, travel businesses and events.
 
 How societies changed in the past, using documents and other evidence to explain why.
 
+- You’d study: periods and places you choose, sources, essay writing
 - Interests: Society, politics and history, Reading, writing and debating. Also: Languages and cultures
 - Related school subjects: History, English
 - Dedicated courses checked (1): University of Oxford: History BA
@@ -1050,6 +1145,7 @@ How societies changed in the past, using documents and other evidence to explain
 
 Questions about knowledge, right and wrong, mind and logic, and how to argue about them clearly.
 
+- You’d study: ethics, logic, mind, essay writing
 - Interests: Reading, writing and debating. Also: Maths and puzzles, How people think, Society, politics and history
 - Related school subjects: Philosophy, English, Mathematics, Religious Studies
 - Joint courses checked (1): University of Oxford: Philosophy, Politics & Economics (PPE) BA
@@ -1060,9 +1156,10 @@ Questions about knowledge, right and wrong, mind and logic, and how to argue abo
 
 The languages, literature, history and ideas of ancient Greece and Rome.
 
+- You’d study: Latin or Greek, literature, ancient history
 - Interests: Languages and cultures, Reading, writing and debating. Also: Society, politics and history
 - Related school subjects: History, English, a language
-- No checked courses. Shows related degrees in: History, Philosophy
+- No checked courses. Says so, and links to official searches
 - Similar: History, Archaeology, Modern languages, Philosophy
 - UK: classics (CAH20-01-05). US: Classics and Classical Languages, Literatures, and Linguistics, General (CIP 16.1200)
 
@@ -1070,9 +1167,10 @@ The languages, literature, history and ideas of ancient Greece and Rome.
 
 The human past, studied through objects, buildings and remains that people left behind.
 
+- You’d study: excavation, artefacts, past societies, lab work
 - Interests: Society, politics and history. Also: Science and experiments, Nature, animals and climate, Languages and cultures
 - Related school subjects: History, Geography, Chemistry
-- No checked courses. Shows related degrees in: History
+- No checked courses. Says so, and links to official searches
 - Similar: History, Anthropology, Classics, Earth sciences and geology
 - UK: archaeology (CAH20-01-03). US: Archeology (CIP 45.0301)
 
@@ -1080,9 +1178,10 @@ The human past, studied through objects, buildings and remains that people left 
 
 Paintings, buildings and objects: who made them, how, and what they meant at the time.
 
+- You’d study: looking at works closely, periods, museums, essay writing
 - Interests: Creating and designing, Society, politics and history. Also: Reading, writing and debating, Languages and cultures
 - Related school subjects: History, Art and Design, English
-- No checked courses. Shows related degrees in: History, Fine art
+- No checked courses. Says so, and links to official searches
 - Similar: History, Fine art, Architecture
 - UK: history of art, architecture and design (CAH20-01-02). US: Art History, Criticism and Conservation (CIP 50.0703)
 
@@ -1090,9 +1189,10 @@ Paintings, buildings and objects: who made them, how, and what they meant at the
 
 The beliefs, texts, history and practices of the world’s religions.
 
+- You’d study: sacred texts, history, ethics, essay writing
 - Interests: Languages and cultures, Reading, writing and debating. Also: Society, politics and history
 - Related school subjects: Religious Studies, History, Philosophy
-- No checked courses. Shows related degrees in: Philosophy, History
+- No checked courses. Says so, and links to official searches
 - Similar: Philosophy, History, Anthropology
 - UK: theology and religious studies (CAH20-02-02). US: Religion/Religious Studies (CIP 38.0201)
 
@@ -1100,9 +1200,10 @@ The beliefs, texts, history and practices of the world’s religions.
 
 A broad degree combining subjects from the arts, humanities, social sciences and sometimes science.
 
+- You’d study: subjects you choose, then one main subject
 - Interests: Reading, writing and debating, Society, politics and history. Also: Languages and cultures, Maths and puzzles
 - Related school subjects: English, History
-- No checked courses. Shows related degrees in: History, Philosophy
+- No checked courses. Says so, and links to official searches
 - Similar: History, Philosophy, Politics, English literature
 - UK: liberal arts (non-specific) (CAH23-01-04), humanities (non-specific) (CAH23-01-03). US: Liberal Arts and Sciences/Liberal Studies (CIP 24.0101)
 
@@ -1112,9 +1213,10 @@ A broad degree combining subjects from the arts, humanities, social sciences and
 
 Reading novels, plays and poetry closely, and how they relate to the time they were written.
 
+- You’d study: novels, poetry, plays, criticism
 - Interests: Reading, writing and debating. Also: Languages and cultures, Music and performing
 - Related school subjects: English, History, Drama
-- No checked courses. Shows related degrees in: History
+- No checked courses. Says so, and links to official searches
 - Similar: Creative writing, History, Drama and theatre, Linguistics
 - UK: literature in English (CAH19-01-03), English studies (non-specific) (CAH19-01-01). US: English Language and Literature, General (CIP 23.0101)
 
@@ -1122,9 +1224,10 @@ Reading novels, plays and poetry closely, and how they relate to the time they w
 
 Writing fiction, poetry or scripts, and improving them through feedback.
 
+- You’d study: fiction, poetry, scripts, feedback workshops
 - Interests: Reading, writing and debating. Also: Creating and designing, Music and performing
 - Related school subjects: English, Drama
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: English literature, Journalism, Film and photography
 - UK: creative writing (CAH19-01-05). US: Creative Writing (CIP 23.1302)
 
@@ -1132,9 +1235,10 @@ Writing fiction, poetry or scripts, and improving them through feedback.
 
 Learning one or more languages to a high level, with the literature, film and history of where they are spoken.
 
+- You’d study: language classes, literature, culture, often time abroad
 - Interests: Languages and cultures. Also: Reading, writing and debating, Society, politics and history
 - Related school subjects: a language, English, History
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Linguistics, Area studies, International relations, Translation and interpreting
 - UK: French studies (CAH19-04-01), German and Scandinavian studies (CAH19-04-02), Italian studies (CAH19-04-03), Iberian studies (CAH19-04-04), Slavic studies (CAH19-04-05). US: Foreign Languages and Literatures, General (CIP 16.0101)
 
@@ -1142,9 +1246,10 @@ Learning one or more languages to a high level, with the literature, film and hi
 
 Turning writing and speech from one language into another accurately.
 
+- You’d study: language classes, translation practice, interpreting
 - Interests: Languages and cultures. Also: Reading, writing and debating
 - Related school subjects: a language, English
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Modern languages, Linguistics, International relations
 - UK: others in language and area studies (CAH19-04-09). US: Language Interpretation and Translation (CIP 16.0103)
 
@@ -1152,9 +1257,10 @@ Turning writing and speech from one language into another accurately.
 
 How languages work: sounds, grammar and meaning, and how people learn and use them.
 
+- You’d study: sounds, grammar, meaning, how children learn language
 - Interests: Languages and cultures. Also: How people think, Computers and technology, Maths and puzzles
 - Related school subjects: English, a language, Mathematics
-- No checked courses. Shows related degrees in: Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Modern languages, Psychology, Speech and language therapy
 - UK: linguistics (CAH19-01-07), English language (CAH19-01-02). US: Linguistics (CIP 16.0102)
 
@@ -1162,9 +1268,10 @@ How languages work: sounds, grammar and meaning, and how people learn and use th
 
 Programming computers to process speech and text, as in translation tools and voice assistants.
 
+- You’d study: grammar, programming, statistics, speech technology
 - Interests: Computers and technology, Languages and cultures. Also: Maths and puzzles
 - Related school subjects: Mathematics, Computer Science, English, a language
-- No checked courses. Shows related degrees in: Computer science, Artificial intelligence
+- No checked courses. Says so, and links to official searches
 - Similar: Linguistics, Computer science, Artificial intelligence
 - UK: linguistics (CAH19-01-07). US: Linguistics and Computer Science (CIP 30.4801)
 
@@ -1172,9 +1279,10 @@ Programming computers to process speech and text, as in translation tools and vo
 
 One region of the world, such as the Middle East or East Asia: its languages, history and politics.
 
+- You’d study: a language, history, politics, culture
 - Interests: Languages and cultures, Society, politics and history. Also: Reading, writing and debating
 - Related school subjects: a language, History, Politics
-- No checked courses. Shows related degrees in: History
+- No checked courses. Says so, and links to official searches
 - Similar: Modern languages, History, International relations
 - UK: Asian studies (CAH19-04-06), African and modern Middle Eastern studies (CAH19-04-07), American and Australasian studies (CAH19-04-08). US: East Asian Studies (CIP 05.0104), Near and Middle Eastern Studies (CIP 05.0108)
 
@@ -1184,9 +1292,10 @@ One region of the world, such as the Middle East or East Asia: its languages, hi
 
 Making your own work in painting, sculpture, print, video or other forms, and explaining it.
 
+- You’d study: studio work, exhibitions, art theory
 - Interests: Creating and designing
 - Related school subjects: Art and Design
-- Dedicated courses checked (1): Nanyang Technological University: Art, Design and Media BFA
+- Joint courses checked (1): Nanyang Technological University: Art, Design and Media BFA
 - Similar: History of art, Animation and illustration, Film and photography
 - UK: art (CAH25-01-02). US: Fine/Studio Arts, General (CIP 50.0702)
 
@@ -1194,9 +1303,10 @@ Making your own work in painting, sculpture, print, video or other forms, and ex
 
 Using type, images and layout to communicate, in print and on screen.
 
+- You’d study: typography, layout, branding, studio projects
 - Interests: Creating and designing. Also: Computers and technology
 - Related school subjects: Art and Design, Design and Technology
-- No checked courses. Shows related degrees in: Media and communications
+- No checked courses. Says so, and links to official searches
 - Similar: Animation and illustration, Media and communications, Marketing
 - UK: design studies (CAH25-01-03). US: Graphic Design (CIP 50.0409)
 
@@ -1204,9 +1314,10 @@ Using type, images and layout to communicate, in print and on screen.
 
 Designing and making everyday products, from first sketches to working prototypes.
 
+- You’d study: sketching, prototypes, materials, studio projects
 - Interests: Creating and designing, How things work. Also: Business and money
 - Related school subjects: Design and Technology, Art and Design, Mathematics, Physics
-- No checked courses. Shows related degrees in: Mechanical engineering, Architecture
+- No checked courses. Says so, and links to official searches
 - Similar: Mechanical engineering, Architecture, Human-computer interaction
 - UK: design studies (CAH25-01-03), production and manufacturing engineering (CAH10-01-03). US: Industrial and Product Design (CIP 50.0404)
 
@@ -1214,9 +1325,10 @@ Designing and making everyday products, from first sketches to working prototype
 
 Designing and making clothes, and how the fashion business works.
 
+- You’d study: pattern cutting, textiles, design projects, the industry
 - Interests: Creating and designing. Also: Business and money
 - Related school subjects: Art and Design, Design and Technology, Business
-- No checked courses. Shows related degrees in: Fine art
+- No checked courses. Says so, and links to official searches
 - Similar: Marketing, Graphic design, Fine art
 - UK: design studies (CAH25-01-03). US: Fashion/Apparel Design (CIP 50.0407)
 
@@ -1224,9 +1336,10 @@ Designing and making clothes, and how the fashion business works.
 
 Drawing and creating images and moving characters for books, film and games.
 
+- You’d study: drawing, 2D and 3D animation, storytelling
 - Interests: Creating and designing. Also: Computers and technology, Music and performing
 - Related school subjects: Art and Design, Computer Science
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Computer games development, Graphic design, Film and photography
 - UK: cinematics and photography (CAH25-01-04), design studies (CAH25-01-03), computer games and animation (CAH11-01-06). US: Animation, Interactive Technology, Video Graphics, and Special Effects (CIP 10.0304), Illustration (CIP 50.0410)
 
@@ -1234,9 +1347,10 @@ Drawing and creating images and moving characters for books, film and games.
 
 Making and studying films and photographs, including camera work, editing and history.
 
+- You’d study: camera work, editing, film history, projects
 - Interests: Creating and designing. Also: Music and performing, Reading, writing and debating
 - Related school subjects: Media or Film Studies, Art and Design, English
-- No checked courses. Shows related degrees in: Media and communications
+- No checked courses. Says so, and links to official searches
 - Similar: Media and communications, Animation and illustration, Drama and theatre
 - UK: cinematics and photography (CAH25-01-04). US: Film/Cinema/Media Studies (CIP 50.0601), Photography (CIP 50.0605)
 
@@ -1244,6 +1358,7 @@ Making and studying films and photographs, including camera work, editing and hi
 
 How news, social media, television and advertising are made, and how they influence people.
 
+- You’d study: media theory, audiences, production, research
 - Interests: Reading, writing and debating, Society, politics and history. Also: Creating and designing, How people think
 - Related school subjects: Media or Film Studies, English, Sociology
 - Joint courses checked (1): Nanyang Technological University: Art, Design and Media BFA
@@ -1254,9 +1369,10 @@ How news, social media, television and advertising are made, and how they influe
 
 Finding, checking and reporting news in writing, audio and video.
 
+- You’d study: reporting, media law, writing, audio and video
 - Interests: Reading, writing and debating, Society, politics and history
 - Related school subjects: English, Politics, History, Media or Film Studies
-- No checked courses. Shows related degrees in: Media and communications, Politics
+- No checked courses. Says so, and links to official searches
 - Similar: Media and communications, Politics, English literature
 - UK: journalism (CAH24-01-04). US: Journalism (CIP 09.0401)
 
@@ -1266,19 +1382,21 @@ Finding, checking and reporting news in writing, audio and video.
 
 Performing, composing and studying music from different times and cultures.
 
+- You’d study: performance, composition, theory, history
 - Interests: Music and performing. Also: Languages and cultures
 - Related school subjects: Music
-- No checked courses. Shows related degrees in: History
+- No checked courses. Says so, and links to official searches
 - Similar: Music technology, Drama and theatre, History
 - UK: music (CAH25-02-02). US: Music, General (CIP 50.0901)
 
-### Music › Music technology
+### Music technology
 
 Recording, producing and creating sound with software and electronics.
 
+- You’d study: recording, sound design, acoustics, production
 - Interests: Music and performing, Computers and technology. Also: How things work
 - Related school subjects: Music, Physics, Mathematics, Computer Science
-- No checked courses. Shows related degrees in: Electrical and electronic engineering
+- No checked courses. Says so, and links to official searches
 - Similar: Music, Electrical and electronic engineering, Film and photography
 - UK: music (CAH25-02-02). US: Music Technology (CIP 50.0913)
 
@@ -1286,9 +1404,10 @@ Recording, producing and creating sound with software and electronics.
 
 Acting, directing and staging plays, and studying how theatre has changed.
 
+- You’d study: acting, directing, theatre history, productions
 - Interests: Music and performing. Also: Reading, writing and debating, Creating and designing
 - Related school subjects: Drama, English
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: English literature, Film and photography, Dance
 - UK: drama (CAH25-02-03), performing arts (non-specific) (CAH25-02-01). US: Drama and Dramatics/Theatre Arts, General (CIP 50.0501)
 
@@ -1296,9 +1415,10 @@ Acting, directing and staging plays, and studying how theatre has changed.
 
 Performing and creating dance, and studying its history and the science of movement.
 
+- You’d study: technique, choreography, dance history, performance
 - Interests: Music and performing. Also: Health, sport and the body
 - Related school subjects: Drama, Music, Physical Education
-- No checked courses. Shows related degrees in: none, so official searches only
+- No checked courses. Says so, and links to official searches
 - Similar: Drama and theatre, Music, Sport and exercise science
 - UK: dance (CAH25-02-04). US: Dance, General (CIP 50.0301)
 
@@ -1308,9 +1428,10 @@ Performing and creating dance, and studying its history and the science of movem
 
 How people learn, how schools work and why results differ. It may not include a teaching qualification.
 
+- You’d study: how children learn, school systems, inequality, policy
 - Interests: Helping people. Also: How people think, Society, politics and history
 - Related school subjects: Psychology, Sociology, English
-- No checked courses. Shows related degrees in: Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Psychology, Teaching, Sociology
 - UK: education (CAH22-01-01), childhood and youth studies (CAH15-04-02). US: Education, General (CIP 13.0101)
 
@@ -1318,9 +1439,10 @@ How people learn, how schools work and why results differ. It may not include a 
 
 Learning to teach, with time spent working in schools. In some countries you train after a first degree.
 
+- You’d study: subject teaching, child development, school placements
 - Interests: Helping people. Also: Reading, writing and debating, Society, politics and history
 - Related school subjects: English, Mathematics
-- No checked courses. Shows related degrees in: Psychology
+- No checked courses. Says so, and links to official searches
 - Similar: Education, Psychology, English literature
 - UK: teacher training (CAH22-01-02). US: Elementary Education and Teaching (CIP 13.1202), Secondary Education and Teaching (CIP 13.1205)
 
@@ -1328,8 +1450,9 @@ Learning to teach, with time spent working in schools. In some countries you tra
 
 Supporting children, adults and families through difficult times, with placements alongside social workers.
 
+- You’d study: social policy, law, child and adult care, placements
 - Interests: Helping people. Also: Society, politics and history, How people think
 - Related school subjects: Sociology, Psychology, Law
-- No checked courses. Shows related degrees in: Psychology, Nursing
+- No checked courses. Says so, and links to official searches
 - Similar: Sociology, Psychology, Social policy, Nursing
 - UK: social work (CAH15-04-01). US: Social Work (CIP 44.0701)

@@ -58,40 +58,39 @@ const Engine = (() => {
   }
   const wrap = (c, of = assess) => ({ id: c.id, name: short(c), courseName: c.name, university: c.university, country: c.country, countryName: COUNTRY[c.country] ?? c.country, assessment: of(c) });
 
+  /* ─── What is known about the subjects a course requires ───
+   *   met    every subject rule is met, and was confirmed on the university's page
+   *   looks  every rule Altiora holds is met, but the page was only partly checked. Shown as needing a check
+   *   check  something is open: a choice, a level, advice to read, or nothing recorded
+   *   not    a confirmed required subject isn't there
+   * The live site's standing() decides. This only keeps its “sure” apart, so a partly checked rule never reads as confirmed. */
+  const tier = a => { const s = A.standing(a); return s.kind === 'missing' ? 'not' : s.kind === 'check' ? 'check' : s.sure ? 'met' : 'looks'; };
+  const TIERS = ['met', 'looks', 'check', 'not'];
+  const count = (l, of = assess) => { const k = { met: 0, looks: 0, check: 0, not: 0 }; l.forEach(c => { k[tier(of(c))] += 1; }); return k; };
+
   /* ─── What a change of subjects or grades does ─── */
   function difference(before, after, only = list) {
     const a = assessor(before), b = assessor(after), sa = c => A.standing(a(c)), sb = c => A.standing(b(c)), d = A.compareStandings(only, sa, sb);
     const met = x => x.grades.state === 'meets', graded = only.filter(c => sa(c).kind === sb(c).kind && a(c).grades.state !== b(c).grades.state && 'unknown' !== b(c).grades.state && 'unknown' !== a(c).grades.state);
-    return { ...d, a: a, b: b, sa, sb, noLonger: d.onlyA.filter(c => sb(c).kind === 'missing'), toCheck: d.onlyA.filter(c => sb(c).kind === 'check'), opens: d.onlyB, closes: d.worseB, reopens: d.worseA,
-      up: graded.filter(c => met(b(c))), down: graded.filter(c => met(a(c))), unknown: only.filter(c => sa(c).kind === 'check' && sb(c).kind === 'check') };
-  }
-  // How many courses stop fitting without each subject, and how many start to with one more.
-  function weights(p, only = list) {
-    const now = assessor(p), base = only.filter(c => A.standing(now(c)).kind === 'fits');
-    const without = p.subjects.map(s => { const q = { ...p, subjects: p.subjects.filter(x => x !== s) }, of = assessor(q); return { subject: s, courses: base.filter(c => A.standing(of(c)).kind !== 'fits') }; });
-    return { base, without: without.sort((x, y) => y.courses.length - x.courses.length) };
-  }
-  function additions(p, options, only = list) {
-    const now = assessor(p), out = only.filter(c => A.standing(now(c)).kind !== 'fits');
-    return options.filter(s => !p.subjects.includes(s)).map(s => { const of = assessor({ ...p, subjects: [...p.subjects, s] }); return { subject: s, courses: out.filter(c => A.standing(of(c)).kind === 'fits') }; })
-      .filter(x => x.courses.length).sort((x, y) => y.courses.length - x.courses.length);
+    return { ...d, a, b, sa, sb, lost: [...d.onlyA.filter(c => sb(c).kind === 'missing'), ...d.worseB], toCheck: d.onlyA.filter(c => sb(c).kind === 'check'), newMet: d.onlyB.filter(c => sb(c).sure), newLooks: d.onlyB.filter(c => !sb(c).sure), reopens: d.worseA,
+      up: graded.filter(c => met(b(c))), down: graded.filter(c => met(a(c))) };
   }
   // How the checked courses are grouped on screen. Economics and psychology are shown apart from the other social sciences.
   const ALONE = ['economics', 'psychology'], groupOf = c => { const i = IDEAS.byId(IDEAS.home(c)); return ALONE.includes(i.id) ? i.id : `all-${i.area}`; };
   const GROUPS = [...new Set(list.map(groupOf))].map(id => [id, id.startsWith('all-') ? IDEAS.areas.find(a => `all-${a.id}` === id).name : IDEAS.byId(id).name]);
   // A group, or one field with the wider degrees that offer it.
   const inField = (l, f) => { if (f.startsWith('all-')) return l.filter(c => groupOf(c) === f || `all-${IDEAS.areaOf(IDEAS.byId(IDEAS.home(c))).id}` === f); const i = IDEAS.byId(f), of = IDEAS.every(i, list); return l.filter(c => of.includes(c)); };
-  const fields = (of = assess) => GROUPS.map(([id, name]) => { const all = list.filter(c => groupOf(c) === id), k = kind => all.filter(c => A.standing(of(c)).kind === kind); return { id, name, all, fits: k('fits'), check: k('check'), missing: k('missing') }; })
-    .sort((a, b) => b.fits.length - a.fits.length || b.all.length - a.all.length);
+  const fields = () => GROUPS.map(([id, name]) => ({ id, name, all: list.filter(c => groupOf(c) === id) }));
 
   /* ─── The shortlist ─── */
   const saved = () => S.getShortlist().map(byId).filter(Boolean);
-  const review = l => A.reviewList(l.map(c => ({ id: c.id, name: short(c), assessment: assess(c) })));
-  function closer(l) {
-    const target = l.find(c => ['below', 'missing', 'gap'].includes(assess(c).key)) ?? l[0];
+  // Other courses whose published grades are nearer the student's: the same field, or one they saved, in a country already on their list.
+  function closer(l, fieldsKept = []) {
+    const target = l.find(c => assess(c).grades.state === 'below');
     if (!target || !S.getProfile().predictedGrades) return null;
-    const ids = new Set(l.map(c => c.id)), found = A.alternatives({ target: wrap(target), courses: list.filter(c => c.category === target.category).filter(c => !ids.has(c.id)).map(c => wrap(c)) });
-    return { target, ...found };
+    const ids = new Set(l.map(c => c.id)), where = new Set(l.map(c => c.country)), same = new Set([IDEAS.home(target), ...l.map(IDEAS.home), ...fieldsKept]);
+    const from = list.filter(c => !ids.has(c.id) && where.has(c.country) && same.has(IDEAS.home(c)));
+    return { target, ...A.alternatives({ target: wrap(target), courses: from.map(c => wrap(c)) }) };
   }
 
   /* ─── Where the student is: lifecycle.js, deadlines.js and counsel.js ─── */
@@ -144,7 +143,7 @@ const Engine = (() => {
     }
   }
 
-  return { GROUPS, groupOf, COUNTRY, list, byId, cycle, uni, degree, short, records, url, interview, planning, assessor, assess, wrap, difference, weights, additions, fields, inField, saved, review, closer, position, week, apply, Scales, A, S,
+  return { GROUPS, groupOf, COUNTRY, list, byId, cycle, uni, degree, short, records, url, interview, planning, assessor, assess, wrap, tier, TIERS, count, difference, fields, inField, saved, closer, position, week, apply, Scales, A, S,
     get today() { return today; }, set today(d) { today = d; }, offers: () => AltioraRequirementsView };
 })();
 globalThis.Engine = Engine;

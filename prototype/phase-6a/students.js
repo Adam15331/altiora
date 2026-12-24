@@ -11,6 +11,7 @@ const STUDENTS = (() => {
   return [
     { id: 'new', name: 'First visit', today: '2026-12-24', open: 'home', state: null },
     { id: 'y10', name: 'Year 10, undecided', today: '2026-12-24', open: 'home', state: plan({ ...year('Year 10', 3, 2030), qualificationSystem: null }) },
+    { id: 'back', name: 'Undecided, back again', today: '2026-12-24', open: '', ideas: { liked: ['co', 'mi'], kept: ['psychology', 'ai'] }, state: plan({ ...year('Year 10', 3, 2030), qualificationSystem: null }) },
     { id: 'y11', name: 'Year 11, choosing subjects', today: '2026-12-24', open: 'answer', state: plan({ ...year('Year 11', 2, 2029), subjects: ['Biology', 'Psychology', 'Mathematics'] }) },
     { id: 'y12', name: 'Year 12, dropping a subject?', today: '2026-12-24', open: 'whatif', drop: 'Further Mathematics', state: plan({ ...year('Year 12', 1, 2028), subjects: [...MFP, 'Economics'], predictedGrades: grades([...MFP, 'Economics'], ['A', 'B', 'A', 'A']) }, { shortlist: ['uk-engineering-cambridge', 'uk-economics-lse', 'uk-electrical-imperial'] }) },
     { id: 'y12b', name: 'Year 12, aiming high on BBB', today: '2026-12-24', open: 'shortlist', state: plan({ ...year('Year 12', 1, 2028), subjects: MFP, predictedGrades: grades(MFP, ['B']) }, { shortlist: TWO }) },
