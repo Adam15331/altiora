@@ -63,6 +63,7 @@ export const cspMeta = () => `<meta http-equiv="Content-Security-Policy" content
 
 /** Directories of generated pages, in sitemap order. */
 export const PAGE_DIRS = ['fields', 'courses', 'universities'];
+const BROWSE = /** @type {Record<string, string>} */ ({ fields: 'Field guides', courses: 'Courses', universities: 'Universities' });
 
 /** Site-information pages at the root, built by build-info-pages.mjs. */
 export const INFO_PAGES = [
@@ -111,9 +112,30 @@ export function appPieces(root = ROOT) {
     analytics: pick(/<!-- Cloudflare Web Analytics -->[\s\S]*?<!-- End Cloudflare Web Analytics -->/, 'the analytics snippet'),
     stylesV: fileHash('styles.css', root),
     tokensV: fileHash('tokens.css', root),
+    designV: fileHash('design.css', root),
+    publicV: fileHash('pages.css', root),
   };
 }
 
+
+const PEAK = '<svg viewBox="0 0 88 88" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/></svg>';
+/** The page in the redesign: the homepage's logo, the three ways to browse, and one way into Altiora. @param {string} base @param {string} start @param {string} body */
+const newBody = (base, start, body) => `<body class="alt-page">
+  <a class="alt-skip" href="#content">Skip to content</a>
+  <header class="pg-top">
+    <a class="alt-logo" href="${base || './'}" aria-label="Altiora, home">${PEAK}<span aria-hidden="true">Altiora</span></a>
+    <nav aria-label="Main">
+      ${PAGE_DIRS.map(d => `<a class="alt-action alt-action--plain" href="${base}${d}/">${BROWSE[d]}</a>`).join('')}
+      <a class="alt-action alt-action--quiet" href="${esc(start)}">Check my subjects</a>
+    </nav>
+  </header>
+  <main id="content" tabindex="-1" class="pg-main">${body}
+  </main>
+  <footer class="pg-foot">
+    <nav aria-label="Browse">${PAGE_DIRS.map(d => `<a href="${base}${d}/">${BROWSE[d]}</a>`).join('')}</nav>
+    <p>${infoLinksHtml(base)}</p>
+  </footer>
+</body>`;
 
 /**
  * A full page: one directory below the site root (courses/, universities/)
@@ -131,8 +153,10 @@ export function appPieces(root = ROOT) {
  * @param {unknown[]} [p.structuredData]  schema.org objects
  * @param {string} p.body        inner HTML of the page
  * @param {string} [p.base]      path from the page to the site root
+ * @param {'old' | 'new'} [p.look]  'new': the redesign (design.css, pages.css; see public-pages.mjs)
+ * @param {string} [p.start]     where “Check my subjects” leads: Altiora, with what this page is about
  */
-export function pageShell({ pieces, generator, source, title, description, url, pagesCssV, accent = null, structuredData = [], body, base = '../', noindex = false }) {
+export function pageShell({ pieces, generator, source, title, description, url, pagesCssV, accent = null, structuredData = [], body, base = '../', noindex = false, look = 'old', start = `${base}app.html` }) {
   const accentStyle = accent
     ? ` style="--fo-accent: var(--color-cat-${esc(accent)}); --fo-accent-bg: var(--color-cat-${esc(accent)}-bg);"`
     : '';
@@ -155,11 +179,12 @@ ${url ? `  <meta property="og:url" content="${esc(url)}" />\n` : ''}  <meta prop
 ${socialImageTags()}
 ${structuredData.map(d => `  <script type="application/ld+json">${jsonLd(d)}</script>`).join('\n')}
   <link rel="stylesheet" href="${base}tokens.css?v=${pieces.tokensV}" />
-  <link rel="stylesheet" href="${base}styles.css?v=${pieces.stylesV}" />
-  <link rel="stylesheet" href="${base}course-pages.css?v=${pagesCssV}" />
+${look === 'new' ? `  <link rel="stylesheet" href="${base}design.css?v=${pieces.designV}" />
+  <link rel="stylesheet" href="${base}pages.css?v=${pieces.publicV}" />` : `  <link rel="stylesheet" href="${base}styles.css?v=${pieces.stylesV}" />
+  <link rel="stylesheet" href="${base}course-pages.css?v=${pagesCssV}" />`}
   ${pieces.analytics}
 </head>
-<body>
+${look === 'new' ? newBody(base, start, body) : `<body>
   <nav class="nav" aria-label="Main navigation">
     <div class="nav__inner">
       <a class="nav__brand" href="${base || './'}" aria-label="Altiora — home" title="Altiora">
@@ -177,7 +202,7 @@ ${body}
     </div>
   </main>
   ${footerHtml(base)}
-</body>
+</body>`}
 </html>
 `;
 }

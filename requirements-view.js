@@ -301,7 +301,7 @@
     };
   }
 
-  const api = { panelHtml, entryText, entryValue, recordFor, asRecords, courseVerificationStatus, formatDate, drivingRows, targetCheck, STATUS_LABEL, NONE_TEXT, UNVERIFIED_TEXT, NOT_APPLICABLE_TEXT, NOT_RECORDED_TEXT, WITHHELD_TEXT };
+  const api = { panelHtml, rowHtml, entryText, entryValue, recordFor, asRecords, courseVerificationStatus, formatDate, drivingRows, targetCheck, STATUS_LABEL, NONE_TEXT, UNVERIFIED_TEXT, NOT_APPLICABLE_TEXT, NOT_RECORDED_TEXT, WITHHELD_TEXT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraRequirementsView = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

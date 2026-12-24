@@ -20,6 +20,7 @@
 import { createRequire } from 'node:module';
 import { SITE, esc, pageShell } from './site-pages.mjs';
 import { courseKey, distinctCourseCount } from './coverage-copy.mjs';
+import { NEW_LOOK, courseHtml, universityHtml } from './public-pages.mjs';
 
 const require = createRequire(import.meta.url);
 /** @type {typeof import('../../requirements-view.js')} */
@@ -28,6 +29,8 @@ const view = require('../../requirements-view.js');
 const Records = require('../../requirement-records.js');
 /** @type {typeof import('../../trust-ui.js')} */
 const UI = require('../../trust-ui.js');
+/** @type {typeof import('../../first-questions.js')} */
+const First = require('../../first-questions.js');
 
 const GENERATOR = 'scripts/build-course-pages.mjs';
 const SOURCE = 'data/courseRequirements.js and the current cycle file in data/requirements/';
@@ -35,11 +38,8 @@ const SOURCE = 'data/courseRequirements.js and the current cycle file in data/re
 // Display order and names: the app's country filter (main.js COUNTRY_LABELS).
 export const COUNTRY_NAMES = /** @type {Record<string, string>} */ ({ UK: 'UK', US: 'US', CA: 'Canada', SG: 'Singapore', HK: 'Hong Kong', IE: 'Ireland', ES: 'Spain' });
 
-/** "King's College London" → "kings-college-london". @param {string} name */
-export function universitySlug(name) {
-  return name.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/['’]/g, '')
-    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
+/** The page's address and the link into Altiora (?university=) use the same words. */
+export const universitySlug = First.universitySlug;
 
 /**
  * A course gets a page when at least one requirement record has been checked.
@@ -58,10 +58,10 @@ export function officialUrl(course) {
 
 /** @typedef {import('../../requirement-records.js').RequirementRecord} RequirementRecord */
 /** The row status a record is shown with. @param {RequirementRecord | null | undefined} r */
-const shown = r => Records.ROW_FROM_STATUS[Records.displayStatus(r)];
+export const shown = r => Records.ROW_FROM_STATUS[Records.displayStatus(r)];
 
 /** Grades / points held on a checked qualification record, or null. @param {RequirementRecord | null | undefined} r */
-function scoreOf(r) {
+export function scoreOf(r) {
   const entry = r?.entry;
   if (!entry || shown(r) === 'unverified' || shown(r) === 'notApplicable') return null;
   if (entry.typicalOffer) return String(entry.typicalOffer);
@@ -148,7 +148,7 @@ export function buildModel({ courses, cycle, config, fieldProfiles, universityPr
 /** @typedef {ReturnType<typeof buildModel>} Model */
 
 /** Two courses at one university can share a name; the degree tells them apart. @param {Model} model @param {any} course */
-function displayName(model, course) {
+export function displayName(model, course) {
   const clash = model.universities.get(course.university)?.courses.some(c => c.name === course.name && model.primary(c) !== model.primary(course));
   return clash && course.degreeLevel ? `${course.name} (${course.degreeLevel})` : course.name;
 }
@@ -182,7 +182,7 @@ const courseLinks = (model, list, withUniversity = false) => `<ul class="cp-link
   `<li><a href="${courseHref(c.id)}">${esc(displayName(model, c))}${withUniversity ? `, ${esc(c.university)}` : ''}</a></li>`).join('')}</ul>`;
 
 /** @param {Array<{name: string, url: string}>} trail */
-const breadcrumbs = trail => ({
+export const breadcrumbs = trail => ({
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
   itemListElement: trail.map((t, i) => ({ '@type': 'ListItem', position: i + 1, name: t.name, item: t.url })),
@@ -383,8 +383,8 @@ ${sections}
  */
 export function buildAll(model, env) {
   const coursePages = new Map([['index.html', hubPage(model, env)]]);
-  for (const c of model.paged) coursePages.set(`${c.id}.html`, coursePage(model, c, env));
+  for (const c of model.paged) coursePages.set(`${c.id}.html`, (NEW_LOOK.has(`courses/${c.id}.html`) ? courseHtml : coursePage)(model, c, env));
   const universityPages = new Map([['index.html', universitiesHubPage(model, env)]]);
-  for (const u of model.pagedUniversities) universityPages.set(`${u.slug}.html`, universityPage(model, u, env));
+  for (const u of model.pagedUniversities) universityPages.set(`${u.slug}.html`, (NEW_LOOK.has(`universities/${u.slug}.html`) ? universityHtml : universityPage)(model, u, env));
   return { courses: coursePages, universities: universityPages };
 }
