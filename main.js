@@ -776,7 +776,7 @@ let _curIdx = 0;               // depth of the current entry in the app's linear
 
 function sameRoute(a, b) {
   return !!a && !!b && a.v === b.v && a.mode === b.mode
-      && a.task === b.task && a.fieldId === b.fieldId;
+      && a.task === b.task && a.fieldId === b.fieldId && a.course === b.course;
 }
 
 // What was pressed to leave each screen, so coming back puts the focus there again.
@@ -808,7 +808,7 @@ function markRoute(route, { replace = false } = {}) {
   } else {
     _leftFrom[_curIdx] = _pressed;
     _curIdx += 1;
-    history.pushState({ altiora: route, idx: _curIdx }, '');
+    history.pushState({ altiora: route, idx: _curIdx }, '', arrivalUrl(route));
   }
   updateBackControl();
 }
@@ -822,7 +822,7 @@ function renderRoute(route) {
     case 'year':     showYearSelect();     break;
     case 'about':    AltioraGuide.showAbout(); break;
     case 'entry':    AltioraGuide.showEntry(); break;
-    case 'osubjects': showSubjectOnboard(); break;
+    case 'osubjects': showSubjectOnboard(route); break;
     case 'field':
       if (route.fieldId && resolveFieldId(route.fieldId))
         openFieldOverview(route.fieldId, { from: route.from || 'strengths' });
@@ -832,6 +832,7 @@ function renderRoute(route) {
       showWorkspace();
       if (route.task) AltioraGuide.setTask(route.task);
       AltioraGuide.setStep(route.step ?? '');
+      if (route.course) AltioraDiscover.setCourse(route.course);
       switchMode(route.mode || 'home');
       break;
     default:   // a screen that no longer exists (the old stage picker)
@@ -859,6 +860,7 @@ function switchMode(mode) {
   if (mode === 'month') mode = 'timeline';
   if (mode === 'reverse') mode = 'check';
   state.mode = mode;
+  if (_arrival && mode !== arrivalMode()) _arrival = null;   // they have gone on to something else
   logEvent('mode_switch', { mode });
 
   // One panel per view.
@@ -894,7 +896,7 @@ function switchMode(mode) {
   // Record the workspace view in history (the field profile records itself,
   // with its fieldId, from openFieldOverview).
   if (mode !== 'field-overview') {
-    markRoute({ v: 'ws', mode, ...(mode === 'task' ? { task: AltioraGuide.taskRoute() } : {}), ...(AltioraGuide.stepRoute() ? { step: AltioraGuide.stepRoute() } : {}) });
+    markRoute({ v: 'ws', mode, ...(mode === 'task' ? { task: AltioraGuide.taskRoute() } : {}), ...(AltioraGuide.stepRoute() ? { step: AltioraGuide.stepRoute() } : {}), ...(mode === 'course' ? { course: AltioraDiscover.courseId() } : {}) });
   }
 }
 
@@ -1012,8 +1014,8 @@ function chooseYear(label, years) {
   logEvent('year_select', { label, years });
   if (_firstVisit) {
     AltioraState.setStage(yearImpliedStage(years) || DEFAULT_STAGE);
-    AltioraGuide.showAbout();
-    return;
+    if (!_arrival) { AltioraGuide.showAbout(); return; }
+    if (AltioraState.getProfile().qualificationSystem) { showSubjectOnboard({ grades: true }); return; }
   }
   finishOnboarding();   // returning: the year was missing, or a new school year began
 }
@@ -1032,7 +1034,7 @@ function afterReason() {
 /** @param {ReturnType<typeof AltioraFirst.handOver>} had */
 function startQuestions(had) {
   const y = window.scrollY, at = document.activeElement;
-  AltioraGuide.showReason();
+  if (_arrival) showSystemSelect(); else AltioraGuide.showReason();
   if (!had) return;
   if (had.reason) AltioraGuide.acts.reason(had.reason);
   if (had.system !== undefined) chooseSystem(had.system);
@@ -1044,11 +1046,41 @@ function finishOnboarding() {
   _firstVisit = false;
   showWorkspace();
   AltioraGuide.refresh('Your first plan');   // whatever opens first, the plan is ready
+  if (AltioraState.getProfile().arrivedFrom) AltioraState.setProfile({ arrivedFrom: null });
+  if (_arrival) { _linkedView = ''; openArrival(); window.scrollTo(0, 0); return; }
   const mode = _strengthsLinkPending ? 'strengths' : _linkedView || 'home';
   _strengthsLinkPending = false;
   _linkedView = '';
   switchMode(mode);
   window.scrollTo(0, 0);
+}
+
+/* ─── From a public page to the answer about it ─────────────────
+ * A course page, a university page or a field guide links here with its own
+ * name in the address (first-questions.js, arrival). Someone new is asked only
+ * for their qualification, year, subjects and grades, and then sees that
+ * course, that university's courses or that field's courses. Someone with a
+ * plan goes straight there. Nothing is saved to their list or interests. */
+/** @type {{kind: string, id: string, name: string} | null} */
+let _arrival = null;
+/** What the link is about, if Altiora has it. @param {{kind: string, id: string} | null} a */
+function arrivalFrom(a) {
+  if (!a) return null;
+  if (a.kind === 'course') { const c = courses.find(x => x.id === a.id); return c ? { ...a, name: `${c.name} at ${c.university}` } : null; }
+  if (a.kind === 'university') { const c = courses.find(x => AltioraFirst.universitySlug(x.university) === a.id); return c ? { ...a, name: c.university } : null; }
+  return CATEGORY_LABEL_MAP[a.id] ? { ...a, name: CATEGORY_LABEL_MAP[a.id] } : null;
+}
+const arrivalMode = () => (_arrival?.kind === 'course' ? 'course' : 'check');
+function openArrival() {
+  const a = _arrival;
+  if (a.kind === 'course') AltioraDiscover.openCourse(a.id);
+  else if (a.kind === 'university') AltioraDiscover.showUniversity(a.name);
+  else AltioraDiscover.showField(a.id);
+}
+// The address keeps the course while the student is on it or answering its questions, so a reload comes back
+// to it. Anywhere else has the plain address.
+function arrivalUrl(route) {
+  return route.v === 'ws' && !_arrival && AltioraFirst.arrival(window.location.search) ? window.location.pathname : '';
 }
 let _linkedView = '';   // ?view=… opened by someone who still has questions to answer
 
@@ -1080,9 +1112,22 @@ function openStrengthsIfLinked() {
   switchMode('strengths');
 }
 
+let _subjectsEdit = false;
+const SUBJECTS_COPY = {
+  plain: { heading: 'Which subjects are you taking?', sub: 'Altiora uses them to match you with courses.', done: 'Save subjects' },
+  arrival: { heading: 'Which subjects are you taking?', sub: 'Or the ones you’re thinking of. Add predicted grades if you have them.', done: 'See how I compare' },
+  edit: { heading: 'Your subjects and grades', sub: '', done: 'Done' },
+};
 let _subjectsFor = '';   // the tool that asked for subjects, opened once they are in
-function showSubjectOnboard({ then = '' } = {}) {
+// `grades`: predicted grades too, where the answer uses them. `edit`: opened to change what is there.
+function showSubjectOnboard({ then = '', grades = false, edit = false } = {}) {
   _subjectsFor = then;
+  _subjectsEdit = edit;
+  const c = SUBJECTS_COPY[edit ? 'edit' : _arrival ? 'arrival' : 'plain'];
+  $('subjectOnboardHeading').textContent = c.heading;
+  $('subjectOnboardSub').textContent = c.sub;
+  $('subjectOnboardContinue').textContent = c.done;
+  $('subjectOnboardSkip').classList.toggle('hidden', edit);
   // Move the REAL picker in (placement, not a copy). Selection persists live
   // through the existing check write-through; the "3–5 for best results"
   // hint is choosing language and promises instant results, so it hides here.
@@ -1090,10 +1135,12 @@ function showSubjectOnboard({ then = '' } = {}) {
   const slot = $('subjectOnboardSlot');
   if (pickerSection && slot && pickerSection.parentElement !== slot) slot.appendChild(pickerSection);
   pickerSection?.classList.remove('hidden');
+  if (grades) slot.appendChild($('gradeInputSection'));   // after the subjects it is about
   $('subjectPickerHint')?.classList.add('hidden');
   syncPickerCollapse();   // the onboarding placement always shows the full picker
   showEntryScreen('subjectOnboard');
-  markRoute({ v: 'osubjects' });
+  if (edit) $('arrivalLine').classList.add('hidden');   // they're changing details, not answering for this course
+  markRoute({ v: 'osubjects', then, grades, edit });
 }
 
 function finishSubjectOnboard(skipped) {
@@ -1104,7 +1151,7 @@ function finishSubjectOnboard(skipped) {
   // Subjects just entered → land on Check with the compact summary so the
   // computed results are the star, not the picker they've just used.
   if (state.selectedSubjects.length) state.pickerCollapsed = true;
-  if (_subjectsFor && !skipped) _linkedView = _subjectsFor;
+  if (_subjectsFor && (!skipped || _subjectsEdit)) _linkedView = _subjectsFor;
   _subjectsFor = '';
   finishOnboarding();   // showWorkspace puts the picker back into the academic profile
 }
@@ -1114,7 +1161,7 @@ function finishSubjectOnboard(skipped) {
 function restoreSubjectPickerHome() {
   const pickerSection = $('subjectPickerSection');
   const home = $('academicEdit');
-  if (pickerSection && home && pickerSection.parentElement?.id === 'subjectOnboardSlot') home.append(pickerSection);
+  if (pickerSection && home && pickerSection.parentElement?.id === 'subjectOnboardSlot') { home.prepend($('gradeInputSection')); home.append(pickerSection); }
   updateCheckFraming();
   syncPickerCollapse();   // back home: the compact-summary rule applies again
 }
@@ -1188,20 +1235,20 @@ function planSummaryRows(d) {
 // shows why nothing was changed.
 let _pendingPlanText = null;
 let _pendingPlanErase = false;   // the open confirmation is "erase my plan", not a restore
-function openPlanDialog({ mode, title, html, confirmLabel = 'Replace my plan' }) {
+function openPlanDialog({ mode, title, html, confirmLabel = 'Replace my plan', keepLabel = 'Keep my plan' }) {
   const dlg = $('planDialog');
   if (!dlg) return;
   $('planDialogTitle').textContent = title;
   $('planDialogBody').innerHTML = html;
   dlg.querySelector('[data-plan-confirm]').hidden = mode !== 'confirm';
   dlg.querySelector('[data-plan-confirm]').textContent = confirmLabel;
-  dlg.querySelector('[data-plan-cancel]').textContent = mode === 'confirm' ? 'Cancel' : 'OK';
+  dlg.querySelector('[data-plan-cancel]').textContent = mode === 'confirm' ? keepLabel : 'OK';   // keeping things as they are is the button that stands out
   if (!dlg.open) dlg.showModal();
   dlg.querySelector('[data-plan-cancel]').focus();   // the safe choice has focus
 }
 function planRejected(message) {
   _pendingPlanText = null;
-  openPlanDialog({ mode: 'error', title: 'This file can’t be restored', html: `<p class="plan-dialog__text">${esc(message)}</p>` });
+  openPlanDialog({ mode: 'error', title: 'This file can’t be restored', html: `<p class="alt-text">${esc(message)}</p>` });
   logEvent('backup_import_rejected', { reason: message });
 }
 
@@ -1222,7 +1269,7 @@ function importBackupFile(file) {
     const when = !Number.isNaN(Date.parse(check.envelope.exportedAt ?? ''))
       ? new Date(check.envelope.exportedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
       : null;
-    const rows = planSummaryRows(AltioraState.describePlan(check.inner));
+    const rows = planSummaryRows(AltioraState.describePlan(check.inner)), isEmpty = ([, v]) => /^(None|Empty|Not set|Nothing ticked)$/.test(v), held = rows.filter(r => !isEmpty(r)), empty = rows.filter(isEmpty);
     _pendingPlanText = text;
     _pendingPlanErase = false;
     _pendingStartAgain = false;
@@ -1230,9 +1277,10 @@ function importBackupFile(file) {
       mode: 'confirm',
       title: 'Restore this plan?',
       html: `
-        <p class="plan-dialog__text">${when ? `This plan was saved on ${esc(when)}.` : 'This plan file has no save date.'} It contains:</p>
-        <dl class="plan-dialog__list">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-        <p class="plan-dialog__warn">Restoring replaces everything currently saved in this browser.</p>`,
+        <p class="alt-text"><strong>It replaces everything saved in this browser.</strong> This can’t be undone.</p>
+        <p class="alt-text">${when ? `The file was saved on ${esc(when)}.` : 'The file has no save date.'} It holds:</p>
+        <dl class="alt-dialog__list">${held.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        ${empty.length ? `<p class="alt-meta">Nothing in it for: ${esc(empty.map(([k]) => k.replace(/^[A-Z](?=[a-z])/, c => c.toLowerCase())).join(', '))}.</p>` : ''}`,
     });
   };
   reader.readAsText(file);
@@ -1258,9 +1306,10 @@ function askPlanErase() {
   _pendingPlanErase = true;
   openPlanDialog({
     mode: 'confirm',
-    title: 'Erase your plan from this device?',
-    confirmLabel: 'Erase everything',
-    html: '<p class="plan-dialog__text">This removes everything Altiora has saved in this browser: your profile, subjects, grades, test plans, notes, targets, deadlines, plan steps, story and statement drafts. It can’t be undone. Save your plan to a file first if you want to keep it.</p>',
+    title: 'Delete your plan from this device?',
+    confirmLabel: 'Delete everything',
+    html: `<p class="alt-text">This deletes everything Altiora has saved in this browser: your profile, grades, saved courses, plan, dates, notes, story and statement drafts. It can’t be undone.</p>
+      <p><button type="button" class="alt-link alt-link--tap" data-plan-save>Save a copy to a file first</button></p>`,
   });
 }
 function confirmPlanErase() {
@@ -1288,7 +1337,8 @@ function wireBackupControls() {
     if (e.target.closest?.('[data-backup-export], [data-plan-save]')) { e.preventDefault(); exportBackupFile(); return; }
     if (e.target.closest?.('[data-plan-restore]')) { e.preventDefault(); $('backupImportFile')?.click(); return; }
     if (e.target.closest?.('[data-plan-erase]')) { e.preventDefault(); askPlanErase(); return; }
-    if (e.target.closest?.('[data-open-profile]')) { e.preventDefault(); switchMode('profile'); }
+    const pf = e.target.closest?.('[data-open-profile]');
+    if (pf) { e.preventDefault(); openProfile(pf.dataset.openProfile); }
   });
 }
 
@@ -1340,6 +1390,7 @@ function showEntryScreen(id) {
   ENTRY_SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('workspace').classList.toggle('hidden', !!id);
   ['mainNav', 'profileNavBtn'].forEach(x => $(x).classList.toggle('hidden', !!id));
+  $('arrivalLine').classList.toggle('hidden', !id || !_arrival);
   if (id && !AltioraState.getProfile().stage) _firstVisit = true;
   $$('.alt-step').forEach(x => x.classList.toggle('hidden', !_firstVisit));
   if (id) window.scrollTo(0, 0);
@@ -1391,17 +1442,22 @@ function askSystem() {
   showSystemSelect();
 }
 
+// The first answer is given: what they came for is saved with it, so stopping half way doesn't lose it.
+function keepArrival() { if (_firstVisit && _arrival) AltioraState.setProfile({ arrivedFrom: `${_arrival.kind}:${_arrival.id}` }); }
+
 // Onboarding system pick (or the one-time prompt for old saves). Stores the
 // system, applies it everywhere, marks onboarded, then continues the journey.
 function chooseSystem(sys) {
   if (!sys) {   // not sure yet
     AltioraState.setOnboarded(true);
     logEvent('system_select', { system: 'unsure' });
+    keepArrival();
     if (_firstVisit || AltioraState.getProfile().yearsUntilApplication == null) { if (_firstVisit) AltioraState.setProfile({ qualificationSystem: null }); showYearSelect(); } else finishOnboarding();
     return;
   }
   if (!qualificationMappings[sys]) return;
   AltioraState.setProfile({ qualificationSystem: sys });
+  keepArrival();
   applyProfileSystem(sys);
   AltioraState.setOnboarded(true);
   remapYearLabelForSystem(sys);
@@ -1907,153 +1963,91 @@ function summarySubjectRows() {
 }
 
 function buildCounselorSummaryHtml() {
-  const p       = AltioraState.getProfile();
-  const sysLbl  = p.qualificationSystem
-    ? (qualificationMappings[p.qualificationSystem]?.systemLabel ?? p.qualificationSystem) : null;
-  const stage   = p.stage && STAGES[p.stage] ? STAGES[p.stage].name : null;
-  const fields  = activeCandidateFields().map(f => CATEGORY_LABEL_MAP[f]);
-  const saved   = savedCourses();
-  const none = txt => `<p class="cs-none">${esc(txt)}</p>`;
+  const p = AltioraState.getProfile(), sys = p.qualificationSystem, saved = savedCourses(), pinned = activeCandidateFields(), ctx = planningContext();
+  const none = txt => `<p class="alt-text">${esc(txt)}</p>`;
+  const part = (id, title, body, whole) => `<section class="sum__part${whole ? ' sum__part--whole' : ''}" aria-labelledby="${id}"><h2 class="alt-subheading" id="${id}">${title}</h2>${body}</section>`;
+  if (!saved.length && !(p.subjects ?? []).length) {
+    return `<div class="alt-page alt-wide"><h1 class="alt-heading">Your summary</h1>
+      <p class="alt-text">A page to print for a parent, teacher or counsellor. It starts with your subjects.</p>
+      <p class="sum__start"><button type="button" class="alt-action alt-action--main" data-open-profile="subjects">Add my subjects</button></p></div>`;
+  }
 
-  /* ── Snapshot ── */
-  const snapshot = `
-    <dl class="cs-dl">
-      <div><dt>Qualification</dt><dd>${sysLbl ? esc(sysLbl) : 'Not set'}</dd></div>
-      <div><dt>Year group</dt><dd>${p.yearGroup ? esc(p.yearGroup) : 'Not set'}</dd></div>
-      <div><dt>Stage</dt><dd>${stage ? esc(stage) : 'Not set'}</dd></div>
-      <div><dt>Fields of interest</dt><dd>${fields.length ? esc(fields.join(' · ')) : 'None kept yet'}</dd></div>
-    </dl>`;
+  /* ── Who and when ── */
+  const facts = [
+    ['Year', p.yearGroup],
+    ['Qualification', sys ? qualificationMappings[sys]?.systemLabel ?? sys : ''],
+    ['Starting university', p.entryUnsure ? 'Not sure yet' : ctx.entryYear],
+    ['Interested in', pinned.map(f => CATEGORY_LABEL_MAP[f]).join(', ')],
+  ].filter(([, v]) => v);
 
-  /* ── Subjects & predicted grades ── */
+  /* ── Subjects and predicted grades ── */
   const { rows: subjRows, note: subjNote } = summarySubjectRows();
-  const subjectsHtml = subjRows.length
-    ? `<ul class="cs-list">${subjRows.map(r =>
-        `<li><span class="cs-list__main">${esc(r.subject)}</span> <span class="cs-list__side">${r.grade ? esc(r.grade) : '—'}</span></li>`).join('')}</ul>
-       ${subjNote ? none(subjNote) : ''}`
+  const subjects = subjRows.length
+    ? `<ul class="sum__subjects">${subjRows.map(r => `<li><span>${esc(r.subject)}</span>${r.grade && sys !== 'IB' ? `<strong>${esc(r.grade)}</strong>` : ''}</li>`).join('')}</ul>
+       ${subjNote ? none(subjNote) : sys === 'IB' ? `<p class="alt-text">Predicted total: <strong>${esc(subjRows.find(r => r.grade)?.grade)} points</strong></p>` : ''}`
     : none(subjNote);
 
-  /* ── Shortlist by verdict, with each course's requirement ── */
-  const gradeKey = SYSTEM_GRADE_KEY[p.qualificationSystem];
+  /* ── Courses, each with its offer and how it compares ── */
+  const gradeKey = SYSTEM_GRADE_KEY[sys];
   const reqFor = c => {
     const raw = gradeKey ? c.grades?.[gradeKey] : null;
     // A figure without a checked record says so, as the cards do.
-    if (raw != null && raw !== '') return gradeChecked(c, gradeKey) ? String(raw) : `${raw} (not verified)`;
-    if (c.holisticAdmission) return 'holistic — no fixed offer';
-    return 'not published';
+    if (raw != null && raw !== '') return `<strong>${esc(raw)}</strong>${gradeChecked(c, gradeKey) ? '' : ' (not verified)'}`;
+    return c.holisticAdmission ? 'No set grades' : 'Not published';
   };
-  let shortlistHtml;
-  if (!saved.length) {
-    shortlistHtml = none('No courses saved yet.');
-  } else {
-    const groups = AltioraAssessment.KEYS.map(key => ({
-      label: AltioraAssessment.KINDS[key].group, items: saved.filter(c => assessmentFor(c).key === key),
-    })).filter(g => g.items.length);
-    shortlistHtml = groups.map(g => `
-      <div class="cs-group">
-        <span class="cs-group__label">${esc(g.label)} (${g.items.length})</span>
-        <ul class="cs-list">${g.items.map(c => `
-          <li>
-            <span class="cs-list__main">${esc(c.name)} — ${esc(c.university)}<span class="cs-list__sub">${esc(COUNTRY_LABELS[c.country] ?? c.country)}. ${esc(assessmentFor(c).explanation)}</span></span>
-            <span class="cs-list__side"> ${esc(reqFor(c))}</span>
-          </li>`).join('')}</ul>
-      </div>`).join('');
-    const bal = shortlistBalance(saved);
-    shortlistHtml += `
-      <p class="cs-counsel"><strong>${esc(bal.headline)}</strong> ${esc(bal.advice)} ${adviceLabelHtml()}</p>
-      ${bal.lines.map(l => `<p class="cs-none">${esc(l)}</p>`).join('')}`;
-  }
+  const order = saved.map(c => ({ c, a: assessmentFor(c) })).sort((x, y) => AltioraAssessment.KEYS.indexOf(x.a.key) - AltioraAssessment.KEYS.indexOf(y.a.key));
+  const list = order.length ? `<ul class="sum__courses">${order.map(({ c, a }) => `
+        <li><div><h3 class="alt-row__title">${esc(c.name)}</h3><p class="alt-meta">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</p></div>
+          <p class="sum__offer"><span class="alt-meta">Usual offer</span> ${reqFor(c)}</p>
+          <p class="sum__fit">${esc(a.explanation)}</p></li>`).join('')}</ul>` : none('No courses saved yet.');
 
-  /* ── Admission tests across the shortlist (typical windows only) ── */
+  /* ── Admissions tests across the saved courses (typical windows only) ── */
   const life = AltioraGuide.position().life;
   const tests = [...new Set(saved.flatMap(c => Array.isArray(c.admissionTests) ? c.admissionTests : []))]
     .sort((a, b) => (testInfoFor(a)?.regOpensMonth ?? 98) - (testInfoFor(b)?.regOpensMonth ?? 98) || a.localeCompare(b));
-  // Optional marker — the SAME wording the course cards use, via the same
-  // testRelationFor. Strict: a test reads optional here only when EVERY
-  // saved course carrying it stores the optional relation; one required
-  // carrier keeps the plain (required) rendering.
-  const testOptionalEverywhere = t => saved
-    .filter(c => (Array.isArray(c.admissionTests) ? c.admissionTests : []).includes(t))
-    .every(c => testRelationFor(c, t) === 'optional-lower-offer');
-  const testsHtml = tests.length
-    ? `<ul class="cs-list">${tests.map(t => {
-        const i = testInfoFor(t);
-        const label = i?.name ?? t;
-        const shown = testOptionalEverywhere(t) ? `${label} optional — can lower the offer` : label;
-        return `<li>
-          <span class="cs-list__main">${esc(shown)}${i?.fullName ? `<span class="cs-list__sub">${esc(i.fullName)}</span>` : ''}</span>
-          <span class="cs-list__side"> ${esc(life.tests[t] ? life.tests[t].say : i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}${i ? ` ${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}` : ''}</span>
-        </li>`;
-      }).join('')}</ul>
-      <p class="cs-none">Confirm every date on the test's official site.</p>`
-    : none(saved.length ? 'No admission tests across these courses.' : 'No courses saved, so no tests to list.');
+  // A test reads optional only when EVERY saved course carrying it stores the optional relation (testRelationFor, as the cards do).
+  const optional = t => saved.filter(c => (Array.isArray(c.admissionTests) ? c.admissionTests : []).includes(t)).every(c => testRelationFor(c, t) === 'optional-lower-offer');
+  const testList = tests.length ? `<ul class="sum__tests">${tests.map(t => {
+    const i = testInfoFor(t), say = life.tests[t] ? life.tests[t].say : i ? `Registration: ${i.typicalRegistrationWindow}` : 'Check the official site';
+    return `<li><div><h3 class="alt-row__title">${esc(i?.name ?? t)}${optional(t) ? ' <span class="alt-opt">(optional, can lower the offer)</span>' : ''}</h3>${i?.fullName ? `<p class="alt-meta">${esc(i.fullName)}</p>` : ''}</div>
+          <div><p>${esc(say.charAt(0).toUpperCase() + say.slice(1))}</p>${i ? `<p class="alt-meta">${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}</p>` : ''}</div></li>`;
+  }).join('')}</ul><p class="alt-meta">Confirm every date on the test’s official site.</p>` : none(saved.length ? 'None for these courses.' : 'No courses saved, so no tests to list.');
 
-  /* ── Story bank ── */
-  const entries = AltioraState.getAchievements();
-  const pinned  = activeCandidateFields();
-  const yrs     = studentYears();
-  let storyHtml;
-  if (!entries.length && !pinned.length) {
-    storyHtml = none('Nothing in the story bank yet.');
-  } else {
-    const perField = pinned.map(f => {
-      const tagged = entries.filter(a => (a.fields || []).includes(f));
-      return `<li>
-        <span class="cs-list__main">${esc(CATEGORY_LABEL_MAP[f])}</span>
-        <span class="cs-list__side"> ${tagged.length ? `${tagged.length} ${tagged.length === 1 ? 'entry' : 'entries'}` : 'none yet'}</span>
-      </li>`;
-    }).join('');
-    const general = entries.filter(a => !(a.fields || []).length).length;
-    // One counsel line per DISTINCT piece of advice. In the application year
-    // the thin-story counsel is field-agnostic, so two thin fields would
-    // otherwise print the identical sentence twice — merge their labels
-    // instead, and name the field so the reader knows what it refers to.
-    const byText = new Map();
-    pinned.forEach(f => {
-      const tagged = entries.filter(a => (a.fields || []).includes(f));
-      const { text } = storyCounsel(CATEGORY_LABEL_MAP[f], tagged, yrs);
-      byText.set(text, [...(byText.get(text) ?? []), CATEGORY_LABEL_MAP[f]]);
-    });
-    const counselLines = [...byText.entries()].map(([text, labels]) => {
-      // Only prefix when the sentence doesn't already name the field itself.
-      const named = labels.some(l => text.includes(l));
-      const prefix = named ? '' : `${labels.join(' & ')}: `;
-      return `<p class="cs-counsel">${esc(prefix + text)} ${adviceLabelHtml()}</p>`;
-    }).join('');
-    storyHtml = `
-      <p class="cs-lead">${entries.length} ${entries.length === 1 ? 'entry' : 'entries'} total${general ? `, ${general} untagged` : ''}.</p>
-      ${perField ? `<ul class="cs-list">${perField}</ul>` : ''}
-      ${counselLines || (pinned.length ? '' : none('Pin fields in the planner to track a story per field.'))}`;
-  }
+  /* ── Activities: how many, never what they say ── */
+  const entries = AltioraState.getAchievements(), inField = f => entries.filter(a => (a.fields || []).includes(f)), general = entries.filter(a => !(a.fields || []).length).length;
+  const count = n => `${n} ${n === 1 ? 'entry' : 'entries'}`;
+  const story = entries.length || pinned.length
+    ? `<p class="alt-text">${entries.length ? `${count(entries.length)} recorded.` : 'Nothing recorded yet.'}${entries.length ? ` ${[...pinned.map(f => `${CATEGORY_LABEL_MAP[f]}: ${inField(f).length || 'none yet'}`), ...(general ? [`Not linked to a field: ${general}`] : [])].join(' · ')}` : ''}</p>` : none('Nothing recorded yet.');
 
-  // Generation date: a real timestamp on a snapshot artifact is honest and
-  // necessary (it tells the reader how current the page is). It is NOT an
-  // admissions date — no deadline is ever asserted anywhere in this document.
-  const generated = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  /* ── What to talk about: Altiora's advice, in one place and labelled once ── */
+  const bal = saved.length ? shortlistBalance(saved) : null, yrs = studentYears(), byText = new Map();
+  // One line per DISTINCT piece of advice: thin fields can share the same sentence.
+  pinned.forEach(f => { const { text } = storyCounsel(CATEGORY_LABEL_MAP[f], inField(f), yrs); byText.set(text, [...(byText.get(text) ?? []), CATEGORY_LABEL_MAP[f]]); });
+  const talk = [...(bal ? [`<strong>${esc(bal.headline)}</strong> ${esc(bal.advice)}`, ...bal.lines.map(esc)] : []),
+    ...[...byText].map(([text, labels]) => esc(`${labels.some(l => text.includes(l)) ? '' : `${labels.join(' and ')}: `}${text}`))];
 
+  const made = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
   return `
-    <div class="cs-doc">
-      <header class="cs-doc__header">
-        <div>
-          <h1 class="cs-doc__title">Counselor summary</h1>
-          <p class="cs-doc__sub">A snapshot of this student's university planning, compiled from Altiora.</p>
-        </div>
-        <button type="button" class="cs-print-btn" data-do-print>Print / Save as PDF</button>
-      </header>
-      <p class="cs-backup-line">This page is a printed snapshot. To keep your working data,
-        <button type="button" class="cs-backup-link" data-backup-export>back it up to a file</button> —
-        it saves to your device and restores on any other.</p>
-
-      <section class="cs-section"><h2 class="cs-section__head">Snapshot</h2>${snapshot}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Subjects &amp; predicted grades</h2>${subjectsHtml}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Course shortlist</h2>${shortlistHtml}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Admission tests</h2>${testsHtml}</section>
-      <section class="cs-section"><h2 class="cs-section__head">Story bank</h2>${storyHtml}</section>
-
-      <footer class="cs-doc__foot">
-        <p>Generated ${esc(generated)} · usealtiora.com</p>
-        <p><strong>Always verify all requirements, deadlines and test dates with universities directly.</strong>
-          Altiora matches on subjects and published typical offers; it is a planning aid, not an admissions decision.</p>
-      </footer>
+    <div class="alt-page alt-wide sum">
+      <div class="sum__bar">
+        <p class="alt-text"><strong>To print or save for a parent, teacher or counsellor.</strong> It holds what you see below: your subjects, predicted grades, saved courses, tests and how many activities you’ve recorded. Your notes, current grades, story and statement drafts are not in it.</p>
+        <button type="button" class="alt-action" data-do-print>Print or save as PDF</button>
+      </div>
+      <article class="sum__page">
+        <header class="sum__head">
+          <h1 class="alt-heading">University plan</h1>
+          <p class="alt-meta">Prepared with Altiora on ${esc(made)}</p>
+          <p class="sum__name" aria-hidden="true">Name</p>
+          <dl class="sum__facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+        </header>
+        ${part('sumSubjects', 'Subjects and predicted grades', subjects)}
+        ${part('sumCourses', 'Courses I’m considering', list)}
+        ${part('sumTests', 'Admissions tests', testList)}
+        ${part('sumStory', 'Activities', story, true)}
+        <div class="sum__end">${talk.length ? part('sumTalk', 'To talk about', `${adviceLabelHtml()}<ul class="sum__talk">${talk.map(t => `<li>${t}</li>`).join('')}</ul>`, true) : ''}
+        <footer class="sum__foot"><p>Always check requirements, deadlines and test dates with each university. Altiora compares subjects and published offers. It is a planning aid, not an admissions decision. usealtiora.com</p></footer></div>
+      </article>
+      <p class="alt-meta sum__after">This is a picture of your plan today. To keep the plan itself, <button type="button" class="alt-link alt-link--tap" data-backup-export>save it to a file</button>.</p>
     </div>`;
 }
 
@@ -2348,7 +2342,7 @@ function storyCounsel(label, entries, yrs, opts = {}) {
     } else if (yrs === 1) {
       text = `Your ${label} story has room to grow — one focused project or role is worth more than many small additions.`;
     } else { // yrs === 0 — the application year
-      text = `Focus on telling the strongest version of what you already have; your reflections above are the raw material.`;
+      text = `Focus on telling the strongest version of what you already have; your reflections are the raw material.`;
     }
   }
   return { text, tone };
@@ -3001,8 +2995,7 @@ function wireStatementDrafting() {
     if (e.target.closest?.('[data-stmt-open-fields]')) { switchMode('strengths'); window.scrollTo(0, 0); return; }
     // "Set your year": the profile pill popover, where the year lives.
     if (e.target.closest?.('[data-stmt-open-profile]')) {
-      switchMode('profile');
-      AltioraGuide.refocus($('pfYear'));
+      openProfile('year');
     }
   });
   // Flush a pending draft if the page is being left inside the debounce window.
@@ -3094,24 +3087,13 @@ function updateStoryCount() {
   $('storyLink')?.classList.toggle('shortlist-link--active', state.mode === 'story');
 }
 
-/* ─── Reactive candidateFields fan-out ────────────────────────────
- * ONE subscription keeps EVERY surface in sync. Two layers, both driven off
- * the single source of truth (AltioraState.candidateFields):
- *   1. syncKeepButtons() + updateFieldsIndicator() run UNCONDITIONALLY on
- *      every change — cheap DOM toggles that directly project the kept-state
- *      onto every keep-button and the nav count/dropdown. This is what makes
- *      a stale KEPT card impossible: the button visual is re-derived from the
- *      source every time, never relying on a full re-render firing.
- *   2. A content re-render of the active view (new cards / combos / summary)
- *      fires only when the SET actually changed — an optimisation layered on
- *      top of (1), never a substitute for it. */
+/* ─── When the student's interests change ─────────────────────────
+ * Explore and All courses are drawn from them, so whichever is open is drawn
+ * again. Only when the set really changed: this runs on every save. */
 let _lastCandidateSig = null;
 function syncCandidateFieldSurfaces() {
-  syncKeepButtons();           // ← every keep-button's state, directly from the source (always)
-  updateFieldsIndicator();     // nav count + dropdown (always)
-
   const sig = (typeof AltioraState !== 'undefined' ? AltioraState.getCandidateFields() : []).join('|');
-  if (sig === _lastCandidateSig) return;   // content re-render only when the SET changed
+  if (sig === _lastCandidateSig) return;
   _lastCandidateSig = sig;
 
   if (['strengths', 'check'].includes(state.mode)) AltioraDiscover.render(state.mode);
@@ -3242,7 +3224,7 @@ function tagsFromProfile(p = AltioraState.getProfile()) {
 // link to the plain-language privacy page (what stays, what is never sent).
 const PRIVACY_NOTE = 'Your profile, targets and deadlines stay on this device. Altiora never sends them to a server.';
 const privacyNoteHtml = () =>
-  `<p class="plan-keep__text" data-privacy-note><span aria-hidden="true">🔒</span> ${esc(PRIVACY_NOTE)} ${AltioraTrustUI.sourceLinkHtml({ url: 'privacy.html#never-sent', label: 'How Altiora handles your data' })}</p>`;
+  `<p class="alt-text" data-privacy-note>${esc(PRIVACY_NOTE)} ${AltioraTrustUI.sourceLinkHtml({ url: 'privacy.html#never-sent', label: 'How Altiora handles your data' })}</p>`;
 
 // Altiora's own advice is always labelled "Recommendation, not a
 // requirement" (trust-ui.js), with a link to what it is based on: a
@@ -3434,7 +3416,7 @@ function targetBreakdownHtml(course, a = assessmentFor(course), result = targetC
     .filter(([, n]) => n).map(([st, n]) => `${n} ${T.STATUS_LABEL[st].toLowerCase()}`);
   const summary = [...(rows.length ? shownCounts : []), partly.size ? `${[...partly.values()].flat().length} partly checked` : ''].filter(Boolean).join(' · ') || 'nothing to compare yet';
   const noSystem = !result.system
-    ? `<p class="card-uni-note">Choose your curriculum in Your profile to compare grades.</p>` : '';
+    ? `<p class="card-uni-note"><button type="button" class="alt-link alt-link--tap" data-open-profile="school">Choose your qualification</button> to compare grades.</p>` : '';
   const unverified = result.unverified.length ? `
       <p class="reqs__label mt-8">Not fully checked: confirm these on the official page</p>
       <ul class="reqs__items" data-target-unverified>${result.unverified.map(x => targetListedHtml(x, course, partly.get(x.requirementId))).join('')}</ul>` : '';
@@ -3529,107 +3511,78 @@ function profileOptions(list, current, blank) {
     `<option value="${esc(o.id)}"${o.id === current ? ' selected' : ''}>${esc(o.label)}</option>`)).join('');
 }
 
+// Profile is read first and changed second: each line says what Altiora has, and opens the editor for that one thing.
+const profileRow = (id, name, value, body) => `<details class="alt-more pf-row" data-pf="${id}"${_pfOpen.has(id) ? ' open' : ''}>
+        <summary><span class="pf-row__name">${esc(name)}</span><span class="pf-row__value">${esc(value || 'Not set')}</span></summary>
+        <div class="alt-more__body alt-inner">${body}</div></details>`;
+
 function profileGradesHtml(p) {
-  const sys = p.qualificationSystem;
-  const subjects = Array.isArray(p.subjects) ? p.subjects : [];
-  if (!sys) return `<p class="achv__note">Choose your curriculum above to add grades.</p>`;
-  if (!subjects.length) {
-    return `<p class="achv__note">No subjects yet.</p>
-      <button type="button" class="fo-btn" data-profile-check>Choose your subjects on the Check my subjects page</button>`;
-  }
+  const sys = p.qualificationSystem, subjects = Array.isArray(p.subjects) ? p.subjects : [], { fields } = AltioraGuide;
+  if (!sys) return '<p class="alt-text">Choose your qualification above first.</p>';
+  if (!subjects.length) return '<p class="alt-text">Altiora compares courses with these.</p><p><button type="button" class="alt-action" data-profile-subjects>Add my subjects</button></p>';
   const scale = (AltioraState.GRADE_SCALES[sys] || []).map(g => ({ id: g, label: g }));
-  const cur = p.currentGrades || {};
-  const pred = p.predictedGrades;
-  const predicted = s => (sys === 'IB') ? null
-    : (pred && typeof pred === 'object') ? (pred[s] || null)
-    : (typeof pred === 'string' && sys !== 'US_AP') ? pred : null;
-  const rows = subjects.map(s => `
-      <label class="achv__label">${esc(s)}
-        <div class="select-wrap"><select class="achv__select" data-current-grade="${esc(s)}" aria-label="Current grade for ${esc(s)}">${profileOptions(scale, cur[s] ?? '', 'Current grade: not set')}</select></div>
-        ${sys === 'IB' ? '' : `<span class="achv__widen-note">Predicted: ${esc(predicted(s) ?? 'not set')}</span>`}
-      </label>`).join('');
-  const ibTotal = (sys === 'IB')
-    ? `<p class="achv__note">Predicted IB total: ${esc(typeof pred === 'string' && pred ? `${pred} points` : 'not set')}</p>` : '';
-  return `<div class="achv__form-row">${rows}</div>${ibTotal}
-    <button type="button" class="fo-btn mt-8" data-profile-check>Change subjects or predicted grades on the Check my subjects page</button>`;
+  const cur = p.currentGrades || {}, pred = p.predictedGrades, whole = sys === 'IB';
+  const predicted = s => (pred && typeof pred === 'object' ? pred[s] || null : typeof pred === 'string' && sys !== 'US_AP' ? pred : null);
+  const any = whole ? typeof pred === 'string' && !!pred : subjects.some(predicted), now = subjects.filter(s => cur[s]).length;
+  return `<table class="pf-grades"><thead><tr><th scope="col">Subject</th>${whole ? '' : '<th scope="col">Predicted</th>'}<th scope="col">Now</th></tr></thead>
+        <tbody>${subjects.map(s => `<tr><th scope="row">${esc(s)}</th>${whole ? '' : `<td>${esc(predicted(s) ?? '–')}</td>`}<td>${esc(cur[s] ?? '–')}</td></tr>`).join('')}</tbody></table>
+      ${whole ? `<p class="alt-text">Predicted total: <strong>${any ? `${esc(pred)} points` : 'not set'}</strong></p>` : ''}
+      <p><button type="button" class="alt-action${any ? ' alt-action--quiet' : ''}" data-profile-subjects>${any ? 'Change subjects or predicted grades' : 'Add predicted grades'}</button></p>
+      <div class="alt-folds">${profileRow('grades', 'Current grades', now ? `${now} of ${subjects.length} added` : 'None yet', `
+        <p class="alt-text">Courses are compared with your predicted grades. If a current grade is lower, Altiora says so.</p>
+        <div class="alt-fields"><div class="alt-fields__row">${subjects.map((s, i) => fields.select(`pfCur${i}`, s, profileOptions(scale, cur[s] ?? '', 'Current grade: not set'), `data-current-grade="${esc(s)}" aria-label="Current grade for ${esc(s)}"`)).join('')}</div></div>`)}</div>`;
 }
 
 function profileTestPlansHtml(plans) {
+  const { fields } = AltioraGuide;
   const list = plans.map(pl => `
-      <div class="achv-card" data-test-plan="${esc(pl.id)}">
-        <div class="achv__form-row">
-          <label class="achv__label">Test
-            <div class="select-wrap"><select class="achv__select" data-test-field="test">${profileOptions(AltioraState.TESTS, pl.test)}</select></div>
-          </label>
-          <label class="achv__label">Status
-            <div class="select-wrap"><select class="achv__select" data-test-field="status">${profileOptions(AltioraState.TEST_STATUSES, pl.status)}</select></div>
-          </label>
-          <label class="achv__label">Target date
-            <input class="achv__input" type="date" data-test-field="targetDate" value="${esc(pl.targetDate)}">
-          </label>
+      <li class="pf-item" data-test-plan="${esc(pl.id)}">
+        <div class="alt-fields__row">
+          ${fields.select(`pfT-${esc(pl.id)}`, 'Test', profileOptions(AltioraState.TESTS, pl.test), 'data-test-field="test"')}
+          ${fields.select(`pfS-${esc(pl.id)}`, 'Where you are', profileOptions(AltioraState.TEST_STATUSES, pl.status), 'data-test-field="status"')}
+          ${fields.input(`pfD-${esc(pl.id)}`, 'Test date', `type="date" data-test-field="targetDate" value="${esc(pl.targetDate)}"`)}
         </div>
         ${AltioraGuide.sittingsHtml(pl.test)}
-        <div class="achv-card__actions">
-          <button type="button" class="achv-card__btn achv-card__btn--del" data-test-remove="${esc(pl.id)}" aria-label="Remove the ${esc(pl.test)} plan">Remove</button>
+        <button type="button" class="alt-link alt-link--tap" data-test-remove="${esc(pl.id)}" aria-label="Remove the ${esc(pl.test)} plan">Remove</button>
+      </li>`).join('');
+  return `${list ? `<ul class="pf-items">${list}</ul>` : ''}
+      <div class="alt-fields">${list ? '<h3 class="alt-row__title">Add another test</h3>' : ''}
+        <div class="alt-fields__row">
+          ${fields.select('testAddTest', 'Test', profileOptions(AltioraState.TESTS, null))}
+          ${fields.select('testAddStatus', 'Where you are', profileOptions(AltioraState.TEST_STATUSES, 'planned'))}
+          ${fields.input('testAddDate', 'Test date', 'type="date"', 'optional')}
         </div>
-      </div>`).join('');
-  return `${list || '<p class="achv__note">No test plans yet.</p>'}
-      <div class="achv__form">
-        <div class="achv__form-row">
-          <label class="achv__label" for="testAddTest">Test
-            <div class="select-wrap"><select id="testAddTest" class="achv__select">${profileOptions(AltioraState.TESTS, null)}</select></div>
-          </label>
-          <label class="achv__label" for="testAddStatus">Status
-            <div class="select-wrap"><select id="testAddStatus" class="achv__select">${profileOptions(AltioraState.TEST_STATUSES, 'planned')}</select></div>
-          </label>
-          <label class="achv__label" for="testAddDate">Target date <span class="achv__opt">(optional)</span>
-            <input id="testAddDate" class="achv__input" type="date">
-          </label>
-        </div>
-        <p id="testAddError" class="achv__error hidden" role="alert"></p>
-        <div class="achv__form-actions"><button type="button" class="fo-btn fo-btn--primary" data-test-add>Add test plan</button></div>
+        <p id="testAddError" class="alt-text alt-status--stop hidden" role="alert"></p>
+        <button type="button" class="alt-action alt-action--quiet" data-test-add>Add this test</button>
       </div>`;
 }
 
 function profileDeadlinesHtml(deadlines) {
-  const targets = savedCourses();
+  const targets = savedCourses(), { fields } = AltioraGuide;
   const byId = new Map(targets.map(c => [c.id, c]));
   const courseName = id => {
-    if (!id) return null;
     const c = byId.get(id) ?? (typeof courses !== 'undefined' ? courses.find(x => x.id === id) : null);
     return c ? `${c.name}, ${c.university}` : 'a course no longer on your list';
   };
-  const sorted = deadlines.slice().sort((a, b) => a.date.localeCompare(b.date));
-  const list = sorted.map(d => `
-      <div class="achv-card" data-deadline="${esc(d.id)}" data-source-type="student">
-        <div>
-          <span class="card-ib-chip card-ib-chip--note">Added by you</span> ${AltioraTrustUI.statusBadgeHtml('unverified')}
-          <div class="achv-card__title">${esc(d.title)}</div>
-          <div class="achv-card__meta">${esc(AltioraRequirementsView.formatDate(d.date))}${d.courseId ? ` · ${esc(courseName(d.courseId))}` : ''}</div>
-          <label class="achv__label mt-8"><span><input type="checkbox" data-deadline-done="${esc(d.id)}"${d.done ? ' checked' : ''}> Done</span></label>
-        </div>
-        <div class="achv-card__actions">
-          <button type="button" class="achv-card__btn achv-card__btn--del" data-deadline-remove="${esc(d.id)}" aria-label="Remove ${esc(d.title)}">Remove</button>
-        </div>
-      </div>`).join('');
+  const list = deadlines.slice().sort((a, b) => a.date.localeCompare(b.date)).map(d => `
+      <li class="alt-row" data-deadline="${esc(d.id)}" data-source-type="student">
+        <div><p class="alt-row__title">${esc(d.title)}</p>
+          <p class="alt-meta">${esc(AltioraRequirementsView.formatDate(d.date))}${d.courseId ? ` · ${esc(courseName(d.courseId))}` : ''}</p></div>
+        <label class="pf-done"><input type="checkbox" data-deadline-done="${esc(d.id)}"${d.done ? ' checked' : ''}> Done</label>
+        <button type="button" class="alt-link alt-link--tap" data-deadline-remove="${esc(d.id)}" aria-label="Remove ${esc(d.title)}">Remove</button>
+      </li>`).join('');
   const courseOpts = [{ id: '', label: 'No course' }, ...targets.map(c => ({ id: c.id, label: `${c.name}, ${c.university}` }))];
-  return `${list || '<p class="achv__note">No deadlines of your own yet.</p>'}
-      <div class="achv__form">
-        <div class="achv__form-row">
-          <label class="achv__label achv__label--grow" for="deadlineTitle">What it is
-            <input id="deadlineTitle" class="achv__input" type="text" maxlength="${AltioraState.DEADLINE_TITLE_MAX}" placeholder="e.g. School reference request">
-          </label>
-          <label class="achv__label" for="deadlineDate">Date
-            <input id="deadlineDate" class="achv__input" type="date">
-          </label>
-          <label class="achv__label" for="deadlineCourse">Course <span class="achv__opt">(optional)</span>
-            <div class="select-wrap"><select id="deadlineCourse" class="achv__select">${profileOptions(courseOpts, '')}</select></div>
-          </label>
+  return `<p class="alt-text">Dates you add yourself. Altiora doesn’t check them. Official dates for your saved courses are in My plan.</p>
+      ${list ? `<ul class="alt-rows">${list}</ul>` : ''}
+      <div class="alt-fields">${list ? '<h3 class="alt-row__title">Add another date</h3>' : ''}
+        ${fields.input('deadlineTitle', 'What it is', `type="text" maxlength="${AltioraState.DEADLINE_TITLE_MAX}" placeholder="e.g. School reference request"`)}
+        <div class="alt-fields__row">
+          ${fields.input('deadlineDate', 'Date', 'type="date"')}
+          ${fields.select('deadlineCourse', 'Course', profileOptions(courseOpts, ''), '', 'optional')}
         </div>
-        <p id="deadlineError" class="achv__error hidden" role="alert"></p>
-        <div class="achv__form-actions"><button type="button" class="fo-btn fo-btn--primary" data-deadline-add>Add deadline</button></div>
-      </div>
-      <p class="achv__note">These are your own dates, and Altiora doesn’t check them. Official dates for your saved courses are in My plan.</p>`;
+        <p id="deadlineError" class="alt-text alt-status--stop hidden" role="alert"></p>
+        <button type="button" class="alt-action alt-action--quiet" data-deadline-add>Add this date</button>
+      </div>`;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -3815,8 +3768,8 @@ function renderSharePanel() {
   panel.innerHTML = `
     <div class="applying profile">
       <header class="applying__header">
-        <h1 class="applying__title">Share a copy, or review suggestions</h1>
-        <p class="applying__sub">Give a copy of your plan to someone you choose, such as a counselor or an AI assistant, and check any changes they suggest.</p>
+        <h1 class="applying__title">Share or review suggestions</h1>
+        <p class="applying__sub">Give a copy of your plan to someone you choose, such as a counsellor or an AI assistant, and check any changes they suggest.</p>
       </header>
       <p class="plan-keep__text" data-privacy-note><span aria-hidden="true">🔒</span> Altiora sends nothing. You make the copy, and you decide who gets it. ${AltioraTrustUI.sourceLinkHtml({ url: 'privacy.html#sharing', label: 'What sharing a copy means' })}</p>
       <section class="applying-section" aria-labelledby="shareHead">
@@ -3962,60 +3915,49 @@ function renderProfilePanel() {
   const systems = AltioraState.KNOWN_SYSTEMS
     .filter(id => qualificationMappings[id])
     .map(id => ({ id, label: qualificationMappings[id].systemLabel ?? id }));
-  const years = yearOptions(sys).map(o => ({ id: o.label, label: o.label }));
+  const years = yearOptions(sys).map(o => ({ id: o.label, label: o.label })), { fields } = AltioraGuide;
+  const label = (list, id) => list.find(x => x.id === id)?.label ?? id, plans = p.testPlans || [], dates = AltioraState.getDeadlines(), words = (p.notes || '').trim().split(/\s+/).filter(Boolean).length;
+  const testLine = plans.map(t => `${t.test}: ${label(AltioraState.TEST_STATUSES, t.status).toLowerCase()}`).join(' · ');
   panel.innerHTML = `
-    <div class="applying profile">
-      <header class="applying__header">
-        <h1 class="applying__title">Your profile</h1>
-        <p class="applying__sub">Your year, curriculum, grades, test plans, notes and your own deadlines.</p>
-      </header>
-      <section class="applying-section" aria-labelledby="pfBasicsHead">
-        <h2 id="pfBasicsHead" class="plan-keep__head">Year and curriculum</h2>
-        <div class="achv__form-row">
-          <label class="achv__label" for="pfSystem">Curriculum
-            <div class="select-wrap"><select id="pfSystem" class="achv__select">${profileOptions(systems, sys, sys ? null : 'Choose your curriculum')}</select></div>
-          </label>
-          <label class="achv__label" for="pfYear">Year group
-            <div class="select-wrap"><select id="pfYear" class="achv__select"${years.length ? '' : ' disabled'}>${profileOptions(years, p.yearGroup, p.yearGroup ? null : 'Choose your year group')}</select></div>
-          </label>
-        </div>
-      </section>
-      ${AltioraGuide.profileTimeHtml()}
-      <section class="applying-section" aria-labelledby="pfGradesHead">
-        <h2 id="pfGradesHead" class="plan-keep__head">Subjects and grades</h2>
-        <p class="achv__note">Course matching uses your predicted grades only. On your Shortlist, a target shows “At risk” where your predicted grades meet its offer but these current grades do not.</p>
-        ${profileGradesHtml(p)}
-      </section>
-      <details class="card-uni-info" data-pf="pfTestsHead"${_pfOpen.has('pfTestsHead') ? ' open' : ''}><summary><h2 id="pfTestsHead" class="plan-keep__head">Test plans</h2> ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
-        ${profileTestPlansHtml(p.testPlans || [])}
-      </div></details>
-      <details class="card-uni-info" data-pf="pfDeadlinesHead"${_pfOpen.has('pfDeadlinesHead') ? ' open' : ''}><summary><h2 id="pfDeadlinesHead" class="plan-keep__head">Your own deadlines</h2> ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
-        ${profileDeadlinesHtml(AltioraState.getDeadlines())}
-      </div></details>
-      <details class="card-uni-info" data-pf="pfNotesHead"${_pfOpen.has('pfNotesHead') ? ' open' : ''}><summary><h2 id="pfNotesHead" class="plan-keep__head">Notes</h2> ${CARD_CHEVRON_ICON}</summary><div class="card-uni-info__body">
-        <label class="achv__label" for="pfNotes">Your notes <span class="achv__opt">(optional)</span>
-          <textarea id="pfNotes" class="achv__input achv__textarea" rows="5" maxlength="${AltioraState.NOTES_MAX}">${esc(p.notes || '')}</textarea>
-        </label>
-        <span id="pfNotesCount" class="achv__desc-count">${(p.notes || '').length} / ${AltioraState.NOTES_MAX}</span>
-      </div></details>
-      <section class="plan-keep" aria-labelledby="pfKeepHead">
-        <h2 id="pfKeepHead" class="plan-keep__head">Keep a copy, or delete it</h2>
-        <p class="plan-keep__text">Save everything to one file to keep a copy or move it to another device. Restoring a file shows you what it holds before anything is replaced. On a shared or school computer, delete your plan when you finish.</p>
-        <div class="plan-keep__actions">
-          <button type="button" class="home-next__btn" data-plan-save>Save my plan to a file</button>
-          <button type="button" class="home-next__btn" data-plan-restore>Restore my plan from a file</button>
-          <button type="button" class="home-next__btn" data-plan-erase>Delete my profile and plan from this device</button>
-        </div>
-      </section>
-      <section class="plan-keep" aria-labelledby="pfShareHead">
-        <h2 id="pfShareHead" class="plan-keep__head">Share a copy, or review suggestions</h2>
-        <p class="plan-keep__text">Choose parts of your plan to give to a counselor or an AI assistant, and check any changes they suggest before you accept them.</p>
-        <div class="plan-keep__actions"><button type="button" class="home-next__btn" data-open-share>Share or review suggestions</button></div>
-      </section>
-      ${privacyNoteHtml()}
-      ${syncScaffoldHtml()}
+    <div class="alt-page alt-wide pf">
+      <header><h1 class="alt-heading">Your profile</h1>
+        <p class="alt-text">What Altiora knows about you. Open a line to change it.</p></header>
+      <section class="alt-part" aria-labelledby="pfAbout"><h2 class="alt-subheading" id="pfAbout">About you</h2>
+        <div class="alt-folds">${profileRow('school', 'Year and qualification', [p.yearGroup, sys && (SYSTEM_SHORT_LABELS[sys] ?? label(systems, sys))].filter(Boolean).join(' · '), `<div class="alt-fields"><div class="alt-fields__row">
+          ${fields.select('pfSystem', 'Qualification', profileOptions(systems, sys, sys ? null : 'Choose your qualification'))}
+          ${fields.select('pfYear', 'Year group', profileOptions(years, p.yearGroup, p.yearGroup ? null : 'Choose your year group'), years.length ? '' : 'disabled')}</div></div>`)}
+          ${AltioraGuide.profileTimeHtml(profileRow)}</div></section>
+      <section class="alt-part" aria-labelledby="pfGrades"><h2 class="alt-subheading" id="pfGrades">Subjects and grades</h2>
+        ${profileGradesHtml(p)}</section>
+      <section class="alt-part" aria-labelledby="pfMore"><h2 class="alt-subheading" id="pfMore">Tests, dates and notes</h2>
+        <div class="alt-folds">${profileRow('tests', 'Tests', testLine || 'None yet', profileTestPlansHtml(plans))}
+          ${profileRow('dates', 'Your own dates', dates.length ? `${dates.length} ${dates.length === 1 ? 'date' : 'dates'}` : 'None yet', profileDeadlinesHtml(dates))}
+          ${profileRow('notes', 'Notes', words ? `${words} ${words === 1 ? 'word' : 'words'}` : 'None yet', `<div class="alt-fields">${fields.area('pfNotes', 'Your notes', `rows="5" maxlength="${AltioraState.NOTES_MAX}" aria-describedby="pfNotesCount"`, p.notes || '')}
+            <p id="pfNotesCount" class="alt-meta">${(p.notes || '').length} / ${AltioraState.NOTES_MAX}</p></div>`)}</div></section>
+      <section class="alt-part pf-data" aria-labelledby="pfData"><h2 class="alt-subheading" id="pfData">Your data</h2>
+        ${privacyNoteHtml()}
+        <p class="alt-text">Save a copy to move to another device. On a shared or school computer, delete your plan when you finish.</p>
+        <ul class="alt-rows">
+          <li><button type="button" class="alt-link alt-link--tap" data-plan-save>Save my plan to a file</button></li>
+          <li><button type="button" class="alt-link alt-link--tap" data-plan-restore>Restore my plan from a file</button></li>
+          <li><button type="button" class="alt-link alt-link--tap" data-open-share>Share or review suggestions</button></li>
+          <li><button type="button" class="alt-link alt-link--tap pf-erase" data-plan-erase>Delete my profile and plan from this device</button></li>
+        </ul>
+        ${syncScaffoldHtml()}</section>
     </div>`;
   wireProfilePanel(panel);
+}
+
+/** Profile with one editor already open: where every “set your year” or “add your grades” link leads. @param {string} [part] */
+function openProfile(part) {
+  if (part === 'subjects') { showSubjectOnboard({ then: 'profile', grades: true, edit: true }); window.scrollTo(0, 0); return; }
+  switchMode('profile');
+  const year = part === 'year' && !!AltioraState.getProfile().qualificationSystem;   // the year needs a qualification first
+  const row = part && $('panel-profile').querySelector(`[data-pf="${part === 'year' ? 'school' : part}"]`);
+  if (!row) return;
+  row.open = true;
+  row.scrollIntoView({ block: 'center' });
+  AltioraGuide.refocus(row.querySelector(year ? '#pfYear' : 'select, input, textarea'));
 }
 
 function wireProfilePanel(panel) {
@@ -4031,7 +3973,7 @@ function wireProfilePanel(panel) {
   panel.querySelectorAll('[data-current-grade]').forEach(sel => sel.addEventListener('change', () => {
     AltioraState.setCurrentGrade(sel.dataset.currentGrade, sel.value);
   }));
-  panel.querySelectorAll('[data-profile-check]').forEach(btn => btn.addEventListener('click', () => switchMode('check')));
+  panel.querySelector('[data-profile-subjects]')?.addEventListener('click', () => { showSubjectOnboard({ then: 'profile', grades: true, edit: true }); window.scrollTo(0, 0); });
   panel.querySelector('[data-open-share]')?.addEventListener('click', () => switchMode('share'));
 
   // Test plans: edits apply in place; add and remove re-render.
@@ -4145,7 +4087,8 @@ function askStartAgain() {
     mode: 'confirm',
     title: 'Start again?',
     confirmLabel: 'Start again',
-    html: '<p class="plan-dialog__text">This replaces the saved data Altiora couldn’t read with a new, empty plan. It can’t be undone. Download the saved data first if you want to keep it.</p>',
+    keepLabel: 'Go back',
+    html: '<p class="alt-text">The saved data Altiora couldn’t read will be replaced by a new, empty plan. This can’t be undone. To keep that data, go back and download it first.</p>',
   });
 }
 function confirmStartAgain() {
@@ -5835,10 +5778,22 @@ function init() {
   const _params = new URLSearchParams(window.location.search);
   // Only plain views: a step or a field needs more than its name.
   const _view = _params.get('view') === 'month' ? 'timeline' : _params.get('view') ?? '';
-  if (/^[a-z]+$/.test(_view) && !['task', 'home'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
+  if (/^[a-z]+$/.test(_view) && !['task', 'home', 'course'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
+  const _kept = _profile.arrivedFrom?.split(':');   // the questions for it were begun and not finished
+  _arrival = arrivalFrom(AltioraFirst.arrival(window.location.search)) ?? (_kept ? arrivalFrom({ kind: _kept[0], id: _kept[1] }) : null);
+  if (_arrival && !AltioraFirst.arrival(window.location.search)) history.replaceState({}, '', `${window.location.pathname}?${_arrival.kind}=${_arrival.id}`);   // picked up again: a refresh keeps it too
+  AltioraFirst.frame(_arrival?.kind ?? '', _arrival?.name);
   if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) startQuestions(early);
   else if (needsSystem(_profile)) showSystemSelect();
+  else if (_arrival && _kept && (_profile.yearsUntilApplication == null || (_savedSystem && !_profile.subjects.length))) {
+    // Part way through: the questions already answered go back underneath, so Back still reaches them.
+    _firstVisit = true;
+    showSystemSelect();
+    showYearSelect();
+    if (_profile.yearsUntilApplication != null) showSubjectOnboard({ grades: true });
+  }
   else if (_profile.yearsUntilApplication == null) showYearSelect();
+  else if (_arrival) finishOnboarding();   // straight to what they came for: nothing of Home underneath, so Back returns to that page
   // A new school year has started since the year group was set: ask, never advance it silently.
   // Someone whose entry year has arrived has left school: Home asks about results and starting instead.
   else if (yearNeedsConfirm(_profile) && !AltioraState.getJourney().answers[`finals:${_profile.entryYear}`] && !(_profile.entryYear && _profile.entryYear <= academicYearStart(_savedSystem).getFullYear())) showYearSelect({ confirm: true });

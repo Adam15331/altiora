@@ -701,7 +701,7 @@ const AltioraGuide = (() => {
       if (!terms.has(t.id)) terms.set(t.id, { ...t, entries: [] });
       terms.get(t.id).entries.push(e);
     }
-    if (!terms.size) return '<p class="alt-text">Choose an entry year in Your profile to see the way there.</p>';
+    if (!terms.size) return '<p class="alt-text"><button type="button" class="alt-link alt-link--tap" data-open-profile="entry">Choose when you’d start</button> to see the way there.</p>';
     return `<ol class="alt-line">${[...terms.values()].map(t => {
       const end = t.to || t.entries.map(e => e.step?.to ?? e.endDate ?? e.date).sort().pop(), now = t.from <= p.today;
       return stopHtml(p, { ...t, name: upper(t.label), span: months(now ? p.today : t.from, end), phase: p.life.phase.label }, then, { now });
@@ -784,15 +784,14 @@ const AltioraGuide = (() => {
 
   function availabilityHtml(p, where) {
     const a = p.profile.availability ?? { minutes: null, blocks: [] }, id = k => `ga-${where}-${k}`;
-    return `<div class="achv__form" data-availability>
-      <label class="achv__label" for="${id('min')}">Time for this each week<div class="select-wrap"><select id="${id('min')}" class="achv__select" data-g-change="minutes">${minutesOptions(a.minutes, 'Not sure: Altiora plans about 2 hours')}</select></div></label>
-      ${a.blocks.length ? `<ul class="home-list-plain">${a.blocks.map(b => `<li class="achv-card"><div><p class="applying-task__label">${esc(b.title || BLOCKS.find(x => x.id === b.kind)?.label)}</p><p class="achv-card__meta">${esc(fmt(b.from))} to ${esc(fmt(b.to))}</p></div><div class="achv-card__actions"><button type="button" class="achv-card__btn" data-g="block-remove" data-id="${esc(b.id)}" aria-label="Remove ${esc(b.title || b.kind)}">Remove</button></div></li>`).join('')}</ul>` : ''}
-      <form data-g-form="block" class="achv__form-row">
-        <label class="achv__label" for="${id('kind')}">Weeks you can’t work<div class="select-wrap"><select id="${id('kind')}" name="kind" class="achv__select">${profileOptions(BLOCKS, 'exams')}</select></div></label>
-        <label class="achv__label" for="${id('from')}">From<input id="${id('from')}" name="from" type="date" class="achv__input" required></label>
-        <label class="achv__label" for="${id('to')}">To<input id="${id('to')}" name="to" type="date" class="achv__input" required></label>
-        <p class="achv__error hidden" role="alert"></p>
-        <div class="achv__form-actions"><button type="submit" class="fo-btn">Add these weeks</button></div></form></div>`;
+    const F = AltioraGuide.fields;
+    return `<div class="alt-fields" data-availability>
+      ${F.select(id('min'), 'Time for this each week', minutesOptions(a.minutes, 'Not sure: Altiora plans about 2 hours'), 'data-g-change="minutes"')}
+      ${a.blocks.length ? `<ul class="alt-rows">${a.blocks.map(b => `<li class="alt-row"><div><p class="alt-row__title">${esc(b.title || BLOCKS.find(x => x.id === b.kind)?.label)}</p><p class="alt-meta">${esc(fmt(b.from))} to ${esc(fmt(b.to))}</p></div><button type="button" class="alt-link alt-link--tap" data-g="block-remove" data-id="${esc(b.id)}" aria-label="Remove ${esc(b.title || b.kind)}">Remove</button></li>`).join('')}</ul>` : ''}
+      <form data-g-form="block" class="alt-fields">
+        <div class="alt-fields__row">${F.select(id('kind'), 'Weeks you can’t work', profileOptions(BLOCKS, 'exams'), 'name="kind"')}${F.input(id('from'), 'From', 'name="from" type="date" required')}${F.input(id('to'), 'To', 'name="to" type="date" required')}</div>
+        <p class="alt-error achv__error hidden" role="alert"></p>
+        <button type="submit" class="alt-action alt-action--quiet">Add these weeks</button></form></div>`;
   }
 
   function exportHtml(p) {
@@ -934,7 +933,7 @@ const AltioraGuide = (() => {
   }
 
   /* ─── Navigation ─── */
-  const DEST = { home: ['home'], plan: ['timeline', 'task', 'checkin'], explore: ['strengths', 'plan', 'whatif', 'field-overview'], universities: ['check', 'shortlist', 'compare'],
+  const DEST = { home: ['home'], plan: ['timeline', 'task', 'checkin'], explore: ['strengths', 'plan', 'whatif', 'field-overview'], universities: ['check', 'shortlist', 'compare', 'course'],
     progress: ['progress', 'story'], applications: ['applying', 'interview', 'summary'], profile: ['profile', 'share'] };
   const START = { home: 'home', plan: 'timeline', explore: 'strengths', progress: 'progress', applications: 'applying', profile: 'profile' };
   const destOf = mode => Object.keys(DEST).find(d => DEST[d].includes(mode)) ?? 'home';
@@ -959,7 +958,7 @@ const AltioraGuide = (() => {
   let _more = '';   // the place whose folded tools were opened
   let _shown = '';
   function syncNav(mode) {
-    if (destOf(mode) === 'universities') _uni = mode;
+    if (destOf(mode) === 'universities' && mode !== 'course') _uni = mode;
     if (_shown && _shown !== mode) closeNote();   // it was about the page you were on
     _shown = mode;
     if (_more && _more !== destOf(mode)) _more = '';

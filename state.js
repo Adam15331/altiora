@@ -124,6 +124,7 @@ const AltioraState = (() => {
   const DECISIONS = ['', 'offer', 'conditional', 'rejected', 'waitlist'];
   const REPLIES = ['', 'accepted', 'declined'];
   const DEADLINE_OWNERS = ['me', 'school', 'university'];
+  const _arrivalOk = v => typeof v === 'string' && /^(course|university|guide):[a-z0-9-]{1,80}$/.test(v);
   const VISIT_REASONS = ['undecided', 'subjects', 'courses', 'improve', 'tests', 'applying', 'deadline', 'other'];
   const GRADE_KINDS = ['assessment', 'working', 'predicted', 'target', 'final'];
   const DIFFICULTIES = ['concepts', 'application', 'technique', 'timing', 'careless', 'practice'];
@@ -205,6 +206,7 @@ const AltioraState = (() => {
         entryYear:            null,   // the year they start; null follows the year group
         entryUnsure:          false,  // "I'm not sure": no entry year is assumed
         visitReason:          null,   // VISIT_REASONS: what brought them here
+        arrivedFrom:          null,   // 'course:<id>' | 'university:<slug>' | 'guide:<field>': the public page that brought them here, until its questions are answered
         availability:         { minutes: null, blocks: [] },  // minutes a week (null: not said) and [{ id, kind (BLOCK_KINDS), title, from, to }]
         gradeLog:             [],     // [{ id, subject, kind (GRADE_KINDS), grade, score, outOf, date, topic, feedback, difficulty }] oldest first
         attempts:             [],     // [{ id, test, official, date, version, total, sections: {id: n}, weak, note }]
@@ -381,6 +383,7 @@ const AltioraState = (() => {
     if (!_entryYearOk(profile.entryYear)) profile.entryYear = null;
     profile.entryUnsure = profile.entryUnsure === true;
     if (!VISIT_REASONS.includes(profile.visitReason)) profile.visitReason = null;
+    if (!_arrivalOk(profile.arrivedFrom)) profile.arrivedFrom = null;
     profile.availability = _cleanAvailability(profile.availability);
     profile.gradeLog = list(profile.gradeLog, _cleanGradeEntry, MAX_LOG);
     profile.attempts = list(profile.attempts, _cleanAttempt, MAX_LOG);
@@ -804,6 +807,7 @@ const AltioraState = (() => {
       entryYear:             _entryYearOk,
       entryUnsure:           v => typeof v === 'boolean',
       visitReason:           v => VISIT_REASONS.includes(v),
+      arrivedFrom:           _arrivalOk,
       availability:          v => isObj(v) && optional(v, 'minutes', n => _num(n, 0, MINUTES_MAX) != null) && optional(v, 'blocks', Array.isArray)
                                     && _cleanAvailability(v).blocks.length === (v.blocks ?? []).length,
       gradeLog:              v => Array.isArray(v) && v.length <= MAX_LOG && v.every(_cleanGradeEntry),
@@ -959,7 +963,7 @@ const AltioraState = (() => {
   function setProfile(partial) {
     if (!partial || typeof partial !== 'object') return;
     const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'candidateFields',
-                     'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks', 'visitReason'];
+                     'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks', 'visitReason', 'arrivedFrom'];
     const prevSystem = _state.profile.qualificationSystem, before = _state.profile.predictedGrades;
     allowed.forEach(key => {
       if (key in partial) _state.profile[key] = partial[key];

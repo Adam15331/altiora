@@ -9,6 +9,7 @@
  *
  * Edit the text here, then run: node scripts/build-info-pages.mjs */
 import { SITE, SUPPORT_EMAIL, pageShell, esc } from './site-pages.mjs';
+import { NEW_LOOK, infoHtml } from './public-pages.mjs';
 
 const GENERATOR = 'scripts/build-info-pages.mjs';
 const SOURCE = 'scripts/lib/info-pages.mjs';
@@ -28,7 +29,8 @@ const list = items => `<ul class="cp-list">${items.map(i => `<li>${i}</li>`).joi
 const p = text => `<p class="fo-prose">${text}</p>`;
 
 /**
- * @typedef {{head: string, body: string, id?: string}} Section
+ * `lead`: what the section comes to, shown first. `body` then unfolds under it, titled `more`.
+ * @typedef {{head: string, body: string, id?: string, lead?: string, more?: string}} Section
  * @typedef {{file: string, title: string, eyebrow: string, h1: string, intro: string, description: string, sections: Section[], updated?: {iso: string, text: string}}} InfoPage
  */
 
@@ -234,11 +236,12 @@ const howItWorks = {
   title: 'How Altiora works · Altiora',
   eyebrow: 'How it works',
   h1: 'How Altiora works',
-  updated: { iso: '2026-12-23', text: '23 December 2026' },
+  updated: { iso: '2026-12-24', text: '24 December 2026' },
   intro: 'Where Altiora’s entry requirements come from, what the labels next to them mean, and how its own suggestions differ from a university’s requirements.',
   description: 'Where Altiora’s requirements come from, what verified, partly verified and not verified mean, and how its suggestions differ from requirements.',
   sections: [
-    { head: 'Where the requirements come from', id: 'sources',
+    { head: 'Where the requirements come from', id: 'sources', more: 'How a requirement is recorded',
+      lead: p('From official pages only. If Altiora hasn’t checked a requirement, it shows no value and points you to the university’s page.'),
       // Audit: requirement-records.js (one record per course × category of the
       // current cycle); npm run validate: checked records need a source URL and
       // date; source hosts must be in data/requirements/source-hosts.json;
@@ -253,7 +256,8 @@ const howItWorks = {
         '<strong>Not applicable:</strong> the university’s page was checked and this qualification is not a way into the course.',
       ]) +
         p('Altiora never shows “Verified” without a link to the source and the date it was checked. Requirements change every year, so always confirm them on the university’s own page before you apply.') },
-    { head: 'How your subjects are compared', id: 'matching',
+    { head: 'How your subjects are compared', id: 'matching', more: 'What is compared, and what the colours mean',
+      lead: p('Altiora compares your subjects and predicted grades with each course’s published requirements, and says how sure it is. A good fit is not an offer. Altiora never tells you how likely you are to get one.'),
       // Audit: course-assessment.js (assess), fed by target-comparison.js. main.js
       // assessmentFor() is the only caller, so every page says the same thing.
       body: p('Altiora reads each course in the same way on every page. It looks at four things separately:') +
@@ -272,7 +276,8 @@ const howItWorks = {
           '<strong>Red:</strong> the course requires a subject you don’t take, and that was checked for your entry year.',
         ]) +
         p('Green is not an offer and amber is not a no. Altiora never tells you how likely you are to get an offer. Only universities make admissions decisions.') },
-    { head: 'How your targets are compared', id: 'comparison',
+    { head: 'How your targets are compared', id: 'comparison', more: 'What met, not met and at risk mean',
+      lead: p('Each course you save is also compared one requirement at a time, with a link to the source of each.'),
       // Audit: target-comparison.js (compareTarget) and grade-scales.js (RULES).
       body: p('On your Shortlist, each target course also shows your profile against that course’s <strong>verified</strong> requirements, one requirement at a time. Each line links to the requirement it refers to and to its source, and says one of four things:') +
         list([
@@ -282,7 +287,8 @@ const howItWorks = {
           '<strong>Insufficient data:</strong> your profile does not hold what is needed to compare, for example no predicted grades, no plan for a test, or IB Higher Level grades.',
         ]) +
         p('A-Level grades are compared grade by grade, best against best. IB predictions are compared as a points total. A partly verified requirement is compared too, but it is listed separately and says “looks met” or “looks not met”. A requirement that is not verified, or that is stated only in words, is listed without a comparison so you can read it on the source. The comparison is a fact about grades and subjects, never a prediction of an offer.') },
-    { head: 'Where deadlines come from', id: 'deadlines',
+    { head: 'Where deadlines come from', id: 'deadlines', more: 'Official dates, your dates and your calendar',
+      lead: p('Every date says whether it is official or one you added. Official dates show only for courses you’ve saved and your own entry year. Always confirm them on the official page.'),
       // Audit: data/deadlines/2027.js, deadlines.js (buildDeadlines), scripts/lib/validate-deadlines.mjs.
       body: p('Home and My plan show two kinds of fixed date and always say which is which:') +
         list([
@@ -292,7 +298,8 @@ const howItWorks = {
         p('Official dates show only for courses you have saved and only for your own entry year. If Altiora has no verified date for your entry year, it says so and links to the official page. It can tell you the date a course had the year before, always named as that year’s, so you know when to look. It never shows that as your deadline. The windows in the Applying checklist are typical times of year, so they are never put in your calendar.') +
         p('The SAT and ACT run several times a year, so you choose the date. Altiora lists the dates College Board and ACT publish. When they mark a later date as anticipated or projected, Altiora says it is expected and not official. ACT’s dates here are for countries outside the US.') +
         p('The calendar file holds the upcoming dates you choose, and preparation steps only if you add them, marked “Suggested”. The title of each event says whether it is an official date, one you added or a suggestion. The file is a copy of your plan on that day, not a live subscription. Altiora cannot change your calendar or send reminders while you are away: your own calendar does that. If a date changes, download the file again and open it in the same calendar, and it updates the events you already have. Dates can change, so always confirm them on the official page.') },
-    { head: 'How your weekly plan is made', id: 'weekly-plan',
+    { head: 'How your weekly plan is made', id: 'weekly-plan', more: 'How steps are chosen, moved and finished',
+      lead: p('Home shows one step to do first, chosen by fixed rules, not AI. The same details always give the same steps, and your own changes come first.'),
       // Audit: counsel.js (RULES, advise), lifecycle.js (build), roadmap.js (RULES, build, risks), outcomes.js, timeline.js (RULES, schedule, reconcile, workBack), checkin.js (RULES).
       body: p('Home answers two questions: where are you on the way to university, and what should you do next? The first part gives your year, your next milestone and a few words for each area that applies to you, such as “Two ambitious courses saved”. Those words come from what you recorded and from the calendar. They are never a score. The second part shows one step to do first and up to two more, from fixed rules, not AI. The same details always give the same steps.') +
         p('Altiora looks at your grades and marks, tests, subjects, saved courses, projects and dates. Each possible step gets an order score: three times how much it matters, twice how soon it matters, plus a little for helping more than one goal, opening the way to other steps, being quick, and matching what you came for. A step you’ve left unopened for eight weeks or more moves down. “Why this, and how sure?” shows the numbers. They only sort the list. They are not a grade or a chance.') +
@@ -316,7 +323,8 @@ const howItWorks = {
     { head: 'Suggestions are not requirements', id: 'suggestions',
       body: p('Some of what Altiora shows is its own guidance: weekly steps and plans, subjects that may be useful, field guides, subject plans, timelines and feedback on your personal statement. Each of these is labelled <strong>Recommendation, not a requirement</strong>.') +
         p('A suggestion is general guidance. Where it mentions a requirement, the requirement comes from the checked records above. A suggestion is never a university’s rule, and you can ignore it.') },
-    { head: 'Sharing a copy, and suggested changes', id: 'sharing',
+    { head: 'Sharing a copy, and suggested changes', id: 'sharing', more: 'What can be shared and changed',
+      lead: p('You choose what goes into a copy, and nothing in your plan changes until you accept it.'),
       // Audit: context-schema.js (CONTEXT, PROPOSAL), shared-context.js, proposals.js, main.js applyProposal.
       body: p('From Your profile you can make a copy of parts of your plan, and review changes someone suggests. Both use open file formats that any person or tool can read and write. Altiora is not connected to any AI assistant.') +
         list([
@@ -340,6 +348,7 @@ export const INFO_PAGE_CONTENT = [privacy, terms, accessibility, howItWorks];
  * @param {{pieces: ReturnType<typeof import('./site-pages.mjs').appPieces>, pagesCssV: string}} env
  */
 export function infoPageHtml(page, env) {
+  if (NEW_LOOK.has(page.file)) return infoHtml(page, page.updated ?? LAST_UPDATED, { ...env, generator: GENERATOR, source: SOURCE });
   const sections = page.sections.map((s, i) =>
     `      <section class="fo-section"${s.id ? ` id="${esc(s.id)}"` : ''}><h2 class="fo-section__head ${ACCENTS[i % ACCENTS.length]}">${esc(s.head)}</h2>${s.body}</section>`).join('\n');
   const body = `      <header class="fo__header">

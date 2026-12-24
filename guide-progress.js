@@ -500,17 +500,17 @@
   G.acts.entry = id => { AltioraState.setEntryYear(id === 'unsure' ? 'unsure' : Number(id)); showWorkspaceHome(); window.scrollTo(0, 0); };
   G.acts['go-entry'] = () => { G.showEntry(); window.scrollTo(0, 0); };
 
-  /* ─── Profile: entry year and time (inserted by renderProfilePanel) ─── */
-  const oldSelect = (id, label, options, attrs = '') => `<label class="achv__label" for="${id}">${esc(label)}<div class="select-wrap"><select id="${id}" class="achv__select" ${attrs}>${options}</select></div></label>`;
-  G.profileTimeHtml = () => {
-    const c = planningContext(), p = c.profile, base = c.suggestedEntry ?? new Date().getFullYear() + 1, te = AltioraState.getState().targetEntry;
+  /* ─── Profile: entry year, reason and time (rows for renderProfilePanel, which passes how a row is drawn) ─── */
+  G.fields = { select, input, area };
+  G.profileTimeHtml = row => {
+    const c = planningContext(), p = c.profile, base = c.suggestedEntry ?? new Date().getFullYear() + 1, te = AltioraState.getState().targetEntry, a = p.availability ?? { minutes: null, blocks: [] };
     const years = [...new Set([base - 1, base, base + 1, base + 2, ...(p.entryYear ? [p.entryYear] : [])])].sort();
-    const list = years.map(y => ({ id: String(y), label: `${y}${y === c.suggestedEntry ? ' (suggested from your year group)' : ''}` })).concat([{ id: 'unsure', label: 'I’m not sure' }]);
-    return `<section class="applying-section" aria-labelledby="pfEntryHead"><h2 id="pfEntryHead" class="plan-keep__head">When you’d start</h2>
-      <div class="achv__form-row">${oldSelect('pfEntry', 'Entry year', opts(list, p.entryUnsure ? 'unsure' : String(c.entryYear ?? '')), 'data-g-change="entryYear"')}
-      ${oldSelect('pfReason', 'What you came to work out', opts(AltioraCounsel.REASONS.filter(r => !r.past || r.id === p.visitReason), p.visitReason ?? '', 'Not set'), 'data-g-change="visitReason"')}</div>
-      ${savedCourses().length ? G.fold('A different entry year for one course', `<p class="card-uni-note">For example, if one application is for after a gap year.</p><div class="achv__form-row">${savedCourses().map((x, i) => oldSelect(`pfTe${i}`, courseShortLabel(x), opts(years.map(y => ({ id: String(y), label: String(y) })), te[x.id] ? String(te[x.id]) : '', 'Same as above'), `data-g-change="targetEntry" data-id="${esc(x.id)}"`)).join('')}</div>`, 'data-entry-each') : ''}
-      ${G.fold('Time you have, and weeks off', G.availabilityHtml({ profile: p }, 'profile'), 'data-time')}</section>`;
+    const list = years.map(y => ({ id: String(y), label: `${y}${y === c.suggestedEntry ? ' (usual for your year group)' : ''}` })).concat([{ id: 'unsure', label: 'I’m not sure' }]);
+    const off = a.blocks.length, time = [a.minutes == null ? '' : a.minutes ? `${AltioraCheckIn.hours(a.minutes)} a week` : 'No time this week', off ? `${off} ${off === 1 ? 'break' : 'breaks'} planned` : ''].filter(Boolean).join(' · ');
+    return `${row('entry', 'Starting university', p.entryUnsure ? 'Not sure yet' : c.entryYear ? `${c.entryYear}` : '', `<div class="alt-fields">${select('pfEntry', 'Entry year', opts(list, p.entryUnsure ? 'unsure' : String(c.entryYear ?? '')), 'data-g-change="entryYear"')}
+      ${savedCourses().length ? G.more('A different entry year for one course', `<div class="alt-fields"><p class="alt-text">For example, if one application is for after a gap year.</p>${savedCourses().map((x, i) => select(`pfTe${i}`, courseShortLabel(x), opts(years.map(y => ({ id: String(y), label: String(y) })), te[x.id] ? String(te[x.id]) : '', 'Same as above'), `data-g-change="targetEntry" data-id="${esc(x.id)}"`)).join('')}</div>`, 'data-entry-each') : ''}</div>`)}
+      ${row('reason', 'What you’re here for', AltioraCounsel.REASONS.find(r => r.id === p.visitReason)?.label ?? '', `<div class="alt-fields">${select('pfReason', 'What would help most?', opts(AltioraCounsel.REASONS.filter(r => !r.past || r.id === p.visitReason), p.visitReason ?? '', 'Not set'), 'data-g-change="visitReason"')}</div>`)}
+      ${row('time', 'Time you have', time, G.availabilityHtml({ profile: p }, 'profile'))}`;
   };
   G.changes.entryYear = el => { AltioraState.setEntryYear(el.value === 'unsure' ? 'unsure' : Number(el.value)); };
   G.changes.visitReason = el => { AltioraState.setProfile({ visitReason: el.value || null }); };

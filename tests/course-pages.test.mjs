@@ -1,6 +1,7 @@
 // @ts-check
 // The generated course / university pages (scripts/lib/course-pages.mjs).
 import { test } from 'node:test';
+import { NEW_LOOK } from '../scripts/lib/public-pages.mjs';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-io.mjs';
@@ -36,7 +37,7 @@ test('a course gets a page only when a requirement has been checked', () => {
 });
 
 test('every course page embeds exactly the panel the app renders', () => {
-  for (const c of model.paged) {
+  for (const c of model.paged.filter(x => !NEW_LOOK.has(`courses/${x.id}.html`))) {   // the redesign's pages: public-pages.test.mjs
     const html = /** @type {string} */ (pages.courses.get(`${c.id}.html`));
     const panel = view.panelHtml({
       // The typed records, as the app's cards use them (main.js cardRequirementsHtml): each row carries its requirement id.
@@ -72,7 +73,7 @@ test('unsourced free text is never rendered', () => {
 });
 
 test('titles and canonical URLs are unique, and every internal link resolves', () => {
-  const titles = new Set(), files = new Set();
+  const titles = new Set(), files = new Set(['fields/index.html']);
   for (const [dir, map] of Object.entries(pages)) for (const f of map.keys()) files.add(`${dir}/${f}`);
   for (const f of Object.keys(fieldProfiles)) files.add(`fields/${f}.html`);
   for (const { file } of INFO_PAGES) files.add(file);

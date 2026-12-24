@@ -7,6 +7,7 @@
  *   All courses   search, filters and one row for each course
  *   Saved         the student's list, in their order
  *   Compare courses    the facts that differ, then the ones that don't
+ *   One course    how it compares with the student; where a public course page leads
  *
  * Every judgement about a course is course-assessment.js, asked through
  * assessmentFor() for the saved profile or assessorFor() for a trial one.
@@ -83,7 +84,7 @@ const AltioraDiscover = (() => {
 
   const chosen = new Set();   // the courses being compared
   const MOST = 4;
-  const saveBtn = c => { const on = S.isInShortlist(c.id); return `<button type="button" class="alt-action alt-action--quiet alt-action--small${on ? ' alt-action--on' : ''}" data-g="save" data-id="${esc(c.id)}" aria-pressed="${on}" aria-label="${on ? 'Saved' : 'Save'}: ${esc(courseShortLabel(c))}">${on ? 'Saved ✓' : 'Save'}</button>`; };
+  const saveBtn = (c, main = false) => { const on = S.isInShortlist(c.id); return `<button type="button" class="alt-action ${main ? `alt-action--main${on ? ' alt-action--quiet' : ''}` : 'alt-action--quiet alt-action--small'}${on ? ' alt-action--on' : ''}" data-g="save" data-id="${esc(c.id)}" aria-pressed="${on}" aria-label="${on ? 'Saved' : 'Save'}: ${esc(courseShortLabel(c))}">${on ? 'Saved ✓' : main ? 'Save this course' : 'Save'}</button>`; };
   const compareBtn = c => { const on = chosen.has(c.id); return `<button type="button" class="alt-action alt-action--plain alt-action--small${on ? ' alt-action--on' : ''}" data-g="pick" data-id="${esc(c.id)}" aria-pressed="${on}" aria-label="${on ? 'Comparing' : 'Compare'}: ${esc(courseShortLabel(c))}">${on ? 'Comparing ✓' : 'Compare'}</button>`; };
 
   /** One course, one row. The details are written when they are opened, or straight away for a saved course. */
@@ -104,6 +105,29 @@ const AltioraDiscover = (() => {
         <button type="button" class="alt-action alt-action--quiet alt-action--small" data-g="move-target" data-target-move="1" data-target-id="${esc(course.id)}" data-id="${esc(course.id)}" aria-label="Move down: ${esc(name)}"${place === last ? ' disabled' : ''}>Move down</button></div></div></details>` : ''}
     </li>`;
   }
+
+  /** One course on a page of its own: how it compares with the student, then what it asks for. */
+  let _course = '';
+  const courseId = () => _course, setCourse = id => { _course = id; };
+  function openCourse(id) { _course = id; switchMode('course'); top(); }
+  function renderCourse() {
+    const panel = $('panel-course'), c = byId(_course);
+    if (!panel) return;
+    if (!c) { panel.innerHTML = `<div class="alt-wide"><h1 class="alt-heading" tabindex="-1">Course not found</h1><div class="alt-answers">${button('all-courses', 'Find a course', { kind: 'main' })}</div></div>`; return; }
+    const a = assessmentFor(c), p = profile(), have = (p.subjects ?? []).length > 0, also = alsoNeeds(a), yours = mine(a), all = once(courses.filter(x => x.university === c.university)).length;
+    const facts = [['Asks for', asksFor(a)], ...(a.grades.offer && have ? [['You', yours || 'No predicted grades yet']] : []), ['Subjects', subjectFact(c, a)], ...(also.length ? [['Also needs', joinAnd(also)]] : [])];
+    panel.innerHTML = `<div class="alt-wide alt-one" data-one="${esc(c.id)}">
+      <header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(c.name)}</h1><p class="alt-text alt-lead">${esc(c.university)}, ${esc(COUNTRY_LABELS[c.country] ?? c.country)}</p></header>
+      ${have ? `<div class="alt-one__fit">${fitHtml(a)}</div>` : `<section class="alt-focus" aria-labelledby="oneAsk"><h2 class="alt-subheading" id="oneAsk">See how you compare</h2><p class="alt-text">${p.qualificationSystem ? 'Add your subjects and predicted grades.' : 'Choose your qualification, then your subjects.'}</p>${p.qualificationSystem ? button('one-edit', 'Add my subjects', { kind: 'main' }) : button('system', 'Choose my qualification', { kind: 'main' })}</section>`}
+      <dl class="alt-facts alt-facts--big">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${proofHtml(a)}
+      <div class="alt-answers alt-gap--small">${saveBtn(c, have)}${have ? button('one-edit', 'Change subjects or grades') : ''}</div>
+      <div class="alt-folds alt-gap--small alt-course">
+        <details class="alt-more" data-course-more="${esc(c.id)}"><summary>Requirements and sources</summary><div class="alt-more__body alt-inner"></div></details></div>
+      <div class="alt-answers alt-gap--small">${all > 1 ? link('one-university', `All ${all} courses at ${c.university}`, c.university) : ''}${link('field-courses', `More ${low(c.category)} courses`, c.category)}</div>
+      <p class="alt-meta alt-gap--small" data-not-offer>Meeting a course’s requirements isn’t the same as an offer. Check the university’s own page.</p>
+    </div>`;
+  }
+
   let _open = [];
   function fillDetails(d) {
     const body = d.querySelector('.alt-more__body'), c = byId(d.dataset.courseMore);
@@ -426,7 +450,8 @@ const AltioraDiscover = (() => {
     useInterests();
     profileLine();
     filterBar();
-    const words = searchWords(state.resultSearch), hits = words.length ? courses.filter(c => words.every(w => courseSearchText(c).includes(w))) : courses, wide = words.length > 0 && !filtered();
+    const words = searchWords(state.resultSearch), only = courses.find(c => c.university === state.resultSearch.trim())?.university,   // a university's whole name means that one, not every name it is part of
+      hits = only ? courses.filter(c => c.university === only) : words.length ? courses.filter(c => words.every(w => courseSearchText(c).includes(w))) : courses, wide = words.length > 0 && !filtered();
     const pool = once(wide ? hits : hits.filter(inFilter)), beyond = words.length ? once(hits).length - pool.length : 0, have = (profile().subjects ?? []).length, { f, where } = placeText();
     const sig = JSON.stringify([state.resultSearch, [...state.selectedCategories], state.countryFilter]);
     if (sig !== _seen) { more.clear(); _seen = sig; }
@@ -459,6 +484,8 @@ const AltioraDiscover = (() => {
   });
   /** Open the list on one field. @param {string} cat */
   function showField(cat) { _touched = true; state.countryFilter = 'All'; state.resultSearch = ''; if ($('resultSearchInput')) $('resultSearchInput').value = ''; state.selectedCategories = new Set([cat]); switchMode('check'); top(); }
+  /** Open the list on one university. @param {string} name */
+  function showUniversity(name) { _touched = true; state.countryFilter = 'All'; state.selectedCategories = new Set(); state.resultSearch = name; if ($('resultSearchInput')) $('resultSearchInput').value = name; switchMode('check'); top(); }
 
   /* ═══ Universities: saved ════════════════════════════════════ */
 
@@ -598,7 +625,7 @@ const AltioraDiscover = (() => {
       if (removing) { ($('panel-shortlist').querySelector('[data-remove-course]') ?? $('panel-shortlist').querySelector('h1'))?.focus({ preventScroll: true }); return; }
       if (state.mode === 'shortlist') { [...document.querySelectorAll(`#panel-shortlist [data-course="${CSS.escape(id)}"] button`)][0]?.focus({ preventScroll: true }); return; }
       const c = byId(id);
-      document.querySelectorAll(`[data-g="save"][data-id="${CSS.escape(id)}"]`).forEach(x => { x.outerHTML = saveBtn(c); });
+      document.querySelectorAll(`[data-g="save"][data-id="${CSS.escape(id)}"]`).forEach(x => { x.outerHTML = saveBtn(c, x.classList.contains('alt-action--main')); });
       document.querySelector(`#panel-${state.mode} [data-g="save"][data-id="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
       if (was) chosen.delete(id);
     },
@@ -612,6 +639,7 @@ const AltioraDiscover = (() => {
     },
     'pick-clear': () => { const ids = [...chosen]; chosen.clear(); _own = false; ids.forEach(id => document.querySelectorAll(`[data-g="pick"][data-id="${CSS.escape(id)}"]`).forEach(x => { x.outerHTML = compareBtn(byId(id)); })); tray(); document.querySelector(`#panel-${state.mode} h1`)?.focus({ preventScroll: true }); },
     system: () => askSystem(),
+    'one-edit': () => showSubjectOnboard({ then: 'course', grades: true, edit: (profile().subjects ?? []).length > 0 }), 'one-university': name => showUniversity(name),
     'copy-reqs': (id, b) => {
       const text = buildRequirementsText(byId(id)), done = () => { b.textContent = 'Copied ✓'; }, byHand = () => { if (legacyCopyText(text)) done(); else { showManualCopyBox(b.parentElement, text); showToast('Couldn’t copy. The text is selected below: press Ctrl+C, or ⌘C on a Mac.'); } };
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, byHand); else byHand();
@@ -636,9 +664,9 @@ const AltioraDiscover = (() => {
     $('resultSearchInput')?.addEventListener('input', e => { state.resultSearch = e.target.value; renderCourses(); });
     $('uniSearch')?.addEventListener('submit', e => { e.preventDefault(); $('resultSummary')?.scrollIntoView({ block: 'nearest' }); });
   }
-  const views = { strengths: renderExplore, plan: renderSubjects, whatif: renderGrades, check: renderCourses, shortlist: renderSaved, compare: renderCompare };
+  const views = { strengths: renderExplore, plan: renderSubjects, whatif: renderGrades, check: renderCourses, shortlist: renderSaved, compare: renderCompare, course: renderCourse };
   function render(mode) { tray(); if (mode === 'field-overview' && _field) renderField(_field); else views[mode]?.(); }
   // The profile changed: trial grades and subjects start again from what is saved.
   function forget() { cs = null; tg = null; }
-  return { init, render, renderField, renderCourses, compareCourses, showField, edit, forget, fit, fitHtml, proof, setFilterTouched: v => { _touched = v; } };
+  return { init, render, renderField, renderCourses, compareCourses, showField, showUniversity, openCourse, setCourse, courseId, edit, forget, fit, fitHtml, proof, setFilterTouched: v => { _touched = v; } };
 })();

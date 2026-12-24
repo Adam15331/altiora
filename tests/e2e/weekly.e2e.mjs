@@ -278,7 +278,7 @@ test('a new entry year: old dates stay in history, and nothing from another year
   await p.click('[data-g="view"][data-id="all"]');
   assert.ok(await p.locator('[data-agenda] [data-source-type="official"]').count() >= 1);
   await go(p, 'profile');
-  await p.selectOption('#pfEntry', '2028');
+  await (await unfold(p.locator('#pfEntry'))).selectOption('2028');
   await p.locator('#changeNote:not(.hidden)').waitFor();
   await go(p, 'plan');
   await p.click('[data-g="view"][data-id="all"]');

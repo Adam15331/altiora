@@ -29,6 +29,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { footerHtml, socialImageTags, pageShell, appPieces, fileHash, cspMeta } from './lib/site-pages.mjs';
 import { writeSitemap } from './lib/sitemap.mjs';
+import { loadConfig, loadCourses, loadCycle } from './lib/requirements-io.mjs';
+import { buildModel } from './lib/course-pages.mjs';
+import { NEW_LOOK, fieldHtml } from './lib/public-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -184,10 +187,12 @@ ${socialImageTags()}
 
 /* ── Build everything in memory first; write only when all pages built ── */
 const keys = Object.keys(fieldProfiles);
+const config = loadConfig();
+const model = buildModel({ courses: loadCourses(), cycle: loadCycle(config.currentCycle), config, fieldProfiles });
 const pages = new Map();
 for (const key of keys) {
   assertShape(key, fieldProfiles[key]);
-  pages.set(key, pageHtml(key, fieldProfiles[key]));
+  pages.set(key, NEW_LOOK.has(`fields/${key}.html`) ? fieldHtml(key, fieldProfiles[key], fieldProfiles, model, describe(fieldProfiles[key]), { pieces: appPieces(), pagesCssV: '' }) : pageHtml(key, fieldProfiles[key]));
 }
 
 /* ── fields/index.html: every field guide ───────────────────────── */

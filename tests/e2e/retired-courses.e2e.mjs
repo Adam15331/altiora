@@ -63,7 +63,7 @@ test('two retired ids, one course, one made-up id: one count everywhere, a notic
   const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#panel-profile [data-plan-restore]')]);
   await chooser.setFiles(planFile);
   await p.locator('#planDialog[open]').waitFor();
-  const row = p.locator('#planDialog .plan-dialog__list div', { hasText: 'Shortlist' });
+  const row = p.locator('#planDialog .alt-dialog__list div', { hasText: 'Shortlist' });
   assert.equal((await row.locator('dd').innerText()).trim(), '3 courses (2 no longer available)');
   await p.click('#planDialog [data-plan-cancel]');
 
