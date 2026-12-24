@@ -1489,76 +1489,18 @@ function rerenderCurrentView() {
  * The page opens with the single most consequential fact about the
  * application (the shortlist's balance), then the work. Tasks are
  * DERIVED from the saved shortlist; ids are stable and meaning-derived
- * ("test-reg:ESAT+TMUA+TARA"), so ticks survive shortlist edits.
+ * ("test-reg:ESAT"), so ticks survive shortlist edits.
  *
- * Timing is always a TYPICAL WINDOW from the verified admissionTestInfo
- * layer — never a hardcoded calendar date. Now/Soon/Later buckets are
- * computed from those windows' months against today's month, so the
- * grouping stays correct as the cycle turns without any date literals.
+ * What a test's line says comes from lifecycle.js: official dates where
+ * Altiora has them, otherwise the usual months, which are never called
+ * a deadline or a closed door.
  *
  * Deliberately NOT here: any instruction to drop or swap a specific
  * course, any quantified "effort saved", any invented score target.
  * The load is stated; the choice is the student's.
  * ═══════════════════════════════════════════════════════════════ */
 
-const MONTH_NAMES = ['january','february','march','april','may','june',
-                     'july','august','september','october','november','december'];
-
-// First month named in a window string → 1-12, or null. Reads the EXISTING
-// verified window prose; invents nothing.
-function firstMonthIn(str) {
-  const m = String(str ?? '').toLowerCase().match(
-    /\b(january|february|march|april|may|june|july|august|september|october|november|december)\b/);
-  return m ? MONTH_NAMES.indexOf(m[1]) + 1 : null;
-}
-
-// Cycle-relative urgency bucket: 0 Now · 1 Soon · 2 Later. A window that
-// opened in the last few months counts as Now (it is open, act on it).
-function cycleBucket(cycleMonth, nowMonth) {
-  if (cycleMonth == null) return 2;
-  const off = (cycleMonth - nowMonth + 12) % 12;
-  if (off >= 9 || off <= 1) return 0;
-  if (off <= 4) return 1;
-  return 2;
-}
-const BUCKET_LABELS = ['Now', 'Soon', 'Later'];
-
 const testInfoFor = t => (typeof admissionTestInfo !== 'undefined') ? admissionTestInfo[t] : null;
-
-// Tests that share a registration body AND the same opening month are ONE
-// action, not N near-identical rows. Grouping key is derived from the data
-// (provider or official host + regOpensMonth), never hand-listed.
-function groupedTests(tests) {
-  const groups = new Map();
-  tests.forEach(t => {
-    const i = testInfoFor(t);
-    let host = '';
-    try { host = i ? new URL(i.officialUrl).hostname : ''; } catch (_) { host = ''; }
-    const key = `${i?.provider ?? host}|${i?.regOpensMonth ?? 'x'}`;
-    groups.set(key, [...(groups.get(key) ?? []), t]);
-  });
-  return [...groups.values()]
-    .map(members => members.slice().sort())
-    .sort((a, b) => (testInfoFor(a[0])?.regOpensMonth ?? 98) - (testInfoFor(b[0])?.regOpensMonth ?? 98)
-      || a[0].localeCompare(b[0]));
-}
-
-// The shared window sentence for a group, naming any member that differs
-// rather than flattening the difference away.
-function sharedWindowText(members, key) {
-  const vals = members.map(t => [t, testInfoFor(t)?.[key]]).filter(([, v]) => v);
-  if (!vals.length) return null;
-  const uniq = [...new Set(vals.map(([, v]) => v))];
-  if (uniq.length === 1) return uniq[0];
-  const base = uniq.slice().sort((a, b) => a.length - b.length)[0];
-  const extras = vals.filter(([, v]) => v !== base).map(([t, v]) => {
-    const name = testInfoFor(t)?.name ?? t;
-    // Only the part that differs — no repeating the shared sentence.
-    const extra = v.startsWith(base) ? v.slice(base.length).replace(/^[\s.,;·—-]+/, '') : v;
-    return `${name} also: ${extra}`;
-  });
-  return `${base} (${extras.join('; ')})`;
-}
 
 /* ─── Why a test is on the list ────────────────────────────────
  * Four strands, all either the student's OWN data or transcribed from the
@@ -1571,12 +1513,15 @@ function sharedWindowText(members, key) {
  * ─────────────────────────────────────────────────────────────── */
 
 // A compact, recognisable course label: "Oxford Engineering Science".
-function courseShortLabel(c) {
-  const uni = String(c.university || '')
+function shortUniversity(c) {
+  return String(c.university || '')
     .replace(/^(The\s+)?University of\s+/i, '')
     .replace(/\s+University$/i, '')
     .replace(/^Imperial College London$/i, 'Imperial')
     .replace(/^London School of Economics.*$/i, 'LSE');
+}
+function courseShortLabel(c) {
+  const uni = shortUniversity(c);
   // Drop the trailing degree designation — it adds length, not recognition.
   const name = String(c.name || '')
     .replace(/\s+\(?(B[A-Z][a-z]?|M[A-Z][a-z]{1,4}|LLB|MBChB|MBBS|BEng|MEng|BSc|MSci|BA)\b[\w/()]*\)?\s*$/,'')
@@ -1666,88 +1611,73 @@ function testLinks(members, opts = {}) {
   return out;
 }
 
-// Ordered task list for the current shortlist.
-function applyingTasks(savedCourses, opts = {}) {
-  const nowMonth = opts.nowMonth ?? (new Date().getMonth() + 1);
-  const tests = [...new Set(savedCourses.flatMap(c => Array.isArray(c.admissionTests) ? c.admissionTests : []))];
-  const groups = groupedTests(tests);
-  const tasks = [];
+/* Every line of the checklist, each in one of four places:
+ *   now    can be done today
+ *   ask    a date has gone by, and only the student knows what happened
+ *   ahead  not yet, with what to wait for
+ *   done   finished, or not needed
+ * A test is one line, which changes as registration opens, closes and is answered. What it says comes from
+ * lifecycle.js tests: the same record Home, My plan, the printed summary and shared copies read. */
+function applyingTasks(savedCourses, yrs) {
+  const preview = yrs != null && yrs >= 1, life = AltioraGuide.position().life, today = isoToday(), tasks = [];
+  const sent = AltioraState.getJourney().applications;
+  const codes = [...new Set([...savedCourses.flatMap(c => (Array.isArray(c.admissionTests) ? c.admissionTests : []).filter(t => !AltioraCounsel.testOver(sent[c.id], t))), ...Object.values(life.tests).filter(x => x.wanted).map(x => x.test)])]
+    .sort((a, b) => (testInfoFor(a)?.regOpensMonth ?? 98) - (testInfoFor(b)?.regOpensMonth ?? 98) || a.localeCompare(b));
 
-  // 1. Register — one task per shared-registration group.
-  groups.forEach(members => {
-    const infos = members.map(testInfoFor);
-    const names = members.map((t, i) => infos[i]?.name ?? t);
-    const win = sharedWindowText(members, 'typicalRegistrationWindow');
-    const provider = infos.find(i => i?.provider)?.provider;
-    const many = members.length > 1;
-    tasks.push({
-      id: `test-reg:${members.join('+')}`,
-      seq: 1, seqLabel: 'Register for tests',
-      cycleMonth: infos.find(i => i?.regOpensMonth)?.regOpensMonth ?? firstMonthIn(win),
-      label: many ? `Register for your admission tests (${names.join(', ')})`
-                  : `Register for ${names[0]}`,
-      detail: win
-        ? `${many ? 'One registration covers all of them' : 'Registration'}${provider && many ? ` via ${provider}` : ''} — ${win}. Typical window; confirm the exact dates.`
-        : 'Check the official site for this cycle’s registration window.',
-      short: win ? `Usually ${win}` : '',
-      needs:       testNeedsLine(members, savedCourses),
-      whatItIs:    testWhatLine(members),
-      consequence: testConsequenceLine(members),
-      links:       testLinks(members),
-      checkedInfos: infos,
-      liveEarly: true,   // registration opens before the application year
-    });
+  // 1. The tests.
+  codes.forEach(code => {
+    const info = testInfoFor(code), st = life.tests[code] ?? null, name = info?.name ?? st?.name ?? code;
+    const base = {
+      seq: 1, test: code, needs: testNeedsLine([code], savedCourses), whatItIs: testWhatLine([code]), checkedInfos: [info],
+      links: testLinks([code]).length ? testLinks([code]) : st?.link.url ? [{ url: st.link.url, label: 'Official site' }] : [],
+    };
+    const add = (id, place, label, short, more = {}) => tasks.push({ id: `${id}:${code}`, place, label, short, ...base, ...more });
+    // A test Altiora has no dates for at all: its own page is the only answer.
+    if (!st) { add('test-reg', preview ? 'ahead' : 'now', `Register for the ${name}`, info ? `Registration ${info.typicalRegistrationWindow}. Check the official page.` : 'Check the official page for dates.'); return; }
+    const left = st.closes ? AltioraDeadlines.daysBetween(today, st.closes) : null;
+    const register = { consequence: testConsequenceLine([code]), due: left != null && left <= APPLYING_SOON ? left : null };
+    if (st.unsure || ['ask', 'check'].includes(st.stage)) {
+      // The student said "not yet" and no date is confirmed: the official page has to say.
+      if (st.said === 'no') add('test-reg', 'now', `Check whether ${name} registration is still open`, st.line, { question: st.ask, change: true, check: st.link.url });
+      else add('test-ask', 'ask', st.ask.text, st.ask.why, { question: st.ask });
+    }
+    // Missed for some courses, or for all of them. Only the courses it affects are named.
+    if (st.stage === 'missed' || st.missedFor.length) add('test-late', 'now', `You missed the ${name}${st.some ? ` for ${joinNames(st.missedFor.map(c => c.name))}` : ''}`, st.gone, { late: AltioraGuide.lateStep(code), question: st.ask, change: true });
+    if (st.stage === 'open' || (st.some && st.stage === 'ask')) add('test-reg', 'now', `Register for the ${name}`, st.register, register);
+    if (st.stage === 'before') add('test-reg', 'ahead', `Register for the ${name}`, st.line);
+    if (st.stage === 'registered' && !st.unsure && !st.over) add('test-sit', st.sitFrom <= today ? 'now' : 'ahead', `Sit the ${name}`, st.line + (st.lost.length ? ` ${joinNames(st.lost.map(c => c.name))} asked for an earlier sitting.` : ''));
+    if (st.stage === 'later') add('test-sit', 'ahead', `Sit the ${name}`, st.line, { question: st.ask, change: true });
+    if (st.stage === 'taken') add('test-sit', 'done', `Sit the ${name}`, '');
+    if (st.stage === 'dropped') add('test-reg', 'done', `You don’t need the ${name}`, '', { question: st.ask, change: true });
   });
 
-  // 2. Sit — same grouping.
-  groups.forEach(members => {
-    const infos = members.map(testInfoFor);
-    const names = members.map((t, i) => infos[i]?.name ?? t);
-    const win = sharedWindowText(members, 'typicalTestWindow');
-    tasks.push({
-      id: `test-sit:${members.join('+')}`,
-      seq: 2, seqLabel: 'Sit the tests',
-      cycleMonth: firstMonthIn(win),
-      label: members.length > 1 ? `Sit your admission tests (${names.join(', ')})` : `Sit ${names[0]}`,
-      detail: win ? `Test ${win}. Typical window — registration closes before it.`
-                  : 'Check the official site for this cycle’s test window.',
-      short: win ? `Usually ${win}` : '',
-      needs:    testNeedsLine(members, savedCourses),
-      whatItIs: testWhatLine(members),
-      // The missed-deadline consequence belongs to registration, not sitting.
-      links:    testLinks(members, { prepOnly: true }),
-      checkedInfos: infos,
-    });
-  });
-
-  // 3. The application itself.
+  // 2. The application itself.
   const entryCount = (typeof AltioraState !== 'undefined') ? AltioraState.getAchievements().length : 0;
   tasks.push({
-    id: 'app:grades', seq: 3, seqLabel: 'Your application', cycleMonth: null,
+    id: 'app:grades', seq: 3,
     label: 'Confirm your predicted grades with your school',
     detail: 'What your school submits is what universities see — check it matches what you entered here.',
     link: null,
   });
   tasks.push({
-    id: 'app:statement', seq: 3, seqLabel: 'Your application', cycleMonth: null,
+    id: 'app:statement', seq: 3,
     label: 'Draft your personal statement',
     // Factual state of the story bank — no quota, no readiness score.
     detail: entryCount
       ? `You have ${entryCount} story ${entryCount === 1 ? 'entry' : 'entries'} to draw on.`
-      : 'Your story bank is empty — add a few entries first, they’re the raw material.',
+      : 'Start by adding a few things you’ve done.',
     link: null,
     action: { mode: 'story', label: entryCount ? 'Open your story' : 'Start your story' },
-    liveEarly: true,   // story-building is genuinely live in any year
   });
   tasks.push({
-    id: 'app:references', seq: 3, seqLabel: 'Your application', cycleMonth: null,
+    id: 'app:references', seq: 3,
     label: 'Ask for your reference',
     detail: 'Referees need notice. Ask early rather than in the week the form closes.',
     link: null,
   });
 
-  // 4. Deadlines, per country actually on the list. Month-level SHAPES only,
-  // each ending in confirm-officially.
+  // 3. Deadlines, for each country with a course Altiora has no confirmed date for. Month-level SHAPES only,
+  // each ending in confirm-officially. A course with a confirmed date shows it on its own line.
   const DEADLINE_SHAPE = {
     UK: 'Medicine, dentistry, veterinary and Oxford/Cambridge courses typically close in mid-October; most other UK courses in mid-January. Both shift year to year — confirm the exact date on UCAS and each course page.',
     US: 'Many early-application deadlines (early action/decision) typically fall around early November, with regular decision later. Every university sets its own — confirm on each admissions page.',
@@ -1756,63 +1686,37 @@ function applyingTasks(savedCourses, opts = {}) {
     HK: 'Application windows are set per university, with separate local and international routes. Confirm on each admissions page.',
   };
   const DEADLINE_ORDER = { UK: 0, US: 1 };
-  const countries = [...new Set(savedCourses.map(c => c.country))]
+  const open = savedCourses.filter(c => { const x = life.closing?.[c.id]; return !x?.next && !x?.last; });
+  const countries = [...new Set(open.map(c => c.country))]
     .sort((a, b) => (DEADLINE_ORDER[a] ?? 8) - (DEADLINE_ORDER[b] ?? 8)
       || (COUNTRY_LABELS[a] ?? a).localeCompare(COUNTRY_LABELS[b] ?? b));
   countries.forEach(k => {
-    const label = COUNTRY_LABELS[k] ?? k;
-    const shape = DEADLINE_SHAPE[k] ?? 'Each university sets its own dates — confirm on every course page on your list.';
+    const label = COUNTRY_LABELS[k] ?? k, many = open.filter(c => c.country === k).length !== 1;
     tasks.push({
-      id: `deadline:${k}`, seq: 4, seqLabel: 'Deadlines',
-      cycleMonth: firstMonthIn(shape),   // read back from the same sentence
-      label: `Confirm exact deadlines for your ${label} course${savedCourses.filter(c => c.country === k).length === 1 ? '' : 's'} on official pages`,
-      detail: shape,
-      link: null,
+      id: `deadline:${k}`, seq: 4,
+      label: `Find the closing date${many ? 's' : ''} for your ${label} course${many ? 's' : ''}`,
+      detail: DEADLINE_SHAPE[k] ?? 'Each university sets its own dates — confirm on every course page on your list.',
     });
   });
 
-  // The generic application tasks have no window of their own; they belong
-  // with the earliest deadline on the list.
-  const earliestDeadline = tasks.filter(t => t.seq === 4 && t.cycleMonth != null)
-    .reduce((m, t) => (m == null ? t.cycleMonth : Math.min(m, t.cycleMonth)), null);
-  tasks.forEach(t => { if (t.seq === 3 && t.cycleMonth == null) t.cycleMonth = earliestDeadline; });
-
-  tasks.forEach(t => { t.bucket = cycleBucket(t.cycleMonth, nowMonth); });
+  // What the student ticked or recorded is done, wherever it was. In a preview only the story can start early.
+  tasks.forEach(t => {
+    if (!t.question && AltioraGuide.checklistDone(t.id)) t.place = 'done';
+    t.place ??= preview && t.id !== 'app:statement' ? 'ahead' : 'now';
+  });
   return tasks;
 }
-
-// The Applying checklist for this student: every task, minus tests sat after
-// offers (afterOffersOnly — STEP) for a student who applies later. The ONE
-// list both the checklist and the test-load line are derived from.
-function applyingChecklistTasks(savedCourses, yrs) {
-  const preview = yrs != null && yrs >= 1;
-  return applyingTasks(savedCourses).filter(t => !(preview && afterOffersOnly(t)));
-}
-
-// Distinct admission tests in that checklist (from its registration tasks).
-function checklistTestCodes(tasks) {
-  return [...new Set(tasks.filter(t => t.id.startsWith('test-reg:')).flatMap(t => t.id.slice('test-reg:'.length).split('+')))];
-}
-
-// One factual load observation. States the load; never recommends dropping
-// or swapping a course, never quantifies effort saved.
-function testLoadNoteHtml(tasks) {
-  const n = checklistTestCodes(tasks).length;
-  if (n < 2) return '';
-  const text = n >= 3
-    ? `Your list needs ${n} different admission tests — that's a heavy prep load alongside term-time study.`
-    : `Your list needs ${n} different admission tests — each has its own format and preparation.`;
-  return `<p class="alt-text">${esc(text)}</p>`;
-}
+const APPLYING_SOON = 21;   // days: a confirmed closing date this near is marked as urgent
+const joinNames = l => (l.length < 2 ? (l[0] ?? '') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
 
 // Where the applications are: how much of each stage is done, and the stage the student is in.
 // Counts of what they ticked and recorded, never a score.
 function applyingStages(tasks, yrs) {
-  const preview = yrs != null && yrs >= 1, live = tasks.filter(t => t.seq < 4 && applyingTaskIsLive(t, yrs));
+  const preview = yrs != null && yrs >= 1, live = tasks.filter(t => t.seq < 4 && t.id.slice(0, 9) !== 'test-late');
   const apps = Object.values(AltioraGuide.applications()).flat().filter(a => a.status !== 'not-applying'), sent = apps.filter(a => a.status === 'submitted');
   const count = (n, of) => ({ n, of, text: of ? `${n} of ${of}` : '' });
   const stages = [
-    { id: 'prepare', label: 'Prepare', ...count(live.filter(t => AltioraGuide.checklistDone(t.id)).length, live.length) },
+    { id: 'prepare', label: 'Prepare', ...count(live.filter(t => t.place === 'done').length, live.length) },
     { id: 'send', label: 'Send', ...count(sent.length, apps.length) },
     { id: 'decide', label: 'Decisions', ...count(sent.filter(a => a.decision).length, sent.length) },
     { id: 'enrol', label: 'Enrol', ...count(apps.filter(a => a.reply === 'accepted').length ? 1 : 0, sent.some(a => ['offer', 'conditional'].includes(a.decision)) ? 1 : 0) },
@@ -1823,49 +1727,37 @@ function applyingStages(tasks, yrs) {
   return { stages, now, preview };
 }
 function applyingPathHtml({ stages, now, preview }) {
-  return stages.map((x, i) => `<li${i === now ? ' aria-current="step"' : ''} style="--w:${x.of ? Math.round((100 * x.n) / x.of) : 0}%"><strong>${x.label}</strong><span class="alt-meta">${i === 0 || !preview ? x.text || (i === 3 ? 'After offers' : 'Not yet') : 'Later'}</span></li>`).join('');
+  return stages.map((x, i) => `<li${i === now ? ' aria-current="step"' : ''}${i < now ? ' data-over' : ''}><strong>${x.label}</strong><span class="alt-meta">${i === 0 || !preview ? x.text || 'Later' : 'Later'}</span></li>`).join('');
 }
 
-// Direct projection of state → the checklist DOM. Preparing first, then what goes with sending.
-function renderApplyingChecklist() {
-  const host = $('applyingChecklist'), later = $('applyingDeadlines');
-  if (!host || !later) return;
-  const yrs = studentYears(), preview = yrs != null && yrs >= 1;
-  // Tests sat after offers (afterOffersOnly — STEP) belong to the
-  // application year: a student who applies later doesn't see them yet.
-  const tasks = applyingChecklistTasks(savedCourses(), yrs), path = document.querySelector('[data-path]');
-  if (path) path.innerHTML = applyingPathHtml(applyingStages(tasks, yrs));
-  const open = new Set([...document.querySelectorAll('#panel-applying [data-app-more][open]')].map(d => d.dataset.appMore));
-  // In a preview the order they happen matters; in the application year, what is due first.
-  const order = preview ? (a, b) => a.seq - b.seq : (a, b) => a.bucket - b.bucket || a.seq - b.seq;
-  const draw = (el, list) => { el.innerHTML = list.sort(order).map(t => applyingTaskHtml(t, applyingTaskIsLive(t, yrs), { preview, open: open.has(t.id) })).join(''); };
-  draw(host, tasks.filter(t => t.seq < 4));
-  draw(later, tasks.filter(t => t.seq === 4));
+// The lines of the checklist by what the student can do with them: what only they can answer, what else is open today,
+// what is coming, and what is finished. The step already at the top of the page isn't repeated.
+function applyingListsHtml(tasks, { top = '', open = new Set() } = {}) {
+  const at = place => tasks.filter(t => t.place === place && t.id !== top).sort((a, b) => (a.due ?? 999) - (b.due ?? 999));
+  const list = (l, id) => `<ul class="alt-apps" data-app-list="${id}">${l.map(t => applyingTaskHtml(t, open)).join('')}</ul>`;
+  const part = (l, id, title) => (l.length ? `<h3 class="alt-part__sub" id="apps-${id}">${title}</h3>${list(l, id)}` : '');
+  const ask = at('ask'), now = at('now'), ahead = at('ahead'), done = at('done');
+  return part(ask, 'ask', 'Tell Altiora') + part(now, 'now', top ? 'You can also do' : 'You can do now') + part(ahead, 'ahead', 'Coming up')
+    + (done.length ? `<details class="alt-more" data-app-more="done"${open.has('done') ? ' open' : ''}><summary>Done (${done.length})</summary><div class="alt-more__body">${list(done, 'done')}</div></details>` : '');
 }
 
-// Is a task actionable for this student now? In the application year every
-// task is; in a preview year only the genuinely early ones (registration for
-// a Year-12-equivalent student, and story-building). Shared by Applying and
-// My plan so the two can never disagree.
-function applyingTaskIsLive(t, yrs) {
-  const preview = yrs != null && yrs >= 1;
-  return !preview || (!!t.liveEarly && (t.id.startsWith('test-reg:') ? yrs === 1 : true));
-}
-
-// One line of the checklist. Live items are tickable (the delegated [data-app-task] handler saves the tick);
-// the rest of a preview has no circle to tick, so what is coming never looks like something to do today.
-function applyingTaskHtml(t, live, { preview = false, open = false } = {}) {
-  const done = live && AltioraGuide.checklistDone(t.id);   // the same record as My plan and Your profile
-  const now = live && !done && !preview && t.bucket < 2 ? BUCKET_LABELS[t.bucket] : '';
-  const words = `<span><span class="alt-row__title">${esc(t.label)}</span>${t.short ? `<span class="alt-meta">${esc(t.short)}</span>` : ''}</span>`;
+// One line. What can be done has a circle to tick; what is coming has none, so it never looks like something to do today.
+function applyingTaskHtml(t, open) {
+  const done = t.place === 'done', tick = !t.question && !t.late && (done || t.place === 'now'), by = `app-${t.id.replace(/\W/g, '-')}`;
+  const due = t.due == null ? '' : `<span class="alt-due">${t.due === 0 ? 'Closes today' : t.due === 1 ? 'Closes tomorrow' : `Closes in ${t.due} days`}</span>`;
+  const words = `<span><span class="alt-row__title" id="${by}">${esc(t.label)}</span>${due}${(t.short || t.action) && !done ? `<span class="alt-meta">${esc(t.short || t.detail)}</span>` : ''}</span>`;
   const links = (t.links || []).map(l => `<a class="alt-link alt-link--tap" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}</a>`).join('');
-  const more = [t.detail, t.whatItIs, t.needs, t.consequence].filter(Boolean).map(x => `<p class="alt-text">${esc(x)}</p>`).join('')
-    + (t.checkedInfos ? `<p class="reqs__meta">${testInfoCheckedHtml(t.checkedInfos)}${testTaskSourcesHtml(t)}</p>` : '') + (links ? `<div class="alt-row__acts">${links}</div>` : '');
+  const more = [t.action ? '' : t.detail, t.whatItIs, t.needs, t.consequence].filter(Boolean).map(x => `<p class="alt-text">${esc(x)}</p>`).join('')
+    + (t.checkedInfos?.some(Boolean) ? `<p class="reqs__meta">${testInfoCheckedHtml(t.checkedInfos)}${testTaskSourcesHtml(t)}</p>` : '') + (links ? `<div class="alt-row__acts">${links}</div>` : '');
+  const fold = (id, title, body) => `<details class="alt-more alt-more--small" data-app-more="${esc(id)}"${open.has(id) ? ' open' : ''}><summary>${title}<span class="alt-sr">: ${esc(t.label)}</span></summary><div class="alt-more__body">${body}</div></details>`;
+  const answers = t.question ? AltioraGuide.answersHtml(t.question, by) : '';
   return `<li class="alt-app${done ? ' alt-app--done' : ''}" data-app-row="${esc(t.id)}">
-      ${live ? `<label class="alt-check"><input type="checkbox" data-app-task="${esc(t.id)}"${done ? ' checked' : ''}>${words}</label>` : `<div class="alt-check alt-check--later">${words}</div>`}
-      ${now ? `<span class="alt-app__now${t.bucket ? '' : ' alt-app__now--now'}">${now}</span>` : ''}
-      ${t.action && live && !done ? `<button type="button" class="alt-link alt-link--tap" data-app-go="${esc(t.action.mode)}">${esc(t.action.label)}</button>` : ''}
-      <details class="alt-more alt-more--small" data-app-more="${esc(t.id)}"${open ? ' open' : ''}><summary>Details<span class="alt-sr">: ${esc(t.label)}</span></summary><div class="alt-more__body">${more}</div></details></li>`;
+      ${tick ? `<label class="alt-check"><input type="checkbox" data-app-task="${esc(t.id)}"${done ? ' checked' : ''}>${words}</label>` : `<div class="alt-check alt-check--${t.place === 'ask' ? 'ask' : 'later'}">${words}</div>`}
+      ${t.check ? `<a class="alt-link alt-link--tap" href="${esc(t.check)}" target="_blank" rel="noopener noreferrer">Check the official site</a>` : ''}
+      ${t.late ? AltioraGuide.textLink('task', 'See my options', t.late, `See my options for the ${t.test}`) : ''}
+      ${t.action && !done ? `<button type="button" class="alt-link alt-link--tap" data-app-go="${esc(t.action.mode)}">${esc(t.action.label)}</button>` : ''}
+      ${t.question && !t.change ? answers : ''}
+      ${t.change ? fold(`${t.id}:change`, 'Change', answers) : more && !done ? fold(t.id, 'Details', more) : ''}</li>`;
 }
 
 /* ─── Deadlines and the calendar file ────────────────────────
@@ -1929,6 +1821,7 @@ function wireApplyingChecklist() {
     const box = e.target.closest?.('[data-app-task]');
     if (!box) return;
     AltioraGuide.tickChecklist(box.dataset.appTask, box.checked);
+    renderApplyingPanel();
     document.querySelector(`[data-app-task="${CSS.escape(box.dataset.appTask)}"]`)?.focus({ preventScroll: true });   // the list was drawn again
   });
   document.addEventListener('click', e => {
@@ -1955,42 +1848,29 @@ function renderApplyingPanel() {
     return;
   }
 
-  const yrs = studentYears(), tasks = applyingChecklistTasks(savedList, yrs), where = applyingStages(tasks, yrs), { now, preview } = where;
+  const yrs = studentYears(), tasks = applyingTasks(savedList, yrs), where = applyingStages(tasks, yrs), { now, preview } = where;
+  const open = new Set([...panel.querySelectorAll('[data-app-more][open]')].map(d => d.dataset.appMore));
+  const here = AltioraGuide.topHere(), top = tasks.find(t => AltioraGuide.isTop(here, t))?.id ?? '';
+  const of = seq => applyingListsHtml(tasks.filter(t => (t.seq < 4) === (seq < 4)), { top, open });
   const apps = AltioraGuide.applications(), rows = k => apps[k].map(a => AltioraGuide.applicationRow(a)).join('');
-  // The shape of the list, in the shared balance wording. No course surgery is suggested.
-  const bal = shortlistBalance(savedList), unis = new Set(savedList.map(c => c.university)).size;
-  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-  const shape = `<details class="alt-more" data-list-note><summary>${esc(bal.headline)}</summary><div class="alt-more__body">
-      <p class="alt-text">${esc(bal.advice)}</p>${testLoadNoteHtml(tasks)}${bal.lines.map(l => `<p class="alt-text">${esc(l)}</p>`).join('')}
-      <p class="alt-meta">${count(savedList.length, 'course', 'courses')}, ${count(unis, 'university', 'universities')}, in ${esc([...new Set(savedList.map(c => COUNTRY_LABELS[c.country] ?? c.country))].join(', '))}</p>
-      <button type="button" class="alt-link alt-link--tap" data-app-go="shortlist">See my saved courses</button><div class="alt-meta">${adviceLabelHtml()}</div></div></details>`;
   // A stage that is over is one line, still there to open.
   const part = (i, id, title, body, attrs = '') => (i < now ? `<details class="alt-more" data-stage="${id}"${attrs}><summary><span>${title}${where.stages[i].text ? ` <span class="alt-opt">(${where.stages[i].text.toLowerCase()})</span>` : ''}</span></summary><div class="alt-more__body">${body}</div></details>`
     : `<section class="alt-part" data-stage="${id}" aria-labelledby="stage-${id}"${attrs}><h2 class="alt-subheading" id="stage-${id}">${title}</h2>${body}</section>`);
   const parts = [
-    part(0, 'prepare', 'Prepare', `${preview ? `<p class="alt-text">You apply ${yrs === 1 ? 'next year' : `in ${yrs} years`}. Tick what you can do now. The rest is what’s coming.</p>` : ''}<ul class="alt-apps" id="applyingChecklist"></ul>`),
-    part(1, 'send', 'Send', `${apps.send.length ? `<ul class="alt-rows" data-applications>${rows('send')}</ul>` : ''}<ul class="alt-apps" id="applyingDeadlines"></ul><div class="alt-folds">${shape}</div>${AltioraGuide.act('go-plan', 'See my dates')}`),
+    part(0, 'prepare', 'Prepare', `${of(1)}`),
+    part(1, 'send', 'Send', `${apps.send.length ? `<ul class="alt-rows" data-applications>${rows('send')}</ul>` : ''}${of(4)}<p class="alt-row__acts">${AltioraGuide.textLink('go-plan', 'See my dates')}<button type="button" class="alt-link alt-link--tap" data-app-go="shortlist">See my saved courses</button></p>`),
     ...(apps.decide.length ? [part(2, 'decide', 'Decisions', `<ul class="alt-rows" data-applications>${rows('decide')}</ul>`)] : []),
     ...(apps.enrol.length ? [part(3, 'enrol', 'Enrol', `<ul class="alt-rows" data-applications>${rows('enrol')}</ul>${AltioraGuide.act('go-plan', 'See what’s left to do')}`)] : []),
     ...(apps.out.length ? [`<details class="alt-more" data-stage="out"><summary>Not applying (${apps.out.length})</summary><div class="alt-more__body"><ul class="alt-rows" data-applications>${rows('out')}</ul></div></details>`] : []),
   ];
-  const over = parts.slice(0, now), open = parts.slice(now);
+  const over = parts.slice(0, now), rest = parts.slice(now);
   panel.innerHTML = `
     <div class="alt-page alt-wide alt-plan">${head}
-      ${AltioraGuide.nextHereHtml('applying')}
-      <ol class="alt-path" data-path aria-label="Where your applications are"></ol>
-      ${open.join('')}${over.length ? `<div class="alt-folds">${over.join('')}</div>` : ''}
+      <ol class="alt-path" data-path aria-label="Where your applications are">${applyingPathHtml(where)}</ol>
+      ${AltioraGuide.topHereHtml(here)}
+      ${rest.join('')}${over.length ? `<div class="alt-folds">${over.join('')}</div>` : ''}
       <div class="alt-meta alt-basis"><p>Usual windows change each year. Check the official page.${apps.send.length + apps.decide.length + apps.enrol.length ? ' You record what you’ve sent and heard: Altiora can’t see your applications.' : ''}</p>${adviceLabelHtml()}</div>
     </div>`;
-  renderApplyingChecklist();
-}
-
-// A test sat AFTER offers (admissionTestInfo requiredStatus 'offer-condition',
-// e.g. STEP) belongs to the application year, so its window is not a
-// preview-year student's business this month.
-function afterOffersOnly(t) {
-  const m = /^test-(?:reg|sit):(.+)$/.exec(t.id);
-  return !!m && m[1].split('+').every(code => testInfoFor(code)?.requiredStatus === 'offer-condition');
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -2084,7 +1964,7 @@ function buildCounselorSummaryHtml() {
   }
 
   /* ── Admission tests across the shortlist (typical windows only) ── */
-  const testInfoFor = t => (typeof admissionTestInfo !== 'undefined') ? admissionTestInfo[t] : null;
+  const life = AltioraGuide.position().life;
   const tests = [...new Set(saved.flatMap(c => Array.isArray(c.admissionTests) ? c.admissionTests : []))]
     .sort((a, b) => (testInfoFor(a)?.regOpensMonth ?? 98) - (testInfoFor(b)?.regOpensMonth ?? 98) || a.localeCompare(b));
   // Optional marker — the SAME wording the course cards use, via the same
@@ -2101,10 +1981,10 @@ function buildCounselorSummaryHtml() {
         const shown = testOptionalEverywhere(t) ? `${label} optional — can lower the offer` : label;
         return `<li>
           <span class="cs-list__main">${esc(shown)}${i?.fullName ? `<span class="cs-list__sub">${esc(i.fullName)}</span>` : ''}</span>
-          <span class="cs-list__side"> ${esc(i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}${i ? ` ${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}` : ''}</span>
+          <span class="cs-list__side"> ${esc(life.tests[t] ? life.tests[t].say : i ? `registration ${i.typicalRegistrationWindow}` : 'check the official site')}${i ? ` ${testInfoCheckedHtml([i])}${testInfoSourceHtml(i)}` : ''}</span>
         </li>`;
       }).join('')}</ul>
-      <p class="cs-none">Typical windows — they shift year to year, so confirm on each test's official site.</p>`
+      <p class="cs-none">Confirm every date on the test's official site.</p>`
     : none(saved.length ? 'No admission tests across these courses.' : 'No courses saved, so no tests to list.');
 
   /* ── Story bank ── */
@@ -2867,7 +2747,7 @@ function statementSectionHtml() {
     // an UNSET year is us not knowing — saying "too early" there would be a
     // confident claim built on absent data.
     return `
-    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead">Your statement</h2>
+    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead" tabindex="-1">Your statement</h2>
       ${studentYears() == null
         ? '<p class="alt-text"><button type="button" class="alt-link alt-link--tap" data-stmt-open-profile>Set your year</button> to start drafting.</p>'
         : '<p class="alt-text">Drafting opens closer to application.</p>'}
@@ -2889,7 +2769,7 @@ function statementSectionHtml() {
     </details>`).join('');
 
   return `
-    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead">Your statement</h2>
+    <section class="alt-part" data-stmt data-stmt-sig="${esc(statementShapeSig())}" aria-labelledby="stmtHead"><h2 class="alt-subheading" id="stmtHead" tabindex="-1">Your statement</h2>
       <div class="alt-load"><span class="alt-parts alt-parts--wide" aria-hidden="true">${UCAS_STATEMENT.questions.map(q => `<span data-stmt-bar="${q.id}"></span>`).join('')}</span>
         <p class="alt-meta" data-stmt-total aria-live="polite"></p></div>
       <div data-stmt-empty class="hidden"></div>
@@ -4378,13 +4258,14 @@ function shortlistFactsHtml(saved) {
   // Registration windows for the tests on the list (static verified data).
   // Each window carries its official source; the line ends with the
   // oldest last-checked date among them.
+  const life = AltioraGuide.position().life;
   const regInfos = testEntries
     .map(([t]) => (typeof admissionTestInfo !== 'undefined') ? admissionTestInfo[t] : null)
     .filter(Boolean);
   const regBits = regInfos
-    .map(i => `${esc(i.name)} ${esc(i.regShort)}${testInfoSourceHtml(i)}`);
+    .map(i => `${esc(i.name)}: ${esc(life.tests[i.id] ? life.tests[i.id].say : i.regShort)}${testInfoSourceHtml(i)}`);
   const regLine = regBits.length
-    ? `<li><span class="shortlist-insight-label">Registration windows:</span> <span class="shortlist-reg-windows">${regBits.join(' · ')}</span> ${testInfoCheckedHtml(regInfos)}</li>`
+    ? `<li><span class="shortlist-insight-label">Test registration:</span> <span class="shortlist-reg-windows">${regBits.join(' · ')}</span> ${testInfoCheckedHtml(regInfos)}</li>`
     : '';
 
   // What the saved courses ask for — in the STUDENT'S system, honestly.
@@ -5164,7 +5045,7 @@ function ivPaintPrompt(prompts) {
   if (!host || !p) return;
   const done = prompts.filter(x => AltioraState.isInterviewPractised(x.key)).length;
   host.innerHTML = `<p class="alt-eyebrow">Question ${_ivAt + 1} of ${prompts.length}</p>
-      <h2 class="alt-subheading" id="ivNow" tabindex="-1">${ivPromptText(p)}</h2>
+      <h2 class="alt-subheading${(p.lines ?? []).join(' ').length > 70 ? ' alt-subheading--long' : ''}" id="ivNow" tabindex="-1">${ivPromptText(p)}</h2>
       <p class="alt-meta">${p.by ? `Published by ${esc(p.by)} ` : 'From your story '}${ivSourceHtml(p, 'alt-link')}</p>`;
   document.querySelector('[data-iv-tick]').innerHTML = `<label class="alt-check"><input type="checkbox" data-iv-practised="${esc(p.key)}"${AltioraState.isInterviewPractised(p.key) ? ' checked' : ''}><span class="alt-row__title">Practised</span></label>`;
   const bar = document.querySelector('[data-iv-progress]');
@@ -5197,14 +5078,14 @@ function renderInterviewPanel() {
   const course = options.find(c => c.id === _ivCourseId), v = courseInterview(course.id), prompts = ivPrompts(v);
   _ivAt = Math.max(0, prompts.findIndex(p => !AltioraState.isInterviewPractised(p.key)));
   const fold = (id, head, body) => `<details class="alt-more" data-iv-fold="${id}"><summary><h2>${esc(head)}</h2></summary><div class="alt-more__body">${body}</div></details>`;
-  const timer = `<div class="alt-clock"><p class="alt-clock__time" data-iv-clock role="timer" aria-label="Time remaining"></p><div><p class="alt-meta" data-iv-phase aria-live="polite"></p>
-        <p class="alt-meta">${v.timing ? `Timed as ${esc(v.timingRecord.university)} states` : esc(V.PLAIN_TIMER_LABEL)}</p></div></div>`;
-  const buttons = main => `<div class="alt-answers"><button type="button" class="alt-action${main ? ' alt-action--main' : ' alt-action--quiet'}" data-iv-timer-toggle>Start</button>${main && prompts.length > 1 ? '<button type="button" class="alt-action alt-action--light" data-iv-next>Next question</button>' : ''}<button type="button" class="alt-link alt-link--tap" data-iv-timer-reset hidden>Reset the timer</button></div>`;
-  page(`<header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(title)}</h1>
-        <p class="alt-text" data-iv-sub>${term ? `Practise for the ${esc(term)}. ` : ''}Questions come from the university and your own story.</p></header>
-      ${options.length > 1 ? `<label class="alt-pick alt-pick--course"><span>Course</span><span class="alt-pick__box"><select class="alt-field" data-iv-course>
-          ${options.map(c => `<option value="${esc(c.id)}"${c.id === course.id ? ' selected' : ''}>${esc(c.name)}, ${esc(c.university)}</option>`).join('')}</select></span></label>` : `<p class="alt-row__title alt-pick--course">${esc(course.name)}, ${esc(course.university)}</p>`}
-      ${prompts.length ? `<section class="alt-focus alt-ask-now" aria-labelledby="ivNow"><div data-iv-now></div>${timer}${buttons(true)}<div data-iv-tick></div></section>
+  // The time and its button share a line, so a question, its clock and Start fit on one phone screen.
+  const timer = main => `<div class="alt-clock"><p class="alt-clock__time" data-iv-clock role="timer" aria-label="Time remaining"></p><button type="button" class="alt-action${main ? ' alt-action--main' : ' alt-action--quiet'}" data-iv-timer-toggle>Start</button></div>
+      <p class="alt-meta"><span data-iv-phase aria-live="polite"></span> ${v.timing ? `Timed as ${esc(v.timingRecord.university)} states` : esc(V.PLAIN_TIMER_LABEL)}</p>
+      <div class="alt-answers">${main && prompts.length > 1 ? '<button type="button" class="alt-action alt-action--light" data-iv-next>Next question</button>' : ''}<button type="button" class="alt-link alt-link--tap" data-iv-timer-reset hidden>Reset the timer</button></div>`;
+  page(`<header class="alt-top"><h1 class="alt-heading" tabindex="-1">${esc(title)}</h1></header>
+      ${options.length > 1 ? `<label class="alt-pick alt-pick--course"><span class="alt-sr">Course</span><span class="alt-pick__box"><select class="alt-field" data-iv-course>
+          ${options.map(c => `<option value="${esc(c.id)}"${c.id === course.id ? ' selected' : ''}>${esc(courseShortLabel(c))}</option>`).join('')}</select></span></label>` : `<p class="alt-row__title alt-pick--course">${esc(courseShortLabel(course))}</p>`}
+      ${prompts.length ? `<section class="alt-focus alt-ask-now" aria-labelledby="ivNow"><div data-iv-now></div>${timer(true)}<div data-iv-tick></div></section>
       <div class="alt-load"><span class="alt-load__bar" aria-hidden="true" data-iv-progress></span><p class="alt-meta"></p></div>`
     : `<section class="alt-focus alt-focus--row"><h2 class="alt-subheading">${esc(V.EMPTY_PRACTICE_TEXT)}</h2><button type="button" class="alt-action alt-action--main" data-open-story>Open your story</button></section>`}
       <div class="alt-folds">
@@ -5212,7 +5093,7 @@ function renderInterviewPanel() {
           ${term ? '' : `<div class="reqs__fact"><dt>Interviewed</dt><dd>${esc(V.INTERVIEWED_LABEL[v.interviewed] ?? v.interviewed)}</dd></div>`}
           ${ivFactList('Format', v.format)}${ivFactList('Stations', v.stations)}${ivFactList('Number and length', v.length)}${ivFactList('What is assessed', v.assessed)}${ivTimerLabelHtml(v)}</dl>`)}
         ${fold('prepare', `How ${v.university} says to prepare`, v.prep.length ? `<dl class="reqs__facts">${ivFactList('In their words', v.prep)}</dl>` : `<p class="alt-text">${esc(v.university)} publishes no preparation advice on the pages Altiora has read.</p>`)}
-        ${prompts.length ? fold('all', `All ${prompts.length} questions`, `<ul class="alt-apps" data-iv-list>${prompts.map(p => `<li class="alt-app"><label class="alt-check"><input type="checkbox" data-iv-practised="${esc(p.key)}"><span><span class="alt-row__title">${ivPromptText(p)}</span><span class="alt-meta">${p.by ? `Published by ${esc(p.by)}` : 'From your story'}</span></span></label>${ivSourceHtml(p, 'alt-link alt-link--tap')}</li>`).join('')}</ul>`) : fold('timer', 'Timer', `${timer}${buttons(false)}`)}
+        ${prompts.length ? fold('all', `All ${prompts.length} questions`, `<ul class="alt-apps" data-iv-list>${prompts.map(p => `<li class="alt-app"><label class="alt-check"><input type="checkbox" data-iv-practised="${esc(p.key)}"><span><span class="alt-row__title">${ivPromptText(p)}</span><span class="alt-meta">${p.by ? `Published by ${esc(p.by)}` : 'From your story'}</span></span></label>${ivSourceHtml(p, 'alt-link alt-link--tap')}</li>`).join('')}</ul>`) : fold('timer', 'Timer', timer(false))}
       </div>
       <div class="alt-meta alt-basis">${adviceLabelHtml()}</div>`);
   ivPaintPrompt(prompts);
@@ -5906,7 +5787,6 @@ function init() {
 
   // Applying checklist: ticks persist in state, and the list re-projects on
   // every change (a shortlist edit adds/removes tasks without a reload).
-  AltioraState.subscribe(renderApplyingChecklist);
   wireApplyingChecklist();
   wireBackupControls();
   AltioraGuide.init();

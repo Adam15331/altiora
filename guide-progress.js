@@ -11,7 +11,7 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 /* global $, finishOnboarding, esc, state, savedCourses, courseShortLabel, plannerFields,
-   adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, assessmentFor, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
+   adviceLabelHtml, profileOptions, showToast, isoToday, planningContext, showEntryScreen, afterReason, assessmentFor, shortlistBalance, showWorkspaceHome, markRoute, CATEGORY_LABEL_MAP,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraCheckIn, AltioraTrustUI, AltioraOutcomes, AltioraActivities, AltioraProjects, applyProfileSystem, AltioraGuide, AltioraFirst, AltioraDiscover */
 (() => {
   const G = AltioraGuide, Time = AltioraTimeline, Pr = AltioraProgress, UI = AltioraTrustUI, Check = AltioraCheckIn, Acts = AltioraActivities, Proj = AltioraProjects;
@@ -60,7 +60,7 @@
     if (d.review) G.quiet(() => AltioraState.addPlanItems([{ key: `mark-review:${id}`, type: 'log-grade', area: 'academics', text: `Add your next ${d.subject} mark`, minutes: 10, addedOn: isoToday(), dueDate: d.review, origin: 'student', status: 'open', pinned: true }]));
     if (f.dataset.where === 'task') { G.finish(G.taskRoute(), ''); return; }
     renderProgress();
-    $('progGrades')?.focus();
+    landed(id, 'progGrades');
   };
 
   /* ─── Log a test attempt ─── */
@@ -97,12 +97,36 @@
     if (!ok) { G.fail(f, 'Check the date and scores.'); return; }
     if (state.mode === 'task') { G.finish(G.taskRoute(), ''); return; }
     renderProgress();
-    $('progTests')?.focus();
+    landed(id || ok, 'progTests');
   };
 
   /* ─── My progress ─── */
   const short = d => G.fmt(d).replace(d.slice(0, 4) === isoToday().slice(0, 4) ? / \d{4}$/ : /$^/, '');
   const signed = n => `${n >= 0 ? '+' : '−'}${Math.abs(n)}`;
+  /* What went up last, said once at the top. */
+  const gain = () => { const p = profile(); return Pr.latestGain({ gradeLog: p.gradeLog, attempts: p.attempts, projects: p.projects, scale: AltioraState.GRADE_SCALES[p.qualificationSystem] ?? [], today: isoToday() }); };
+  // A result just saved: if it is the improvement, that is what the student sees. Otherwise its own section.
+  const landed = (id, section) => { const el = $(gain()?.id === id ? 'progGain' : section); el?.focus(); if (el?.id === 'progGain') window.scrollTo(0, 0); };
+  function gainHtml(g) {
+    if (!g) return '';
+    const kind = g.area === 'grades' ? (g.kind === 'assessment' ? '' : ` ${kindLabel(g.kind).toLowerCase()}`) : ` ${g.kind}`, by = g.graded ? G.plural(g.by, 'grade') : G.plural(g.by, 'point');
+    return `<section class="alt-gain" data-gain="${g.area}" aria-labelledby="progGain"><p class="alt-eyebrow">Latest improvement</p>${g.area === 'projects' ? `<h2 class="alt-subheading" id="progGain" tabindex="-1">${esc(g.name)}</h2><p class="alt-text"><strong>Done:</strong> ${esc(g.text)}</p><p class="alt-meta">${esc(short(g.on))}</p>`
+      : `<h2 class="alt-row__title" id="progGain" tabindex="-1">${esc(g.name + kind)}<span class="alt-sr">: up ${by}</span></h2>
+        <p class="alt-gain__move"><span class="alt-sr">From </span><span>${esc(g.from)}</span><svg viewBox="0 0 32 16" width="32" height="16" aria-hidden="true" focusable="false"><path d="M1 8h28M22 1.5 29 8l-7 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="alt-sr"> to </span><strong>${esc(g.to)}</strong></p>
+        <p class="alt-change">Up ${by} since ${esc(short(g.fromDate))}</p>`}</section>`;
+  }
+  /* Grades, tests and projects in a line each: what is there now, and a way straight to it. */
+  function jumpHtml(p, logged, tests) {
+    const scored = tests.map(t => ({ t, s: Pr.testSummary(p.attempts, t) })).find(x => x.s?.last.total != null), live = p.projects.filter(Proj.active);
+    const now = [
+      ['progGrades', 'Grades', logged.length ? G.plural(logged.length, 'subject') : 'None yet'],
+      ['progTests', 'Tests', scored ? `${scored.t} ${scored.s.last.total}` : tests.length ? tests.slice(0, 2).join(', ') : 'None yet'],
+      ['progProjects', 'Projects', live.length ? `${live.length} active` : p.projects.length ? `${p.projects.length} resting` : 'None yet'],
+    ];
+    return `<ul class="alt-jump" data-jump>${now.map(([id, label, text]) => `<li><button type="button" data-g="prog-jump" data-id="${id}"><strong>${label}</strong> <span class="alt-meta">${esc(text)}</span></button></li>`).join('')}</ul>`;
+  }
+  G.acts['prog-jump'] = id => { const h = $(id); h.focus({ preventScroll: true }); h.scrollIntoView({ block: 'start' }); };
+
   // Results of one kind, side by side. One result is a number, never a chart: nothing can be read from it alone.
   // Every column carries its own value and date, so the words say what the picture does.
   function columns(results, goal = null) {
@@ -138,14 +162,15 @@
   }
 
   /** What the grades mean for the courses saved: the same assessment, in the same words, as Universities. */
-  function coursesHtml(p, folded) {
+  function coursesHtml(p) {
     const saved = savedCourses(), pred = p.predictedGrades;
     const now = !pred ? 'No predicted grades yet' : typeof pred === 'object' ? (p.subjects ?? []).map(s => `${s} ${pred[s] || '?'}`).join(' · ') : `${pred}${p.qualificationSystem === 'IB' ? ' points' : ''}`;
     const body = `<p class="alt-text">${pred ? 'Predicted: ' : ''}<strong>${esc(now)}</strong>${pred ? '. Only your teacher can change these' : ''}.</p>
       ${saved.length && (p.subjects ?? []).length ? list(saved.slice(0, 5).map(c => { const a = assessmentFor(c); return `<li class="alt-row" data-ambition="${esc(c.id)}"><div><strong class="alt-row__title">${esc(courseShortLabel(c))}</strong>${a.grades.offer ? `<p class="alt-meta">Asks for ${esc(a.grades.offer)}</p>` : ''}</div><div>${AltioraDiscover.fitHtml(a)}</div></li>`; }).join('')) : ''}
       <div class="alt-row__acts">${saved.length > 5 ? G.textLink('t-tool', `See all ${saved.length} courses`, 'shortlist') : saved.length ? '' : G.textLink('t-tool', 'Find a course to compare with', 'check')}${G.textLink('t-tool', 'Try other grades', 'whatif')}${G.textLink('t-tool', pred ? 'Change predicted grades' : 'Add predicted grades', 'check')}</div>`;
-    return folded ? G.more('How your predicted grades compare', body, 'data-ambitions')
-      : `<section class="alt-part" aria-labelledby="progCourses" data-ambitions><h2 class="alt-subheading" id="progCourses">What this means for your courses</h2>${body}</section>`;
+    // In one line, the same verdict on the list as Universities. Open only when a course needs a subject they don't take.
+    const lack = saved.map(c => assessmentFor(c).subjects).filter(s => s.state === 'missing'), act = lack.length;
+    return G.more(act ? `${G.plural(act, 'saved course')} ${lack.every(s => s.sure) ? (act > 1 ? 'need' : 'needs') : 'may need'} a subject you don’t take` : saved.length && pred ? shortlistBalance(saved).headline.replace(/\.$/, '') : 'How your predicted grades compare', body, `data-ambitions${act ? ' open' : ''}`);
   }
 
   // The student's own target score for a test. A number they chose: nothing here says what it leads to.
@@ -233,17 +258,18 @@
     const subjects = [...new Set([...(p.subjects ?? []), ...p.gradeLog.map(e => e.subject)])], logged = subjects.filter(s => p.gradeLog.some(e => e.subject === s));
     const todo = p.projects.length ? new Set(G.position().advice.all.map(c => c.key)) : new Set();   // advice there is a step for, planned yet or not
     const tests = [...new Set([...p.attempts.map(a => a.test), ...p.testPlans.map(x => x.test)])].sort((a, b) => Number(p.attempts.some(x => x.test === b)) - Number(p.attempts.some(x => x.test === a)));
-    const edit = p.attempts.find(a => a.id === _editing), here = G.nextHereHtml('progress'), first = !here && !logged.length;
+    const edit = p.attempts.find(a => a.id === _editing), here = G.nextHereHtml('progress'), first = !here && !logged.length, up = gainHtml(gain());
     const working = p.projects.filter(Proj.active), resting = p.projects.filter(x => !Proj.active(x)), cards = l => `<ul class="alt-tracks">${l.map(x => projectCard(x, todo)).join('')}</ul>`;
     panel.innerHTML = `
     <div class="alt-page alt-wide alt-plan">
       <header class="alt-top"><h1 class="alt-heading" tabindex="-1">My progress</h1></header>
-      ${here}
+      ${up || here ? `<div class="alt-lead-pair">${up}${here}</div>` : ''}
+      ${logged.length || p.attempts.length || p.projects.length ? jumpHtml(p, logged, tests) : ''}
       <section class="alt-part" aria-labelledby="progGrades"><h2 class="alt-subheading" id="progGrades" tabindex="-1">Grades</h2>
         ${add('Add a mark', G.gradeForm('progress'), 'data-add-mark', { open: first, main: !here && !first })}
         ${logged.map(s => subjectHtml(p, s)).join('') || '<p class="alt-text">No marks yet. Add the last one you got back.</p>'}
+        <div class="alt-folds">${coursesHtml(p)}</div>
       </section>
-      ${logged.length ? coursesHtml(p, false) : ''}
       <section class="alt-part" aria-labelledby="progTests"><h2 class="alt-subheading" id="progTests" tabindex="-1">Tests</h2>
         ${edit ? '' : add('Add a score', G.attemptForm({ test: tests[0] }), 'data-add-attempt')}
         ${edit ? `<h3 class="alt-row__title">Edit this attempt</h3>${G.attemptForm(edit)}` : ''}
@@ -256,7 +282,6 @@
         ${p.projects.length ? '' : '<p class="alt-text">Anything you’ve made counts: a website, a drawing, an experiment.</p>'}
         ${working.length ? cards(working) : resting.length ? cards(resting) : ''}
         <div class="alt-folds">${working.length && resting.length ? G.more(`Finished or resting (${resting.length})`, cards(resting), 'data-resting') : ''}
-        ${logged.length ? '' : coursesHtml(p, true)}
         ${G.more('Look for an idea', ideasHtml(p), 'data-ideas')}
         ${G.more('Competitions, lectures and real research', G.opportunitiesHtml(_ideas || plannerFields()[0] || p.projects[0]?.field || fields()[0].id), 'data-places')}</div>
       </section>

@@ -13,7 +13,7 @@
  * Classic script, browser only. Loaded after guide-ui.js.
  * ═══════════════════════════════════════════════════════════════ */
 
-/* global $, AltioraTestSittings, esc, state, switchMode, courses, savedCourses, courseShortLabel, courseOfficialUrl, courseRequirementRecords, currentRequirementsCycle,
+/* global $, AltioraDeadlines, APPLYING_SOON, AltioraTestSittings, esc, state, switchMode, courses, savedCourses, courseShortLabel, courseOfficialUrl, courseRequirementRecords, currentRequirementsCycle,
    showToast, isoToday, profileOptions,
    AltioraState, AltioraTimeline, AltioraCounsel, AltioraProgress, AltioraActivities, AltioraProjects, AltioraOpportunities, AltioraTrustUI, AltioraOutcomes, AltioraGuide, AltioraDiscover, renderApplyingPanel */
 (() => {
@@ -150,7 +150,7 @@
     return [...saved, ...(saved.length > 1 ? [] : alts.slice(0, 1))].filter((c, i, l) => l.indexOf(c) === i);
   };
   // The tool that does the work of a step, when there is one.
-  const TOOL = { subjects: ['plan', 'Compare subjects'], 'find-course': ['check', 'Find a course'], compare: ['compare', 'Compare courses'], story: ['story', 'Open my story bank'], draft: ['applying', 'Open statement practice'], review: ['applying', 'Open statement practice'], reference: ['applying', 'Open Applications'],
+  const TOOL = { subjects: ['plan', 'Compare subjects'], 'find-course': ['check', 'Find a course'], compare: ['compare', 'Compare courses'], story: ['story', 'Open my story bank'], draft: ['story', 'Open my statement'], review: ['story', 'Open my statement'],
     'missed-date': ['timeline', 'See the original date'], grades: ['progress', 'Open My progress'], decide: ['progress', 'See my marks'], 'term-review': ['progress', 'Add last term’s marks'], predicted: ['check', 'Add my predicted grades'], notes: ['story', 'Open my story bank'],
     'interview-check': ['interview', 'Open Interview practice'], 'interview-practise': ['interview', 'Open Interview practice'], 'settle-list': ['shortlist', 'Open my saved courses'], 'compare-offers': ['applying', 'See my offers'], 'next-route': ['check', 'Find a course'], 'late-options': ['check', 'Find a course'], 'field-review': ['strengths', 'Explore other subjects'], project: ['progress', 'Open my projects'], test: ['progress', 'Open my tests'] };
 
@@ -158,8 +158,9 @@
    * These steps are done inside Altiora, so their button opens the tool itself.
    * The step is marked started, never finished: the bar on the tool finishes it,
    * and leads to this page for the notes. Every other step is done elsewhere, or
-   * is written here, so its page is where it starts. */
-  const DIRECT = ['subjects', 'find-course', 'compare', 'settle-list', 'compare-offers', 'interview-practise', 'story', 'notes', 'draft', 'review', 'reference', 'grades', 'term-review', 'predicted', 'project', 'test'];
+   * is written here, so its page is where it starts: a reference is asked for in
+   * person, so its button opens what to say. */
+  const DIRECT = ['subjects', 'find-course', 'compare', 'settle-list', 'compare-offers', 'interview-practise', 'story', 'notes', 'draft', 'review', 'grades', 'term-review', 'predicted', 'project', 'test'];
   let _step = '', _asking = false;   // the step the open tool is for; whether its question is showing
   const start = id => G.quiet(() => { const it = G.item(id); if (it && !it.done && !it.started) AltioraState.updatePlanItem(id, { started: true }); });
   G.openStep = id => { const it = G.item(id); if (it && !it.done && DIRECT.includes(it.type)) openTool(it); else G.openTask(id); };
@@ -170,7 +171,9 @@
     else switchMode(TOOL[it.type][0]);
     if (it.type === 'predicted') AltioraDiscover.edit(true);
     window.scrollTo(0, 0);
-    document.querySelector(`#panel-${state.mode} h1`)?.focus({ preventScroll: true });
+    // The statement sits below the stories, so the step for it goes straight there.
+    const part = ['draft', 'review'].includes(it.type) && $('stmtHead');
+    if (part) { part.focus({ preventScroll: true }); part.scrollIntoView({ block: 'start' }); } else document.querySelector(`#panel-${state.mode} h1`)?.focus({ preventScroll: true });
   }
   G.stepRoute = () => _step;
   G.setStep = id => { _step = id; _asking = false; };
@@ -371,7 +374,8 @@
   G.applications = () => {
     const p = G.position(), apps = AltioraState.getJourney().applications, out = { send: [], decide: [], enrol: [], out: [] };
     if (!p.targets.length || !(p.life.months == null || p.life.months <= 13 || Object.keys(apps).length)) return out;
-    for (const c of p.targets) { const a = { ...(apps[c.id] ?? {}), id: c.id, name: c.name }; out[a.status === 'not-applying' ? 'out' : a.reply === 'accepted' ? 'enrol' : a.status === 'submitted' ? 'decide' : 'send'].push(a); }
+    for (const c of p.targets) { const x = p.life.closing?.[c.id] ?? {}, a = { ...(apps[c.id] ?? {}), id: c.id, name: c.name, next: x.next ?? '', last: x.last ?? '' }; out[a.status === 'not-applying' ? 'out' : a.reply === 'accepted' ? 'enrol' : a.status === 'submitted' ? 'decide' : 'send'].push(a); }
+    out.send.sort((a, b) => (a.next || '9').localeCompare(b.next || '9'));   // what closes first comes first
     return out;
   };
   // One course: what is known, and the one question that comes next. Earlier answers can still be changed.
@@ -381,7 +385,8 @@
     const offer = ['offer', 'conditional'].includes(a.decision), known = a.reply ? REPLY.find(r => r.id === a.reply).label : a.decision ? DECISION.find(d => d.id === a.decision).label : a.status === 'submitted' ? 'Waiting for an answer' : '';
     const order = a.status !== 'submitted' ? ['status'] : !a.decision ? ['decision', 'status'] : offer ? ['reply', 'decision', 'status'] : ['decision', 'status'], shut = a.decision && !offer || a.reply;
     const when = a.decidedOn ? `heard ${G.fmt(a.decidedOn)}` : a.status === 'submitted' && a.on ? `sent ${G.fmt(a.on)}` : '';
-    return `<li class="alt-row alt-row--app" data-application="${esc(a.id)}"><div><h3 class="alt-row__title">${esc(a.name)}</h3>${known ? `<p class="alt-meta"><span class="alt-status${offer && a.reply !== 'declined' ? ' alt-status--ok' : ''}">${known}</span>${when ? ` · ${esc(when)}` : ''}</p>` : ''}</div>
+    const left = a.next ? AltioraDeadlines.daysBetween(G.position().today, a.next) : null, closes = a.status ? '' : a.next ? `<p class="alt-meta">${left <= APPLYING_SOON ? `<span class="alt-due">Closes in ${left === 1 ? '1 day' : `${left} days`}</span> · ` : 'Closes '}${esc(G.fmt(a.next))}</p>` : a.last ? `<p class="alt-meta">Closed ${esc(G.fmt(a.last))}</p>` : '';
+    return `<li class="alt-row alt-row--app" data-application="${esc(a.id)}"><div><h3 class="alt-row__title">${esc(a.name)}</h3>${known ? `<p class="alt-meta"><span class="alt-status${offer && a.reply !== 'declined' ? ' alt-status--ok' : ''}">${known}</span>${when ? ` · ${esc(when)}` : ''}</p>` : closes}</div>
       ${shut ? '' : ask[order[0]]}${order.length > 1 || shut ? `<details class="alt-more alt-more--small" data-app-change><summary>Change<span class="alt-sr"> what you recorded for ${esc(a.name)}</span></summary><div class="alt-more__body"><div class="alt-fields__row">${(shut ? order : order.slice(1)).map(k => ask[k]).join('')}</div></div></details>` : ''}</li>`;
   };
   G.changes.application = el => {
@@ -393,6 +398,17 @@
     const row = document.querySelector(`[data-application="${CSS.escape(id)}"]`), shown = e => e.getClientRects().length > 0;
     if (row) { row.classList.add('alt-row--moved'); G.refocus([...row.querySelectorAll('select, summary')].find(shown) ?? row.closest('details')?.querySelector('summary')); }
   };
+
+  // After an answer on Applications: the page is drawn again, and the focus goes to what follows from it.
+  G.answeredHere = id => {
+    renderApplyingPanel();
+    const panel = $('panel-applying'), [kind, test] = id.split(':'), row = ['registered', 'sat'].includes(kind) ? [...panel.querySelectorAll('[data-app-row^="test-"]')].find(e => e.dataset.appRow.endsWith(`:${test}`) && e.getClientRects().length) : null;
+    const head = panel.querySelector('[data-next] h2, [data-here] h2') ?? panel.querySelector('h1');
+    if (row && !head) G.refocus(row.querySelector('input, button, summary'));
+    else { head.tabIndex = -1; G.refocus(head); }
+  };
+  // The step that asks what is still possible, while it is open.
+  G.lateStep = test => { const { items, entryYear } = G.position(); return items.find(i => i.key === `test-late:${test}@${entryYear}` && AltioraTimeline.isOpen(i))?.id ?? ''; };
 
   G.views.task = renderTask;
 })();
