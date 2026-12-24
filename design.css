@@ -170,6 +170,8 @@ body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none;
 .alt-ask--wide { max-width: 760px; }
 .alt-step { margin: 0 0 32px; font-size: var(--alt-label); font-weight: 600; color: var(--alt-body); }
 .alt-step::after { content: ''; display: block; height: 5px; margin-top: 12px; border-radius: 4px; background: linear-gradient(var(--alt-sage) 0 0) 0 / var(--step, 25%) 100% no-repeat var(--alt-line); }
+.alt-arrival { max-width: 650px; min-height: 1.4em; margin: 0 auto; padding-top: 16px; font: 400 1.35rem/1.25 var(--alt-display); letter-spacing: -.02em; text-wrap: balance; }
+.alt-arrival:has(~ #subjectOnboard:not(.hidden)) { max-width: 760px; }
 .alt-step[data-step="2"] { --step: 50%; }
 .alt-step[data-step="3"] { --step: 75%; }
 .alt-step[data-step="4"] { --step: 100%; }
@@ -273,6 +275,13 @@ h3.alt-meta { font-family: var(--alt-reading); }
 .alt-wide :is(h1, h2, h3, h4) { color: var(--alt-forest); }
 .alt-wide .card-ib-hl { display: inline; font: 400 var(--alt-small)/1.5 var(--alt-reading); }
 .alt-wide .card-ib-chip { padding: 0; border: 0; background: none; color: var(--alt-muted); font: 400 var(--alt-small)/1.5 var(--alt-reading); letter-spacing: 0; }
+
+/* One course on its own page. */
+.alt-one .alt-fit { gap: 12px; font: 400 clamp(1.5rem, 3vw, 2.1rem)/1.2 var(--alt-display); letter-spacing: -.02em; }
+.alt-one .alt-fit svg { width: 28px; height: 28px; }
+.alt-one .alt-focus { margin-bottom: 8px; }
+.alt-one .alt-focus .alt-text { margin: 10px 0 20px; }
+.alt-one .alt-folds.alt-course { display: block; padding: 0; }
 
 /* A field, large: a picture beside its one line. */
 .alt-art { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
@@ -380,20 +389,21 @@ button.alt-chip { color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading
 /* The grade and subject editor, here and as a question of its own. The parts are main.js's. */
 :is(.alt-edit, .alt-ask) :is(.grade-input-section, .subject-picker-section) { margin: 0; padding: 0; border: 0; background: none; }
 :is(.alt-edit, .alt-ask) :is(.control-label, .grade-setall__label) { font: 600 1.05rem/1.4 var(--alt-reading); letter-spacing: 0; text-transform: none; color: var(--alt-forest); }
-:is(.alt-edit, .alt-ask) :is(.grade-setall__label, .grade-pair__subject) { font-weight: 500; font-size: 1rem; }
+:is(.alt-edit, .alt-ask) :is(.grade-setall__label, .grade-pair__subject) { font: 500 1rem/1.4 var(--alt-reading); color: var(--alt-forest); }
 :is(.alt-edit, .alt-ask) :is(.grade-input-help, .grade-input-note, .grade-incomplete, .grade-conversion-hint, .grade-rows__empty, .count-badge, .picker-hint-inline, .grade-option-label) { padding: 0; border: 0; background: none; font: 400 var(--alt-small)/1.5 var(--alt-reading); letter-spacing: 0; text-transform: none; color: var(--alt-body); }
-.alt-edit .grade-input-header, .alt-edit .grade-input-header__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; }
-.alt-edit .grade-input-header { justify-content: space-between; margin-bottom: 10px; }
-.alt-edit .grade-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 36px; margin: 0; }
-.alt-edit .grade-pair { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--alt-line); }
-.alt-edit .grade-setall { display: flex; align-items: center; gap: 10px; }
+:is(.alt-edit, .alt-ask) :is(.grade-input-header, .grade-input-header__actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0; }
+:is(.alt-edit, .alt-ask) .grade-input-header { justify-content: space-between; margin-bottom: 10px; }
+:is(.alt-edit, .alt-ask) .grade-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 36px; margin: 0; }
+:is(.alt-edit, .alt-ask) .grade-pair { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--alt-line); }
+:is(.alt-edit, .alt-ask) .grade-setall { display: flex; align-items: center; gap: 10px; }
 :is(.alt-edit, .alt-ask) :is(.grade-inline-select, .grade-number-input, .subject-filter-input) { min-height: 44px; padding: 8px 14px; border: 1px solid var(--alt-field-line); border-radius: var(--alt-radius-field); background-color: var(--alt-raised); color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading); }
 :is(.alt-edit, .alt-ask) .grade-inline-select { width: 84px; }
 :is(.alt-edit, .alt-ask) .subject-filter-input { width: 100%; }
 :is(.alt-edit, .alt-ask) :is(.subject-summary__edit, .clear-subjects-btn) { min-height: 44px; padding: 8px 16px; border: 1px solid var(--alt-outline); border-radius: 99px; background: none; color: var(--alt-forest); font: 600 1rem/1.3 var(--alt-reading); letter-spacing: 0; text-transform: none; }
 :is(.alt-edit, .alt-ask) :is(.subject-summary__edit, .clear-subjects-btn):hover { background: var(--alt-active); }
 :is(.alt-edit, .alt-ask) .subject-picker-header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 18px 0 12px; }
-.alt-edit--new > .grade-input-section { display: none; }
+.alt-edit--new > .grade-input-section, .alt-ask:not(:has(.subject-chip.selected)) .grade-input-section, .alt-ask #gradeEditSubjects { display: none; }
+.alt-ask .grade-input-section { margin-top: 28px; }
 :is(.alt-edit, .alt-ask) .subject-picker { display: flex; flex-wrap: wrap; gap: 8px; max-height: none; -webkit-mask-image: none; mask-image: none; margin-top: 12px; padding: 0; border: 0; overflow: visible; }
 :is(.alt-edit, .alt-ask) .subject-chip { max-width: 100%; min-height: 46px; white-space: normal; padding: 8px 15px; border: 1px solid var(--alt-outline); border-radius: 99px; background: var(--alt-raised); color: var(--alt-forest); font: 500 1rem/1.3 var(--alt-reading); letter-spacing: 0; }
 :is(.alt-edit, .alt-ask) .subject-chip:is(:hover, .selected) { border-color: var(--alt-sage); background: var(--alt-active); color: var(--alt-forest); }

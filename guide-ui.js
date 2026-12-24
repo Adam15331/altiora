@@ -934,7 +934,7 @@ const AltioraGuide = (() => {
   }
 
   /* ─── Navigation ─── */
-  const DEST = { home: ['home'], plan: ['timeline', 'task', 'checkin'], explore: ['strengths', 'plan', 'whatif', 'field-overview'], universities: ['check', 'shortlist', 'compare'],
+  const DEST = { home: ['home'], plan: ['timeline', 'task', 'checkin'], explore: ['strengths', 'plan', 'whatif', 'field-overview'], universities: ['check', 'shortlist', 'compare', 'course'],
     progress: ['progress', 'story'], applications: ['applying', 'interview', 'summary'], profile: ['profile', 'share'] };
   const START = { home: 'home', plan: 'timeline', explore: 'strengths', progress: 'progress', applications: 'applying', profile: 'profile' };
   const destOf = mode => Object.keys(DEST).find(d => DEST[d].includes(mode)) ?? 'home';
@@ -959,7 +959,7 @@ const AltioraGuide = (() => {
   let _more = '';   // the place whose folded tools were opened
   let _shown = '';
   function syncNav(mode) {
-    if (destOf(mode) === 'universities') _uni = mode;
+    if (destOf(mode) === 'universities' && mode !== 'course') _uni = mode;
     if (_shown && _shown !== mode) closeNote();   // it was about the page you were on
     _shown = mode;
     if (_more && _more !== destOf(mode)) _more = '';

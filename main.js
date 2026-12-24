@@ -776,7 +776,7 @@ let _curIdx = 0;               // depth of the current entry in the app's linear
 
 function sameRoute(a, b) {
   return !!a && !!b && a.v === b.v && a.mode === b.mode
-      && a.task === b.task && a.fieldId === b.fieldId;
+      && a.task === b.task && a.fieldId === b.fieldId && a.course === b.course;
 }
 
 // What was pressed to leave each screen, so coming back puts the focus there again.
@@ -808,7 +808,7 @@ function markRoute(route, { replace = false } = {}) {
   } else {
     _leftFrom[_curIdx] = _pressed;
     _curIdx += 1;
-    history.pushState({ altiora: route, idx: _curIdx }, '');
+    history.pushState({ altiora: route, idx: _curIdx }, '', arrivalUrl(route));
   }
   updateBackControl();
 }
@@ -822,7 +822,7 @@ function renderRoute(route) {
     case 'year':     showYearSelect();     break;
     case 'about':    AltioraGuide.showAbout(); break;
     case 'entry':    AltioraGuide.showEntry(); break;
-    case 'osubjects': showSubjectOnboard(); break;
+    case 'osubjects': showSubjectOnboard(route); break;
     case 'field':
       if (route.fieldId && resolveFieldId(route.fieldId))
         openFieldOverview(route.fieldId, { from: route.from || 'strengths' });
@@ -832,6 +832,7 @@ function renderRoute(route) {
       showWorkspace();
       if (route.task) AltioraGuide.setTask(route.task);
       AltioraGuide.setStep(route.step ?? '');
+      if (route.course) AltioraDiscover.setCourse(route.course);
       switchMode(route.mode || 'home');
       break;
     default:   // a screen that no longer exists (the old stage picker)
@@ -859,6 +860,7 @@ function switchMode(mode) {
   if (mode === 'month') mode = 'timeline';
   if (mode === 'reverse') mode = 'check';
   state.mode = mode;
+  if (_arrival && mode !== arrivalMode()) _arrival = null;   // they have gone on to something else
   logEvent('mode_switch', { mode });
 
   // One panel per view.
@@ -894,7 +896,7 @@ function switchMode(mode) {
   // Record the workspace view in history (the field profile records itself,
   // with its fieldId, from openFieldOverview).
   if (mode !== 'field-overview') {
-    markRoute({ v: 'ws', mode, ...(mode === 'task' ? { task: AltioraGuide.taskRoute() } : {}), ...(AltioraGuide.stepRoute() ? { step: AltioraGuide.stepRoute() } : {}) });
+    markRoute({ v: 'ws', mode, ...(mode === 'task' ? { task: AltioraGuide.taskRoute() } : {}), ...(AltioraGuide.stepRoute() ? { step: AltioraGuide.stepRoute() } : {}), ...(mode === 'course' ? { course: AltioraDiscover.courseId() } : {}) });
   }
 }
 
@@ -1012,8 +1014,8 @@ function chooseYear(label, years) {
   logEvent('year_select', { label, years });
   if (_firstVisit) {
     AltioraState.setStage(yearImpliedStage(years) || DEFAULT_STAGE);
-    AltioraGuide.showAbout();
-    return;
+    if (!_arrival) { AltioraGuide.showAbout(); return; }
+    if (AltioraState.getProfile().qualificationSystem) { showSubjectOnboard({ grades: true }); return; }
   }
   finishOnboarding();   // returning: the year was missing, or a new school year began
 }
@@ -1032,7 +1034,7 @@ function afterReason() {
 /** @param {ReturnType<typeof AltioraFirst.handOver>} had */
 function startQuestions(had) {
   const y = window.scrollY, at = document.activeElement;
-  AltioraGuide.showReason();
+  if (_arrival) showSystemSelect(); else AltioraGuide.showReason();
   if (!had) return;
   if (had.reason) AltioraGuide.acts.reason(had.reason);
   if (had.system !== undefined) chooseSystem(had.system);
@@ -1044,11 +1046,41 @@ function finishOnboarding() {
   _firstVisit = false;
   showWorkspace();
   AltioraGuide.refresh('Your first plan');   // whatever opens first, the plan is ready
+  if (AltioraState.getProfile().arrivedFrom) AltioraState.setProfile({ arrivedFrom: null });
+  if (_arrival) { _linkedView = ''; openArrival(); window.scrollTo(0, 0); return; }
   const mode = _strengthsLinkPending ? 'strengths' : _linkedView || 'home';
   _strengthsLinkPending = false;
   _linkedView = '';
   switchMode(mode);
   window.scrollTo(0, 0);
+}
+
+/* ─── From a public page to the answer about it ─────────────────
+ * A course page, a university page or a field guide links here with its own
+ * name in the address (first-questions.js, arrival). Someone new is asked only
+ * for their qualification, year, subjects and grades, and then sees that
+ * course, that university's courses or that field's courses. Someone with a
+ * plan goes straight there. Nothing is saved to their list or interests. */
+/** @type {{kind: string, id: string, name: string} | null} */
+let _arrival = null;
+/** What the link is about, if Altiora has it. @param {{kind: string, id: string} | null} a */
+function arrivalFrom(a) {
+  if (!a) return null;
+  if (a.kind === 'course') { const c = courses.find(x => x.id === a.id); return c ? { ...a, name: `${c.name} at ${c.university}` } : null; }
+  if (a.kind === 'university') { const c = courses.find(x => AltioraFirst.universitySlug(x.university) === a.id); return c ? { ...a, name: c.university } : null; }
+  return CATEGORY_LABEL_MAP[a.id] ? { ...a, name: CATEGORY_LABEL_MAP[a.id] } : null;
+}
+const arrivalMode = () => (_arrival?.kind === 'course' ? 'course' : 'check');
+function openArrival() {
+  const a = _arrival;
+  if (a.kind === 'course') AltioraDiscover.openCourse(a.id);
+  else if (a.kind === 'university') AltioraDiscover.showUniversity(a.name);
+  else AltioraDiscover.showField(a.id);
+}
+// The address keeps the course while the student is on it or answering its questions, so a reload comes back
+// to it. Anywhere else has the plain address.
+function arrivalUrl(route) {
+  return route.v === 'ws' && !_arrival && AltioraFirst.arrival(window.location.search) ? window.location.pathname : '';
 }
 let _linkedView = '';   // ?view=… opened by someone who still has questions to answer
 
@@ -1080,9 +1112,22 @@ function openStrengthsIfLinked() {
   switchMode('strengths');
 }
 
+let _subjectsEdit = false;
+const SUBJECTS_COPY = {
+  plain: { heading: 'Which subjects are you taking?', sub: 'Altiora uses them to match you with courses.', done: 'Save subjects' },
+  arrival: { heading: 'Which subjects are you taking?', sub: 'Or the ones you’re thinking of. Add predicted grades if you have them.', done: 'See how I compare' },
+  edit: { heading: 'Your subjects and grades', sub: '', done: 'Done' },
+};
 let _subjectsFor = '';   // the tool that asked for subjects, opened once they are in
-function showSubjectOnboard({ then = '' } = {}) {
+// `grades`: predicted grades too, where the answer uses them. `edit`: opened to change what is there.
+function showSubjectOnboard({ then = '', grades = false, edit = false } = {}) {
   _subjectsFor = then;
+  _subjectsEdit = edit;
+  const c = SUBJECTS_COPY[edit ? 'edit' : _arrival ? 'arrival' : 'plain'];
+  $('subjectOnboardHeading').textContent = c.heading;
+  $('subjectOnboardSub').textContent = c.sub;
+  $('subjectOnboardContinue').textContent = c.done;
+  $('subjectOnboardSkip').classList.toggle('hidden', edit);
   // Move the REAL picker in (placement, not a copy). Selection persists live
   // through the existing check write-through; the "3–5 for best results"
   // hint is choosing language and promises instant results, so it hides here.
@@ -1090,10 +1135,12 @@ function showSubjectOnboard({ then = '' } = {}) {
   const slot = $('subjectOnboardSlot');
   if (pickerSection && slot && pickerSection.parentElement !== slot) slot.appendChild(pickerSection);
   pickerSection?.classList.remove('hidden');
+  if (grades) slot.appendChild($('gradeInputSection'));   // after the subjects it is about
   $('subjectPickerHint')?.classList.add('hidden');
   syncPickerCollapse();   // the onboarding placement always shows the full picker
   showEntryScreen('subjectOnboard');
-  markRoute({ v: 'osubjects' });
+  if (edit) $('arrivalLine').classList.add('hidden');   // they're changing details, not answering for this course
+  markRoute({ v: 'osubjects', then, grades, edit });
 }
 
 function finishSubjectOnboard(skipped) {
@@ -1104,7 +1151,7 @@ function finishSubjectOnboard(skipped) {
   // Subjects just entered → land on Check with the compact summary so the
   // computed results are the star, not the picker they've just used.
   if (state.selectedSubjects.length) state.pickerCollapsed = true;
-  if (_subjectsFor && !skipped) _linkedView = _subjectsFor;
+  if (_subjectsFor && (!skipped || _subjectsEdit)) _linkedView = _subjectsFor;
   _subjectsFor = '';
   finishOnboarding();   // showWorkspace puts the picker back into the academic profile
 }
@@ -1114,7 +1161,7 @@ function finishSubjectOnboard(skipped) {
 function restoreSubjectPickerHome() {
   const pickerSection = $('subjectPickerSection');
   const home = $('academicEdit');
-  if (pickerSection && home && pickerSection.parentElement?.id === 'subjectOnboardSlot') home.append(pickerSection);
+  if (pickerSection && home && pickerSection.parentElement?.id === 'subjectOnboardSlot') { home.prepend($('gradeInputSection')); home.append(pickerSection); }
   updateCheckFraming();
   syncPickerCollapse();   // back home: the compact-summary rule applies again
 }
@@ -1340,6 +1387,7 @@ function showEntryScreen(id) {
   ENTRY_SCREENS.forEach(s => $(s).classList.toggle('hidden', s !== id));
   $('workspace').classList.toggle('hidden', !!id);
   ['mainNav', 'profileNavBtn'].forEach(x => $(x).classList.toggle('hidden', !!id));
+  $('arrivalLine').classList.toggle('hidden', !id || !_arrival);
   if (id && !AltioraState.getProfile().stage) _firstVisit = true;
   $$('.alt-step').forEach(x => x.classList.toggle('hidden', !_firstVisit));
   if (id) window.scrollTo(0, 0);
@@ -1391,17 +1439,22 @@ function askSystem() {
   showSystemSelect();
 }
 
+// The first answer is given: what they came for is saved with it, so stopping half way doesn't lose it.
+function keepArrival() { if (_firstVisit && _arrival) AltioraState.setProfile({ arrivedFrom: `${_arrival.kind}:${_arrival.id}` }); }
+
 // Onboarding system pick (or the one-time prompt for old saves). Stores the
 // system, applies it everywhere, marks onboarded, then continues the journey.
 function chooseSystem(sys) {
   if (!sys) {   // not sure yet
     AltioraState.setOnboarded(true);
     logEvent('system_select', { system: 'unsure' });
+    keepArrival();
     if (_firstVisit || AltioraState.getProfile().yearsUntilApplication == null) { if (_firstVisit) AltioraState.setProfile({ qualificationSystem: null }); showYearSelect(); } else finishOnboarding();
     return;
   }
   if (!qualificationMappings[sys]) return;
   AltioraState.setProfile({ qualificationSystem: sys });
+  keepArrival();
   applyProfileSystem(sys);
   AltioraState.setOnboarded(true);
   remapYearLabelForSystem(sys);
@@ -5824,10 +5877,15 @@ function init() {
   const _params = new URLSearchParams(window.location.search);
   // Only plain views: a step or a field needs more than its name.
   const _view = _params.get('view') === 'month' ? 'timeline' : _params.get('view') ?? '';
-  if (/^[a-z]+$/.test(_view) && !['task', 'home'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
+  if (/^[a-z]+$/.test(_view) && !['task', 'home', 'course'].includes(_view) && (_view === 'reverse' || $(`panel-${_view}`))) _linkedView = _view;
+  const _kept = _profile.arrivedFrom?.split(':');   // the questions for it were begun and not finished
+  _arrival = arrivalFrom(AltioraFirst.arrival(window.location.search)) ?? (_kept ? arrivalFrom({ kind: _kept[0], id: _kept[1] }) : null);
+  AltioraFirst.frame(_arrival?.kind ?? '', _arrival?.name);
   if (!_savedSystem && !AltioraState.getState().meta.hasOnboarded && !_profile.visitReason) startQuestions(early);
   else if (needsSystem(_profile)) showSystemSelect();
   else if (_profile.yearsUntilApplication == null) showYearSelect();
+  else if (_arrival && _kept && _savedSystem && !_profile.subjects.length) { _firstVisit = true; showSubjectOnboard({ grades: true }); }
+  else if (_arrival) finishOnboarding();   // straight to what they came for: nothing of Home underneath, so Back returns to that page
   // A new school year has started since the year group was set: ask, never advance it silently.
   // Someone whose entry year has arrived has left school: Home asks about results and starting instead.
   else if (yearNeedsConfirm(_profile) && !AltioraState.getJourney().answers[`finals:${_profile.entryYear}`] && !(_profile.entryYear && _profile.entryYear <= academicYearStart(_savedSystem).getFullYear())) showYearSelect({ confirm: true });

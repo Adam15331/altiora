@@ -91,7 +91,39 @@
     drawn.set(el, html);
   }
 
+  /* ─── Someone who came from a public page about one course, one university or one field ───
+   * ?course=<id>, ?university=<slug>, ?guide=<field>. They already know what they want to see, so only what the
+   * answer needs is asked: qualification, year, then subjects and grades. The address keeps it through a reload
+   * and Back. What it refers to is checked by main.js, which has the courses. */
+  const ARRIVALS = { course: 'Checking one course', university: 'Checking one university', guide: 'Checking one field' };
+  /** @param {string} search @returns {{kind: 'course' | 'university' | 'guide', id: string} | null} */
+  function arrival(search) {
+    const q = new URLSearchParams(search);
+    for (const kind of /** @type {const} */ (['course', 'university', 'guide'])) { const id = q.get(kind) ?? ''; if (/^[a-z0-9-]{1,80}$/.test(id)) return { kind, id }; }
+    return null;
+  }
+  /** A university's name as its page's address has it: "King's College London" → "kings-college-london". @param {string} name */
+  const universitySlug = name => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  /** The step line over each question, and what the questions are for. @param {string} about '' for the ordinary four @param {string} [name] what it is, once known */
+  function frame(about, name = '') {
+    const four = ['reasonSelect', 'systemSelect', 'yearSelect', 'aboutSelect'], three = ['systemSelect', 'yearSelect', 'subjectOnboard'], list = about ? three : four;
+    document.querySelectorAll('.alt-ask > .alt-step').forEach(el => {
+      const n = list.indexOf(el.parentElement?.id ?? '') + 1;
+      if (n) stepText(/** @type {HTMLElement} */ (el), n, list.length);
+    });
+    const line = $('arrivalLine');
+    if (!line) return;
+    line.classList.toggle('hidden', !about);
+    if (about) line.textContent = name || ARRIVALS[/** @type {keyof typeof ARRIVALS} */ (about)];
+  }
+  /** @param {HTMLElement} el @param {number} n @param {number} of */
+  function stepText(el, n, of) { el.textContent = `Step ${n} of ${of}`; el.style.setProperty('--step', `${Math.round(n / of * 100)}%`); }
+
   const SCREENS = ['reasonSelect', 'systemSelect', 'yearSelect'];
+  /** @type {ReturnType<typeof arrival>} */ let from = null;
+  const first = () => (from ? 1 : 0);   // the reason is known: they came to see that page's course, university or field
+  const fromKey = () => (from ? `${from.kind}:${from.id}` : '');
   /** @type {{ at: string, reason?: string, system?: string, year?: { label: string, years: number } } | null} */
   let early = null;
   const $ = (/** @type {string} */ id) => document.getElementById(id);
@@ -101,13 +133,13 @@
     if (!early) return;
     early.at = at;
     // main.js clears it when it takes over. Safari refuses more than 100 of these in 30 seconds: a reload then starts further back.
-    try { root.history.replaceState({ early }, ''); } catch { /* the answers are still in `early` */ }
+    try { root.history.replaceState({ early: { ...early, from: fromKey() } }, ''); } catch { /* the answers are still in `early` */ }
     SCREENS.forEach(s => $(s)?.classList.toggle('hidden', s !== at));
     const box = $('pageOpening');
     box?.classList.toggle('hidden', at !== 'next');
     // The fourth question's own frame, where it will be, so only the question itself arrives.
-    if (box && at === 'next') { box.className = 'alt-page alt-ask page-next'; box.removeAttribute('role'); box.innerHTML = '<p class="alt-step" data-step="4">Step 4 of 4</p><p class="alt-text page-next__text" tabindex="-1">Getting your next question…</p><p class="alt-text page-next__text page-next__late">If this stays here, refresh the page.</p>'; }
-    $('navBack')?.classList.toggle('hidden', at === SCREENS[0]);
+    if (box && at === 'next') { box.className = 'alt-page alt-ask page-next'; box.removeAttribute('role'); box.innerHTML = '<p class="alt-step"></p><p class="alt-text page-next__text" tabindex="-1">Getting your next question…</p><p class="alt-text page-next__text page-next__late">If this stays here, refresh the page.</p>'; const n = from ? 3 : 4; stepText(/** @type {HTMLElement} */ (box.firstElementChild), n, n); }
+    $('navBack')?.classList.toggle('hidden', at === SCREENS[first()]);
     root.scrollTo(0, 0);
   }
   /** The button just pressed is gone: a keyboard and a screen reader carry on from the new heading. @param {string} at */
@@ -121,7 +153,7 @@
     if (!early) return;
     const b = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest?.('#reasonCards button, #systemCards button, #yearCards button, #navBack'));
     if (!b) return;
-    if (b.id === 'navBack') go(early.at === 'next' ? 'yearSelect' : SCREENS[Math.max(0, SCREENS.indexOf(early.at) - 1)]);
+    if (b.id === 'navBack') go(early.at === 'next' ? 'yearSelect' : SCREENS[Math.max(first(), SCREENS.indexOf(early.at) - 1)]);
     else if (b.dataset.id) { early.reason = b.dataset.id; go('systemSelect'); }
     else if (b.dataset.system !== undefined) { early.system = b.dataset.system; put($('yearCards'), yearCards(early.system)); go('yearSelect'); }
     else if (b.dataset.yearLabel) { early.year = { label: b.dataset.yearLabel, years: Number(b.dataset.years) }; go('next'); }
@@ -136,13 +168,15 @@
   /** Where a reload left off, if every answer up to there is one we offer. @param {any} was */
   function resume(was) {
     const n = was?.at === 'next' ? 3 : SCREENS.indexOf(was?.at);
-    const ok = n >= 0 && (n < 1 || REASONS.some(r => r.id === was.reason)) && (n < 2 || was.system === '' || Object.keys(YEAR_OPTIONS).includes(was.system))
+    const ok = n >= first() && (was.from ?? '') === fromKey() && (n < 1 || !!from || REASONS.some(r => r.id === was.reason)) && (n < 2 || was.system === '' || Object.keys(YEAR_OPTIONS).includes(was.system))
       && (n < 3 || yearOptions(was.system).some(y => y.label === was.year?.label && y.years === was.year.years));
-    return ok ? { at: was.at, reason: was.reason, system: was.system, year: was.year } : { at: SCREENS[0] };
+    return ok ? { at: was.at, reason: was.reason, system: was.system, year: was.year } : { at: SCREENS[first()] };
   }
   /** Only for someone new, and not when a link asks for a field's page. */
   function begin() {
     if (!isNew() || new URLSearchParams(root.location.search).has('field') || !$('reasonSelect')) return;
+    from = arrival(root.location.search);
+    frame(from?.kind ?? '');
     early = resume(root.history.state?.early);
     put($('reasonCards'), reasonCards());
     if (early.system !== undefined) put($('yearCards'), yearCards(early.system));
@@ -156,16 +190,16 @@
     early = null;
     root.removeEventListener('click', onClick, true);
     const n = was.at === 'next' ? 3 : SCREENS.indexOf(was.at);
-    return { at: was.at, reason: n > 0 ? was.reason : undefined, system: n > 1 ? was.system : undefined, year: n > 2 ? was.year : undefined };
+    return { at: was.at, reason: n > 0 && !from ? was.reason : undefined, system: n > 1 ? was.system : undefined, year: n > 2 ? was.year : undefined };
   }
   /** Something didn't load (boot.js): no question can go anywhere, so none is shown. The answers are kept for the next try. */
   function cancel() {
     if (!early) return;
     root.removeEventListener('click', onClick, true);
-    [...SCREENS, 'navBack'].forEach(s => $(s)?.classList.add('hidden'));
+    [...SCREENS, 'navBack', 'arrivalLine'].forEach(s => $(s)?.classList.add('hidden'));
   }
 
-  const api = { KEY, REASONS, YEAR_OPTIONS, yearOptions, reasonCards, yearCards, put, handOver, cancel };
+  const api = { KEY, REASONS, YEAR_OPTIONS, yearOptions, reasonCards, yearCards, put, arrival, universitySlug, frame, handOver, cancel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { /** @type {any} */ (root).AltioraFirst = api; begin(); }
 })(typeof window !== 'undefined' ? window : /** @type {any} */ (globalThis));

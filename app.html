@@ -30,10 +30,10 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd" />
   <link rel="preload" as="script" href="boot.js?v=6a84de44" />
-  <link rel="preload" as="script" href="first-questions.js?v=51a0c81a" />
+  <link rel="preload" as="script" href="first-questions.js?v=c4b0992f" />
   <link rel="stylesheet" href="tokens.css?v=ae09804b" />
   <link rel="stylesheet" href="styles.css?v=f068e2c3" />
-  <link rel="stylesheet" href="design.css?v=57a07c08" />
+  <link rel="stylesheet" href="design.css?v=e92f505a" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
@@ -74,6 +74,8 @@
            the year, then interests (guide-progress.js, main.js). The steps are
            counted on a first visit only.
            ═══════════════════════════════════════════════════════ -->
+      <!-- What the questions are for, when a course, university or field guide led here (first-questions.js). -->
+      <p id="arrivalLine" class="alt-page alt-arrival hidden"></p>
       <section id="reasonSelect" class="alt-page alt-ask hidden" aria-labelledby="reasonSelectHeading">
         <p class="alt-step" data-step="1">Step 1 of 4</p>
         <h1 id="reasonSelectHeading" class="alt-heading">Where do you want to start?</h1>
@@ -124,8 +126,9 @@
            Grades are deliberately NOT asked here.
            ═══════════════════════════════════════════════════════ -->
       <section id="subjectOnboard" class="alt-page alt-ask alt-ask--wide hidden" aria-labelledby="subjectOnboardHeading">
+        <p class="alt-step hidden">Step 3 of 3</p>
         <h1 id="subjectOnboardHeading" class="alt-heading">Which subjects are you taking?</h1>
-        <p class="alt-text alt-ask__sub">Altiora uses them to match you with courses.</p>
+        <p id="subjectOnboardSub" class="alt-text alt-ask__sub">Altiora uses them to match you with courses.</p>
         <div id="subjectOnboardSlot" class="subject-onboard__slot">
           <!-- #subjectPickerSection moves here (showSubjectOnboard) -->
         </div>
@@ -250,6 +253,7 @@
       <div id="panel-strengths" class="panel hidden" role="region" aria-label="Explore fields"></div>
       <div id="panel-plan" class="panel hidden" role="region" aria-label="Compare subjects"></div>
       <div id="panel-shortlist" class="panel hidden" role="region" aria-label="Saved courses"></div>
+      <div id="panel-course" class="panel hidden" role="region" aria-label="One course"></div>
       <div id="panel-compare" class="panel hidden" role="region" aria-label="Compare courses"></div>
       <div id="compareTray" class="alt-tray hidden" role="region" aria-label="Courses to compare"></div>
 
@@ -335,7 +339,7 @@
   <!-- First: says the page is opening, and says so if it can't -->
   <script src="boot.js?v=6a84de44"></script>
   <!-- The first three questions, while everything below downloads -->
-  <script src="first-questions.js?v=51a0c81a"></script>
+  <script src="first-questions.js?v=c4b0992f"></script>
   <!-- Data layer must be loaded before main.js -->
   <script defer src="data/qualificationMappings.js?v=e482c56a"></script>
   <script defer src="data/courseRequirements.js?v=736afc21"></script>
@@ -353,7 +357,7 @@
   <script defer src="data/interviews.js?v=c68b3e5f"></script>
   <script defer src="requirement-records.js?v=dc3c911f"></script>
   <script defer src="trust-ui.js?v=a42dd3d9"></script>
-  <script defer src="requirements-view.js?v=3d2b9987"></script>
+  <script defer src="requirements-view.js?v=454ae8ea"></script>
   <script defer src="statement-review.js?v=55d7841d"></script>
   <script defer src="deadlines.js?v=49d395bc"></script>
   <script defer src="calendar-export.js?v=8f8a52e0"></script>
@@ -370,7 +374,7 @@
   <script defer src="shared-context.js?v=78bf4d41"></script>
   <script defer src="proposals.js?v=f78bd679"></script>
   <script defer src="feature-flags.js?v=938fc347"></script>
-  <script defer src="state.js?v=b8e90b54"></script>
+  <script defer src="state.js?v=1e6c16f8"></script>
   <!-- The weekly plan: pure modules, then the pages that show them -->
   <script defer src="timeline.js?v=3f6221f6"></script>
   <script defer src="progress.js?v=7d6e549c"></script>
@@ -381,10 +385,10 @@
   <script defer src="counsel.js?v=af331942"></script>
   <script defer src="checkin.js?v=ed5e6aa5"></script>
   <script defer src="strengths-param.js?v=3b4c1333"></script>
-  <script defer src="guide-ui.js?v=50de44b8"></script>
+  <script defer src="guide-ui.js?v=8cc4835b"></script>
   <script defer src="guide-tasks.js?v=548da2d1"></script>
   <script defer src="guide-progress.js?v=50c588ca"></script>
-  <script defer src="discover.js?v=db9cc2a9"></script>
-  <script defer src="main.js?v=f2580bf3"></script>
+  <script defer src="discover.js?v=e906b753"></script>
+  <script defer src="main.js?v=ef238bdd"></script>
 </body>
 </html>
