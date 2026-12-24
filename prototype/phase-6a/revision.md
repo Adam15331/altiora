@@ -95,26 +95,18 @@
 | Migration forward, back and with today's live build, versions 2 to 8 | Pass |
 | Accessibility, target size, text size and overflow at 320, 390 and 1280px | 0 problems |
 | Assessment results against the live site, five systems | Identical |
-| Repository unit tests on this branch | 609 of 613 pass. The 4 failures are site-wide scans that also read this `prototype/` folder. They failed the same way before this revision and pass on main. **They must be resolved before anything here is merged** |
+| Repository unit tests on this branch | All pass (627). The site's safety scans cover the site; `tests/prototype-separation.test.mjs` covers the prototype and fails any pull request that would bring this folder into main |
 
 ## 6. Course mapping review
 
 327 courses. 309 are listed as dedicated degrees, 19 are taught with a second subject, and 17 wider degrees hold 93 named branches. NUS and HKUST Science moved from “joint” to “wider degree” for physics and chemistry. HKUST Quantitative Finance is no longer listed as joint finance. The review read course names and existing records; it did not reopen every university page.
 
-**Possible admissions error, live today, not changed.** Three courses tell an A-level student that Further Mathematics is required:
-
-| Course | What was found |
-| --- | --- |
-| Western Computer Science | [Western's page](https://welcome.uwo.ca/what-can-i-study/undergraduate-programs/computer-science.html) asks Ontario students for Calculus and Vectors and Advanced Functions. It doesn't mention Further Mathematics. Altiora's own IB note says Higher Level maths is “not mandatory” |
-| HKUST Mathematics | [The cited page](https://science.hkust.edu.hk/programs/science_group_a_program) doesn't mention A-levels or Further Mathematics in the text we could read |
-| HKUST Quantitative Finance | The cited JUPAS page couldn't be opened from here. JUPAS is the route for Hong Kong DSE students |
-
-All three carry a “verified” mark from 3 July 2026 with no quotation. The likely cause is the tag “advanced mathematics” being shown as A-level Further Mathematics. A student without it is told “not met”, which may be wrong. The other six courses with this rule are UK mathematics degrees with details checked in October 2026.
+**Admissions data.** The three Further Mathematics questions are settled: Western Computer Science and HKUST Mathematics don't require it, and HKUST Quantitative Finance does ([PR 220](https://github.com/Adam15331/altiora/pull/220)). Four more HKUST courses were corrected ([PR 221](https://github.com/Adam15331/altiora/pull/221)). The prototype holds both. `node prototype/phase-6a/parity.mjs <production folder>` compares every course with the live page.
 
 ## 7. Where this differs from the instruction
 
 - **Discover Uni precision.** Longer search terms make results worse, because the site matches any one of the words.
-- **Saved-plan version.** The instruction asks for a migration. The safest one adds two keys and keeps version 8, so rolling back needs no conversion.
+- **Saved-plan version.** The instruction asks for a migration. The safest one keeps the live site's own list of saved fields, adds one key for interests and stays at version 8, so rolling back needs no conversion.
 - **Physical phones.** Not available here. The iPhone Safari check is the first step of the testing protocol.
 
 ## 8. Limits

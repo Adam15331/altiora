@@ -39,7 +39,7 @@ async function journey(name, id, view, steps, words) {
 }
 
 await Promise.all([
-  journey('First visit, knows subjects: fields, then courses by subject requirement', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['What you could explore', '65 met', 'to check', 'not met', 'Meeting the subjects is one part']),
+  journey('First visit, knows subjects: fields, then courses by subject requirement', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['What you could explore', '67 met', 'to check', 'not met', 'Meeting the subjects is one part']),
   journey('First visit, knows nothing: interests, then ideas in order', 'new', '', ['a[href="#deciding"]', '[data-id=he]', '[data-act=done-picking]'], ['Medicine', 'Nursing', 'Less obvious', 'All fields']),
   journey('Undecided and back: the saved ideas, not the homepage', 'back', '', [], ['Ideas for you', 'Saved', 'Artificial intelligence']),
   journey('Changing subjects: drop Further Maths', 'y12', 'shortlist', ['[data-act=try]', '[data-act=drop][data-id="Further Mathematics"]'], ['Needs Further Mathematics', 'Cambridge Mathematics', 'No longer met', 'Not a measure of which choice is better', 'Ask your school']),
@@ -167,6 +167,21 @@ for (const v of [2, 3, 4, 5, 6, 7, 8]) { // Old saves open, survive a tour of ev
   for (const h of ['answer', 'courses', 'deciding', 'fields', 'whatif', 'shortlist', 'versus', 'journey', 'statement', 'older', 'profile', 'plan']) await page.evaluate(x => { location.hash = x; }, h);
   await page.waitForTimeout(100);
   report(was === (await file()) && !page.errors.length && !(await page.evaluate(() => AltioraState.loadProblem())), `Version ${v} save opens and exports unchanged`, page.errors.join('; '));
+  await page.context().close();
+}
+{ // Saved fields have one home, shared with the live site: carried over once, never doubled, never lost, never back from the dead.
+  const page = await open('new'), KEY = 'altiora_state_v1', kept = () => page.evaluate(() => { location.hash = ''; return new Promise(k => { location.hash = 'shortlist'; setTimeout(() => k([...document.querySelectorAll('section')].filter(x => x.querySelector('h2')?.textContent === 'Saved fields').flatMap(x => [...x.querySelectorAll('a')].map(y => y.getAttribute('href').slice(7)))), 80); }); });
+  const inOld = f => page.evaluate(([k, code]) => { const s = JSON.parse(localStorage.getItem(k)); s.profile.candidateFields = new Function('l', code)(s.profile.candidateFields); localStorage.setItem(k, JSON.stringify(s)); }, [KEY, f]).then(() => page.reload());
+  const press = async f => { await page.evaluate(x => { location.hash = `field-${x}`; }, f); await page.waitForTimeout(80); await page.tap_('main .acts [data-act=keep-idea]'); };
+  await page.evaluate(k => { localStorage.removeItem('ideas'); localStorage.setItem(k, JSON.stringify({ schemaVersion: 8, profile: { qualificationSystem: 'UK_A_Level', subjects: ['Mathematics'], candidateFields: ['economics', 'law'], interests: ['law', 'psychology', 'gone'] }, shortlist: [], meta: { hasOnboarded: true } })); }, KEY); await page.reload();
+  report((await kept()).join() === 'economics,law,psychology', 'Fields saved on the live site appear, once each and in order', (await kept()).join());
+  await press('psychology'); await page.reload(); const removed = await kept(); await press('nursing'); await page.reload();
+  report(removed.join() === 'economics,law' && (await kept()).join() === 'economics,law,nursing', 'A removed field stays removed after a reload, and a new one stays saved');
+  await inOld("return [...l, 'medicine', 'medicine', 'a-later-field']");
+  report((await kept()).join() === 'economics,law,nursing,medicine', 'A field saved in the older version afterwards appears, without a double', (await kept()).join());
+  await press('law'); const all = await page.evaluate(() => AltioraState.getProfile().candidateFields.join());
+  report(all === 'economics,nursing,medicine,a-later-field', 'Removing one field keeps every other, even one this version has no page for', all);
+  report(await page.evaluate(() => JSON.parse(localStorage.getItem('ideas')).kept === undefined) && !page.errors.length, 'No second copy of the list is kept', page.errors.join('; '));
   await page.context().close();
 }
 { // The button a student presses really saves their plan, old records included.

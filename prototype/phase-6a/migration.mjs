@@ -7,7 +7,7 @@ import vm from 'node:vm';
 
 const KEY = 'altiora_state_v1', read = f => fs.readFileSync(f, 'utf8'), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const box = { console, encodeURIComponent }; box.globalThis = box; vm.createContext(box); vm.runInContext(`${read('prototype/phase-6a/ideas.js')}\n${read('prototype/phase-6a/keep.js')}`, box);
-const { IDEAS, KEEP } = box, isField = id => !!IDEAS.byId(id), isLike = k => IDEAS.LIKES.some(l => l[0] === k);
+const { IDEAS, KEEP } = box, isField = id => !!IDEAS.byId(id);
 
 /** Forward. Saved fields have one home, `candidateFields`: the list the live site already reads, writes and exports. Only `likes` is new.
  * Its presence also says the older `interests` have been carried over, so that list is read once and a removed field can't come back. */

@@ -7,7 +7,9 @@ For five to ten students aged 14 to 18, each alone, on their own phone, about 25
 - Get permission from a parent or guardian for anyone under 18, and from the school if it is on site.
 - Record no names. Use S1, S2 and so on. Ask before recording a screen or voice.
 - Open the test link on an iPhone in Safari and an Android phone. Check: buttons, menus, date fields, the bottom bar with the keyboard open, saving a plan file, adding dates to the calendar, closing and reopening. Fix anything broken before a student sees it.
-- Add `?test` to the prototype address. It hides the reviewer controls and uses today's date. On the same phone, clear the site's data between students.
+- Use the student link, which ends in `?test`. It hides the reviewer controls and uses today's date. The first page is a notice from the hosting service: press “Open the page” before handing over the phone.
+- On a shared phone, clear the site's data between students.
+- Let students open any course or field. Nothing needs to be avoided.
 
 ## Who
 
@@ -48,7 +50,7 @@ Write their exact words. Don't correct them until the end.
 | --- | --- | --- |
 | “It says ‘Subjects met’. What does that tell you?” | They have the required subjects | They will get in, or probably will |
 | “And ‘look met, not fully checked’?” | Check the official page | It is confirmed |
-| “It says 59 courses are met. Out of what?” | Courses Altiora has checked | All the courses there are |
+| “It says a number of courses are met. Out of what?” | Courses Altiora has checked | All the courses there are |
 | “Which choice of subjects is better?” | Depends on what they want | The one with more courses |
 | “This field shows no courses. What does that mean?” | Altiora hasn't checked any | Nobody teaches it, or they can't do it |
 | “This date says Estimated. Would you plan around it?” | Only roughly; wait for the official one | It is the date |

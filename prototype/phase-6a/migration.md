@@ -4,28 +4,37 @@ For approval before implementation. Proof: `node prototype/phase-6a/migration.mj
 
 ## The change
 
-Two keys are added to the profile. The version stays at 8.
+**Saved fields have one home: `candidateFields`**, the list the live site already reads, writes, exports and restores. One key is added to the profile. The version stays at 8.
 
-| Key | Holds | First value |
+| Key | Holds | On first opening |
 | --- | --- | --- |
+| `candidateFields` | Every saved field, in order. The new version has no limit of three | Kept as it is. Any older `interests` that name a field join the end, once |
 | `likes` | Interests picked | Empty. The live site never recorded them |
-| `fields` | Fields saved, in order, no limit of three | The student's `candidateFields`, then any older `interests` that name a field |
 
-`candidateFields` and `interests` are left exactly as they are.
+`likes` also marks that the carry-over has happened, so the older `interests` list is read only once and a removed field can't come back. `interests` itself isn't changed.
 
-**Why no version 9.** Today's build refuses a plan from a newer version. If the release had to be withdrawn, every student who had opened it would be locked out. Unknown profile keys already survive loading, saving, export and restore in today's build, so none of that is needed.
+An earlier draft kept a second list, `fields`. Fields saved in the older version afterwards never reached it. That draft is dropped.
 
-## Going back
+## Moving between the two versions
 
-Withdraw the release. Today's build opens the plan, ignores the two keys and keeps them. `down()` removes them and gives back the original plan exactly. Fields saved after the release stay in `fields` but won't show on the old site.
+| What the student does | Result |
+| --- | --- |
+| Saves a field in the older version, then opens the new one | It appears |
+| Removes a field in either version | It is gone in both, and stays gone |
+| Saves the same field twice, or in both versions | One entry |
+| Saves more than three, or fields the older site has no page for, then goes back | All are kept. The older site shows only those it knows |
+| Goes back, then tries to add one with three or more saved | The older site says its list is full. Nothing is dropped |
+| Moves a plan file either way | Every field comes with it |
 
-## Proven on saves from versions 2 to 8
+The one limit is that fifth row: after going back, a student with three or more saved fields must remove one before adding another, even if the older site doesn't show it.
 
-- Saved fields carry over in order.
-- Running it twice changes nothing.
-- Going back restores the plan exactly.
-- Today's live build opens a migrated plan, saves over it and keeps both lists.
-- A plan file with the new keys restores in today's live build.
+## Why the version stays at 8
+
+The tests support it. Today's build opens, edits, saves, exports and restores a plan from the new version and keeps every field and interest. It refuses a plan marked version 9, so a new number would lock students out if the release were withdrawn.
+
+## Proof
+
+`node prototype/phase-6a/migration.mjs` runs today's unmodified `state.js` against saves from versions 2 to 8 and every row above. `check.mjs` repeats the main ones in a browser.
 
 Versions below 8 still pass through the existing steps in `state.js`, which don't change. The save from before version 6 stays under its recovery key.
 
@@ -55,7 +64,7 @@ Versions below 8 still pass through the existing steps in `state.js`, which don'
 | `?view=applying` | My shortlist |
 | `/courses/…`, `/universities/…`, `/fields/…` | Unchanged |
 
-## Privacy wording, for Adam's approval
+## Privacy wording: approved in principle, waiting for Adam's confirmation
 
 Today: “your interests and the fields you’ve kept;”
 
