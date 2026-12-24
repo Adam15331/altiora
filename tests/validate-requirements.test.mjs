@@ -34,6 +34,13 @@ test('a subject rule must be complete and quoted word for word from its own row'
   assert.match(say({ take: 2, of, grades: ['A'], quote }), /one A-Level grade for each subject/);
   assert.match(say({ take: 1, of, quote, min: 2 }), /unknown field "min"/);
   assert.match(ruleProblems(/** @type {any} */ ({ rules: [] })).join(), /non-empty/);
+  // The row three qualifications share: each rule says which it is about, and the other rows never do.
+  const shared = (/** @type {any} */ over) => ruleProblems(/** @type {any} */ ({ sourceSnippet: 'HKDSE Biology or Chemistry', rules: [{ take: 1, of: ['Biology', 'Chemistry'], quote: 'HKDSE Biology or Chemistry', ...over }] }), true).join();
+  assert.equal(shared({ for: ['HK_DSE'], unclear: ['Combined Science'] }), '');
+  assert.match(shared({}), /needs "for"/);
+  assert.match(shared({ for: ['IB'] }), /must name SG_A_Level, HK_DSE, US_AP/);
+  assert.match(shared({ for: ['HK_DSE'], unclear: [] }), /"unclear" must be/);
+  assert.match(say({ take: 1, of: ['Biology'], for: ['HK_DSE'], quote: 'Biology' }, 'Biology'), /takes no "for"/);
 });
 
 test('a complete verified entry passes', () => {

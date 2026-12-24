@@ -160,7 +160,7 @@
     const have = new Set(codes);
     if (have.has('Mathematics_Advanced')) have.add('Mathematics_Standard');
     // A subject a rule already names isn't a preference as well.
-    const listed = new Set((own?.entry?.rules ?? []).flatMap((/** @type {any} */ x) => x.of));
+    const listed = new Set(Records.rulesFor(own?.entry, system).flatMap((/** @type {any} */ x) => x.of));
     const wanted = own?.entry?.subjects?.preferred ?? (course.requirements?.preferred ?? []).map((/** @type {string} */ code) => ({ code, name: subjectName(code, records) }));
     const preferred = hasSubjects ? uniq(wanted.filter((/** @type {any} */ x) => x.code && !have.has(x.code) && !listed.has(x.code)).map((/** @type {any} */ x) => x.name)) : [];
     const subjectsRead = [own, subjectRow].some(r => r && ['verified', 'needs-review'].includes(shown(r)));

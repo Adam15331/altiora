@@ -115,18 +115,22 @@
   const COUNT = ['', 'one', 'two', 'three', 'four'];
   /** @type {Record<string, string>} */
   const CODE_NAMES = { Mathematics_Standard: 'Mathematics', Mathematics_Advanced: 'Further Mathematics', English: 'English Literature', Art_Design: 'Art and Design', Design_Technology: 'Design and Technology' };
+  const APART = / (at|in) /;
   /**
    * A subject rule in plain words (docs/requirements-data.md, "Subject rules"): "Biology or Physics", "A* in Mathematics".
    * @param {any} rule @param {boolean} [higher]  at Higher Level @param {boolean} [more]  "one more of"
    */
   function ruleText(rule, higher = false, more = false) {
     // Something else the source accepts, with its own grade ("AS Mathematics at A"), is said after the rest.
-    const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => / at /.test(x)), all = [...rule.of.map((/** @type {string} */ c) => CODE_NAMES[c] ?? c.replace(/_/g, ' ')), ...also.filter(x => !/ at /.test(x))];
+    const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => APART.test(x)), all = [...rule.of.map((/** @type {string} */ c) => CODE_NAMES[c] ?? c.replace(/_/g, ' ')), ...also.filter(x => !APART.test(x))];
     const every = rule.take === all.length, g = /** @type {string[]} */ (rule.grades ?? []), mixed = new Set(g).size > 1;
     const grade = !g.length ? '' : mixed ? `${g.join('')} in ` : `${g[0]} in ${rule.take > 1 && every ? 'both ' : ''}`;
     const which = every ? joinAll(all) : `${rule.take === 1 && all.length === 2 && !more ? '' : `${COUNT[rule.take]}${more ? ' more' : ''} of `}${joinOr(all)}`;
     return `${grade}${which}${mixed && every ? ', in either order' : ''}${higher ? ' at Higher Level' : ''}${apart.length ? `, or ${joinOr(apart)}` : ''}${rule.when ? `, ${rule.when}` : ''}`;
   }
+
+  /** The rules that apply to one qualification: a rule with "for" names its own. @param {any} entry @param {string | null} system @returns {any[]} */
+  const rulesFor = (entry, system) => (entry?.rules ?? []).filter((/** @type {any} */ x) => !x.for || x.for.includes(system));
 
   const RULE_LABEL = 'Also needed';
   /** Every rule a row holds, in one line. Only an IB row states Higher Level. @param {RequirementEntry} entry */
@@ -286,7 +290,7 @@
 
   const api = {
     toRecord, recordsFor, valueOf, displayStatus, recordProblems, courseStatus, lastCheckedOf,
-    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ruleText, rulesText,
+    STATUS_FROM_ROW, ROW_FROM_STATUS, REQUIREMENT_TYPES, SUBJECT_FACTS, TEXT_FACTS, RULE_LABEL, ruleText, rulesText, rulesFor,
     INSUFFICIENT_DATA_TEXT, NONE_TEXT, NOT_APPLICABLE_TEXT,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

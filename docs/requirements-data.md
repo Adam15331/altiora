@@ -83,7 +83,7 @@ use structured fields instead of `items` / `none` / `codes`:
 
 #### Subject rules
 
-`rules` (optional, A-Level and IB rows) holds what a flat subject list can't: a choice of subjects, or a grade in a
+`rules` (optional, on the A-Level, IB and other-qualifications rows) holds what a flat subject list can't: a choice of subjects, or a grade in a
 named one. Each rule says: take `take` of the subjects in `of`.
 
 ```js
@@ -99,9 +99,15 @@ named one. Each rule says: take `take` of the subjects in `of`.
 | `grades` | A-Level only: one grade for each subject taken. `["A*","A"]` for two subjects means either way round. |
 | `also` | Something else the page accepts that has no code, in words ("Geology", "AS Mathematics at A"). |
 | `when` | The rule only applies sometimes, in words ("if your school offers it"). |
+| `for` | Other-qualifications row only, and needed there: which of `SG_A_Level`, `HK_DSE` and `US_AP` the rule is about. |
+| `unclear` | Subjects a student can pick in Altiora that may or may not count, by name ("H1 Biology", "Combined Science"). Taking one makes it a question. |
 | `quote` | Word for word from this row's own `sourceSnippet`. It must name every subject and grade in the rule. |
 
 A rule with `also` or `when`, or a subject Altiora doesn't recognise, is never "not met": it becomes a question.
+Give Singapore A-Level, HKDSE or AP a rule only when the source covers that qualification, and never carry one over from A-Level or IB.
+If the source also accepts something Altiora doesn't hold, say so in `also`. HKU Medicine shows all three cases: HKDSE and
+Singapore students without Biology or Chemistry are told it is missing; AP students are asked to check, because HKU also
+accepts SAT Subject Tests.
 "Mathematics required, Further Mathematics preferred" needs no rule: use `subjects.required` and `subjects.preferred`.
 If the wording is unclear, add no rule. The course then keeps saying there is a rule to read. IB rules count Higher
 Level subjects only. `requirement-records.js` (`ruleText`) puts a rule in words, and `target-comparison.js`

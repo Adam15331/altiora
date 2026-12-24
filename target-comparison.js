@@ -214,6 +214,8 @@
    * Biology, Physics or Mathematics", "A* in Mathematics" and "two of these at A*A".
    *   also  accepted too, but nothing Altiora can look for: a subject it has no code for, or a GCSE
    *   when  the rule only applies sometimes ("if your school offers it")
+   *   for   the qualifications it is about, on the row that several share
+   *   unclear  the student's own subjects that may or may not count ("H1 Biology", "Combined Science")
    * Either one turns "you don't have it" into a question, and so does a subject Altiora doesn't
    * recognise: only a plain, complete rule can be not met.
    * @param {any} r @param {any} profile @param {string} system @param {Set<string>} hlCodes @param {Record<string, string>} codeOf @param {Check[]} checks
@@ -221,10 +223,12 @@
   function compareRules(r, profile, system, hlCodes, codeOf, checks) {
     const scale = Scales.ruleFor(system), names = Array.isArray(profile.subjects) ? profile.subjects : [], ib = system === 'IB';
     const satisfied = ib ? IbHl.satisfiedHLTags(hlCodes) : new Set(), unknown = names.some((/** @type {string} */ n) => !codeOf[n]);
-    for (const [i, rule] of (r.entry?.rules ?? []).entries()) {
+    for (const [i, rule] of Records.rulesFor(r.entry, system).entries()) {
+      const unsure = names.filter((/** @type {string} */ n) => rule.unclear?.includes(n));
       // One subject for each code, the best grade where two subjects share one.
       const best = new Map();
       for (const s of names) {
+        if (unsure.includes(s)) continue;
         const own = codeOf[s], rank = Scales.rank(system, profile.predictedGrades?.[s]);
         // Higher maths stands in for maths only when maths isn't one of their subjects.
         const code = !rule.of.includes(own) && own === 'Mathematics_Advanced' && !names.some((/** @type {string} */ n) => codeOf[n] === 'Mathematics_Standard') ? 'Mathematics_Standard' : own;
@@ -232,12 +236,12 @@
         const had = best.get(code);
         if (!had || (rank >= 0 && (had.rank < 0 || rank < had.rank))) best.set(code, { subject: s, have: profile.predictedGrades?.[s] ?? '', rank });
       }
-      const mine = [...best.values()], text = Records.ruleText(rule, ib), open = !!(rule.also?.length || rule.when) || unknown;
+      const mine = [...best.values()], text = Records.ruleText(rule, ib), open = !!(rule.also?.length || rule.when || unsure.length) || unknown;
       const add = (/** @type {CheckStatus} */ status, /** @type {string} */ yours, /** @type {any} */ gap = null) => checks.push(check(r, `rule:${i}`, `Subject rule: ${text}`, status, text, yours, gap));
       if (!names.length) { add('insufficient-data', 'No subjects entered'); continue; }
       const short = rule.take - mine.length;
       if (short > 0) {
-        const have = joinAnd(mine.map(m => m.subject)), left = rule.of.filter((/** @type {string} */ c) => !best.has(c));
+        const have = joinAnd([...mine.map(m => m.subject), ...unsure]), left = rule.of.filter((/** @type {string} */ c) => !best.has(c));
         if (open) add('insufficient-data', `${have ? `You take ${have}` : 'None of these are in your subjects'}. Altiora can’t tell whether that’s enough`);
         else add('not-met', have ? `You take ${have}` : 'None of these are in your subjects', { kind: 'subject', code: rule.of.length === 1 ? rule.of[0] : '', from: left, take: short, name: Records.ruleText({ ...rule, take: short, of: left, grades: undefined, also: undefined, when: undefined }, false, mine.length > 0), higherLevel: ib });
         continue;
@@ -326,6 +330,7 @@
         compareRules(r, profile, /** @type {string} */ (system), hlCodes, codeOf, checks);
       } else if (TEXT_ONLY.has(r.category) || r.category === rule?.recordCategory) {
         if (r.entry?.none) continue;   // the record states there is nothing to meet
+        if (r.category === rule?.recordCategory) compareRules(r, profile, /** @type {string} */ (system), hlCodes, codeOf, checks);   // no offer to compare, but its rules can be
         notCompared.push({ ...listed(r), text: 'Stated in words: read it on the source.' });
       }
     }
