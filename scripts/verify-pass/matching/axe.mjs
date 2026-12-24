@@ -178,6 +178,12 @@ const VIEWS = [
   ['Field overview (in Altiora)', '/app.html', st, 'strengths', async (/** @type {any} */ p) => p.evaluate(() => openFieldOverview('engineering', { from: 'strengths' })), `${visible('#panel-field-overview')} && ${visible('#panel-field-overview [data-checked-subjects]')}`],
   ['Compare subjects (two fields)', '/app.html', with_({ candidateFields: ['engineering', 'cs'] }), 'plan', null, appView('plan')],
   ['Counsellor summary', '/app.html', st, 'summary', null, appView('summary')],
+  ['Counsellor summary (nothing yet)', '/app.html', Y13_EMPTY, 'summary', null, appView('summary')],
+  // From a public page
+  ['One course (compared)', '/app.html?course=uk-maths-durham', st, null, null, appView('course')],
+  ['One course (its first question)', '/app.html?course=uk-maths-durham', null, null, null, `${visible('#systemSelect')} && ${visible('#arrivalLine')}`],
+  ['One course (subjects and grades)', '/app.html?course=uk-maths-durham', null, null, async (/** @type {any} */ p) => { await p.click('[data-system="UK_A_Level"]'); await p.click('[data-year-label="Year 12"]'); }, visible('#subjectOnboard')],
+  ['Your profile (changing subjects and grades)', '/app.html', st, 'profile', press('[data-profile-subjects]'), visible('#subjectOnboard')],
   // Applying, other states
   ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-app-task]')}`],
   ['Applying (empty shortlist)', '/app.html', Y13_EMPTY, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-empty]')}`],
@@ -194,7 +200,7 @@ const VIEWS = [
   ['Story-entry form', '/app.html', st, 'story', async (/** @type {any} */ p) => p.click('#achvAddBtn'), visible('#achvForm')],
   ['Restore-plan dialog', '/app.html', st, 'story', restoreDialog, 'document.getElementById("planDialog").open'],
   ['Erase-plan dialog', '/app.html', st, 'profile', async (/** @type {any} */ p) => { await p.click('#panel-profile [data-plan-erase]'); await p.locator('#planDialog[open]').waitFor(); },
-    'document.getElementById("planDialog").open && document.getElementById("planDialogTitle").textContent.startsWith("Erase your plan")'],
+    'document.getElementById("planDialog").open && document.getElementById("planDialogTitle").textContent.startsWith("Delete your plan")'],
   // Generated pages
   ['courses/index', '/courses/index.html', null, null, null, page()],
   ['course page (uk-maths-durham)', '/courses/uk-maths-durham.html', null, null, null, page()],
