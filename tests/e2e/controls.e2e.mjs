@@ -16,7 +16,7 @@ test('shortlist: change the order of three or more; a label kept from before can
   await p.at(`course-${TWO[0]}`); await p.evaluate(() => document.querySelectorAll('#main details').forEach(d => d.setAttribute('open', ''))); await act(p, 'tag').selectOption('dream'); assert.equal((await p.saved()).targetTags[TWO[0]], 'dream');
   await end(p);
 });
-test('Compare courses: choosing the other course swaps the two, never the same course twice', async () => {
+test('Compare entry requirements: choosing the other course swaps the two, never the same course twice', async () => {
   const p = await open(plan({}, { shortlist: [...TWO, 'uk-maths-durham'] }), 'versus'), a = act(p, 'pair', '0'), b = act(p, 'pair', '1'), was = [await a.inputValue(), await b.inputValue()];
   assert.notEqual(was[0], was[1]); await a.selectOption(was[1]); assert.deepEqual([await a.inputValue(), await b.inputValue()], [was[1], was[0]]); await end(p);
 });

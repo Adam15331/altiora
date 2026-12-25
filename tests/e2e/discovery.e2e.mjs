@@ -62,7 +62,7 @@ test('comparing subjects speaks about the student’s own fields first, and neve
   const heads = await p.locator('.result h2').allInnerTexts(); assert.equal(heads[0], 'Your fields');
   assert.match(await p.locator('details[data-key="own-medicine"] summary').innerText(), /Medicine\s+You’d be missing a required subject for \d+ courses, such as /);
   assert.match(await p.text(), /This is only a comparison\. Your subjects are still Biology, Chemistry and Psychology\./);
-  await p.click('details[data-key="own-medicine"] summary'); await p.locator('details[data-key="own-medicine"] a').first().click();
+  await p.click('details[data-key="own-medicine"] summary'); await p.locator('details[data-key="own-medicine"] a').first().click(); await p.waitForFunction(() => document.body.dataset.view === 'course');
   assert.match(await p.text(), /This page uses your saved subjects and grades, not the ones you’re comparing\./);
   assert.equal(JSON.stringify((await p.saved()).profile), was); await end(p);
   const q = await open(plan({ ...YEAR12, subjects: BCP, predictedGrades: null, likes: ['he'] }), 'whatif'); await q.click('[data-act="drop"][data-id="Psychology"]');
@@ -87,10 +87,35 @@ test('undecided and younger: every empty screen leads on from what they chose', 
 });
 test('the homepage says it is free and needs no account, once, beside the buttons', async () => {
   const p = await visit(); await p.goto(`${(await import('./site.mjs')).site.base}/index.html`);
-  assert.equal(await p.locator('#startNote').innerText(), 'Free. No account needed.'); assert.equal((await p.locator('body').innerText()).match(/No account/g)?.length, 1); await end(p);
+  assert.equal(await p.locator('#startNote').innerText(), 'Free. No account needed.'); assert.equal((await p.locator('body').innerText()).match(/No account/g)?.length, 1);
+  await p.setViewportSize({ width: 1440, height: 900 }); assert.ok(await p.evaluate(() => { const mid = (/** @type {string} */ q) => { const r = /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect(); return r.x + r.width / 2; }; return Math.abs(mid('#startNote') - mid('.hero__acts')) < 2; }), 'the note is centred under the buttons'); await end(p);
 });
 test('older plans have no countries: they open, and a file carries the ones chosen', async () => {
   const p = await open(plan({ ...YEAR12, subjects: MFP }), 'answer'); assert.match(await p.text(), /Where would you study\?\s+Anywhere/);
   await p.evaluate(() => AltioraState.setProfile({ countries: ['UK', 'IE'] })); const file = await p.evaluate(() => JSON.stringify(AltioraState.exportBackup()));
   await end(p); const q = await visit(); await q.go('/app.html'); assert.ok(await q.evaluate((/** @type {string} */ f) => AltioraState.importBackup(f).ok, file)); assert.deepEqual((await q.saved()).profile.countries, ['UK', 'IE']); await end(q);
+});
+test('someone who knows what they want: from the homepage straight to course search, with nothing asked first', async () => {
+  const p = await visit(); await p.goto(`${(await import('./site.mjs')).site.base}/index.html`); await p.locator('.hero__acts a', { hasText: 'Find a course' }).click(); await p.ready();
+  assert.equal(await p.evaluate(() => document.body.dataset.view), 'courses'); await p.fill('#q', 'economics oxford'); assert.ok((await p.locator('#found .row__go[href^="#course-"]').count()) > 0); await end(p);
+});
+test('a search with no result names the filters, keeps the words, and carries on', async () => {
+  const p = await open(bcc(), 'courses'); await p.locator('select[data-act="f-field"]').selectOption('medicine'); await p.fill('#q', 'law');
+  const text = await p.locator('#found').innerText(); assert.match(text, /No course on Altiora matches “law” with this filter: Medicine\./); await p.click('[data-act="clear"]');
+  assert.equal(await p.inputValue('#q'), 'law'); assert.ok((await listed(p)).length); await end(p);
+});
+test('foundation years, clearing, gap years and apprenticeships are explained, not just empty', async () => {
+  const p = await visit(); await p.go('/app.html#courses'); const say = async (/** @type {string} */ q) => { await p.fill('#q', q); return p.locator('#found').innerText(); };
+  for (const [q, words] of [['foundation year', 'foundation years'], ['clearing', 'which courses have places in Clearing'], ['degree apprenticeship', 'apprenticeships']]) { const t = await say(q); assert.ok(t.includes(`Altiora doesn’t show ${words}, so finding nothing here doesn’t mean there are none.`), t); assert.match(t, /UK: UCAS/); }
+  assert.match(await say('economics foundation year'), /^Economics/);
+  assert.match(await say('gap year'), /Altiora doesn’t list gap years/); await p.locator('#found a[href="#profile"]').click(); await p.waitForFunction(() => document.body.dataset.view === 'profile'); assert.equal(await p.locator('select[data-act="entry"]').count(), 1); await end(p);
+});
+test('fields with few or no courses still say what they are and where to look', async () => {
+  for (const [id, name] of [['dentistry', 'Dentistry'], ['product-design', 'Product design']]) { const p = await open(bcc(), `field-${id}`), t = await p.text(); assert.match(t, new RegExp(name)); assert.match(t, /You’d study/); assert.match(t, /Related fields/); assert.ok(await p.locator('#main a[target="_blank"]').count()); await end(p); }
+});
+test('an offer within their grades always comes before a higher one they also have the subjects for', async () => {
+  for (const [subjects, g] of [[MEG, 'BBB'], [MEG, 'AAB'], [['Biology', 'Chemistry', 'Psychology'], 'BBB'], [['Biology', 'Chemistry', 'Psychology'], 'AAA']]) {
+    const p = await open(plan({ ...YEAR12, subjects, predictedGrades: grades(/** @type {string[]} */ (subjects), /** @type {string} */ (g)) }), 'answer'), l = (await listed(p)).filter((/** @type {any} */ c) => c.subjects !== 'missing'), rank = l.map((/** @type {any} */ c) => (c.state === 'meets' ? 0 : c.state === 'below' && c.offer ? 1 : 2));
+    assert.deepEqual(rank, [...rank].sort(), `${g} ${subjects}: ${JSON.stringify(l.map((/** @type {any} */ c) => [c.id, c.state]))}`); await end(p);
+  }
 });

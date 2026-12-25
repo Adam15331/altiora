@@ -76,7 +76,7 @@ const VIEWS = [
   ['My shortlist (no grades yet)', '/app.html', NO_GRADES, 'shortlist', null, on('shortlist', '[data-act="my-grade"]')],
   ['My shortlist (nothing saved)', '/app.html', NONE_SAVED, 'shortlist', null, on('shortlist')],
   ['My shortlist (a course no longer listed)', '/app.html', RETIRED, 'shortlist', null, on('shortlist', '#notices [data-act="drop-retired"]')],
-  ['Compare courses', '/app.html', LOWER, 'versus', null, on('versus', '[data-act="pair"]')],
+  ['Compare entry requirements', '/app.html', LOWER, 'versus', null, on('versus', '[data-act="pair"]')],
   ['My plan', '/app.html', FILLED, 'plan', null, on('plan', '.year')],
   ['My plan (Year 12)', '/app.html', Y12, 'plan', null, on('plan')],
   ['My plan (nothing saved)', '/app.html', NONE_SAVED, 'plan', null, on('plan')],

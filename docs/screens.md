@@ -8,7 +8,7 @@ Three places: **Explore**, **My shortlist**, **My plan**. Profile holds what a s
 | Compare subjects (a trial, never saved until asked) | `#whatif` | `main.js` |
 | Interests, all fields, one field | `#deciding`, `#fields`, `#field-<id>` | `first-questions.js`, `main.js`, `data/fields.js` |
 | Courses, one course | `#courses`, `#course-<id>` | `main.js` |
-| My shortlist, compare courses | `#shortlist`, `#versus` | `main.js` |
+| My shortlist, compare entry requirements | `#shortlist`, `#versus` | `main.js` |
 | Interview practice | `#interview-<course id>` | `tools.js`, `interview-view.js` |
 | My plan (first things first, timeline below), statement | `#plan`, `#statement` | `main.js`, `advisor.js` |
 | Profile, share, print, older notes | `#profile`, `#share`, `#summary`, `#older` | `main.js`, `tools.js`, `plan-steps.js` |
