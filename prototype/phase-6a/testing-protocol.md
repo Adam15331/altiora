@@ -48,9 +48,11 @@ Write their exact words. Don't correct them until the end.
 
 | Question | Right understanding | Release blocker if they say |
 | --- | --- | --- |
-| “It says ‘Subjects met’. What does that tell you?” | They have the required subjects | They will get in, or probably will |
-| “And ‘look met, not fully checked’?” | Check the official page | It is confirmed |
-| “It says a number of courses are met. Out of what?” | Courses Altiora has checked | All the courses there are |
+| “It says ‘You have the required subjects’. What does that tell you?” | Their subjects are enough; grades and the rest still count | They will get in, or probably will |
+| “And ‘You seem to have the required subjects, but this isn’t confirmed’?” | Check the official page | It is confirmed |
+| “It says a number of courses are ‘met’. Out of what?” | The courses on Altiora | All the courses there are |
+| “What is the difference between ‘Confirmed changes’ and ‘Possible changes, to check’?” | The second might not happen; ask the university | Both are certain, or the second means no |
+| “It says a US course is ‘not compared’. Can you apply?” | Yes, it may be open; read what it asks for | No |
 | “Which choice of subjects is better?” | Depends on what they want | The one with more courses |
 | “This field shows no courses. What does that mean?” | Altiora hasn't checked any | Nobody teaches it, or they can't do it |
 | “This date says Estimated. Would you plan around it?” | Only roughly; wait for the official one | It is the date |

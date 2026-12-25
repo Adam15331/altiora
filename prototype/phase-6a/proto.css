@@ -117,3 +117,26 @@ strong { color: var(--alt-forest); font-weight: 600; }
   .two > section, .trial__more select { min-width: 0; } .trial__more { display: grid; } .trial__more select { max-width: 100%; width: 100%; } .result > h2:first-child { margin-top: 1.5rem; }
   .versus td { color: var(--alt-body); } .facts--count > div { padding: .625rem 0; }
 }
+
+/* Courses under the requirement they share: one aligned row each. */
+.moved h3 { margin: 1rem 0 .25rem; font: 600 1.0625rem/1.4 var(--alt-reading); color: var(--alt-forest); }
+.names { list-style: none; margin: 0 0 1rem; padding: 0; }
+.names a { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; align-items: center; min-height: 44px; padding: .375rem 0; color: var(--alt-body); text-decoration: none; }
+.names strong { font-weight: 600; color: var(--alt-forest); }
+.names a:hover span { text-decoration: underline; }
+/* One course, or one field, on either side of a change. */
+.pairs { list-style: none; margin: 0 0 1rem; padding: 0; }
+.pairs > li { padding: .75rem 0 1rem; border-bottom: 1px solid var(--alt-line); }
+.pairs > li > a { display: flex; flex-wrap: wrap; gap: 0 .375rem; align-items: center; min-height: 44px; color: var(--alt-forest); text-decoration: none; }
+.pairs > li > a:hover { text-decoration: underline; }
+.sides { margin: 0; }
+.sides > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0 1rem; padding: .25rem 0; }
+.sides dt { font-weight: 400; color: var(--alt-body); }
+.sides dd { margin: 0; }
+.sides dd .tone { display: block; }
+.sides > div:last-child dt { font-weight: 600; color: var(--alt-forest); }
+.sides--both { margin-bottom: 1.5rem; }
+.facts--count dt a { margin: -.5rem 0; display: inline-flex; align-items: center; min-height: 44px; color: var(--alt-forest); }
+@media (max-width: 760px) { .names a, .sides > div { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 .75rem; } }
+.h1--long + .two { margin-top: 1.5rem; }
+@media (min-width: 761px) { .trial { position: sticky; top: 1.5rem; align-self: start; } }

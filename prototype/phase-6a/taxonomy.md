@@ -107,7 +107,7 @@ Using probability and statistics to work out financial risk, mainly for insuranc
 
 Programming, algorithms and how computer systems are designed and built.
 
-- You’d study: programming, algorithms, computer systems, discrete maths
+- You’d study: programming, algorithms, computer systems, maths for computing
 - Interests: Computers and technology, Maths and puzzles. Also: How things work
 - Related school subjects: Mathematics, Computer Science, Physics
 - Dedicated courses checked (63): University of Oxford: Computer Science BA; University of Cambridge: Computer Science BA/MEng; Imperial College London: Computing MEng; University College London: Computer Science BSc/MEng; and 59 more
@@ -164,7 +164,7 @@ Building computer systems that learn from data, recognise patterns and make deci
 
 Protecting computers, networks and data from attack, and investigating when something goes wrong.
 
-- You’d study: networks, programming, cryptography, digital forensics
+- You’d study: networks, programming, encryption, investigating attacks
 - Interests: Computers and technology. Also: Maths and puzzles, Society, politics and history
 - Related school subjects: Computer Science, Mathematics
 - No checked courses. Says so, and links to official searches
@@ -282,7 +282,7 @@ Turning raw materials into products such as fuels, medicines and food, safely an
 
 Designing aircraft, spacecraft and satellites, including flight, structures and engines.
 
-- You’d study: aerodynamics, structures, propulsion, flight control
+- You’d study: aerodynamics, structures, engines, flight control
 - Interests: How things work. Also: Maths and puzzles, Science and experiments
 - Related school subjects: Mathematics, Physics
 - Joint courses checked (1): Princeton University: Mechanical & Aerospace Engineering BSE
@@ -353,7 +353,7 @@ Planning how factories, supply chains and services run well, using maths and man
 
 Matter, energy and forces, from particles smaller than atoms to the whole universe.
 
-- You’d study: mechanics, electromagnetism, quantum physics, lab work
+- You’d study: mechanics, electricity and magnetism, quantum physics, lab work
 - Interests: Science and experiments, Maths and puzzles. Also: How things work
 - Related school subjects: Mathematics, Physics
 - Dedicated courses checked (5): University of Oxford: Physics BA/MPhys; Imperial College London: Physics BSc/MSci; Durham University: Physics BSc/MPhys; MIT: Physics BS; and 1 more
@@ -511,7 +511,7 @@ How the brain and nervous system work, and how they affect behaviour and health.
 
 How drugs affect the body, and how new medicines are developed and tested.
 
-- You’d study: drug action, physiology, toxicology, lab work
+- You’d study: drug action, physiology, side effects and poisons, lab work
 - Interests: Science and experiments, Health, sport and the body
 - Related school subjects: Chemistry, Biology
 - Inside a wider degree (1): University of Cambridge: “Pharmacology”
@@ -685,7 +685,7 @@ How food affects health, and how to plan diets for patients and communities.
 
 How the body and mind respond to exercise, and how to improve performance and health.
 
-- You’d study: physiology, biomechanics, psychology, lab work
+- You’d study: physiology, how the body moves, psychology, lab work
 - Interests: Health, sport and the body. Also: Science and experiments, How people think
 - Related school subjects: Biology, Physical Education, Psychology
 - No checked courses. Says so, and links to official searches
@@ -857,7 +857,7 @@ Designing the inside of homes, shops and public buildings.
 
 How people, businesses and governments make choices, and why prices, jobs and incomes change.
 
-- You’d study: microeconomics, macroeconomics, maths, statistics
+- You’d study: choices by people and firms, how whole economies work, maths, statistics
 - Interests: Business and money, Society, politics and history. Also: Maths and puzzles, How people think
 - Related school subjects: Mathematics, Economics
 - Dedicated courses checked (45): University of Cambridge: Economics BA; London School of Economics: Economics BSc; University College London: Economics BSc; University of Edinburgh: Economics MA; and 41 more
@@ -913,7 +913,7 @@ How societies are organised, and how class, gender, race and family shape people
 
 How people live in different cultures, often by spending time in a community.
 
-- You’d study: cultures, kinship, religion, fieldwork
+- You’d study: cultures, family structures, religion, fieldwork
 - Interests: Languages and cultures, Society, politics and history. Also: How people think
 - Related school subjects: Sociology, History, Geography
 - No checked courses. Says so, and links to official searches
@@ -1167,7 +1167,7 @@ The languages, literature, history and ideas of ancient Greece and Rome.
 
 The human past, studied through objects, buildings and remains that people left behind.
 
-- You’d study: excavation, artefacts, past societies, lab work
+- You’d study: excavation, ancient objects, past societies, lab work
 - Interests: Society, politics and history. Also: Science and experiments, Nature, animals and climate, Languages and cultures
 - Related school subjects: History, Geography, Chemistry
 - No checked courses. Says so, and links to official searches

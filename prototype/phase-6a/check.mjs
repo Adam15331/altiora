@@ -39,17 +39,17 @@ async function journey(name, id, view, steps, words) {
 }
 
 await Promise.all([
-  journey('First visit, knows subjects: fields, then courses by subject requirement', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['What you could explore', '67 met', 'to check', 'not met', 'Meeting the subjects is one part']),
-  journey('First visit, knows nothing: interests, then ideas in order', 'new', '', ['a[href="#deciding"]', '[data-id=he]', '[data-act=done-picking]'], ['Medicine', 'Nursing', 'Less obvious', 'All fields']),
+  journey('First visit, knows subjects: fields, then courses by subject requirement', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['Fields that use your subjects', '67 met', 'to check', 'not compared', 'not met', 'This is about subjects only']),
+  journey('First visit, knows nothing: interests, then ideas in order', 'new', '', ['a[href="#deciding"]', '[data-id=he]', '[data-act=done-picking]'], ['Medicine', 'Nursing', 'You might not have thought of', 'All fields']),
   journey('Undecided and back: the saved ideas, not the homepage', 'back', '', [], ['Ideas for you', 'Saved', 'Artificial intelligence']),
-  journey('Changing subjects: drop Further Maths', 'y12', 'shortlist', ['[data-act=try]', '[data-act=drop][data-id="Further Mathematics"]'], ['Needs Further Mathematics', 'Cambridge Mathematics', 'No longer met', 'Not a measure of which choice is better', 'Ask your school']),
-  journey('Trying grades from the shortlist: three taps', 'y12b', 'shortlist', [['select[data-id=Mathematics]', 'A*'], ['select[data-id="Further Mathematics"]', 'A*'], ['select[data-id=Physics]', 'A*']], ['Was: Asks A*A*A. You: BBB', 'Asks A*A*A. You: A*A*A*', 'Your profile still says BBB']),
-  journey('Nearer grades: same field and country only, said plainly', 'y12b', 'shortlist', [], ['Published grades nearer BBB', 'don’t make an offer more likely', 'Warwick Engineering']),
-  journey('Back after a missed test date: what passed, what is open', 'y13', '', ['[data-id$="|no"]'], ['Date passed', 'Cambridge Engineering', 'Still open', 'Imperial Electrical', '21 December 2026', 'Ask admissions']),
-  journey('A quiet week Altiora can vouch for', 'y12b', '', [], ['Nothing needs you this week.', 'June to September 2027']),
-  journey('An empty plan is not called quiet', 'y10', 'plan', [], ['Altiora can’t see your next step yet', 'a saved course']),
+  journey('Changing subjects: drop Further Maths', 'y12', 'shortlist', ['[data-act=try]', '[data-act=drop][data-id="Further Mathematics"]'], ['What changes if you drop Further Mathematics?', 'With Further Mathematics', 'Without Further Mathematics', 'Confirmed changes', 'Requires Further Mathematics', 'Possible changes, to check', 'A longer list doesn’t make one choice better', 'Ask your school']),
+  journey('Trying grades from the shortlist: three taps', 'y12b', 'shortlist', [['select[data-id=Mathematics]', 'A*'], ['select[data-id="Further Mathematics"]', 'A*'], ['select[data-id=Physics]', 'A*']], ['Before: Asks for A*A*A. You’re predicted BBB, which doesn’t meet this', 'You’re predicted A*A*A*', 'Your predicted grades are still BBB']),
+  journey('Nearer grades: same field and country only, said plainly', 'y12b', 'shortlist', [], ['Courses asking for grades closer to BBB', 'doesn’t mean an offer is more likely', 'Warwick']),
+  journey('Back after a missed test date: what passed, what is open', 'y13', '', ['[data-id$="|no"]'], ['Registration has closed', 'Cambridge Engineering', 'Still open', 'Imperial Electrical', '21 December 2026', 'Ask the university']),
+  journey('A quiet week Altiora can vouch for', 'y12b', '', [], ['Nothing to do this week', 'June to September 2027']),
+  journey('An empty plan is not called quiet', 'y10', 'plan', [], ['Your next steps will appear here', 'a saved course']),
   journey('I know what I want: search, open, save, see it', 'y12b', 'courses', [['#q', 'mechanical'], '#found a[href="#field-mechanical"]', '[data-act=save]', 'nav a[href="#shortlist"]'], ['Mechanical Engineering', 'Cambridge Engineering']),
-  journey('A regulated field with no courses here offers no substitute degree', 'y12b', 'field-dentistry', [], ['Altiora hasn’t checked any dentistry courses yet', 'Discover Uni', 'A related degree doesn’t give you one', 'Usually after a first degree']),
+  journey('A regulated field with no courses here offers no substitute degree', 'y12b', 'field-dentistry', [], ['Altiora hasn’t checked any dentistry courses yet', 'Discover Uni', 'A related degree on its own isn’t enough', 'Usually after a first degree']),
   journey('A course link, with no profile, then back to that course', 'new', 'course-uk-economics-lse', ['[data-act=against]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', 'a[href="#answer"]'], ['LSE Economics']),
 ]);
 
@@ -83,7 +83,7 @@ await Promise.all([
       for (const id of ids) {
         location.hash = `field-${id}`; await new Promise(ok => { setTimeout(ok, 15); });
         const m = document.querySelector('main'), t = m.innerText, out = m.querySelectorAll('a[target=_blank]').length, near = m.querySelectorAll('a[href^="#field-"]').length;
-        if (m.querySelector('h1').textContent !== IDEAS.byId(id).name || !out || near < 1 || !t.includes('Background, not entry requirements') || !IDEAS.byId(id).study || /undefined|NaN|\bnull\b|\b0 courses/.test(t)) bad.push(id);
+        if (m.querySelector('h1').textContent !== IDEAS.byId(id).name || !out || near < 1 || !t.includes('Good preparation, not entry requirements') || !IDEAS.byId(id).study || /undefined|NaN|\bnull\b|\b0 courses/.test(t)) bad.push(id);
         words += t.split(/\s+/).length;
       }
       return { bad, words: Math.round(words / ids.length), n: ids.length };
@@ -146,9 +146,9 @@ await Promise.all([
   await page.context().close();
 }
 { // Words that would claim too much, on every screen, for every student. The message bar never outlives its screen.
-  const page = await open('y12b'), found = [], WORDS = /\b(courses? fits?|fits me|chances? of|probabilit|likelihood|matters most|matters least|safe choice|guaranteed|good match|strong match|undefined|NaN)\b/i;
+  const page = await open('y12b'), found = [], WORDS = /\b(courses? fits?|fits me|chances? of|probabilit|likelihood|idea [ab]\b|looks? right|only here|more advanced|subject rule|look met|fully checked|matching|checked here|entry\b(?! requirement)|matters most|matters least|safe choice|guaranteed|good match|strong match|undefined|NaN)\b/i;
   for (const s of await page.evaluate(() => STUDENTS.filter(x => x.state).map(x => x.id))) { await page.evaluate(i => { const x = STUDENTS.find(y => y.id === i); localStorage.setItem('bench', JSON.stringify({ id: i, today: x.today })); localStorage.setItem('altiora_state_v1', JSON.stringify(x.state)); }, s); await page.reload();
-    for (const v of ['home', 'answer', 'whatif', 'courses', 'deciding', 'fields', 'shortlist', 'versus', 'plan', 'journey', 'statement', 'older', 'profile']) { const t = await page.evaluate(async h => { location.hash = h; await new Promise(k => { setTimeout(k, 40); }); return document.querySelector('main').innerText; }, v); if (WORDS.test(t)) found.push(`${s} ${v}: ${t.match(WORDS)[0]}`); } }
+    for (const v of ['home', 'answer', 'whatif', 'courses', 'deciding', 'fields', 'shortlist', 'versus', 'plan', 'journey', 'statement', 'older', 'profile']) { const t = await page.evaluate(async h => { location.hash = h; await new Promise(k => { setTimeout(k, 40); }); return document.querySelector('main').textContent; }, v); if (WORDS.test(t)) found.push(`${s} ${v}: ${t.match(WORDS)[0]}`); } }
   report(!found.length && !page.errors.length, 'No screen claims a fit, a chance or a best subject', [...found, ...page.errors].slice(0, 6).join('; '));
   await page.evaluate(() => { location.hash = 'field-physics'; }); await page.waitForTimeout(60); await page.tap_('[data-act=keep-idea]'); const shown = await page.locator('#said').innerText(); await page.evaluate(() => { location.hash = 'courses'; }); await page.waitForTimeout(60);
   report(/Physics/.test(shown) && !(await page.locator('#said').innerText()).trim(), 'A saved message goes when the screen changes');
@@ -159,6 +159,51 @@ await Promise.all([
   const extra = await page.evaluate(t => { const ok = Engine.position().dates.map(d => d.title); return [...t.replace(/\r?\n /g, '').matchAll(/SUMMARY:(.*)/g)].map(m => m[1].trim().replace(/\\/g, '')).filter(x => !ok.some(y => x.includes(y) || y.includes(x))); }, ics);
   report(/BEGIN:VEVENT/.test(ics) && !extra.length, 'The calendar file holds only recorded dates', `${(ics.match(/BEGIN:VEVENT/g) ?? []).length} dates ${extra.join(', ')}`);
   await page.context().close();
+}
+{ // The words match the assessment, on every course page: confirmed, unconfirmed, not compared and not met never swap places.
+  const SETS = [['UK_A_Level', ['Biology', 'Psychology', 'Mathematics']], ['UK_A_Level', ['History', 'English Literature', 'Economics']], ['IB', ['Mathematics: Analysis and Approaches HL', 'Physics HL', 'Chemistry HL', 'Economics SL', 'English A: Literature SL', 'Spanish B SL']], ['HK_DSE', ['Mathematics Compulsory Part', 'Physics', 'Chemistry']], ['US_AP', ['AP Calculus BC', 'AP Chemistry', 'AP Biology']], ['SG_A_Level', ['H2 Mathematics', 'H2 Physics', 'H2 Economics']], [null, []]];
+  const all = await Promise.all(SETS.map(async ([sys, subjects]) => {
+    const page = await open('y12b', 'shortlist'), bad = await page.evaluate(async ([q, l]) => {
+      AltioraState.setProfile({ qualificationSystem: q, subjects: l, predictedGrades: null }); const E = Engine, out = [];
+      for (const c of E.list) {
+        location.hash = `course-${c.id}`; await new Promise(k => { setTimeout(k, 12); });
+        const m = document.querySelector('main'), t = m.textContent, box = [...m.querySelectorAll('dl.facts > div')], cell = k => box.find(x => x.querySelector('dt').textContent === k)?.querySelector('dd'), line = cell('Subjects')?.firstChild?.textContent ?? '';
+        if (/undefined|NaN|\bnull\b|Not used in|matching yet|see the note/.test(t)) out.push(`${c.id} system words`);
+        const items = E.records(c).find(r => r.category === 'admissionsTests')?.entry?.items?.length; if (items && !cell('Admissions test') && !/^No admissions test/.test(E.records(c).find(r => r.category === 'admissionsTests').entry.items[0])) out.push(`${c.id} test left out`);
+        if (!l.length) continue;
+        const a = E.assess(c), tier = E.tier(a), says = { met: /^(You have the required subjects|No required subjects)$/, looks: /this isn’t confirmed$/, not: /^You’d need / }, w = E.A.standing(a).why;
+        for (const [k, re] of Object.entries(says)) if (re.test(line) !== (tier === k)) out.push(`${c.id} ${tier}: ${line}`);
+        if (w === 'maybe' && !/^You may need /.test(line)) out.push(`${c.id} maybe: ${line}`);
+        if (['unread', 'unknown'].includes(w) && !/^(Not compared with your subjects|See what it says|Subject requirements not checked yet)/.test(line)) out.push(`${c.id} ${w}: ${line}`);
+        if (tier !== 'not' && cell('Subjects').querySelector('.tone--stop')) out.push(`${c.id} red but unconfirmed`);
+      }
+      return out;
+    }, [sys, subjects]);
+    bad.push(...page.errors); await page.context().close(); return bad.map(x => `${sys} ${x}`);
+  }));
+  report(!all.flat().length, 'Every course page says what its assessment says, for every qualification', `${SETS.length} students ${all.flat().slice(0, 8).join('; ')}`);
+}
+{ // Compare subjects: a confirmed change is confirmed, a possible one is not mixed in, and the question names the subjects.
+  const swaps = [['y12b', ['Further Mathematics'], ['Chemistry'], 'What changes if you take Chemistry instead of Further Mathematics?'], ['y12b', ['Physics'], [], 'What changes if you drop Physics?'], ['y11', [], ['Chemistry'], 'What changes if you add Chemistry?'], ['y12b', ['Further Mathematics', 'Physics'], ['Economics', 'History'], 'What changes between these two combinations?']];
+  const all = await Promise.all(swaps.map(async ([who, out, inn, want]) => {
+    const page = await open(who, 'shortlist'); await page.evaluate(() => { location.hash = 'whatif'; }); await page.waitForTimeout(60);
+    for (const x of out) await page.tap_(`[data-act=drop][data-id="${x}"]`); for (const x of inn) await page.tap_('[data-act=add]', x);
+    const bad = await page.evaluate(([o, i, q]) => {
+      const E = Engine, me = AltioraState.getProfile(), then = { ...me, subjects: [...me.subjects.filter(s => !o.includes(s)), ...i] }, a = E.assessor(me), b = E.assessor(then), bad2 = [], m = document.querySelector('main');
+      const under = h => { const l = []; let x = [...m.querySelectorAll('h2')].find(y => y.textContent === h)?.nextElementSibling; for (; x && x.tagName !== 'H2'; x = x.nextElementSibling) if (x.tagName === 'DETAILS') l.push([x.querySelector('summary').textContent, [...x.querySelectorAll('a')].map(y => E.byId(y.getAttribute('href').slice(8)))]); return l; };
+      if (m.querySelector('h1').textContent !== q) bad2.push(m.querySelector('h1').textContent);
+      const sure = under('Confirmed changes'), maybe = under('Possible changes, to check');
+      for (const [t, l] of sure) for (const c of l) if (/missing/.test(t) ? E.tier(b(c)) !== 'not' : /have all/.test(t) ? E.tier(b(c)) !== 'met' : false) bad2.push(`${t} ${c.id}`);
+      for (const [t, l] of maybe) for (const c of l) if (['met', 'not'].includes(E.tier(b(c)))) bad2.push(`${t} ${c.id}`);
+      const both = [...sure, ...maybe].flatMap(x => x[1].map(c => c.id)); if (new Set(both).size !== both.length) bad2.push('a course is listed twice');
+      if (!both.length) bad2.push('nothing listed');
+      const kind = f => c => ({ met: 'yes', looks: 'yes' }[E.tier(f(c))] ?? E.tier(f(c))); E.list.filter(c => kind(a)(c) !== kind(b)(c) && !both.includes(c.id)).forEach(c => bad2.push(`silent ${c.id}`));
+      if (i.length === 1 && o.length === 1 && !m.innerText.includes(`With ${i[0]}`)) bad2.push('sides not named');
+      return bad2;
+    }, [out, inn, want]);
+    bad.push(...page.errors); await page.context().close(); return bad;
+  }));
+  report(!all.flat().length, 'Compare subjects names the subjects and keeps confirmed changes apart from possible ones', `${swaps.length} changes ${all.flat().slice(0, 6).join('; ')}`);
 }
 for (const v of [2, 3, 4, 5, 6, 7, 8]) { // Old saves open, survive a tour of every screen, and export the same plan.
   const page = await open('new'), save = fs.readFileSync(path.join(ROOT, `tests/fixtures/saves/version-${v}.json`), 'utf8');
@@ -188,7 +233,7 @@ for (const v of [2, 3, 4, 5, 6, 7, 8]) { // Old saves open, survive a tour of ev
   const page = await open('old', 'older'), want = await page.evaluate(() => AltioraState.exportBackup().data);
   const [file] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), page.tap_('[data-act=export]')]);
   const got = file && JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
-  report(!!got && JSON.stringify(got.data) === JSON.stringify(want) && !page.errors.length, 'Save my plan file saves the whole plan', file ? file.suggestedFilename() : 'nothing saved');
+  report(!!got && JSON.stringify(got.data) === JSON.stringify(want) && !page.errors.length, 'Download my plan saves the whole plan', file ? file.suggestedFilename() : 'nothing saved');
   await page.context().close();
 }
 { // The live site's saved plan on the same address is never touched.
