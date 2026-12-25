@@ -215,6 +215,22 @@ await Promise.all([
   }));
   report(!all.flat().length, 'Compare subjects names the subjects and keeps confirmed changes apart from possible ones', `${swaps.length} changes ${all.flat().slice(0, 6).join('; ')}`);
 }
+{ // Further Mathematics is never left without Mathematics: in the picker, when dropping, when putting back and when adding.
+  const bad = [], page = await open('y12b', 'shortlist'), title = () => page.evaluate(() => document.querySelector('main h1').textContent), text = () => page.evaluate(() => document.querySelector('main').innerText), is = (what, ok) => { if (!ok) bad.push(what); };
+  const own = () => page.evaluate(() => AltioraState.getProfile().subjects.join()), was = await own(), tap = (act, id) => page.tap_(`[data-act=${act}][data-id="${id}"]`);
+  await page.evaluate(() => { location.hash = 'whatif'; }); await page.waitForTimeout(60); await tap('drop', 'Mathematics');
+  is('dropping Mathematics', await title() === 'What changes if you drop Mathematics and Further Mathematics?'); is('saved courses change', !/No change for[^.]*(Cambridge|Imperial)/.test(await text()));
+  await tap('keep', 'Further Mathematics'); is('putting both back is no change', await title() === 'What if you changed a subject?');
+  await tap('drop', 'Mathematics'); await tap('keep', 'Mathematics'); is('Mathematics can come back alone', await title() === 'What changes if you drop Further Mathematics?'); is('nothing is saved', await own() === was);
+  bad.push(...page.errors); await page.context().close();
+  const add = await open('y11', 'whatif'); await add.tap_('[data-act=drop][data-id="Mathematics"]'); await add.tap_('[data-act=add]', 'Further Mathematics'); is('adding brings Mathematics', await add.evaluate(() => document.querySelector('main h1').textContent) === 'What changes if you add Further Mathematics?'); bad.push(...add.errors); await add.context().close();
+  for (const [sys, more, base] of [['UK_A_Level', 'Further Mathematics', 'Mathematics'], ['SG_A_Level', 'H2 Further Mathematics', 'H2 Mathematics']]) {
+    const p = await open('new', 'check'), list = () => p.evaluate(() => AltioraState.getProfile().subjects.join()); await p.tap_(`[data-id=${sys}]`); if (!(await p.locator(`[data-id="${more}"]`).count())) await p.tap_('[data-act=more-subjects]');
+    await p.tap_(`[data-id="${more}"]`); is(`${more} brings ${base}`, await list() === `${base},${more}` && (await p.locator('.dock').innerText()).includes(`${base} added too`)); await p.tap_(`[data-id="${base}"]`); is(`${base} takes ${more} with it`, await list() === '');
+    await p.tap_(`[data-id="${base}"]`); is(`${base} alone`, await list() === base); bad.push(...p.errors); await p.context().close();
+  }
+  report(!bad.length, 'Further Mathematics is never left without Mathematics', bad.join('; '));
+}
 for (const v of [2, 3, 4, 5, 6, 7, 8]) { // Old saves open, survive a tour of every screen, and export the same plan.
   const page = await open('new'), save = fs.readFileSync(path.join(ROOT, `tests/fixtures/saves/version-${v}.json`), 'utf8');
   await page.evaluate(s => { localStorage.setItem('altiora_state_v1', s); location.hash = 'plan'; }, save); await page.reload();

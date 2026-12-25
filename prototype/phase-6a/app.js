@@ -32,6 +32,8 @@
   const sayYear = y => (y == null ? '' : `starting university in ${y}`);
   let trial = null, find = { q: '', field: '', country: '', tell: '', max: 20 }, pair = [], allIdeas = false, moreSubjects = false, undo = null, picking = false, findField = '';
 
+  // The advanced maths subject, and the one it is taken with.
+  const PAIR = () => ({ UK_A_Level: ['Further Mathematics', 'Mathematics'], SG_A_Level: ['H2 Further Mathematics', 'H2 Mathematics'] })[me().qualificationSystem];
   const me = () => S.getProfile(), subjects = () => me().subjects ?? [], has = () => subjects().length >= 2;
   const field = id => E.GROUPS.find(g => g[0] === id)?.[1] ?? IDEAS.byId(id)?.name ?? IDEAS.areas.find(a => `all-${a.id}` === id)?.name ?? id;
   const isSaved = id => S.isInShortlist(id);
@@ -121,6 +123,7 @@
   }
 
   /* ─── Check my subjects ─── */
+  let pairNote = '';
   function check() {
     const p = me(), sys = p.qualificationSystem, all = Object.keys(qualificationMappings[sys]?.subjects ?? {});
     const top = `<h1>${sys ? 'Pick your subjects' : 'What are you studying?'}</h1><div class="chips" role="group" aria-label="Qualification">${SYSTEMS.map(([id, t]) => `<button type="button" class="chip" data-act="system" data-id="${id}" aria-pressed="${sys === id}">${t}</button>`).join('')}</div>`;
@@ -134,7 +137,7 @@
       list = `<div class="chips chips--subjects" role="group" aria-label="Subjects">${shown.map(s => `<button type="button" class="chip" data-act="subject" data-id="${esc(s)}" aria-pressed="${subjects().includes(s)}">${esc(s.replace(/^AP /, ''))}</button>`).join('')}</div>`;
     }
     return `<div class="wrap">${tabs('answer')}${top}${list}${moreSubjects ? '' : btn('more-subjects', 'More subjects', { kind: 'link' })}</div>
-      <div class="dock" aria-live="polite">${has() ? `<span>${n(subjects().length, 'subject')}</span>${go('answer', 'See my options', 'main')}` : `<span>${subjects().length ? 'Pick one more' : 'Pick two or more'}</span>`}</div>`;
+      <div class="dock" aria-live="polite">${has() ? `<span>${esc(pairNote) || n(subjects().length, 'subject')}</span>${go('answer', 'See my options', 'main')}` : `<span>${esc(pairNote) || (subjects().length ? 'Pick one more' : 'Pick two or more')}</span>`}</div>`;
   }
 
   /* ─── What the subjects allow ───
@@ -179,6 +182,9 @@
     if (out.length === 1 && inn.length === 1) return { q: `What changes if you take ${inn[0]} instead of ${out[0]}?`, a: `With ${out[0]}`, b: `With ${inn[0]}` };
     if (out.length === 1 && !inn.length) return { q: `What changes if you drop ${out[0]}?`, a: `With ${out[0]}`, b: `Without ${out[0]}` };
     if (inn.length === 1 && !out.length) return { q: `What changes if you add ${inn[0]}?`, a: `Without ${inn[0]}`, b: `With ${inn[0]}` };
+    const pair = l => l.length === 2 && l.every(x => PAIR()?.includes(x));
+    if (pair(out) && !inn.length) return { q: `What changes if you drop ${and(out)}?`, a: `With ${and(out)}`, b: 'Without them' };
+    if (pair(inn) && !out.length) return { q: `What changes if you add ${and(inn)}?`, a: 'Without them', b: `With ${and(inn)}` };
     return { q: 'What changes between these two combinations?', a: 'Your subjects now', b: 'The new combination', both: [now, then] };
   }
   // One course on either side of the change, or nothing if it makes no difference to this course.
@@ -513,16 +519,26 @@
 
   /* ─── What the controls do ─── */
   const setTrial = f => { trial ??= start(); f(trial); draw({ keep: true }); };
+  // Further Mathematics is only taken with Mathematics, as on the live site: choosing it brings Mathematics, and dropping Mathematics drops it.
+  const without = (l, id) => l.filter(s => s !== id && !(PAIR()?.[1] === id && s === PAIR()[0]));
+  const together = l => { const [more, base] = PAIR() ?? []; return more && l.includes(more) && !l.includes(base) ? l.flatMap(s => (s === more ? [base, more] : [s])) : l; };
+  // The student's own order first, so putting a subject back is no change.
+  const withOne = (l, id) => { const all = together([...l, id]), own = subjects(); return [...own.filter(s => all.includes(s)), ...all.filter(s => !own.includes(s))]; };
   const setSubjects = l => { S.setProfile({ subjects: l }); };
   const setGrade = (s, v) => { const g = { ...(typeof me().predictedGrades === 'object' ? me().predictedGrades : null) }; if (v) g[s] = v; else delete g[s]; S.setProfile({ predictedGrades: Object.keys(g).length ? g : null }); draw({ keep: true }); };
   function save(name, type, text) { if (window.top !== window) { say('Saving a file is blocked in this preview.'); return; } const u = URL.createObjectURL(new Blob([text], { type })), a = Object.assign(document.createElement('a'), { href: u, download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
   const CLICK = {
     system: id => { if (id !== me().qualificationSystem) S.setProfile({ qualificationSystem: id, subjects: [], predictedGrades: null }); draw({ keep: true }); },
-    subject: id => { const l = subjects(), other = id.replace(/ HL$/, ' SL') === id ? id.replace(/ SL$/, ' HL') : id.replace(/ HL$/, ' SL'); setSubjects(l.includes(id) ? l.filter(s => s !== id) : [...l.filter(s => s !== other || other === id), id]); draw({ keep: true }); },
+    subject: id => {
+      const l = subjects(), on = l.includes(id), other = id.replace(/ HL$/, ' SL') === id ? id.replace(/ SL$/, ' HL') : id.replace(/ HL$/, ' SL');
+      const next = on ? without(l, id) : together([...l.filter(s => s !== other || other === id), id]); setSubjects(next);
+      pairNote = Math.abs(next.length - l.length) === 2 ? (on ? `${PAIR()[0]} removed too` : `${PAIR()[1]} added too`) : '';
+      draw({ keep: true }); pairNote = '';
+    },
     'more-subjects': () => { moreSubjects = true; draw({ keep: true }); },
     against: id => { S.setProfile({ arrivedFrom: `course:${id}` }); to('check'); },
     try: () => { trial = start(); drawAt('whatif'); },
-    drop: id => setTrial(t => { t.subjects = t.subjects.filter(s => s !== id); }), keep: id => setTrial(t => { t.subjects = [...t.subjects, id]; }),
+    drop: id => setTrial(t => { t.subjects = without(t.subjects, id); }), keep: id => setTrial(t => { t.subjects = withOne(t.subjects, id); }),
     reset: () => { trial = start(); draw({ keep: true }); },
     use: () => { const was = start(); setSubjects(trial.subjects); S.setProfile({ predictedGrades: trial.predicted }); trial = start(); say('Your profile is updated.', () => { setSubjects(was.subjects); S.setProfile({ predictedGrades: was.predicted }); trial = start(); }); draw({ keep: true }); },
     undo: () => { undo?.(); $('said').innerHTML = ''; draw({ keep: true }); },
@@ -547,7 +563,7 @@
     student: (_, v) => load(v), today: (_, v) => { if (!v) return; localStorage.setItem(KEY, JSON.stringify({ ...bench(), today: v })); E.today = v; draw({ keep: true }); },
     entry: (_, v) => { S.setEntryYear(v === 'unsure' ? v : v ? Number(v) : null); draw({ keep: true }); },
     grade: (s, v) => setTrial(t => { t.predicted = { ...(t.predicted ?? {}) }; if (v) t.predicted[s] = v; else delete t.predicted[s]; }), points: (_, v) => setTrial(t => { t.predicted = v ? `${v}` : null; }),
-    add: (_, v) => v && setTrial(t => { t.subjects = [...t.subjects, v]; }), 'my-grade': setGrade, 'my-points': (_, v) => { S.setProfile({ predictedGrades: v || null }); draw({ keep: true }); },
+    add: (_, v) => v && setTrial(t => { t.subjects = withOne(t.subjects, v); }), 'my-grade': setGrade, 'my-points': (_, v) => { S.setProfile({ predictedGrades: v || null }); draw({ keep: true }); },
     'f-field': (_, v) => { find.field = v; find.max = 20; draw({ keep: true }); }, 'f-country': (_, v) => { find.country = v; find.max = 20; draw({ keep: true }); },
     'f-tell': (_, v) => { find.tell = v; find.max = 20; draw({ keep: true }); },
     'now-grade': (s, v) => { S.setCurrentGrade(s, v); draw({ keep: true }); }, tag: (id, v) => { S.setTargetTag(id, v || null); draw({ keep: true }); },
