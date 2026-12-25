@@ -99,6 +99,7 @@ named one. Each rule says: take `take` of the subjects in `of`.
 | `grades` | A-Level only: one grade for each subject taken. `["A*","A"]` for two subjects means either way round. |
 | `also` | Something else the page accepts that has no code, in words ("Geology", "AS Mathematics at A"). |
 | `when` | The rule only applies sometimes, in words ("if your school offers it"). |
+| `named` | What to call a long list, in place of its subjects, after the number: "subjects from Leeds Law’s accepted list (List A)". |
 | `for` | Other-qualifications row only, and needed there: which of `SG_A_Level`, `HK_DSE` and `US_AP` the rule is about. |
 | `unclear` | Subjects a student can pick in Altiora that may or may not count, by name ("H1 Biology", "Combined Science"). Taking one makes it a question. |
 | `sl` | IB only: Standard Level counts too. `true` for any course at that level, or a list of the ones that do (`["Mathematics: Analysis and Approaches SL"]`). |
@@ -132,7 +133,8 @@ says "equivalent", or its quote names none. Otherwise it is **borrowed** (`cover
 | `hlGrades` | IB: `{ total, min }` ("17 points across three, none below 5") or `{ each: [6,6,5], in: { Mathematics_Advanced: 6 } }`. Altiora holds the IB prediction as one total, so only current Higher Level grades can answer. Without them the course is never green. |
 | `boundary` | `{ by, levels: [{ need, for }] }`, lowest first: the level a university publishes as an indication, not an offer, for each programme. One level has no `for`. It is called "indicative" everywhere. Below it is amber, never "not eligible". Reaching it is never "meets the offer" and isn't counted among the offers a student meets. Several levels are green only when every programme's is reached. Subjects and grades the university requires stay in `subjects` and `rules`. |
 | `degree`, `otherDegree` | Where one record covers two degrees ("BEng/MEng"). The row's own values are for `degree`. `otherDegree` holds the other's grades, scores and rules. They are compared separately and never mixed. |
-| `conditional` | Admissions tests, partial only: by qualification, who needs a test when that turns on something Altiora doesn't know. Said in full, never planned for. |
+| `conditional` | Admissions tests: by qualification, who needs a test when that turns on something Altiora doesn't know. Said in full. Its published dates go in `data/deadlines/`. |
+| `ownTest` | Admissions tests: the name of a test the university sets itself ("UCL’s own test"). Needs `conditional`, which says who takes it. |
 
 #### IB maths course
 

@@ -26,7 +26,7 @@ function quoteStatesTime(quote, time) {
   const m = /^(\d{2}):(\d{2}) UK time$/.exec(time);
   if (!m) return false;
   const h = Number(m[1]);
-  return quote.includes(`${m[1]}:${m[2]}`) || (m[2] === '00' && new RegExp(`\\b${h > 12 ? h - 12 : h}${h >= 12 ? 'pm' : 'am'}\\b`).test(quote));
+  return quote.includes(`${m[1]}:${m[2]}`) || (h > 12 && quote.includes(`${h - 12}:${m[2]}pm`)) || (m[2] === '00' && new RegExp(`\\b${h > 12 ? h - 12 : h}${h >= 12 ? 'pm' : 'am'}\\b`).test(quote));
 }
 
 /** UCAS's 15 October group: Oxford, Cambridge, and medicine, dentistry and veterinary courses. @param {any} c */

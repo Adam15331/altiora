@@ -5102,3 +5102,33 @@ Read against HKUST's 2027 pages after its Business and Management record was fou
   Further Mathematics is no longer “preferred”. AAA as above.
 - `hk-sciences-hkust` · No change to its requirements. Its page now writes out the science choice instead of counting “one at Standard Level” as a fourth subject.
 - Hong Kong DSE minimums for all four now come from JUPAS: JS5300, JS5311, JS5282 and JS5240.
+
+## 2026-12-25: subjects required by US universities that read the whole application
+
+14 courses held a stated requirement only as a note, so the assessment never mentioned it. All pages were read again on 2026-12-25.
+
+- `us-cs-caltech`, `us-physics-caltech`, `us-engineering-caltech`, `us-maths-caltech` · A-Level Maths and IB Higher Level Math are now **required** in the assessment.
+  Caltech also requires a year each of physics and chemistry at school. That is asked about, never counted as missing.
+  Sources: https://www.admissions.caltech.edu/apply/first-year-applicants/international-applicants and …/academic-requirements-for-first-year-applicants
+- `us-cs-cornell`, `us-engineering-cornell` (calculus, physics, chemistry), `us-business-cornell` (calculus if offered, chemistry, biology), `us-cs-rice`, `us-engineering-rice`
+  (trigonometry or pre-calculus, chemistry, physics), `us-cs-notredame` (pre-calculus or calculus, chemistry, physics), `us-cs-cmu` (physics; chemistry, biology or computer
+  science), `us-engineering-cmu`, `us-business-cmu`, `us-maths-cmu` (chemistry, physics, biology) · These are stated in US school years, and no page says how A-Levels, the IB or
+  other qualifications count. A student who doesn’t take one is asked to confirm it. Nobody is told they are missing it. Their A-Level, IB and
+  other-qualification rows are now “partly verified”, because that part is not confirmed.
+- Recommendations (MIT, Stanford, Harvard, Princeton, Yale and others) are unchanged: they stay advice.
+
+## 2026-12-25: tests, a portfolio and law subject rules that were only words
+
+- `uk-pharmacy-ucl` · UCL’s own test for every applicant is now said in the assessment. Its wording is Altiora’s reading of 2026-10-19: UCL’s page refused an automated read on 2026-12-25, so the row stays partly verified.
+- `ie-medicine-trinity` · HPAT-Ireland, for EU applicants through the CAO, is explained to every student, with its 2027 registration date. Altiora doesn’t record who is an EU applicant, so it is never listed as a student’s own test.
+  Sources: https://www.tcd.ie/courses/undergraduate/courses/medicine/ and https://hpat-ireland.acer.org/registration
+- `hk-architecture-cuhk` · The portfolio and interview (unverified until now) are **verified**: the portfolio is required from every applicant. The School’s own drawing test is said in the assessment. Five dates added, including 7 January 2027, when applications outside JUPAS close.
+  Source: https://www.arch.cuhk.edu.hk/programmes/admissions/ug-architecture-studies/
+  The application closes at 11:59pm, Hong Kong time: https://admission.cuhk.edu.hk/application/non-jupas/important-dates/
+  CUHK gives no time of day for 3 or 10 January. Its two pages also disagree on the portfolio: the admission page says 10 January, and the Non-JUPAS
+  portfolio guidelines say “no later than the application deadline”, which is 7 January. The published date is kept, and its title tells students to send it by 7 January.
+  https://www.arch.cuhk.edu.hk/2027-28-portfolio-guidelines-and-form_bssc_non-jupas/
+- `uk-economics-warwick` · TMUA recorded as **optional**: a high score can lower the offer to AAA. Never required.
+- `uk-law-leeds` · “Two of your A-levels must be in traditional academic subjects” is now a rule, using the School’s own list. The “preferred” History and English are removed: no Leeds page states them.
+  Source: https://essl.leeds.ac.uk/download/downloads/id/957/accepted-a-level-subjects---school-of-law.pdf
+- `uk-law-nottingham` · The current 2027 list of non-traditional or practical subjects replaces an older one. “Not normally accepted” is asked about, never counted as missing. The “preferred” History and English are removed: the page doesn’t state them.

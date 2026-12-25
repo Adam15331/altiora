@@ -111,7 +111,7 @@ test('what does not fit in a subject line is said to exist', () => {
   for (const c of model.paged) for (const id of ['aLevel', 'ib']) {
     const r = model.recordOf(c, id), line = subjectLine(r, { ib: id === 'ib' });
     if (!line) continue;
-    for (const rule of r?.entry?.rules ?? []) if (rule.of.length + (rule.also?.length ?? 0) > 3) {
+    for (const rule of r?.entry?.rules ?? []) if (!rule.named && rule.of.length + (rule.also?.length ?? 0) > 3) {
       const inFull = [...rule.of.map((/** @type {string} */ x) => x.replace(/_/g, ' ')), ...(rule.also ?? [])].every(x => line.includes(x));
       assert.ok(inFull || /of \d+ listed (HL )?subjects/.test(line), `${c.id} ${id}: ${line}`);
     }

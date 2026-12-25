@@ -231,8 +231,8 @@
       ...(result?.notCompared ?? []).filter((/** @type {any} */ n) => /^Further condition: /.test(n.text)).map((/** @type {any} */ n) => n.text)];
     conditions.forEach(text => extras.push({ kind: 'condition', text }));
     // A test only some applicants need, on facts Altiora doesn't hold: said in full, never planned for.
-    const maybe = records.find(r => r.category === 'admissionsTests')?.entry?.conditional?.[system ?? ''] ?? '';
-    if (maybe) extras.push({ kind: 'condition', text: maybe, test: true });
+    const testRow = records.find(r => r.category === 'admissionsTests')?.entry, maybe = testRow?.conditional?.[system ?? ''] ?? '';
+    if (maybe) extras.push({ kind: 'condition', text: maybe, test: true, ...(testRow.ownTest ? { name: testRow.ownTest } : {}) });
     if (note) extras.push({ kind: 'note', text: `The university’s page also asks for “${note}”. Altiora can’t check this for you.` });
 
     /* ── How sure ── */
@@ -499,7 +499,7 @@
       return !miss ? `${all} need checking` : !check ? `${all} ask for a subject you wouldn’t have` : `${miss} ${miss === 1 ? 'asks' : 'ask'} for a subject you wouldn’t have and ${check} ${check === 1 ? 'needs' : 'need'} checking`;
     };
     /** @param {T[]} l @param {string[]} mine @param {string[]} theirs @param {(x: T) => Standing} of */
-    const gains = (l, mine, theirs, of) => (l.length ? [`${without(mine, theirs)}, you appear to have the subjects for ${n(l.length)}. ${theirs.length ? `With ${joinAnd(theirs)}${mine.length ? ' instead' : ''}` : `Without ${mine.length === 1 ? 'it' : 'them'}`}, ${otherwise(l, of)}.`] : []);
+    const gains = (l, mine, theirs, of) => (l.length ? [`${without(mine, theirs)}, ${mine === b && d.onlyA.length ? `it’s ${l.length} other ${l.length === 1 ? 'course' : 'courses'}` : `you appear to have the subjects for ${n(l.length)}`}. ${theirs.length ? `With ${joinAnd(theirs)}${mine.length ? ' instead' : ''}` : `Without ${mine.length === 1 ? 'it' : 'them'}`}, ${otherwise(l, of)}.`] : []);
     const say = [];
     if (!d.onlyA.length && !d.onlyB.length) say.push(d.same.length ? `Either way, you appear to have the subjects for the same ${n(d.same.length, '')}.` : `Altiora can’t confirm the subjects for any ${what} course either way.`);
     else if (d.onlyA.length === d.onlyB.length) say.push('The totals match, but the courses are different.');

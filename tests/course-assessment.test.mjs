@@ -113,9 +113,9 @@ test('(d) a level Altiora can’t confirm for this qualification is a question, 
 test('(d) a subject rule in words is never "no required subjects", or green', () => {
   const top = { ...student({ subjects: ['Mathematics', 'Physics', 'Chemistry', 'Biology'], predictedGrades: all('A*', ['Mathematics', 'Physics', 'Chemistry', 'Biology']) }) }, codes = ['Mathematics_Standard', 'Physics', 'Chemistry', 'Biology'];
   const read = courses.map(c => assess(c, top, { codes, entryYear: 2027 })), rule = read.filter(a => a.subjects.rule === 'choice');
-  // The rules no subject list can hold, or that depend on the school. Read by hand on 22 December 2026:
+  // The rules no subject list can hold, or that depend on the school. Read by hand on 22 December 2026, and Leeds and Nottingham Law on 25 December:
   // a new course here means its row needs reading, and a rule adding if its words allow one.
-  assert.deepEqual(rule.filter(a => a.subjects.state === 'rule').map(a => a.courseId).sort(), ['sg-cs-ntu', 'sg-cs-nus', 'sg-sciences-nus', 'uk-architecture-edinburgh', 'uk-law-edinburgh', 'uk-law-glasgow', 'uk-law-leeds', 'uk-law-manchester', 'uk-law-nottingham']);
+  assert.deepEqual(rule.filter(a => a.subjects.state === 'rule').map(a => a.courseId).sort(), ['sg-cs-ntu', 'sg-cs-nus', 'sg-sciences-nus', 'uk-architecture-edinburgh', 'uk-law-edinburgh', 'uk-law-glasgow', 'uk-law-manchester']);
   assert.deepEqual(rule.filter(a => a.subjects.state !== 'rule').map(a => a.courseId).sort(), ['sg-engineering-ntu', 'sg-pharmacy-nus', 'uk-cs-cambridge', 'uk-cs-oxford', 'uk-economics-glasgow', 'uk-engineering-cambridge', 'uk-maths-oxford']);
   for (const a of read.filter(x => x.subjects.rule)) { assert.notEqual(a.tone, 'green', a.courseId); assert.doesNotMatch(a.explanation, /doesn’t list any required subjects/, a.courseId); }
 });
@@ -160,7 +160,7 @@ test('(f) requirements for another year say which, and are never green for a lat
 
 test('a portfolio is asked for only where the record asks for one', () => {
   const asked = courses.filter(c => /need to prepare[^.]*a portfolio/.test(assess(c).explanation)).map(c => c.id).sort();
-  assert.deepEqual(asked, ['es-architecture-ie', 'hk-architecture-hku', 'uk-architecture-ucl']);
+  assert.deepEqual(asked, ['es-architecture-ie', 'hk-architecture-cuhk', 'hk-architecture-hku', 'uk-architecture-ucl']);
   for (const id of ['us-cs-cmu', 'us-maths-berkeley']) assert.ok(!assess(byId(id)).extras.some((/** @type {any} */ e) => e.kind === 'portfolio'), `${id} does not accept portfolios`);
 });
 
@@ -168,7 +168,7 @@ test('whole-application universities: no invented grades, and the rule holds in 
   for (const c of courses.filter(x => x.holisticAdmission)) {
     const a = assess(c);
     if (a.grades.state !== 'unknown') continue;
-    assert.ok(['whole', 'missing'].includes(a.key), `${c.id}: ${a.key}`);
+    assert.ok(['whole', 'missing', 'confirm'].includes(a.key), `${c.id}: ${a.key}`);
     assert.match(a.explanation, /reads your whole application|require/, c.id);
   }
   assert.ok(courses.some(c => c.country === 'US' && assess(c).key === 'whole'));
@@ -306,11 +306,12 @@ test('comparing subjects, the reviewed case: 11 more look right, and all 11 only
   // NTU and NUS Computing count as “to check”: their pages were read for the IB and Singapore A-Levels, not for A-Level students.
   const { d, readB, say } = compare('cs', CS_A, CS_B);
   assert.deepEqual([d.a.fits.length, d.a.check.length, d.a.missing.length], [36, 30, 0]);
-  assert.deepEqual([d.b.fits.length, d.b.check.length, d.b.missing.length], [25, 41, 0]);
-  assert.equal(d.onlyA.length, 11); assert.equal(d.onlyB.length, 0);
+  assert.deepEqual([d.b.fits.length, d.b.check.length, d.b.missing.length], [26, 40, 0]);
+  assert.equal(d.onlyA.length, 11); assert.deepEqual(d.onlyB.map((/** @type {any} */ c) => c.id), ['us-cs-cmu'], 'it wants two years of Chemistry, Biology or Computer Science');
   const why = Object.fromEntries(['missing', 'level', 'choice'].map(k => [k, d.onlyA.filter((/** @type {any} */ c) => (readB(c).kind === 'missing' ? 'missing' : readB(c).why) === k).map((/** @type {any} */ c) => c.id)]));
   assert.deepEqual(why.missing, [], 'Western asks for Mathematics and any science, not Further Mathematics'); assert.equal(why.level.length, 9); assert.deepEqual(why.choice.sort(), ['uk-cs-cambridge', 'uk-cs-oxford']);
-  assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 11 more computer science courses. With Computer Science instead, all 11 need checking.']);
+  assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 11 more computer science courses. With Computer Science instead, all 11 need checking.',
+    'With Computer Science, it’s 1 other course. With Further Mathematics instead, it needs checking.']);
   // Every reading is from another entry year, and says so.
   assert.deepEqual([readB(byId('ca-cs-western')).forYear, readB(byId('ca-cs-western')).sameYear], [2027, false]);
   assert.equal(A.yearText(inField('cs').map(readB), 2030), 'These requirements are for 2027 entry. You’d start in 2030, so check again before you apply.');
@@ -323,7 +324,7 @@ test('comparing subjects: equal totals never hide different courses', () => {
   assert.equal(d.onlyA.length, 1); assert.equal(d.onlyB.length, 1);
   assert.equal(say[0], 'The totals match, but the courses are different.');
   assert.match(say[1], /^With Further Mathematics, you appear to have the subjects for 1 more .* course\. With Computer Science instead, it needs checking\.$/);
-  assert.match(say[2], /^With Computer Science, you appear to have the subjects for 1 more .* course\. With Further Mathematics instead, it needs checking\.$/);
+  assert.match(say[2], /^With Computer Science, it’s 1 other course\. With Further Mathematics instead, it needs checking\.$/);
 });
 
 test('comparing subjects: the words follow each course, for every mix of differences', () => {
