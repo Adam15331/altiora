@@ -302,16 +302,16 @@ const compare = (/** @type {string} */ f, /** @type {string[]} */ x, /** @type {
 };
 const CERTAIN = /\b(keeps?|stays?|closed?|closes|lost|loses?|inaccessible|out of reach|unavailable|rules? (you )?out|can’t (apply|study))\b/i;
 
-test('comparing subjects, the reviewed case: 12 more look right, 1 is missing a subject without it, 11 only need checking', () => {
+test('comparing subjects, the reviewed case: 11 more look right, and all 11 only need checking without it', () => {
   // NTU and NUS Computing count as “to check”: their pages were read for the IB and Singapore A-Levels, not for A-Level students.
   const { d, readB, say } = compare('cs', CS_A, CS_B);
   assert.deepEqual([d.a.fits.length, d.a.check.length, d.a.missing.length], [36, 30, 0]);
-  assert.deepEqual([d.b.fits.length, d.b.check.length, d.b.missing.length], [24, 41, 1]);
-  assert.equal(d.onlyA.length, 12); assert.equal(d.onlyB.length, 0);
+  assert.deepEqual([d.b.fits.length, d.b.check.length, d.b.missing.length], [25, 41, 0]);
+  assert.equal(d.onlyA.length, 11); assert.equal(d.onlyB.length, 0);
   const why = Object.fromEntries(['missing', 'level', 'choice'].map(k => [k, d.onlyA.filter((/** @type {any} */ c) => (readB(c).kind === 'missing' ? 'missing' : readB(c).why) === k).map((/** @type {any} */ c) => c.id)]));
-  assert.deepEqual(why.missing, ['ca-cs-western']); assert.equal(why.level.length, 9); assert.deepEqual(why.choice.sort(), ['uk-cs-cambridge', 'uk-cs-oxford']);
-  assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 12 more computer science courses. With Computer Science instead, 1 asks for a subject you wouldn’t have and 11 need checking.']);
-  // Even the one that is missing a subject is from another entry year, and says so.
+  assert.deepEqual(why.missing, [], 'Western asks for Mathematics and any science, not Further Mathematics'); assert.equal(why.level.length, 9); assert.deepEqual(why.choice.sort(), ['uk-cs-cambridge', 'uk-cs-oxford']);
+  assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 11 more computer science courses. With Computer Science instead, all 11 need checking.']);
+  // Every reading is from another entry year, and says so.
   assert.deepEqual([readB(byId('ca-cs-western')).forYear, readB(byId('ca-cs-western')).sameYear], [2027, false]);
   assert.equal(A.yearText(inField('cs').map(readB), 2030), 'These requirements are for 2027 entry. You’d start in 2030, so check again before you apply.');
   assert.equal(A.yearText(inField('cs').map(standsWith(CS_B, 'UK_A_Level', 2027)), 2027), '');

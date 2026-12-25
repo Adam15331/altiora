@@ -25,18 +25,18 @@ What students see is decided by the row’s status. This is who read the page, a
 
 | Evidence | Rows |
 |---|---:|
-| Altiora opened the official page and holds its words | 1570 |
+| Altiora opened the official page and holds its words | 1579 |
 | A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
 | Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
-| Checked, but no wording from the page is held | 280 |
-| A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 4 |
+| Checked, but no wording from the page is held | 269 |
+| A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 6 |
 | Not checked. Students see “Not verified” | 510 |
 
 Supplied by a reviewer: `uk-pharmacy-ucl` (IB requirements), `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements).
 
 The page names no entry year: `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements), `sg-medicine-nus` (Other qualifications).
 
-Inferred from another qualification: `uk-biochemistry-oxford` (IB requirements), `uk-psychology-ucl` (IB requirements), `uk-cs-manchester` (IB requirements), `uk-pharmacy-nottingham` (IB requirements).
+Inferred from another qualification: `uk-biochemistry-oxford` (IB requirements), `uk-psychology-ucl` (IB requirements), `uk-cs-manchester` (IB requirements), `uk-pharmacy-nottingham` (IB requirements), `ca-cs-western` (A-Level requirements), `ca-cs-western` (IB requirements).
 
 ## Partly verified
 
@@ -1457,6 +1457,7 @@ note says why — e.g. an admitted-student figure). Replace each with the publis
 | `hk-engineering-hkust` | IB requirements | overallScore, detail |
 | `hk-sciences-hkust` | A-Level requirements | typicalOffer |
 | `hk-sciences-hkust` | IB requirements | overallScore, detail |
+| `hk-maths-hkust` | A-Level requirements | typicalOffer |
 | `hk-maths-hkust` | IB requirements | overallScore, detail |
 | `hk-engineering-polyu` | IB requirements | overallScore, detail |
 | `hk-nursing-polyu` | IB requirements | overallScore, detail |

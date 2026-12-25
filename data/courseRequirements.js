@@ -3024,28 +3024,28 @@ const courses = [
   {
     id: "hk-maths-hkust", name: "Mathematics BSc",
     university: "HKUST", country: "HK", degreeLevel: "BSc", category: "mathematics",
-    requirements: { essential: ["Mathematics_Advanced"], preferred: [], useful: ["Physics","Statistics"] },
-    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Advanced"], ibHLNote: "No HL grade cutoff published. Senior-level Mathematics (HL Maths or SL Maths Analysis & Approaches) plus one senior-level science required. IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus), indicative." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Mathematics_Advanced","Physics","Statistics"] },
+    grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: "332A33", ibHL: [], ibHLNote: "No HL grade cutoff published. Senior-level Mathematics (HL Maths or SL Maths Analysis & Approaches) plus one senior-level science required. IB 35 = 25th percentile of recent admits (25th-75th: 35-40 incl. bonus), indicative." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",
       intlFriendly: true,
       notes: "Young research-intensive university; exceptional in business and engineering; fully English-medium instruction.",
     },
-    notes: "Entered via school-based Science (Group A) admission (JUPAS JS5102) with the Mathematics major chosen after Year 1. Advanced maths strongly recommended.",
+    notes: "Entered via school-based Science (Group A) admission (JUPAS JS5102) with the Mathematics major chosen after Year 1. Mathematics is required, plus Physics or Chemistry.",
   },
   {
     id: "hk-quantfin-hkust", name: "Quantitative Finance BSc",
     university: "HKUST", country: "HK", degreeLevel: "BSc", category: "economics",
-    requirements: { essential: ["Mathematics_Advanced"], preferred: ["Economics","Statistics"], useful: ["Computer_Science"] },
-    grades: { aLevels: "A*A*A*", ib: 41, sgALevels: null, hkDse: "332A33", ibHL: ["Mathematics_Advanced"], ibHLNote: "No official HL grade cutoff published; HL Mathematics strongly expected for this heavily quantitative programme. IB 41+ / 3A* indicative of the competitive level (Business School guidance)." },
+    requirements: { essential: ["Mathematics_Advanced"], preferred: [], useful: ["Economics","Statistics","Computer_Science"] },
+    grades: { aLevels: "AAA", ib: 36, sgALevels: null, hkDse: "English 4, Chinese 3, Mathematics 3 + two electives at Level 3 (programme minimum)", ibHL: ["Mathematics_Advanced"], ibHLNote: "HL Mathematics required. HKUST’s indicative boundary scores are 36 to 42 across its business programmes." },
     admissionTests: [],
     universityContext: {
       tier: "world-top-50",
       intlFriendly: true,
       notes: "Young research-intensive university; exceptional in business and engineering; fully English-medium instruction.",
     },
-    notes: "Direct-entry BSc in Quantitative Finance (JUPAS JS5332), among the most competitive programmes in Hong Kong. Compulsory admission interview; advanced maths essential.",
+    notes: "Direct-entry BSc in Quantitative Finance (JUPAS JS5332), among the most competitive programmes in Hong Kong. Compulsory admission interview; Further Mathematics is required at A-Level, Higher Level Mathematics for the IB and Calculus BC for AP.",
   },
   {
     id: "hk-engineering-polyu", name: "Engineering (Bachelor's Degree Scheme) BEng",
@@ -4064,15 +4064,15 @@ const courses = [
   {
     id: "ca-cs-western", name: "Computer Science BSc",
     university: "Western University", country: "CA", degreeLevel: "BSc", category: "cs",
-    requirements: { essential: ["Mathematics_Advanced"], preferred: ["Computer_Science","Physics"], useful: ["Statistics"] },
-    grades: { aLevels: "BBB", ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "IB Mathematics required: Analysis & Approaches (SL or HL) or Applications & Interpretation HL. HL Maths not mandatory. No published IB total cutoff — Western advises predicted low-to-mid 30s for best chance (min complete Diploma 27, no score below 4)." },
+    requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Mathematics_Advanced","Computer_Science","Physics","Statistics"] },
+    grades: { aLevels: "BBB", ib: null, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "Mathematics (any course) and any science required, each at HL or SL. No published IB total cutoff — Western advises predicted low-to-mid 30s for best chance (min complete Diploma 27, no score below 4)." },
     admissionTests: [],
     universityContext: {
       tier: "national-leading",
       intlFriendly: true,
       notes: "Ivey Business School is consistently ranked Canada's best; known for strong undergraduate culture and campus life.",
     },
-    notes: "Enter via Western's Faculty of Science; admission is by grades alone with no admission test or supplemental application. Calculus-level maths is essential (MCV4U / IB Maths Analysis SL-HL or Applications HL / A-Level Maths); Ontario guideline average is low-to-mid 80s and predicted BBB / low-to-mid 30s IB is Western's published best-chance guidance.",
+    notes: "Enter via Western's Faculty of Science; admission is by grades alone with no admission test or supplemental application. Maths and any science are required (AS or A-Level, or IB at SL or HL); Ontario students need Calculus and Vectors and Advanced Functions; Ontario guideline average is low-to-mid 80s and predicted BBB / low-to-mid 30s IB is Western's published best-chance guidance.",
   },
   {
     id: "ca-medicine-western", name: "Medical Sciences (BMSc)",
