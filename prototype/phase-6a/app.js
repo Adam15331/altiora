@@ -220,12 +220,12 @@
     // The answer in a sentence or two: the student's saved courses, then the fields and courses that move, by name.
     const said = (lost, gain, maybe, up, down) => {
       const now = subjects(), out = now.filter(x => !trial.subjects.includes(x)), inn = trial.subjects.filter(x => !now.includes(x)), own = new Set([...mine, ...leads().flatMap(i => IDEAS.every(i, E.list))]);
-      // The student's own fields first, then others, with an example from each field named.
-      const such = l => { const k = new Map(), mineIn = x => x[1].some(c => own.has(c)); if (l.length === 1) return E.short(l[0]); l.forEach(c => k.set(fieldName(c), [...(k.get(fieldName(c)) ?? []), c])); const top = [...k].sort((a, b) => mineIn(b) - mineIn(a) || b[1].length - a[1].length).slice(0, 2), eg = top.length > 1 ? top.map(x => x[1][0]) : l.slice(0, 2); return `some ${and(top.map(x => low(x[0])))} courses, including ${and(eg.map(E.short))}`; };
-      const hit = new Map(), add = (k, c) => hit.set(k, [...(hit.get(k) ?? []), E.short(c)]);
+      // The student's own fields first, then others, with one example.
+      const such = l => { const k = new Map(), mineIn = x => x[1].some(c => own.has(c)); if (l.length === 1) return E.short(l[0]); l.forEach(c => k.set(fieldName(c), [...(k.get(fieldName(c)) ?? []), c])); const top = [...k].sort((a, b) => mineIn(b) - mineIn(a) || b[1].length - a[1].length).slice(0, 2), eg = top[0][1][0]; return `some ${and(top.map(x => low(x[0])))} courses, such as ${E.short(eg)}`; };
+      const hit = new Map(), brief = c => (mine.filter(x => E.uni(x) === E.uni(c)).length > 1 ? E.short(c) : E.uni(c)), add = (k, c) => hit.set(k, [...(hit.get(k) ?? []), brief(c)]);
       mine.forEach(c => { if (!sides(c, d.a, d.b)) return; const was = subjectLine(c, d.a(c))?.text, line = subjectLine(c, d.b(c))?.text, g = d.b(c).grades.state; if (was !== line) add(low(line), c); else add(g === 'below' ? 'the published grades are still higher' : g === 'meets' ? 'you’d reach the published grades' : 'the grades compare differently', c); });
       const list = [...[...hit].map(([k, l]) => `${and(l)}: ${k}.`),
-        lost.length ? `${out.length ? `Without ${and(out)}` : 'With this change'}, you’d be missing a required subject for ${such(lost)}.` : '',
+        lost.length ? `${out.length ? `Without ${out.length === 2 && out.every(x => PAIR()?.includes(x)) ? 'them' : and(out)}` : 'With this change'}, you’d be missing a required subject for ${such(lost)}.` : '',
         gain.length ? `${inn.length ? `With ${and(inn)}` : 'With this change'}, you’d have the required subjects for ${such(gain)}.` : '',
         up.length ? `You’d reach the published grades for ${such(up)}.` : '', down.length ? `You’d no longer reach the published grades for ${such(down)}.` : '',
         !lost.length && !gain.length && maybe.length ? `Ask about ${such(maybe)} before you decide.` : ''].filter(Boolean);
