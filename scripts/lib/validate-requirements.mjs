@@ -22,7 +22,7 @@ const records = createRequire(import.meta.url)('../../requirement-records.js');
 
 export const STATUSES = ['verified', 'partial', 'unverified', 'notApplicable'];
 const COMMON_KEYS = ['sourceEntryYear', 'status', 'sources', 'lastVerified', 'note', 'recorded', 'sourceSnippet', 'reviewFlag', 'reviewed', 'entryYearUnknown'];
-const LIST_KEYS = ['items', 'none', 'codes', 'conditional'];
+const LIST_KEYS = ['items', 'none', 'codes', 'conditional', 'ownTest'];
 // Qualification categories (A-Level, IB): structured fields, no items.
 const QUAL_VALUE_KEYS = ['typicalOffer', 'ucasTariff', 'overallScore', 'subjects', 'detail', 'practicalEndorsement', 'contextualOffer', 'coreNote', 'testsInterview'];
 const QUAL_KEYS = ['accepted', 'withheld', 'rules', 'maths', 'hlGrades', 'boundary', 'degree', 'otherDegree', ...QUAL_VALUE_KEYS];
@@ -86,7 +86,7 @@ function validateProvenance(e, where, todayIso, out, snippetsRequiredFrom) {
 }
 
 // How a source may write a subject, where that isn't the code's own words.
-const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Mathematics_Standard: /math|calculus/i, Mathematics_Advanced: /further math|calculus bc/i, Computer_Science: /comput|\bICT\b|information and communication technology/i, Economics: /economics/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
+const SAID = /** @type {Record<string, RegExp>} */ ({ Physics: /phys/i, Language_French: /french/i, Language_German: /german/i, Language_Spanish: /spanish/i, Language_Mandarin: /chinese|mandarin/i, Mathematics_Standard: /math|calculus/i, Mathematics_Advanced: /further math|calculus bc/i, Computer_Science: /comput|\bICT\b|information and communication technology/i, Economics: /economics/i, English: /english/i, English_Language: /english/i, Design_Technology: /design/i, Business: /business/i, Environmental_Science: /environmental (science|systems)/i, Physical_Education: /physical education|sports?,? exercise/i });
 // The qualifications the "other qualifications" row covers.
 const SHARED_ROW = ['SG_A_Level', 'HK_DSE', 'US_AP'];
 const RULE_GRADES = ['A*', 'A', 'B', 'C', 'D', 'E'];
@@ -104,7 +104,7 @@ export function ruleProblems(e, shared = false, ib = false) {
   const snippets = [e.sourceSnippet, /** @type {any} */ (e).reviewed?.said].flat().filter(isNonEmptyString);
   e.rules.forEach((/** @type {any} */ r, /** @type {number} */ i) => {
     const say = (/** @type {string} */ m) => out.push(`rules[${i}] ${m}`);
-    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'replaces', 'quote'].includes(k));
+    const extra = Object.keys(r ?? {}).filter(k => !['take', 'of', 'grades', 'also', 'when', 'for', 'unclear', 'sl', 'ask', 'read', 'unconfirmed', 'replaces', 'named', 'quote'].includes(k));
     if (extra.length) say(`has unknown field ${extra.map(k => `"${k}"`).join(', ')}`);
     if (!isNonEmptyStringArray(r?.of) || new Set(r.of).size !== r.of.length) { say('needs "of": subject codes, each once'); return; }
     if (!Number.isInteger(r.take) || r.take < 1 || r.take > Math.min(4, r.of.length)) say('needs "take": how many of them, from 1 to 4');
@@ -112,6 +112,7 @@ export function ruleProblems(e, shared = false, ib = false) {
     if ('replaces' in r && !(r.replaces === true && r.for?.length)) say('"replaces" must be true, on a rule with "for"');
     if ('also' in r && !isNonEmptyStringArray(r.also)) say('"also" must be a non-empty array of strings');
     if ('when' in r && !isNonEmptyString(r.when)) say('"when" must be a non-empty string');
+    if ('named' in r && !isNonEmptyString(r.named)) say('"named" must be a non-empty string');
     if ('unclear' in r && !isNonEmptyStringArray(r.unclear)) say('"unclear" must be a non-empty array of subject names');
     if ('sl' in r && !(ib && (r.sl === true || isNonEmptyStringArray(r.sl)))) say('"sl" is for IB rows: true, or the Standard Level subjects that count, by name');
     if ('ask' in r && !(isNonEmptyString(r.ask) && /[.?]$/.test(r.ask))) say('"ask" must be a sentence');
@@ -303,7 +304,8 @@ export function validateEntry(e, where, todayIso, out, kind = 'list', opts = {})
 
   validateProvenance(e, where, todayIso, out, opts.snippetsRequiredFrom);
   validateEvidence(e, err, opts.year);
-  if ('conditional' in e && (e.status !== 'partial' || !Object.values(/** @type {any} */ (e).conditional).every(isNonEmptyString))) err('"conditional" says, for each qualification, who needs the test. The entry must be partial');
+  if ('conditional' in e && (!['verified', 'partial'].includes(e.status) || !Object.values(/** @type {any} */ (e).conditional).every(isNonEmptyString))) err('"conditional" says, for each qualification, who needs the test. The entry must be verified or partial');
+  if ('ownTest' in e && !(isNonEmptyString(e.ownTest) && 'conditional' in e)) err('"ownTest" names a test the university sets itself, and needs "conditional" to say who takes it');
   if (e.status === 'partial' && !isNonEmptyString(e.note)) err('a partial entry must say what is unconfirmed in "note"');
 }
 

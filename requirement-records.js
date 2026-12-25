@@ -132,7 +132,7 @@
     const also = /** @type {string[]} */ (rule.also ?? []), apart = also.filter(x => / at /.test(x)), ap = rule.for?.join() === 'US_AP', all = [...rule.of.map((/** @type {string} */ c) => (ib && IB_NAMES[c]) || (ap && AP_NAMES[c]) || CODE_NAMES[c] || c.replace(/_/g, ' ')), ...also.filter(x => !/ at /.test(x))];
     const every = rule.take === all.length, g = /** @type {string[]} */ (rule.grades ?? []), mixed = new Set(g).size > 1;
     const grade = !g.length ? '' : mixed ? `${g.join('')} in ` : `${g[0]} in ${rule.take > 1 && every ? 'both ' : ''}`;
-    const which = every ? joinAll(all) : `${rule.take === 1 && all.length === 2 && !more ? '' : `${COUNT[rule.take]}${more ? ' more' : ''} of `}${joinOr(all)}`;
+    const which = rule.named ? `${COUNT[rule.take]}${more ? ' more' : ''} of ${rule.named}` : every ? joinAll(all) : `${rule.take === 1 && all.length === 2 && !more ? '' : `${COUNT[rule.take]}${more ? ' more' : ''} of `}${joinOr(all)}`;
     // "Is Standard Level enough?" is still open, so the rule names no level.
     const level = !higher || rule.unclear?.some((/** @type {string} */ u) => / SL$/.test(u)) ? '' : rule.sl === true ? ' at Standard or Higher Level' : ` at Higher Level${rule.sl ? `, or ${joinOr(rule.sl)}` : ''}`;
     return `${grade}${which}${mixed && every ? ', in either order' : ''}${level}${apart.length ? `, or ${joinOr(apart)}` : ''}${rule.when ? `, ${rule.when}` : ''}`;

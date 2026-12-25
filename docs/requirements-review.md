@@ -15,7 +15,7 @@
 | A-Level requirements | 147 | 103 | 78 | 0 |
 | IB requirements | 200 | 108 | 20 | 0 |
 | Other qualifications | 153 | 102 | 73 | 0 |
-| Other requirements | 180 | 44 | 104 | 0 |
+| Other requirements | 181 | 44 | 103 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
 
@@ -25,18 +25,18 @@ What students see is decided by the row’s status. This is who read the page, a
 
 | Evidence | Rows |
 |---|---:|
-| Altiora opened the official page and holds its words | 1553 |
+| Altiora opened the official page and holds its words | 1551 |
 | A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
 | Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
 | Checked, but no wording from the page is held | 253 |
-| A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 48 |
-| Not checked. Students see “Not verified” | 510 |
+| A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 51 |
+| Not checked. Students see “Not verified” | 509 |
 
 Supplied by a reviewer: `uk-pharmacy-ucl` (IB requirements), `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements).
 
 The page names no entry year: `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements), `sg-medicine-nus` (Other qualifications).
 
-Inferred from another qualification: `uk-biochemistry-oxford` (IB requirements), `uk-psychology-ucl` (IB requirements), `uk-cs-manchester` (IB requirements), `uk-pharmacy-nottingham` (IB requirements), `us-cs-caltech` (A-Level requirements), `us-cs-caltech` (IB requirements), `us-cs-caltech` (Other qualifications), `us-physics-caltech` (A-Level requirements), `us-physics-caltech` (IB requirements), `us-physics-caltech` (Other qualifications), `us-engineering-caltech` (A-Level requirements), `us-engineering-caltech` (IB requirements), `us-engineering-caltech` (Other qualifications), `us-maths-caltech` (A-Level requirements), `us-maths-caltech` (IB requirements), `us-maths-caltech` (Other qualifications), `us-cs-cmu` (A-Level requirements), `us-cs-cmu` (IB requirements), `us-cs-cmu` (Other qualifications), `us-engineering-cmu` (A-Level requirements), `us-engineering-cmu` (IB requirements), `us-engineering-cmu` (Other qualifications), `us-business-cmu` (A-Level requirements), `us-business-cmu` (IB requirements), `us-business-cmu` (Other qualifications), `us-maths-cmu` (A-Level requirements), `us-maths-cmu` (IB requirements), `us-maths-cmu` (Other qualifications), `us-cs-cornell` (A-Level requirements), `us-cs-cornell` (IB requirements), `us-cs-cornell` (Other qualifications), `us-engineering-cornell` (A-Level requirements), `us-engineering-cornell` (IB requirements), `us-engineering-cornell` (Other qualifications), `us-business-cornell` (A-Level requirements), `us-business-cornell` (IB requirements), `us-business-cornell` (Other qualifications), `us-cs-rice` (A-Level requirements), `us-cs-rice` (IB requirements), `us-cs-rice` (Other qualifications), `us-engineering-rice` (A-Level requirements), `us-engineering-rice` (IB requirements), `us-engineering-rice` (Other qualifications), `us-cs-notredame` (A-Level requirements), `us-cs-notredame` (IB requirements), `us-cs-notredame` (Other qualifications), `ca-cs-western` (A-Level requirements), `ca-cs-western` (IB requirements).
+Inferred from another qualification: `uk-biochemistry-oxford` (IB requirements), `uk-psychology-ucl` (IB requirements), `uk-cs-manchester` (IB requirements), `uk-law-leeds` (Other qualifications), `uk-law-nottingham` (A-Level requirements), `uk-law-nottingham` (IB requirements), `uk-pharmacy-nottingham` (IB requirements), `us-cs-caltech` (A-Level requirements), `us-cs-caltech` (IB requirements), `us-cs-caltech` (Other qualifications), `us-physics-caltech` (A-Level requirements), `us-physics-caltech` (IB requirements), `us-physics-caltech` (Other qualifications), `us-engineering-caltech` (A-Level requirements), `us-engineering-caltech` (IB requirements), `us-engineering-caltech` (Other qualifications), `us-maths-caltech` (A-Level requirements), `us-maths-caltech` (IB requirements), `us-maths-caltech` (Other qualifications), `us-cs-cmu` (A-Level requirements), `us-cs-cmu` (IB requirements), `us-cs-cmu` (Other qualifications), `us-engineering-cmu` (A-Level requirements), `us-engineering-cmu` (IB requirements), `us-engineering-cmu` (Other qualifications), `us-business-cmu` (A-Level requirements), `us-business-cmu` (IB requirements), `us-business-cmu` (Other qualifications), `us-maths-cmu` (A-Level requirements), `us-maths-cmu` (IB requirements), `us-maths-cmu` (Other qualifications), `us-cs-cornell` (A-Level requirements), `us-cs-cornell` (IB requirements), `us-cs-cornell` (Other qualifications), `us-engineering-cornell` (A-Level requirements), `us-engineering-cornell` (IB requirements), `us-engineering-cornell` (Other qualifications), `us-business-cornell` (A-Level requirements), `us-business-cornell` (IB requirements), `us-business-cornell` (Other qualifications), `us-cs-rice` (A-Level requirements), `us-cs-rice` (IB requirements), `us-cs-rice` (Other qualifications), `us-engineering-rice` (A-Level requirements), `us-engineering-rice` (IB requirements), `us-engineering-rice` (Other qualifications), `us-cs-notredame` (A-Level requirements), `us-cs-notredame` (IB requirements), `us-cs-notredame` (Other qualifications), `ca-cs-western` (A-Level requirements), `ca-cs-western` (IB requirements).
 
 ## Partly verified
 
@@ -432,17 +432,17 @@ Shown with a "Partly verified" badge and the note below.
 | `uk-cs-leeds` | IB requirements | 18 points at Higher Level including 5 in HL Mathematics: Analysis and Approaches or 6 in HL Mathematics: Applications and Interpretation. The page states no overall points total, so the 35 held for matching is unconfirmed. |
 | `uk-engineering-leeds` | Admissions tests | No admissions test is listed on the 2027-entry course page (not stated outright). Applicants meeting the Mathematics requirement through qualifications other than A-level may be asked to take a diagnostic Maths test. |
 | `uk-engineering-leeds` | IB requirements | 18 points at higher level including 6 in Mathematics: Applications and Interpretation or 5 in Mathematics: Analysis and Approaches. The page states no overall points total, so the 35 held for matching is unconfirmed; no separate BEng offer is shown. |
-| `uk-law-leeds` | Subject prerequisites | Partly verified: the official page does not state the preferred subject(s) held for matching (History, English). |
-| `uk-law-leeds` | A-Level requirements | Two of the A-levels must be in traditional academic subjects (Leeds’ accepted-subjects document). Leeds makes no alternative offers for the EPQ on this course. Partly verified: the official page does not state the preferred subject(s) held for matching (History, English). |
-| `uk-law-leeds` | IB requirements | Partly verified: the official page does not state the preferred subject(s) held for matching (History, English). |
+| `uk-law-leeds` | Subject prerequisites | Partly verified: the accepted-subjects list doesn’t say which entry year it’s for. |
+| `uk-law-leeds` | A-Level requirements | Leeds’ accepted-subjects list doesn’t say which entry year it’s for. Leeds makes no alternative offers for the EPQ on this course. |
+| `uk-law-leeds` | IB requirements | Partly verified: Leeds states its accepted-subjects list for A level applicants, and doesn’t say whether it applies to the IB. |
 | `uk-law-leeds` | Other qualifications | Leeds’ university-wide table for US qualifications; the Law page says applicants should contact the School of Law for the grades required for this course. |
 | `uk-economics-leeds` | IB requirements | IB route differs from A-Level: 35 points with 17 from HL subjects, and Mathematics is required (5 at Standard Level or 4 at Higher Level). The A-level route names no required subject, and matching follows it, so the IB Mathematics requirement is display-only. |
 | `uk-medicine-nottingham` | Other qualifications | Nottingham publishes only a university-wide range for AP; the Medicine page points to the country page and states no course-specific AP grades or subjects. |
 | `uk-cs-nottingham` | Other qualifications | Nottingham publishes only a university-wide range for AP; the Computer Science page points to the country page and states no course-specific AP grades or subjects. |
 | `uk-economics-nottingham` | Other qualifications | Nottingham publishes only a university-wide range for AP; the Economics page points to the country page and states no course-specific AP grades or subjects. |
-| `uk-law-nottingham` | Subject prerequisites | Partly verified: the official page does not state the preferred subject(s) held for matching (History, English). |
-| `uk-law-nottingham` | A-Level requirements | No required subject. Combinations with more than one non-traditional or practical subject out of three (e.g. art, film studies, drama, media, sports studies) are not normally accepted. Partly verified: the official page does not state the preferred subject(s) held for matching (History, English). |
-| `uk-law-nottingham` | IB requirements | HL combinations with more than one non-traditional or practical subject (dance, film, music, theatre, visual arts) are not normally accepted. Partly verified: the official page does not state the preferred subject(s) held for matching (History, English). |
+| `uk-law-nottingham` | Subject prerequisites | Partly verified: Nottingham says such combinations are “not normally accepted”, which doesn’t rule one out. |
+| `uk-law-nottingham` | A-Level requirements | No required subject. Combinations with more than one non-traditional or practical subject out of three (e.g. art, film studies, drama, media, sports studies) are not normally accepted. Partly verified: Nottingham says such combinations are “not normally accepted”, which doesn’t rule one out. |
+| `uk-law-nottingham` | IB requirements | HL combinations with more than one non-traditional or practical subject (dance, film, music, theatre, visual arts) are not normally accepted. Partly verified: Nottingham says such combinations are “not normally accepted”, which doesn’t rule one out. |
 | `uk-law-nottingham` | Other qualifications | Nottingham publishes only a university-wide range for AP; the Law page points to the country page and states no course-specific AP grades or subjects. |
 | `uk-law-nottingham` | Other requirements | The 2027-entry page still gives a decision date of 31 March 2026, so the selection timetable has not been updated for this cycle. |
 | `uk-pharmacy-nottingham` | Subject prerequisites | Official (2027 entry): Chemistry plus at least one further science from Biology, Maths, Further Maths or Physics (required). |
@@ -1569,7 +1569,7 @@ category — check the official source; never copy a hint in as a value.
 | `hk-law-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an English-language test; notes mention an interview / portfolio / audition; A-Level: no offer held in the repo — check the university's A-Level / international entry page |
 | `hk-business-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page |
 | `hk-psychology-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | A-Level: no offer held in the repo — check the university's A-Level / international entry page |
-| `hk-architecture-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; A-Level: no offer held in the repo — check the university's A-Level / international entry page |
+| `hk-architecture-cuhk` | Chinese University of Hong Kong | SAT / ACT, English language, A-Level requirements, Other qualifications | A-Level: no offer held in the repo — check the university's A-Level / international entry page |
 | `hk-cs-hkust` | HKUST | SAT / ACT, English language, Other requirements | notes mention an English-language test |
 | `hk-engineering-hkust` | HKUST | SAT / ACT, English language, Other requirements |  |
 | `hk-economics-hkust` | HKUST | SAT / ACT, English language, Other requirements | notes mention an interview / portfolio / audition |

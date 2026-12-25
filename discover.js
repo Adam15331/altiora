@@ -545,7 +545,7 @@ const AltioraDiscover = (() => {
       'Published grades': `${asksFor(a)}${named.length ? `, with ${joinAnd(named)}` : ''}`,
       'Your predicted grades': mine(a) || (predictedLabel() || 'Not added'),
       'Required subjects': `${subj}${a.key === 'start' || subj === 'Not checked' || subj === 'None listed' ? '' : `. ${subjectFact(c, a)}`}`,
-      'Admissions test': tests.length ? joinAnd(tests) : opt.length ? `${joinAnd(opt)} (optional)` : a.extras.some(e => e.test) ? 'Only some applicants' : courseRequirementRecord(c, 'admissionsTests') ? 'None listed' : 'Not checked',
+      'Admissions test': tests.length ? joinAnd(tests) : opt.length ? `${joinAnd(opt)} (optional)` : a.extras.some(e => e.test) ? a.extras.find(e => e.test).name ?? 'Only some applicants' : courseRequirementRecord(c, 'admissionsTests') ? 'None listed' : 'Not checked',
       'Also asks for': extra.join(' ') || 'Nothing else listed',
       Country: COUNTRY_LABELS[c.country] ?? c.country,
       'Entry year and checks': proof(a),

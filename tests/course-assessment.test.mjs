@@ -113,9 +113,9 @@ test('(d) a level Altiora can’t confirm for this qualification is a question, 
 test('(d) a subject rule in words is never "no required subjects", or green', () => {
   const top = { ...student({ subjects: ['Mathematics', 'Physics', 'Chemistry', 'Biology'], predictedGrades: all('A*', ['Mathematics', 'Physics', 'Chemistry', 'Biology']) }) }, codes = ['Mathematics_Standard', 'Physics', 'Chemistry', 'Biology'];
   const read = courses.map(c => assess(c, top, { codes, entryYear: 2027 })), rule = read.filter(a => a.subjects.rule === 'choice');
-  // The rules no subject list can hold, or that depend on the school. Read by hand on 22 December 2026:
+  // The rules no subject list can hold, or that depend on the school. Read by hand on 22 December 2026, and Leeds and Nottingham Law on 25 December:
   // a new course here means its row needs reading, and a rule adding if its words allow one.
-  assert.deepEqual(rule.filter(a => a.subjects.state === 'rule').map(a => a.courseId).sort(), ['sg-cs-ntu', 'sg-cs-nus', 'sg-sciences-nus', 'uk-architecture-edinburgh', 'uk-law-edinburgh', 'uk-law-glasgow', 'uk-law-leeds', 'uk-law-manchester', 'uk-law-nottingham']);
+  assert.deepEqual(rule.filter(a => a.subjects.state === 'rule').map(a => a.courseId).sort(), ['sg-cs-ntu', 'sg-cs-nus', 'sg-sciences-nus', 'uk-architecture-edinburgh', 'uk-law-edinburgh', 'uk-law-glasgow', 'uk-law-manchester']);
   assert.deepEqual(rule.filter(a => a.subjects.state !== 'rule').map(a => a.courseId).sort(), ['sg-engineering-ntu', 'sg-pharmacy-nus', 'uk-cs-cambridge', 'uk-cs-oxford', 'uk-economics-glasgow', 'uk-engineering-cambridge', 'uk-maths-oxford']);
   for (const a of read.filter(x => x.subjects.rule)) { assert.notEqual(a.tone, 'green', a.courseId); assert.doesNotMatch(a.explanation, /doesn’t list any required subjects/, a.courseId); }
 });
@@ -160,7 +160,7 @@ test('(f) requirements for another year say which, and are never green for a lat
 
 test('a portfolio is asked for only where the record asks for one', () => {
   const asked = courses.filter(c => /need to prepare[^.]*a portfolio/.test(assess(c).explanation)).map(c => c.id).sort();
-  assert.deepEqual(asked, ['es-architecture-ie', 'hk-architecture-hku', 'uk-architecture-ucl']);
+  assert.deepEqual(asked, ['es-architecture-ie', 'hk-architecture-cuhk', 'hk-architecture-hku', 'uk-architecture-ucl']);
   for (const id of ['us-cs-cmu', 'us-maths-berkeley']) assert.ok(!assess(byId(id)).extras.some((/** @type {any} */ e) => e.kind === 'portfolio'), `${id} does not accept portfolios`);
 });
 

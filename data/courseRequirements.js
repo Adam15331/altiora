@@ -881,7 +881,9 @@ const courses = [
     university: "University of Warwick", country: "UK", degreeLevel: "BSc", category: "economics",
     requirements: { essential: ["Mathematics_Standard"], preferred: [], useful: ["Economics","Statistics"] },
     grades: { aLevels: "A*AA", ib: 38, sgALevels: null, hkDse: null, ibHL: ["Mathematics_Standard"], ibHLNote: null },
-    admissionTests: [],
+    admissionTests: ["TMUA"],
+    // Read 2026-12-25: optional, and a high score can lower the offer to AAA. Never needed for the standard offer.
+    admissionTestRelations: { TMUA: "optional-lower-offer" },
     universityContext: {
       tier: "world-top-100",
       intlFriendly: true,
@@ -1365,7 +1367,7 @@ const courses = [
   {
     id: "uk-law-leeds", name: "Law LLB",
     university: "University of Leeds", country: "UK", degreeLevel: "LLB", category: "law",
-    requirements: { essential: [], preferred: ["History","English"], useful: ["Economics"] },
+    requirements: { essential: [], preferred: [], useful: ["History","English","Economics"] },
     grades: { aLevels: "AAA", ib: 35, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: "665 at HL" },
     admissionTests: [],
     universityContext: {
@@ -1430,7 +1432,7 @@ const courses = [
   {
     id: "uk-law-nottingham", name: "Law LLB",
     university: "University of Nottingham", country: "UK", degreeLevel: "LLB", category: "law",
-    requirements: { essential: [], preferred: ["History","English"], useful: ["Economics","Philosophy"] },
+    requirements: { essential: [], preferred: [], useful: ["History","English","Economics","Philosophy"] },
     grades: { aLevels: "AAA", ib: 34, sgALevels: null, hkDse: null, ibHL: [], ibHLNote: null },
     admissionTests: [],
     universityContext: {

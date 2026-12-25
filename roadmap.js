@@ -443,7 +443,8 @@
       const mine = d.targets.length > 0 && d.targets.every((/** @type {any} */ t) => sent.has(t.id));
       if (d.kind === 'test-registration') {
         const test = d.title.split(/[ :]/)[0], plan = (profile.testPlans ?? []).find((/** @type {any} */ p) => p.test === test);
-        if (left <= 21 && !['registered', 'taken'].includes(plan?.status ?? '') && !(d.targets.length && d.targets.every((/** @type {any} */ t) => t.confirm)) && Life.testNeed(items, test, entryYear) !== 'not-required') out.push({ id: d.id, title: d.title, date: d.date, left, why: 'You haven’t told Altiora you’re registered.', steps: [], minutes: 0, time: 0 });
+        // A test Altiora can't plan (HPAT, a university's own) has no "registered" to report, so it is never a risk.
+        if (left <= 21 && Life.TEST_WINDOW_END[test] && !['registered', 'taken'].includes(plan?.status ?? '') && !(d.targets.length && d.targets.every((/** @type {any} */ t) => t.confirm)) && Life.testNeed(items, test, entryYear) !== 'not-required') out.push({ id: d.id, title: d.title, date: d.date, left, why: 'You haven’t told Altiora you’re registered.', steps: [], minutes: 0, time: 0 });
         continue;
       }
       if (mine || !['application', 'own'].includes(d.kind) || (d.kind === 'own' && d.owner === 'me')) continue;
