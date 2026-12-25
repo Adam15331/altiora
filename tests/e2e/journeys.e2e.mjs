@@ -41,7 +41,7 @@ test('journeys', () => few([
   ['Back after a missed test date: what passed, what is open', 'y13', '', ['[data-id$="|no"]'], ['Ask Cambridge about the ESAT', 'Registration closed on 28 September 2026', 'Ask whether you still have an option', '21 December', 'ESAT registration closes for Imperial', 'Sit the ESAT for Imperial']],
   ['Every saved course asks for more: the week says so', 'y12b', '', [], ['Every course you’ve saved asks for more than BBB', 'Keep the ones you want most', 'June to September', 'Decide which courses to apply for']],
   ['An empty plan starts the student off', 'y10', 'plan', [], ['What could you study?', 'Explore my interests', 'Check my subjects']],
-  ['A saved field with no course yet leads back to it', 'back', 'plan', [], ['Where could you study', 'Save a course you like']],
+  ['A saved field with no course yet leads back to it', 'back', 'plan', [], ['What would you study in', 'which school subjects help']],
   ['I know what I want: search, open, save, see it', 'y12b', 'courses', [['#q', 'mechanical'], '#found a[href="#field-mechanical"]', '[data-act=save]', 'nav a[href="#shortlist"]'], ['Mechanical Engineering', 'Cambridge Engineering']],
   ['A regulated field with no courses here offers no substitute degree', 'y12b', 'field-dentistry', [], ['Altiora hasn’t checked any dentistry courses yet', 'Discover Uni', 'A related degree on its own isn’t enough', 'Usually after a first degree']],
   ['A course link, with no profile, then back to that course', 'new', 'course-uk-economics-lse', ['[data-act=against]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', 'a[href="#answer"]'], ['LSE Economics']],

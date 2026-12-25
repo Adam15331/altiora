@@ -26,7 +26,8 @@
   /** @param {string | null | undefined} sys */
   const systems = sys => `<div class="chips" role="group" aria-label="Qualification">${SYSTEMS.map(([id, t]) => `<button type="button" class="chip" data-act="system" data-id="${id}" aria-pressed="${sys === id}">${t}</button>`).join('')}</div>`;
   /** Which qualification. The subjects follow, once main.js has them. */
-  const check = () => `<div class="wrap">${tabs('answer')}<h1>What are you studying?</h1>${systems(null)}<p>Not chosen yet? <a class="link" href="#deciding">Start with what you enjoy</a></p></div>`;
+  const ASK = 'Which subjects are you taking or considering?';
+  const check = () => `<div class="wrap">${tabs('answer')}<h1>${ASK}</h1><p class="under">Start with your qualification.</p>${systems(null)}<p>Not chosen yet? <a class="link" href="#deciding">Start with what you enjoy</a></p></div>`;
   /** @param {string[]} liked @param {boolean} [has] */
   const deciding = (liked, has = false) => `<div class="wrap">${tabs('deciding', has)}<h1>What do you enjoy?</h1>
       <div class="chips" role="group" aria-label="Interests">${LIKES.map(([id, t]) => `<button type="button" class="chip" data-act="like" data-id="${id}" aria-pressed="${liked.includes(id)}">${esc(t)}</button>`).join('')}</div>
@@ -111,7 +112,7 @@
     const m = $('main'); if (m) { m.innerHTML = ''; drawn.delete(m); }
   }
 
-  const api = { KEY, SYSTEMS, LIKES, tabs, bar, systems, check, deciding, put, arrival, universitySlug, handOver, cancel };
+  const api = { ASK, KEY, SYSTEMS, LIKES, tabs, bar, systems, check, deciding, put, arrival, universitySlug, handOver, cancel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { /** @type {any} */ (root).AltioraFirst = api; begin(); }
 })(typeof window !== 'undefined' ? window : /** @type {any} */ (globalThis));

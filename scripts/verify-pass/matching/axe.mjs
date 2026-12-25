@@ -22,6 +22,8 @@ const Y12 = plan({ likes: ['ma', 'wo'], candidateFields: ['mechanical'] });
 const LOWER = plan({ predictedGrades: grades('B') });
 const NONE_SAVED = plan({}, { shortlist: [] });
 const NO_GRADES = plan({ predictedGrades: null });
+const GAP = plan({ subjects: ['Mathematics', 'Economics', 'Geography'], predictedGrades: null, yearGroup: 'Year 12', yearsUntilApplication: 1, entryYear: 2028 }, { shortlist: ['uk-engineering-cambridge'] });
+const NO_YEAR = plan({ yearGroup: null, yearsUntilApplication: null, entryYear: null }, { shortlist: [] });
 const IB = plan({ qualificationSystem: 'IB', subjects: ['Mathematics: Analysis and Approaches HL', 'Physics HL', 'Economics HL', 'English A: Literature SL'], predictedGrades: '38' });
 const RETIRED = plan({}, { shortlist: ['ca-law-york', 'uk-cs-cambridge', 'made-up-course'] });
 // Every part filled, with older records from before these screens.
@@ -56,7 +58,7 @@ const VIEWS = [
   ['Landing (plan saved)', '/index.html', Y12, null, null, visible('#startBtn')],
   ['First visit: qualification', '/app.html', null, null, null, on('check', '[data-act="system"]')],
   ['First visit: subjects', '/app.html', null, null, press('[data-id="UK_A_Level"]', '[data-id="Mathematics"]'), on('check', '[data-act="subject"][aria-pressed="true"]')],
-  ['First visit: subjects (IB, all of them)', '/app.html', null, null, press('[data-id="IB"]', '[data-act="more-subjects"]'), on('check', '.levels')],
+  ['First visit: subjects (IB, all of them)', '/app.html', null, null, press('[data-id="IB"]', '[data-act="more-subjects"]', 'details[data-key="levels"] summary'), on('check', '.levels')],
   ['First visit: interests', '/app.html', null, 'deciding', press('[data-id="wo"]'), on('deciding', '.dock [data-act="done-picking"]')],
   ['First visit: from a course page', '/app.html?course=uk-maths-durham', null, null, null, on('check')],
   ['What your subjects allow', '/app.html', LOWER, 'answer', null, on('answer', '[data-act="save"]')],
@@ -78,6 +80,8 @@ const VIEWS = [
   ['My shortlist (a course no longer listed)', '/app.html', RETIRED, 'shortlist', null, on('shortlist', '#notices [data-act="drop-retired"]')],
   ['Compare entry requirements', '/app.html', LOWER, 'versus', null, on('versus', '[data-act="pair"]')],
   ['My plan', '/app.html', FILLED, 'plan', null, on('plan', '.year')],
+  ['My plan (a subject missing)', '/app.html', GAP, 'plan', null, on('plan', '.focus h1')],
+  ['My plan (nothing saved, no starting year)', '/app.html', NO_YEAR, 'plan', null, on('plan', '[data-act="entry"]')],
   ['My plan (Year 12)', '/app.html', Y12, 'plan', null, on('plan')],
   ['My plan (nothing saved)', '/app.html', NONE_SAVED, 'plan', null, on('plan')],
   ['Interview practice', '/app.html', FILLED, 'interview-uk-engineering-cambridge', press('#timer'), on('interview', '#clock')],

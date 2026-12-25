@@ -81,7 +81,7 @@ test('a passed deadline is said beside the application, and changes nothing the 
 test('undecided and younger: every empty screen leads on from what they chose', async () => {
   const p = await open(y10({ likes: ['mu'] }), 'shortlist'); assert.equal(await p.locator('#main .btn--main').innerText(), 'See my ideas'); await p.click('#main .btn--main'); await p.waitForFunction(() => document.body.dataset.view === 'deciding'); assert.match(await p.text(), /Music/); await end(p);
   const q = await open(y10({ likes: ['mu'], candidateFields: ['music'], countries: ['CA', 'IE'] }), 'plan');
-  assert.match(await q.text(), /Altiora hasn’t checked any music courses yet\. Find one on an official site, then add its dates below\./);
+  assert.match(await q.text(), /Altiora hasn’t checked any music courses yet, so its page links to official sites\./);
   await q.click('#main .btn--main'); await q.waitForFunction(() => document.body.dataset.view === 'field'); assert.match(await q.text(), /Ireland: CAO/); assert.match(await q.text(), /For Canada, look on each university’s own website\./);
   await end(q);
 });

@@ -9,7 +9,7 @@
  * Each function returns HTML, and the address after # says which one is open. Judgements come from advisor.js, which asks
  * course-assessment.js, target-comparison.js, lifecycle.js and counsel.js. What a student enters is kept only by state.js.
  * ═══════════════════════════════════════════════════════════════ */
-/* global AltioraSchoolGuidance, AltioraRoadmap, AltioraFields, AltioraAdvisor, AltioraPlanSteps, AltioraState, AltioraAssessment, AltioraRequirementRecords, AltioraGradeScales, AltioraDeadlines, AltioraCalendar, AltioraFirst, AltioraTools, qualificationMappings */
+/* global admissionTestInfo, AltioraSchoolGuidance, AltioraRoadmap, AltioraFields, AltioraAdvisor, AltioraPlanSteps, AltioraState, AltioraAssessment, AltioraRequirementRecords, AltioraGradeScales, AltioraDeadlines, AltioraCalendar, AltioraFirst, AltioraTools, qualificationMappings */
 (() => {
   const S = AltioraState, E = AltioraAdvisor, A = AltioraAssessment, IDEAS = AltioraFields, KEEP = AltioraPlanSteps, First = AltioraFirst;
   const $ = id => document.getElementById(id);
@@ -77,7 +77,7 @@
   // The requirement alone, for the student's own subjects: “Requires Chemistry”. Unconfirmed ones say “May require”.
   function asksOf(c, a) {
     const s = a.subjects, r = s.check.length ? { text: s.check.map(clean).join('; ') } : ruleText(c);
-    if (s.state === 'missing') return `${s.sure ? 'Requires' : 'May require'} ${and(s.missing)}`;
+    if (s.state === 'missing') return `${s.sure ? 'Requires' : 'May require'} ${and(s.missing.map(plainSubject))}`;
     if (s.state === 'level') return `Requires ${and(levels(s))}: confirm which ${s.level.every(x => /Mathematics/.test(x)) ? `${MATHS[me().qualificationSystem]?.[0] ?? ''}maths course` : 'level'} it accepts`;
     if (s.rule === 'unread') return 'See what it says about school subjects';
     if (s.open || s.rule || s.state === 'rule') return r ? (/^which /.test(r.text) ? `Check ${r.text}` : `Requires ${r.text}`) : 'See which subjects it accepts';
@@ -89,7 +89,7 @@
     const t = E.tier(a), s = a.subjects, none = s.state === 'none-listed';
     if (t === 'met') return { tone: 'ok', text: none ? 'No required subjects' : 'You have the required subjects' };
     if (t === 'looks') { const [text, more] = unsure(c, none); return { tone: 'plain', text, more }; }
-    if (s.state === 'missing') return { tone: t === 'not' ? 'stop' : 'caution', text: `${t === 'not' ? 'You’d need' : 'You may need'} ${and(s.missing)}` };
+    if (s.state === 'missing') return { tone: t === 'not' ? 'stop' : 'caution', text: `${t === 'not' ? 'You’d need' : 'You may need'} ${and(s.missing.map(plainSubject))}` };
     return { tone: bucket(a) === 'apart' ? 'plain' : 'caution', text: asksOf(c, a) };
   }
   // One subject can be named twice, at two grades. The higher one covers the other.
@@ -157,7 +157,7 @@
   let pairNote = '';
   function check() {
     const p = me(), sys = p.qualificationSystem, all = Object.keys(qualificationMappings[sys]?.subjects ?? {});
-    const top = `<h1>Pick your subjects</h1>${First.systems(sys)}${has() ? `<p class="under">Choosing between subjects? ${btn('try', 'Compare subjects', { kind: 'link' })}</p>` : ''}`;
+    const top = `<h1>${First.ASK}</h1>${First.systems(sys)}${sys === 'IB' ? '<details class="moved" data-key="levels"><summary>What do HL, SL, AA and AI mean?</summary><p>HL is Higher Level and SL is Standard Level. The IB has two maths courses, often called AA (Analysis and Approaches) and AI (Applications and Interpretation). Ask your school if you’re not sure which you take.</p></details>' : ''}${has() ? `<p class="under">Choosing between subjects? ${btn('try', 'Compare subjects', { kind: 'link' })}</p>` : ''}`;
     if (!sys) return First.check();
     let list;
     if (sys === 'IB') {
@@ -175,9 +175,11 @@
    * Fields, then a subject they may be missing in those fields, then courses. No count of courses: Altiora holds more in some
    * fields than others, so a count is not advice. Each course's own page keeps the full assessment. */
   const asSubject = name => Object.keys(qualificationMappings[me().qualificationSystem]?.subjects ?? {}).find(x => [name, `H2 ${name}`, `AP ${name}`, `${name} HL`].includes(x));
+  // “Mathematics (either HL course)” and “Mathematics” ask for the same thing.
+  const plainSubject = x => x.replace(/ \(either HL course\)/, '');
   function limits() {
     const by = new Map();
-    new Set(leads().flatMap(i => IDEAS.every(i, E.list))).forEach(c => { const a = E.assess(c); if (a.subjects.state === 'missing') { const k = and(a.subjects.missing), x = by.get(k) ?? { sure: [], may: [] }; x[E.tier(a) === 'not' ? 'sure' : 'may'].push(c); by.set(k, x); } });
+    new Set(leads().flatMap(i => IDEAS.every(i, E.list))).forEach(c => { const a = E.assess(c); if (a.subjects.state === 'missing') { const k = and(a.subjects.missing.map(plainSubject)), x = by.get(k) ?? { sure: [], may: [] }; x[E.tier(a) === 'not' ? 'sure' : 'may'].push(c); by.set(k, x); } });
     return [...by].sort((a, b) => b[1].sure.length - a[1].sure.length || b[1].may.length - a[1].may.length).slice(0, 3).map(([name, x]) => {
       const l = x.sure.length ? x.sure : x.may, at = [...new Set(l.map(E.uni))], add = E.planning().years === 0 ? null : asSubject(name), text = `${x.sure.length ? 'Required' : 'May be required'} for some ${fieldsOf(l)} courses, including at ${at.length > 3 ? `${at.slice(0, 2).join(', ')} and others` : and(at)}`;
       const inside = `<span class="row__name">${esc(name)}</span><span class="row__text">${esc(text)}</span>`;
@@ -206,13 +208,13 @@
   }
   function answer() {
     if (!has()) return check();
-    const p = me(), of = E.assess, came = cameFor(), y = Number(E.today.slice(0, 4)), { liked } = ideas(), short = limits(), list = suggested(5);
+    const p = me(), of = E.assess, came = cameFor(), { liked } = ideas(), short = limits(), list = suggested(5);
     return `<div class="wrap">${tabs('answer')}<h1 class="h1--long">${esc(and(subjects()))}</h1><div class="acts acts--top">${btn('try', 'Compare subjects')}${go('check', 'Change', 'link')}</div>
       ${came ? `<ul class="rows rows--lead">${came}</ul>` : ''}
       <section><h2>${liked.length ? 'Fields that suit your subjects and interests' : 'Fields that use your subjects'}</h2>${ideaRows(IDEAS.pick(IDEAS.rank(liked, subjects()), 5, 0).top)}<p class="index">${go('fields', 'Browse all fields', 'link')}${liked.length ? '' : go('deciding', 'Add my interests', 'link')}</p></section>
       ${short.length ? `<section><h2>Subjects you don’t take</h2><p>These could limit your choice in the fields ${ideas().kept.length ? 'you’ve saved and those above' : 'above'}.</p><ul class="rows">${short.join('')}</ul></section>` : ''}
       ${leads().length ? `<section><h2>Courses to look at</h2>${nearLine(list, !!noneMet())}${list.length ? `<ul class="rows">${list.map(c => row(c, of, { save: true, said: graded(), under: placed(c) })).join('')}</ul>` : `<p>Altiora has no course to suggest in ${esc(placeNames())} for these fields and subjects.</p>`}${where()}${askGrades()}${!list.length || noneMet() ? `<p>Universities offer many more courses, and these official sites list them:</p>${finders()}` : ''}<p class="index">${go('courses', 'Find more courses', 'link')}</p></section>` : ''}
-      ${E.planning().entryYear == null ? select('entry', 'When would you start university?', [['', 'Choose a year'], ...[1, 2, 3, 4].map(k => [y + k, y + k]), ['unsure', 'Not sure']], p.entryUnsure ? 'unsure' : '', { seen: true }) : ''}</div>`;
+      ${E.planning().entryYear == null && !p.entryUnsure ? askYear() : ''}</div>`;
   }
 
   /* ─── Try a change: subjects on one screen, grades on the shortlist ─── */
@@ -278,7 +280,7 @@
     const mineFirst = touched.length || calm.length ? `<h2>${chose ? 'Your fields' : 'Fields that use your subjects'}</h2>${touched.map(ownRow).join('')}${calm.length ? `<p class="fine">No change for the ${esc(and(calm.map(i => low(i.name))))} courses on Altiora.</p>` : ''}` : '';
     // Confirmed first. “Might” is kept for a requirement that isn't confirmed or that a choice could settle.
     const right = `<section class="result" aria-live="polite">${hit.length ? `<h2>Your saved courses</h2><ul class="pairs">${hit.map(x => `<li><a href="#course-${x.c.id}">${named(x.c)}</a>${x.s.map(y => tone(y)).join('')}</li>`).join('')}</ul>` : ''}
-      ${same.length ? `<p>No change for ${esc(and(same))}.</p>` : ''}${mineFirst}${left2 ? `<h2>${mineFirst ? 'Other fields' : hit.length || same.length ? 'Other courses on Altiora' : 'Courses on Altiora'}</h2>` : all2.length || hit.length || calm.length ? '' : '<p class="lead">This makes no difference to the courses on Altiora.</p>'}
+      ${same.length ? `<p>No change for ${esc(and(same))}.</p>` : ''}${mineFirst}${left2 ? `<h2>${mineFirst ? 'Other fields' : hit.length || same.length ? 'Other courses on Altiora' : 'Courses on Altiora'}</h2>` : all2.length || hit.length || calm.length ? '' : `<p class="lead">Nothing changes for the ${E.list.length} courses on Altiora. You’d meet the same subject requirements as now.</p>`}
       ${kinds.map(([k, l, why2]) => moved(k, rest(l), why2)).join('')}
       <p class="fine">${lose.length || win.length ? '“Might” means it isn’t confirmed, or has conditions, so ask the university. ' : ''}${all2.length ? `Altiora covers ${E.list.length} courses, ${forYear()}. ` : ''}${practical()}</p>
       ${own}<div class="acts">${btn('use', 'Use these subjects')}${btn('reset', 'Start again', { kind: 'link' })}</div></section>`;
@@ -353,13 +355,13 @@
     const by = k => a.extras.filter(e => e.kind === k), tests = by('test'), P = E.position([c]), due = deadline(P, id), gone = closed(P, id), tag = S.getState().targetTags?.[id], app = S.getJourney().applications[c.id] ?? {}, on = isSaved(id);
     const sl = has() ? subjectLine(c, a) : null, gl = gradeLine(a), rule = a.subjects, apart = has() && bucket(a) === 'apart', advice = record(c)?.entry?.note ?? '', written = need.filter(i => !/^Not used in Altiora/.test(i)).map(i => i.replace(/^(Required|Expected): /, '')).slice(0, 2).join('. ');
     // Under the answer: what to do about it, or the rule itself when Altiora can't settle it.
-    const under = !sl ? '' : apart ? '' : ['level', 'missing'].includes(rule.state) && !rule.sure || rule.state === 'level' ? (rule.state === 'level' ? levelQuestion(rule) : `Ask the university whether you need ${and(rule.missing)} before you plan around this course.`) : sl.tone === 'caution' ? `${/^See /.test(sl.text) && written ? `${written}. ` : ''}${rule.asks.length ? rule.asks.join(' ') : 'We can’t compare this rule with your subjects. Read it on the university’s page.'}` : E.tier(a) === 'looks' ? sl.more || 'Read its page to find out.' : '';
+    const under = !sl ? '' : apart ? '' : ['level', 'missing'].includes(rule.state) && !rule.sure || rule.state === 'level' ? (rule.state === 'level' ? levelQuestion(rule) : `Ask the university whether you need ${and(rule.missing.map(plainSubject))} before you plan around this course.`) : sl.tone === 'caution' ? `${/^See /.test(sl.text) && written ? `${written}. ` : ''}${rule.asks.length ? rule.asks.join(' ') : 'We can’t compare this rule with your subjects. Read it on the university’s page.'}` : E.tier(a) === 'looks' ? sl.more || 'Read its page to find out.' : '';
     const testNote = tests.length ? '' : testText(c);
     const facts = [
       ['Subjects', sl ? (apart && advice ? 'Not compared with your subjects' : `${sl.text}${sl.more ? '.' : ''}`) : written || (advice ? 'See what it asks for below' : 'Not checked yet. See the university’s page'), [under, rule.preferred.length ? `Also prefers ${and(rule.preferred)}` : ''].filter(Boolean).join(' '), '', sl?.tone ?? ''],
       ...(advice && (apart || !sl && !written) ? [whole(c, advice)] : []),
       ['Grades', g.offer ? `${g.boundary ? 'Guide grades: ' : ''}${g.asks ?? g.offer}${g.named.length ? `, with ${and(askedIn(g).map(x => `${x.need} in ${x.subject}`))}` : ''}${blank ? ' at A-level' : ''}` : g.reason === 'whole' ? 'No set grades. It looks at your whole application' : `Not checked for ${blank ? 'A-levels' : 'your qualification'}`, [grades() && g.offer && gl ? (gl.text.match(/You’re predicted .*$/)?.[0] ?? '') : g.offer ? nowGrades() : '', g.boundary ? 'The university gives this as a guide. It isn’t a minimum or a promise.' : ''].filter(Boolean).join('. '), g.boundary ? '' : g.state === 'below' ? 'caution' : g.state === 'meets' ? 'ok' : ''],
-      ...(tests.length ? [['Admissions test', and(tests.map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)), tests.map(e => testLine(P, e.name)).filter(Boolean).join(' ')]] : wantsSat(c) ? [['Admissions test', 'SAT or ACT', testLine(P, P.life.tests.ACT ? 'ACT' : 'SAT')]] : testNote && !/^None/.test(testNote) ? [['Admissions test', testNote, '']] : []),
+      ...(tests.length ? [['Admissions test', and(tests.map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)), tests.map(e => [inFull(e.name) && (tests.length > 1 ? `${e.name}: ${inFull(e.name)}.` : `${inFull(e.name)}.`), testLine(P, e.name)].filter(Boolean).join(' ')).filter(Boolean).join(' ')]] : wantsSat(c) ? [['Admissions test', 'SAT or ACT', testLine(P, P.life.tests.ACT ? 'ACT' : 'SAT')]] : testNote && !/^None/.test(testNote) ? [['Admissions test', testNote, '']] : []),
       ...(by('interview').length ? [['Interview', /some/.test(by('interview')[0].text) ? 'Some applicants are invited' : 'Yes', '', '', '', tools.interviews(id) ? go(`interview-${id}`, 'Practise for it', 'link') : '']] : []),
       ...(due ? [['Apply by', day(due.date), WHOSE(due)]] : []),
       ...(gone && !app.status ? [['Deadline', `Passed on ${day(gone.date)}`, 'Ask the university whether it still accepts applications.', '', 'caution']] : []),
@@ -516,25 +518,51 @@
   // Which saved courses a date is for: always for a test, and otherwise when the student has saved others it doesn't apply to.
   const forWhom = d => { const ids = (d?.targets ?? []).map(t => t.id), all = E.saved(); return !ids.length || !d.last && (/: /.test(d.title) || all.some(c => d.title.startsWith(E.uni(c)))) ? '' : d.last ? ` for ${places(ids, d.optional)}` : ids.length < all.length ? ` for ${and(ids.map(id => E.short(E.byId(id))))}` : ''; };
   // The plan's sentences, without “2027 entry”.
-  const plainly = t => String(t ?? '').replace(/^Check whether (\d{4}) entry needs the (.+)$/, 'Check whether you’ll need the $2 to start in $1').replace(/\b(for|For) (\d{4}) entry/g, '$1 students starting in $2');
+  const plainly = t => String(t ?? '').replace(/^Ask for your reference$/, 'Ask your school for your reference').replace(/^Check whether (\d{4}) entry needs the (.+)$/, 'Check whether you’ll need the $2 to start in $1').replace(/\b(for|For) (\d{4}) entry/g, '$1 students starting in $2');
   const because = c => plainly(c.short ?? c.why).replace(/^UCAS application deadline: (.+)\.$/, 'The UCAS application deadline is $1.');
   const LEAD = { reference: ['ref', 'I’ve asked'], submit: ['sent', 'I’ve sent it'], 'test-book': ['booked', 'I’ve registered'] };
+  // What a test's initials stand for, said once beside them.
+  const inFull = name => admissionTestInfo[name]?.fullName.replace(/ \(.*\)$/, '') ?? '', TESTS = /\b(UCAT|TMUA|ESAT|TARA|LNAT|STEP)\b/;
+  const standsFor = (...said) => { const t = said.join(' ').match(TESTS)?.[1]; return t ? ` ${t} stands for ${inFull(t)}.` : ''; };
   // The courses a test question is about, when neither the question nor its reason names one.
   function aboutTest(P, q) {
     const t = P.life.tests[q.id.split(':')[1]], ids = t ? [...new Set([...t.open, ...t.shut].map(x => x.id))] : [], said = `${q.text} ${q.why}`;
-    return !ids.length || ids.some(id => said.includes(E.uni(E.byId(id)))) ? '' : ` It’s for ${places(ids)}.`;
+    return (!ids.length || ids.some(id => said.includes(E.uni(E.byId(id)))) ? '' : ` It’s for ${places(ids)}.`) + standsFor(q.text);
   }
   /* Which courses were sent. Saving a course never means applying to it, so when several could be meant none is ticked and the student says. */
   const whichSent = c => `<section class="focus" data-choosing><h2 id="which" tabindex="-1">Which applications have you sent?</h2><div class="ticks">${c.ids.map(id => `<label class="tick"><input type="checkbox" data-sent="${esc(id)}"><span>${esc(E.short(E.byId(id)))}</span></label>`).join('')}</div><div class="acts">${btn('sent-these', 'Save', { kind: 'lime' })}${btn('sent-none', 'Cancel', { kind: 'light' })}</div></section>`;
   const unsent = ids => { const apps = S.getJourney().applications; return (ids ?? []).filter(id => isSaved(id) && !['submitted', 'not-applying'].includes(apps[id]?.status)); };
-  const years = l => [['', 'Choose a year'], ...l.map(k => [Number(E.today.slice(0, 4)) + k, Number(E.today.slice(0, 4)) + k]), ['unsure', 'Not sure']];
-  const askYear = () => select('entry', 'When would you start university?', years([0, 1, 2, 3, 4]), me().entryUnsure ? 'unsure' : '', { seen: true });
-  // Nothing saved yet: carry on from wherever the student got to.
-  function begin() {
-    const kept = ideas().kept.map(IDEAS.byId), at = kept.find(i => IDEAS.every(i, E.list).length) ?? kept[0], none = at && !IDEAS.every(at, E.list).length, then = none ? `Altiora hasn’t checked any ${low(at.name)} courses yet. Find one on an official site, then add its dates below.` : 'Save a course you like, and its dates and next steps will appear here.';
-    const [title, acts] = at ? [`Where could you study ${low(at.name)}?`, go(`field-${at.id}`, `See ${low(at.name)}`, 'main') + (has() ? '' : go('check', 'Check my subjects', 'link'))]
-      : has() ? ['Find a course you like', go('answer', 'See my options', 'main') + go('deciding', 'Explore my interests', 'link')] : ['What could you study?', go('deciding', 'Explore my interests', 'main') + go('check', 'Check my subjects')];
-    return `<section><h1>${esc(title)}</h1><p>${esc(then)}</p><div class="acts">${acts}</div></section>`;
+  // The next five starts, with the school year each one follows, in the words of the student's qualification. A year already saved stays in the list.
+  const SCHOOL = { IB: k => `Year ${13 - k} or Grade ${12 - k}`, US_AP: k => `Grade ${12 - k}`, HK_DSE: k => `Form ${6 - k}`, SG_A_Level: () => '' };
+  function years(now) {
+    const { startMonth } = E.planning(), y = Number(E.today.slice(0, 4)), next = Number(E.today.slice(5, 7)) >= startMonth ? y + 1 : y, stage = SCHOOL[me().qualificationSystem] ?? (k => `Year ${13 - k}`), l = [0, 1, 2, 3, 4].map(k => [next + k, `${next + k}${stage(k) ? ` (${stage(k)} now)` : ''}`]);
+    return [['', 'Choose a year'], ...(now && !l.some(x => x[0] === now) ? [[now, now]] : []), ...l, ['unsure', 'Not sure']];
+  }
+  // Asked once. After “Not sure” it is a link, not a question.
+  const askYear = () => (me().entryUnsure ? `<p class="index">${go('profile', 'Choose a starting year', 'link')}</p>` : select('entry', 'When would you start university?', years(), '', { seen: true }));
+  /* Nothing saved yet: carry on from wherever the student got to. Someone two or more years away is choosing subjects, not courses, so
+   * fields and subjects come first. Without a starting year, having no subjects yet says the same. */
+  function begin(years) {
+    const { liked, kept: ids } = ideas(), kept = ids.map(IDEAS.byId), at = kept.find(i => IDEAS.every(i, E.list).length) ?? kept[0], none = at && !IDEAS.every(at, E.list).length, name = at ? low(at.name) : '', early = (years ?? (has() ? 1 : 3)) >= 2, choosing2 = years === 2;
+    const see = kind => go(`field-${at.id}`, `See ${name}`, kind), compare = kind => btn('try', 'Compare subjects', { kind }), mine = has() ? '' : go('check', 'Check my subjects', 'link'), others = kept.length > 1 ? go('shortlist', 'All your saved fields', 'link') : '';
+    const save = none ? `Altiora hasn’t checked any ${name} courses yet. Find one on an official site, then add its dates below.` : 'Save a course you like, and its dates and next steps will appear here.';
+    const away = none ? ` Altiora hasn’t checked any ${name} courses yet, so its page links to official sites.` : '';
+    const [title, text, acts] = at && early ? (choosing2 ? [`Which subjects do you need for ${name}?`, (has() && !none ? 'Compare subjects to see which courses each choice opens or closes.' : 'See which school subjects are required, and which ones help.') + away, has() && !none ? compare('main') + see('link') : see('main') + mine]
+        : [`What would you study in ${name}?`, `See the topics, and which school subjects help.${away}`, see('main') + (has() ? compare('link') : mine)])
+      : at ? [`Where could you study ${name}?`, save, see('main') + mine]
+      : liked.length ? ['Look through your ideas', early ? 'Save the fields you like, then see which school subjects they need.' : save, go('deciding', 'See my ideas', 'main') + (has() ? go('answer', 'See my options', 'link') : mine)]
+      : has() ? (early ? ['Where could your subjects lead?', 'See the fields that use them, or compare a different choice.', go('answer', 'See my options', 'main') + compare('link')] : [years === 0 ? 'Find courses to apply for' : 'Find a course you like', years === 0 ? 'Each course has its own deadline. Save one to see its date and what to do next.' : save, go('answer', 'See my options', 'main') + go('deciding', 'Explore my interests', 'link')])
+      : [choosing2 ? 'Choosing your subjects?' : 'What could you study?', choosing2 ? 'Start with what you enjoy, then see which school subjects each field needs.' : early && years ? 'You don’t need to choose a course yet. Start with what you enjoy.' : save, go('deciding', 'Explore my interests', 'main') + go('check', 'Check my subjects')];
+    return `<section><h1>${esc(title)}</h1><p>${esc(text)}</p><div class="acts">${acts}${others}</div></section>`;
+  }
+  // A saved course that names a subject the student doesn't take. Not once it is sent, dropped or closed: there is nothing left to do about it then.
+  function missingSubject(P, mine) {
+    const apps = S.getJourney().applications, l = has() ? mine.filter(c => !['submitted', 'not-applying'].includes(apps[c.id]?.status) && !apps[c.id]?.decision && !closed(P, c.id) && E.assess(c).subjects.state === 'missing') : [];
+    if (!l.length) return null;
+    const c = l.find(x => E.tier(E.assess(x)) === 'not') ?? l[0], a = E.assess(c), sure = E.tier(a) === 'not', it = a.subjects.missing.length > 1 ? 'them' : 'it', add = a.subjects.missing.length === 1 ? asSubject(plainSubject(a.subjects.missing[0])) : null, late = P.years === 0;
+    return { title: `${E.short(c)} ${sure ? 'requires' : 'may require'} ${and(a.subjects.missing.map(plainSubject))}`,
+      text: `You don’t take ${it}. ${sure ? (late ? 'Look for a similar course that doesn’t require it.'.replace('it.', `${it}.`) : `See what would change if you did, and ask your school whether you still can.`) : 'Ask the university before you plan around this course.'}${l.length > 1 ? ` Check ${and(l.filter(x => x !== c).map(E.short))} too.` : ''}`,
+      course: c.id, act: late ? go('courses', 'Find another course', 'lime') : add ? btn('try-add', `Compare adding ${add}`, { id: add, kind: 'lime' }) : btn('try', 'Compare subjects', { kind: 'lime' }) };
   }
   // Every course still in play asks for more than the student is predicted. Null once one doesn't, or once an application is sent.
   function reaching(mine) {
@@ -555,17 +583,21 @@
     const acts = c => { const t = c.tasks[0], [k, l] = LEAD[t.type] ?? ['done', 'Done']; return btn('step', l, { id: `${k}|${c.key}`, kind: c === lead ? 'lime' : 'text' }); };
     const heading = c => plainly(c.title) + (c.ids && c.key.startsWith('register:') ? ` for ${places(c.ids)}` : ''), link = c => (c.tasks[0].type === 'test-book' ? tools.official(c.tasks[0].params.test) : '');
     const top = choosing ? whichSent(choosing) : q ? `<section class="focus"><h2>${esc(q.text)}</h2><p>${esc(plainly(q.why) + aboutTest(P, q))}</p><div class="acts">${q.options.map((o, i) => btn('reply', o.label, { id: `${q.id}|${o.value}`, kind: i ? 'light' : 'lime' })).join('')}</div></section>`
-      : lead ? `<section class="focus"><h2>${esc(heading(lead))}</h2><p>${esc(because(lead))} ${link(lead)}</p><div class="acts">${acts(lead)}${writes ? go('statement', 'Personal statement', 'light') : ''}</div></section>` : '';
-    const reach = reaching(mine), empty = !top && !choosing && !w.own.length && !ask && !sat && !relevant(P, w.dates).length;
+      : lead ? `<section class="focus"><h2>${esc(heading(lead))}</h2><p>${esc(because(lead) + standsFor(lead.title))} ${link(lead)}</p><div class="acts">${acts(lead)}${writes ? go('statement', 'Personal statement', 'light') : ''}</div></section>` : '';
+    const reach = reaching(mine), lacks = missingSubject(P, mine), empty = !top && !choosing && !w.own.length && !ask && !sat && !relevant(P, w.dates).length;
     const ahead = [...relevant(P, P.dates).map(d => [d.date, d.title + forWhom(d)]), ...w.tasks.map(i => [i.dueDate, i.text])].filter(x => x[0] >= E.today).sort((a, b) => a[0].localeCompare(b[0]))[0], next = ahead ? `${ahead[1]}, ${day(ahead[0])}` : w.later[0] ? plainly(w.later[0].title) : '';
     // Quiet is only said when Altiora knows enough to say it.
-    const quiet = !empty ? '' : !mine.length ? begin() : gap ? `<section><h1>Your next steps will appear here</h1>${noYear ? askYear() : ''}${has() ? '' : `<div class="acts">${go('check', 'Check my subjects', 'main')}</div>`}</section>`
+    const started = has() || ideas().liked.length || ideas().kept.length, several = mine.length > 1, first = mine[0];
+    const quiet = !empty ? '' : !mine.length ? begin(P.years) + (noYear && started ? askYear() : '')
+      : !has() ? `<section><h1>${esc(several ? 'Check your subjects against your saved courses' : `What does ${E.short(first)} require?`)}</h1><p>Add the subjects you’re taking or considering to see what’s missing.</p><div class="acts">${go('check', 'Check my subjects', 'main')}</div></section>`
+      : lacks ? `<section class="focus"><h1>${esc(lacks.title)}</h1><p>${esc(lacks.text)}</p><div class="acts">${lacks.act}${go(`course-${lacks.course}`, 'See course', 'light')}</div></section>`
       : reach ? `<section class="focus"><h1>${esc(reach.title)}</h1><p>${esc(reach.text)}</p><div class="acts">${btn(...reach.act, { kind: 'lime' })}</div></section>`
       // Never “nothing to do” while something is still open, even if it has no date yet.
-      : `<section class="quiet"><h1>${w.later.length || w.tasks.length ? 'No deadlines this week' : 'Nothing to do this week'}</h1>${next ? `<p>Next: ${esc(next)}</p>` : ''}<img src="images/campus/lakeside.webp" alt="" loading="lazy"></section>`;
-    const list = `${reach && !quiet ? `<li class="row"><div class="row__go"><span class="row__name">${esc(reach.title)}</span><span class="row__under">${esc(reach.text)}</span></div>${btn(reach.act[0], 'See courses', { kind: 'text' })}</li>` : ''}${rest.map(c => `<li class="row"><div class="row__go"><span class="row__name">${esc(heading(c))}</span><span class="row__under">${esc(because(c))} ${link(c)}</span></div>${acts(c)}</li>`).join('')}${ask}${w.own.map(i => `<li class="row"><div class="row__go"><span class="row__name">${esc(i.text)}</span><span class="row__under">Your task, by ${day(i.dueDate)}</span></div>${btn('own-done', 'Done', { id: i.id, kind: 'text' })}${remove('task', i.id, i.text)}</li>`).join('')}`;
+      : noYear ? `<section><h1>${several ? 'What do your saved courses require?' : `What does ${esc(E.short(first))} require?`}</h1><p>Dates will appear here once you choose a starting year.</p><div class="acts">${several ? go('versus', 'Compare entry requirements', 'main') : go(`course-${first.id}`, 'See course', 'main')}</div></section>`
+      : `<section class="quiet"><h1>${w.later.length || w.tasks.length ? 'No deadlines this week' : 'Nothing to do this week'}</h1>${next ? `<p>Next: ${esc(next)}.${standsFor(next)}</p>` : ''}${P.years ? `<div class="acts">${P.years >= 2 ? btn('try', 'Compare subjects') : several ? go('versus', 'Compare entry requirements') : go('courses', 'Find another course')}</div>` : ''}</section>`;
+    const list = `${lacks && !quiet ? `<li class="row"><div class="row__go"><span class="row__name">${esc(lacks.title)}</span><span class="row__under">${esc(lacks.text)}</span></div>${go(`course-${lacks.course}`, 'See course', 'text')}</li>` : ''}${reach && (!quiet || lacks) ? `<li class="row"><div class="row__go"><span class="row__name">${esc(reach.title)}</span><span class="row__under">${esc(reach.text)}</span></div>${btn(reach.act[0], 'See courses', { kind: 'text' })}</li>` : ''}${rest.map(c => `<li class="row"><div class="row__go"><span class="row__name">${esc(heading(c))}</span><span class="row__under">${esc(because(c))} ${link(c)}</span></div>${acts(c)}</li>`).join('')}${ask}${w.own.map(i => `<li class="row"><div class="row__go"><span class="row__name">${esc(i.text)}</span><span class="row__under">Your task, by ${day(i.dueDate)}</span></div>${btn('own-done', 'Done', { id: i.id, kind: 'text' })}${remove('task', i.id, i.text)}</li>`).join('')}`;
     return `<div class="wrap"><p class="under">${esc([P.group, sayYear(P.entryYear)].filter(Boolean).join(' · '))}</p>${quiet || `<h1 class="vh">My plan</h1>${top}`}${sat}
-      ${list ? `<ul class="rows">${list}</ul>` : ''}${gap && !quiet ? `${noYear ? askYear() : ''}${has() ? '' : go('check', 'Check my subjects')}` : ''}${timeline(P, w)}${strip(P, writes)}</div>`;
+      ${list ? `<ul class="rows">${list}</ul>` : ''}${gap && (!quiet || mine.length) ? `${noYear ? askYear() : ''}${has() || quiet ? '' : go('check', 'Check my subjects')}` : ''}${timeline(P, w, !!lacks)}${strip(P, writes)}</div>`;
   }
   const older = () => { const items = S.getPlanItems().filter(i => KEEP[i.type] === 'retired'), p = me(); return { items, marks: p.gradeLog ?? [], projects: p.projects ?? [], scores: p.attempts ?? [], notes: p.notes ?? '' }; };
   // A grade set on Profile is logged by state.js as it is saved. That alone is not an older record.
@@ -583,8 +615,8 @@
   }
   // Only dates a university published or the student added. Estimates and retired steps never leave Altiora.
   const dated = P => relevant(P, P.dates).filter(d => !d.done);
-  function timeline(P, w) {
-    const asked = Object.values(P.life.tests).filter(t => t.missedFor?.length).map(t => t.test), later = w.later.filter(c => !(c.tasks[0].type === 'test-late' && asked.includes(c.tasks[0].params?.test)));   // already asked about above
+  function timeline(P, w, lacks) {
+    const asked = Object.values(P.life.tests).filter(t => t.missedFor?.length).map(t => t.test), later = w.later.filter(c => !(c.tasks[0].type === 'test-late' && asked.includes(c.tasks[0].params?.test)) && !(lacks && c.tasks[0].type === 'subject-check'));   // already asked about above
     const SURE = { official: 'Official', typical: 'Estimated', suggested: 'Suggested' }, own = S.getDeadlines(), mine = m => own.find(d => `date:${d.id}` === m.id), kind = m => SURE[m.sure] ?? (mine(m)?.owner === 'school' ? 'School date' : 'Yours');
     const tasks = P.items.filter(i => i.type === 'own' && !i.done && i.status === 'open' && !w.own.includes(i)).map(i => ({ id: '', task: i, title: i.text, from: i.dueDate, to: i.dueDate, sure: 'student' }));
     // A test's recorded dates replace its two milestones, so each names its own courses. The other recorded dates the milestones leave out are added.
@@ -598,7 +630,7 @@
     return `${years2.map(y => `<section class="year"><h2>${y}</h2><ol>${ahead.filter(m => m.from.startsWith(y)).map(m => `<li><span>${esc(span(m))}</span><span>${esc(named2(m))}<small${m.sure === 'official' ? ' class="tone--ok"' : ''}>${kind(m)}</small>${undo2(m)}</span></li>`).join('')}</ol></section>`).join('')}
       ${ahead.some(m => m.sure === 'typical') ? '<p class="fine">Estimated dates are based on earlier years.</p>' : ''}
       ${dated(P).length ? `<div class="acts">${btn('calendar', `Add ${n(dated(P).length, 'date')} to my calendar`)}</div>` : ''}
-      ${later.length ? `<details class="moved"><summary>No fixed date <span>${later.length}</span></summary><ul class="plain">${later.map(c => `<li><strong>${esc(plainly(c.title))}.</strong> ${esc(because(c))}</li>`).join('')}</ul></details>` : ''}
+      ${later.length ? `<details class="moved"><summary>To do, with no deadline <span>${later.length}</span></summary><ul class="plain">${later.map(c => `<li><strong>${esc(plainly(c.title))}.</strong> ${esc(because(c) + standsFor(c.title))}</li>`).join('')}</ul></details>` : ''}
       ${done.length ? `<details class="moved"><summary>Done <span>${done.length}</span></summary><ul class="plain">${done.map(m => `<li>${esc(m.title)}${mine(m) ? ` ${remove('date', mine(m).id, m.title)}` : ''}</li>`).join('')}</ul></details>` : ''}`;
   }
   const QUESTIONS = [['q1', 'Why do you want to study this course or subject?'], ['q2', 'How have your qualifications and studies helped you to prepare for this course or subject?'], ['q3', 'What else have you done to prepare outside of education, and why are these experiences useful?']];
@@ -624,7 +656,7 @@
     const p = me(), o = older(), scale = S.GRADE_SCALES[p.qualificationSystem === 'IB' ? 'IB' : p.qualificationSystem] ?? [], cur = p.currentGrades ?? {};
     return `<div class="wrap wrap--read">${backTo()}<h1>Profile</h1><dl class="facts"><div><dt>Subjects</dt><dd>${esc(subjects().length ? and(subjects()) : 'None yet')} ${go('check', 'Change', 'link')}</dd></div></dl>${gradeForm()}
       ${subjects().length && (!p.predictedGrades || Object.keys(cur).length) ? `<details class="moved"><summary>${p.predictedGrades ? 'Current grades' : 'No predicted grades yet? Add current ones'}</summary><fieldset class="grades"><legend class="vh">Current grades</legend>${subjects().map(s => select('now-grade', s, [['', 'Not added yet'], ...scale.map(g => [g, g])], cur[s], { id: s, seen: true })).join('')}</fieldset></details>` : ''}
-      ${select('entry', 'Starting university', years([0, 1, 2, 3, 4]), p.entryUnsure ? 'unsure' : E.planning().entryYear ?? '', { seen: true })}
+      ${select('entry', 'Starting university', years(E.planning().entryYear), p.entryUnsure ? 'unsure' : E.planning().entryYear ?? '', { seen: true })}
       ${where()}
       <h2>Your data</h2><p>Everything is saved on this device only. Clearing your browser removes it, so download a copy to keep. On a shared or school computer, delete your plan when you finish.</p><div class="acts">${btn('export', 'Download my plan')}<label class="btn"><input type="file" class="vh" data-plan-file accept=".json,application/json">Open a saved plan</label></div>
       <div class="acts">${go('summary', 'Print a summary', 'link')}${go('share', 'Share a copy', 'link')}${kept2(o) ? go('older', 'Your older notes and records', 'link') : ''}${btn('erase', 'Delete my plan', { kind: 'link' })}</div></div>`;
