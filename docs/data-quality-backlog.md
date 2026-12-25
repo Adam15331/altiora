@@ -1,7 +1,7 @@
 # Data quality backlog
 
-Known problems in the admissions data, by severity. Nothing here is being worked on: the audit is frozen (24 December 2026) while Phase 5 and
-Phase 6 go ahead. Product work is in [backlog.md](backlog.md). Pages a person needs to open are in [source-checks.md](source-checks.md).
+Known problems in the admissions data, by severity. **Nothing here is being worked on.** On 25 December 2026 all admissions research,
+corrections, audits and monitoring were suspended, and the database and matching engine frozen, until product value is established. Product work is in [backlog.md](backlog.md). Pages a person needs to open are in [source-checks.md](source-checks.md).
 
 | Severity | Meaning | What happens |
 |---|---|---|
@@ -32,6 +32,32 @@ None open.
   will apply with forecast or final results, so it says both.
 - **HKDSE Combined Science counts as Biology.** Universities may read it differently.
 - **Higher Level grades.** The IB prediction is one total. Only UCL Pharmacy and Glasgow Mechanical Engineering hold Higher Level scores as data. Elsewhere they are words, with a line saying to read them.
+
+### Added 25 December 2026, when the work was suspended
+
+**Tests and dates**
+
+- **CUHK Architecture’s drawing test has no task in the plan.** Its dates show on Home (3, 7 and 10 January 2027). The plan has the portfolio, not the test.
+- **UCL Pharmacy’s own test isn’t in the plan.** The course result mentions it. Whether it still applies for 2027 needs a person: UCL’s site refuses scripts, and
+  the wording was read through a third-party page reader on 19 October 2026.
+- **A date’s note only reaches the calendar file.** The six CUHK and HPAT dates say who they are for in their titles. Notes on other dates aren’t shown on screen.
+- **Applicant group isn’t asked.** The CUHK and HPAT dates show to everyone who saves those courses, whether or not they apply through JUPAS or as an EU applicant.
+- **CUHK gives two portfolio dates**, 10 January on its admission page and 7 January in its guidelines. Altiora says 7 January.
+- **NUS Medicine.** Not known: the entry year, which qualifications count with forecast IB results, and which tests other applicants need.
+- **Warwick Economics.** TMUA is optional, and Warwick says its 2027 requirements are under review.
+- **Optional tests, or tests for some applicants, held as words:** UCL Mathematics, Birmingham Engineering, Cambridge Computer Science (CSAT) and Cambridge Engineering (STEP).
+- **Carnegie Mellon Engineering, Business and Maths** need one test result of the student’s choice. The plan doesn’t mention it.
+
+**Shown on the course page, but not assessed or planned**
+
+- Written work for Oxford History and Cambridge Law; Princeton’s graded paper; US supplementary essays; IE’s online assessment; work experience for Manchester
+  Medicine; portfolio notes for NTU and PolyU Architecture.
+- School-year minimums at Berkeley, UCLA, UIUC, Purdue, UNC, Georgia Tech, Northwestern Economics, Cornell Maths and Economics, Notre Dame Business, Georgetown and
+  USC. They don’t name a subject an A-Level or IB student can be compared on.
+
+**Suspended proposal**
+
+- The data integrity proposal of 25 December 2026 (a 60-course measurement, a full audit, then weekly checking) was written and not approved. Nothing was built.
 
 ## S3
 

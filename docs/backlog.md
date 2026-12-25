@@ -103,6 +103,12 @@ P2: worth fixing soon after the review. P3: small, or for the redesign.
 
 Problems in the admissions data have their own list: [data-quality-backlog.md](data-quality-backlog.md).
 
+## Found on 25 December 2026, not fixed
+
+- **Your story: saving an activity can lose the keyboard’s place.** The statement saves itself half a second after typing stops. That redraws the activity list and
+  drops the focus. It happens every time when an activity is saved within that half second. Nothing written is lost. It can fail the “Your story” test in
+  `tests/e2e/records.e2e.mjs`, which is right and shouldn’t be weakened.
+
 ## Unable to reproduce
 
 Reported earlier and not seen again. Nothing shows they were fixed and no test covers them, so they stay open. Close one only with
