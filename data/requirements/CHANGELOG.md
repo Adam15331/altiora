@@ -5124,6 +5124,10 @@ Read against HKUST's 2027 pages after its Business and Management record was fou
   Sources: https://www.tcd.ie/courses/undergraduate/courses/medicine/ and https://hpat-ireland.acer.org/registration
 - `hk-architecture-cuhk` · The portfolio and interview (unverified until now) are **verified**: the portfolio is required from every applicant. The School’s own drawing test is said in the assessment. Five dates added, including 7 January 2027, when applications outside JUPAS close.
   Source: https://www.arch.cuhk.edu.hk/programmes/admissions/ug-architecture-studies/
+  The application closes at 11:59pm, Hong Kong time: https://admission.cuhk.edu.hk/application/non-jupas/important-dates/
+  CUHK gives no time of day for 3 or 10 January. Its two pages also disagree on the portfolio: the admission page says 10 January, and the Non-JUPAS
+  portfolio guidelines say “no later than the application deadline”, which is 7 January. The published date is kept and the note tells students to send it by 7 January.
+  https://www.arch.cuhk.edu.hk/2027-28-portfolio-guidelines-and-form_bssc_non-jupas/
 - `uk-economics-warwick` · TMUA recorded as **optional**: a high score can lower the offer to AAA. Never required.
 - `uk-law-leeds` · “Two of your A-levels must be in traditional academic subjects” is now a rule, using the School’s own list. The “preferred” History and English are removed: no Leeds page states them.
   Source: https://essl.leeds.ac.uk/download/downloads/id/957/accepted-a-level-subjects---school-of-law.pdf

@@ -52,6 +52,12 @@ test('CUHK Architecture’s portfolio is required, so it can be planned for', ()
   assert.ok(p && !p.optional); assert.match(p.text, /required from every applicant/);
 });
 
+test('CUHK’s two pages disagree on the portfolio date, so the student is told the earlier one', () => {
+  const src = fs.readFileSync(new URL('../data/deadlines/2027.js', import.meta.url), 'utf8');
+  assert.match(src.slice(src.indexOf("id: 'cuhk-architecture-portfolio-2027'")).slice(0, 1200), /date: '2027-01-10'[\s\S]*7 January, so send your portfolio by then/);
+  assert.match(src.slice(src.indexOf("id: 'cuhk-architecture-application-2027'")).slice(0, 1000), /11:59pm, Hong Kong time/);
+});
+
 test('Warwick Economics: TMUA is optional and can lower the offer, never required', () => {
   const a = read('uk-economics-warwick', AL, ['Mathematics', 'Economics', 'History'], 'A*');
   const t = a.extras.filter((/** @type {any} */ e) => e.kind === 'test'); assert.equal(t.length, 1); assert.equal(t[0].optional, true);
