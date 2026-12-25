@@ -5086,3 +5086,19 @@ Mathematics required. Every course that carries the tag as required was checked 
   Sources: https://bmundergrad.hkust.edu.hk/admissions/admission-information/international-qualifications and https://www.jupas.edu.hk/en/programme/hkust/JS5332/
 - Read again and unchanged: `uk-maths-cambridge`, `uk-maths-imperial`, `uk-maths-warwick`, `uk-maths-durham`, `uk-maths-bath`. `uk-maths-ucl` refuses
   automated requests, so it was not read again.
+
+## 2026-12-24: HKUST, four courses
+
+Read against HKUST's 2027 pages after its Business and Management record was found to require Mathematics.
+
+- `hk-business-hkust` · Mathematics required → **no specific subjects required**. Economics and Further Mathematics no longer “preferred”. A*A*A* and 41 points →
+  HKUST’s indicative AAB and 34 for school-based entry. Sources: https://join.hkust.edu.hk/admissions/international-qualifications and
+  https://bmundergrad.hkust.edu.hk/admissions/admission-information/international-qualifications
+- `hk-economics-hkust` · IB: Higher Level Mathematics required → Mathematics: Analysis and Approaches at SL also counts. A-Level Mathematics unchanged.
+  A*A*A* and 41 points → HKUST’s indicative AAA to A*A*A* and 36 to 42 across its business programmes. Source: the Business School page above.
+- `hk-engineering-hkust` · Physics required → **one of Physics, Chemistry, Biology or Computer Science**. HKUST’s preference for Physics is in the note. AAA is an admitted-student
+  figure, so it’s no longer shown as an offer. Source: https://seng.hkust.edu.hk/academics/undergraduate/2027-admissions/international-qualifications
+- `hk-cs-hkust` · The same science rule added; it was missing, so a student without one was told the subjects fit. The preference for Physics or Computer Science is in the note.
+  Further Mathematics is no longer “preferred”. AAA as above.
+- `hk-sciences-hkust` · No change to its requirements. Its page now writes out the science choice instead of counting “one at Standard Level” as a fourth subject.
+- Hong Kong DSE minimums for all four now come from JUPAS: JS5300, JS5311, JS5282 and JS5240.
