@@ -112,7 +112,7 @@ export function ruleProblems(e, shared = false, ib = false) {
     if ('replaces' in r && !(r.replaces === true && r.for?.length)) say('"replaces" must be true, on a rule with "for"');
     if ('also' in r && !isNonEmptyStringArray(r.also)) say('"also" must be a non-empty array of strings');
     if ('when' in r && !isNonEmptyString(r.when)) say('"when" must be a non-empty string');
-    if ('named' in r && !isNonEmptyString(r.named)) say('"named" must be a non-empty string');
+    if ('named' in r && !/^subjects /.test(r.named)) say('"named" must start with "subjects"');
     if ('unclear' in r && !isNonEmptyStringArray(r.unclear)) say('"unclear" must be a non-empty array of subject names');
     if ('sl' in r && !(ib && (r.sl === true || isNonEmptyStringArray(r.sl)))) say('"sl" is for IB rows: true, or the Standard Level subjects that count, by name');
     if ('ask' in r && !(isNonEmptyString(r.ask) && /[.?]$/.test(r.ask))) say('"ask" must be a sentence');

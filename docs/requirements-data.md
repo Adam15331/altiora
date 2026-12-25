@@ -99,7 +99,7 @@ named one. Each rule says: take `take` of the subjects in `of`.
 | `grades` | A-Level only: one grade for each subject taken. `["A*","A"]` for two subjects means either way round. |
 | `also` | Something else the page accepts that has no code, in words ("Geology", "AS Mathematics at A"). |
 | `when` | The rule only applies sometimes, in words ("if your school offers it"). |
-| `named` | What to call a long list, in place of its subjects: "the subjects Leeds Law accepts as traditional". |
+| `named` | What to call a long list, in place of its subjects, after the number: "subjects from Leeds Law’s accepted list (List A)". |
 | `for` | Other-qualifications row only, and needed there: which of `SG_A_Level`, `HK_DSE` and `US_AP` the rule is about. |
 | `unclear` | Subjects a student can pick in Altiora that may or may not count, by name ("H1 Biology", "Combined Science"). Taking one makes it a question. |
 | `sl` | IB only: Standard Level counts too. `true` for any course at that level, or a list of the ones that do (`["Mathematics: Analysis and Approaches SL"]`). |

@@ -5108,7 +5108,7 @@ Read against HKUST's 2027 pages after its Business and Management record was fou
 14 courses held a stated requirement only as a note, so the assessment never mentioned it. All pages were read again on 2026-12-25.
 
 - `us-cs-caltech`, `us-physics-caltech`, `us-engineering-caltech`, `us-maths-caltech` · A-Level Maths and IB Higher Level Math are now **required** in the assessment.
-  Caltech also requires a year each of physics and chemistry at school. That is asked about, never counted as missing. The “preferred” History and English are removed: the page doesn’t state them.
+  Caltech also requires a year each of physics and chemistry at school. That is asked about, never counted as missing.
   Sources: https://www.admissions.caltech.edu/apply/first-year-applicants/international-applicants and …/academic-requirements-for-first-year-applicants
 - `us-cs-cornell`, `us-engineering-cornell` (calculus, physics, chemistry), `us-business-cornell` (calculus if offered, chemistry, biology), `us-cs-rice`, `us-engineering-rice`
   (trigonometry or pre-calculus, chemistry, physics), `us-cs-notredame` (pre-calculus or calculus, chemistry, physics), `us-cs-cmu` (physics; chemistry, biology or computer
@@ -5122,7 +5122,7 @@ Read against HKUST's 2027 pages after its Business and Management record was fou
 - `uk-pharmacy-ucl` · UCL’s own test for every applicant is now said in the assessment. Its wording is Altiora’s reading of 2026-10-19: UCL’s page refused an automated read on 2026-12-25, so the row stays partly verified.
 - `ie-medicine-trinity` · HPAT-Ireland, for EU applicants through the CAO, is explained to every student, with its 2027 registration date. Altiora doesn’t record who is an EU applicant, so it is never listed as a student’s own test.
   Sources: https://www.tcd.ie/courses/undergraduate/courses/medicine/ and https://hpat-ireland.acer.org/registration
-- `hk-architecture-cuhk` · The portfolio and interview (unverified until now) are **verified**: the portfolio is required from every applicant. The School’s own drawing test is said in the assessment. Four dates added.
+- `hk-architecture-cuhk` · The portfolio and interview (unverified until now) are **verified**: the portfolio is required from every applicant. The School’s own drawing test is said in the assessment. Five dates added, including 7 January 2027, when applications outside JUPAS close.
   Source: https://www.arch.cuhk.edu.hk/programmes/admissions/ug-architecture-studies/
 - `uk-economics-warwick` · TMUA recorded as **optional**: a high score can lower the offer to AAA. Never required.
 - `uk-law-leeds` · “Two of your A-levels must be in traditional academic subjects” is now a rule, using the School’s own list. The “preferred” History and English are removed: no Leeds page states them.

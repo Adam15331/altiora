@@ -62,7 +62,7 @@ test('Leeds Law: two A-Levels from its own list', () => {
   const id = 'uk-law-leeds';
   assert.equal(read(id, AL, ['History', 'Economics', 'Music'], 'A').subjects.state, 'met');
   const one = read(id, AL, ['History', 'Music', 'Drama'], 'A'); assert.equal(one.subjects.state, 'missing');
-  assert.match(one.subjects.missing.join(), /one more of the subjects Leeds Law accepts/); assert.notEqual(one.tone, 'green');
+  assert.match(one.subjects.missing.join(), /^one more subject from Leeds Law’s accepted list/); assert.notEqual(one.tone, 'green');
   assert.equal(read(id, AL, ['Politics', 'Media Studies', 'History'], 'A').key, 'confirm', 'on the list, but Altiora has no code of their own for them');
   assert.doesNotMatch(read(id, 'IB', ['History HL', 'Economics HL', 'Music HL'], '36').explanation, /subject requirement Altiora can’t compare|List A/, 'an A-Level rule');
 });
