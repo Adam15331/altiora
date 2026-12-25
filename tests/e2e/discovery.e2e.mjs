@@ -204,7 +204,7 @@ test('comparing subjects for computer science: what is missing, what needs check
   await add(p, 0, MATHS); await add(p, 1, ['Mathematics', 'Computer Science', 'Physics']);
   const result = await text(p.locator('[data-trade]'));
   assert.match(result, /^With Further Mathematics, you appear to have the subjects for 11 more computer science courses\. With Computer Science instead, all 11 need checking\./);
-  assert.match(result, /36 of 66 look right 30 to check 0 missing a subject .*25 of 66 look right 41 to check 0 missing a subject/);
+  assert.match(result, /36 of 66 look right 30 to check 0 missing a subject .*26 of 66 look right 40 to check 0 missing a subject/);
   assert.match(result, /These requirements are for 2027 entry\. You’d start in 2030, so check again before you apply\. Some are only partly checked\./);
   assert.match(await text(p.locator('[data-only="0"]')), /^Look right with idea A only \(11\) With idea B: May need more advanced Mathematics: 9 .*Has a subject rule to check: 2 Cambridge Computer Science Oxford Computer Science$/);
   // Equal totals in another field, with a different course on each side.

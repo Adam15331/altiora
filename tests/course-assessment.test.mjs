@@ -311,7 +311,7 @@ test('comparing subjects, the reviewed case: 11 more look right, and all 11 only
   const why = Object.fromEntries(['missing', 'level', 'choice'].map(k => [k, d.onlyA.filter((/** @type {any} */ c) => (readB(c).kind === 'missing' ? 'missing' : readB(c).why) === k).map((/** @type {any} */ c) => c.id)]));
   assert.deepEqual(why.missing, [], 'Western asks for Mathematics and any science, not Further Mathematics'); assert.equal(why.level.length, 9); assert.deepEqual(why.choice.sort(), ['uk-cs-cambridge', 'uk-cs-oxford']);
   assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 11 more computer science courses. With Computer Science instead, all 11 need checking.',
-    'With Computer Science, you appear to have the subjects for 1 more computer science course. With Further Mathematics instead, it needs checking.']);
+    'With Computer Science, it’s 1 other course. With Further Mathematics instead, it needs checking.']);
   // Every reading is from another entry year, and says so.
   assert.deepEqual([readB(byId('ca-cs-western')).forYear, readB(byId('ca-cs-western')).sameYear], [2027, false]);
   assert.equal(A.yearText(inField('cs').map(readB), 2030), 'These requirements are for 2027 entry. You’d start in 2030, so check again before you apply.');
@@ -324,7 +324,7 @@ test('comparing subjects: equal totals never hide different courses', () => {
   assert.equal(d.onlyA.length, 1); assert.equal(d.onlyB.length, 1);
   assert.equal(say[0], 'The totals match, but the courses are different.');
   assert.match(say[1], /^With Further Mathematics, you appear to have the subjects for 1 more .* course\. With Computer Science instead, it needs checking\.$/);
-  assert.match(say[2], /^With Computer Science, you appear to have the subjects for 1 more .* course\. With Further Mathematics instead, it needs checking\.$/);
+  assert.match(say[2], /^With Computer Science, it’s 1 other course\. With Further Mathematics instead, it needs checking\.$/);
 });
 
 test('comparing subjects: the words follow each course, for every mix of differences', () => {
