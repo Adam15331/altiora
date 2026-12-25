@@ -2,7 +2,7 @@
  *
  *   Explore       check, answer, whatif, courses, course, deciding, fields, field
  *   My shortlist  shortlist, versus
- *   My plan       plan, journey, statement, older
+ *   My plan       plan, statement, older
  *   Header        profile        Public   home
  *
  * Each function returns HTML. Judgements come from engine.js, which asks the
@@ -14,7 +14,6 @@
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const and = A.joinAnd, n = (k, one, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
   const day = d => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  const near = d => { const k = AltioraDeadlines.daysBetween(E.today, d); return k === 0 ? 'today' : k === 1 ? 'tomorrow' : `in ${k} days`; };
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const btn = (act, label, { id = '', kind = '', more = '' } = {}) => `<button type="button" class="btn${kind ? ` btn--${kind}` : ''}" data-act="${act}"${id ? ` data-id="${esc(id)}"` : ''}${more}>${esc(label)}</button>`;
   const go = (to, label, kind = '') => `<a class="${kind === 'link' ? 'link' : `btn${kind ? ` btn--${kind}` : ''}`}" href="#${to}">${esc(label)}</a>`;
@@ -43,6 +42,8 @@
     const points = AltioraGradeScales.parsePoints(p.qualificationSystem, p.predictedGrades);
     return points != null ? `${points} points` : p.predictedGrades ? AltioraGradeScales.gradesFor(p.qualificationSystem, p.predictedGrades, p.subjects ?? []).join('') : '';
   }
+  // Current grades are only ever shown as that, beside what a course asks for, and only while there is no prediction. Nothing compares them.
+  const nowGrades = () => { const p = me(), l = p.predictedGrades ? [] : (p.subjects ?? []).filter(s => p.currentGrades?.[s]); return l.length ? `Your current grades: ${and(l.map(s => `${p.currentGrades[s]} in ${s}`))}` : ''; };
   /* What Altiora says about a course. style-guide.md explains each phrase; use these and no others.
    * engine.js decides. This only puts the decision into words, and never makes an unconfirmed one sound settled. */
   const bucket = a => { const t = E.tier(a); return t === 'check' && ['unread', 'unknown'].includes(A.standing(a).why) ? 'apart' : t; };
@@ -89,23 +90,27 @@
     return { tone: bucket(a) === 'apart' ? 'plain' : 'caution', text: asksOf(c, a) };
   }
   const partial = g => /needed\)/.test(g.yours ?? '');
-  function gradeLine(a) {
+  // `said`: the student's own grades are already written on this screen, so the line doesn't repeat them.
+  function gradeLine(a, said = false) {
     const g = a.grades, you = (g.yours ?? '').replace('Predicted ', ''), named = g.named?.length ? `, with ${and(g.named.map(x => `${x.need} in ${x.subject}`))}` : '';
     if (!g.offer) return g.reason === 'whole' ? { tone: 'plain', text: 'No set grades' } : null;
-    const asks = `${g.boundary ? 'Guide grades' : 'Asks for'}${g.boundary ? ': ' : ' '}${g.offer}${named}`;
+    const asks = `${g.boundary ? 'Guide grades' : 'Asks for'}${g.boundary ? ': ' : ' '}${g.offer}${named}`, meets = g.state === 'meets';
     if (!you || partial(g)) return { tone: 'plain', text: asks };
     // The two sets of grades say it. Where only one named subject falls short, that subject is said.
-    if (g.state === 'below') { const gap = g.named?.length && !g.short?.steps ? g.named.filter(x => x.have !== x.need) : []; return { tone: 'caution', text: `${asks}. You’re predicted ${you}${gap.length ? `, with ${and(gap.map(x => `${x.have} in ${x.subject}`))}` : g.short?.steps ? '' : ', which is lower'}` }; }
-    if (g.state === 'close') return { tone: 'caution', text: `${asks}. You’re predicted ${you}, but your current grades are lower` };
-    return { tone: g.state === 'meets' && g.sure && !g.boundary ? 'ok' : 'plain', text: asks + (g.state === 'meets' ? `. You’re predicted ${you}` : '') };
+    if (g.state === 'below') {
+      const gap = g.named?.length && !g.short?.steps ? g.named.filter(x => x.have !== x.need) : [], short = and(gap.map(x => `${x.have} in ${x.subject}`));
+      return { tone: 'caution', text: said ? (gap.length ? `${asks}. You’re predicted ${short}` : `${asks}, which is higher`) : `${asks}. You’re predicted ${you}${gap.length ? `, with ${short}` : g.short?.steps ? '' : ', which is lower'}` };
+    }
+    const sure = meets && g.sure && !g.boundary;
+    return { tone: sure ? 'ok' : 'plain', text: said ? `${asks}${sure ? ', which you meet' : ''}` : asks + (meets ? `. You’re predicted ${you}` : '') };
   }
   const tone = (s, extra = '') => (s ? `<span class="tone tone--${s.tone}${extra}">${esc(s.text)}</span>` : '');
-  const lines = (c, a) => { const s = subjectLine(c, a), g = gradeLine(a); return `<span class="row__say">${tone(s)}${tone(g)}</span>`; };
-  const row = (c, of = E.assess, { save = false, under = '' } = {}) => `<li class="row"><a class="row__go" href="#course-${c.id}"><span class="row__name">${esc(E.uni(c))} <span>${esc(E.degree(c))}</span></span>${lines(c, of(c))}${under ? `<span class="row__under">${esc(under)}</span>` : ''}</a>${save && !isSaved(c.id) ? btn('save', 'Save', { id: c.id, kind: 'text', more: ` aria-label="Save course: ${esc(E.short(c))}"` }) : ''}</li>`;
+  const lines = (c, a, said) => { const s = subjectLine(c, a), g = gradeLine(a, said); return `<span class="row__say">${tone(s)}${tone(g)}</span>`; };
+  const row = (c, of = E.assess, { save = false, under = '', said = false } = {}) => `<li class="row"><a class="row__go" href="#course-${c.id}"><span class="row__name">${esc(E.uni(c))} <span>${esc(E.degree(c))}</span></span>${lines(c, of(c), said)}${under ? `<span class="row__under">${esc(under)}</span>` : ''}</a>${save && !isSaved(c.id) ? btn('save', 'Save', { id: c.id, kind: 'text', more: ` aria-label="Save course: ${esc(E.short(c))}"` }) : ''}</li>`;
   /* ─── What to put first ───
    * Fields: the ones they saved, then the ones their interests and subjects lead to. Courses: nearest to their grades, then clearest on subjects. */
   const leads = () => { const { liked, kept } = ideas(), top = liked.length || has() ? IDEAS.pick(IDEAS.rank(liked, has() ? subjects() : []), 5, 0).top.map(x => x.i) : []; return [...new Set([...kept.map(IDEAS.byId), ...top])]; };
-  const distance = a => (a.grades.state === 'below' ? a.grades.short?.steps ?? 1 : ['meets', 'close'].includes(a.grades.state) || !grades() ? 0 : 2);
+  const distance = a => (a.grades.state === 'below' ? a.grades.short?.steps ?? 1 : a.grades.state === 'meets' || !grades() ? 0 : 2);
   const nearest = (x, y) => { const a = E.assess(x), b = E.assess(y), last = (c, k) => (bucket(k) === 'not' ? 2 : bucket(k) === 'apart' || subjectLine(c, k)?.tone === 'caution' ? 1 : 0); return last(x, a) - last(y, b) || distance(a) - distance(b) || E.TIERS.indexOf(E.tier(a)) - E.TIERS.indexOf(E.tier(b)); };
   // A few courses from each of those fields in turn, in the countries on their shortlist first. Never one that needs a subject they don't take.
   function suggested(k) {
@@ -170,7 +175,7 @@
       ${E.planning().entryYear == null ? select('entry', 'When would you start university?', [['', 'Choose a year'], ...[1, 2, 3, 4].map(k => [y + k, y + k]), ['unsure', 'Not sure']], p.entryUnsure ? 'unsure' : '', { seen: true }) : ''}</div>`;
   }
 
-  /* ─── Try a change: subjects and grades, one screen ─── */
+  /* ─── Try a change: subjects on one screen, grades on the shortlist ─── */
   const start = () => ({ subjects: [...subjects()], predicted: me().predictedGrades && typeof me().predictedGrades === 'object' ? { ...me().predictedGrades } : me().predictedGrades });
   const trying = () => ({ ...me(), subjects: trial.subjects, predictedGrades: trial.predicted });
   const changed = () => !!trial && JSON.stringify([trial.subjects, trial.predicted]) !== JSON.stringify([start().subjects, start().predicted]);
@@ -184,7 +189,7 @@
   // What this change is, in the student's own subjects: the question at the top, and a name for each side.
   function change() {
     const now = subjects(), then = trial.subjects, out = now.filter(x => !then.includes(x)), inn = then.filter(x => !now.includes(x));
-    if (!out.length && !inn.length) return changed() ? { q: 'What changes with these grades?', a: 'Your grades now', b: 'With these grades' } : { q: 'Which subjects are you deciding between?' };
+    if (!out.length && !inn.length) return { q: 'Which subjects are you deciding between?' };
     if (out.length === 1 && inn.length === 1) return { q: `What changes if you take ${inn[0]} instead of ${out[0]}?`, a: `With ${out[0]}`, b: `With ${inn[0]}` };
     if (out.length === 1 && !inn.length) return { q: `What changes if you drop ${out[0]}?`, a: `With ${out[0]}`, b: `Without ${out[0]}` };
     if (inn.length === 1 && !out.length) return { q: `What changes if you add ${inn[0]}?`, a: `Without ${inn[0]}`, b: `With ${inn[0]}` };
@@ -196,16 +201,11 @@
   // One course on either side of the change, or nothing if it makes no difference to this course.
   function sides(c, a, b) {
     const say = f => { const x = f(c); return [subjectLine(c, x), gradeLine(x)]; }, was = say(a), now = say(b), g = [a(c).grades, b(c).grades];
-    const subject = was[0]?.text !== now[0]?.text, grade = !g.some(partial) && (g[0].state !== g[1].state || (me().predictedGrades && JSON.stringify(trial.subjects) === JSON.stringify(subjects()) && was[1]?.text !== now[1]?.text));
+    const subject = was[0]?.text !== now[0]?.text, grade = !g.some(partial) && g[0].state !== g[1].state;
     return subject || grade ? [was, now].map(l => [subject && l[0], grade && l[1]].filter(Boolean)) : null;
   }
   const pairUp = (name, href, sides2, t) => `<li><a href="#${href}">${name}</a><dl class="sides">${sides2.map((l, i) => `<div><dt>${esc(i ? t.b : t.a)}</dt><dd>${l}</dd></div>`).join('')}</dl></li>`;
   const named = c => `<strong>${esc(E.uni(c))}</strong> ${esc(E.degree(c))}`;
-  // On the shortlist: the line now, and what it was if a tried grade changed it.
-  function status(c, a, b) {
-    const was = [subjectLine(c, a(c)), gradeLine(a(c))], now = [subjectLine(c, b(c)), gradeLine(b(c))], moved2 = [a(c).subjects.state !== b(c).subjects.state || E.tier(a(c)) !== E.tier(b(c)), a(c).grades.state !== b(c).grades.state], old = was.filter((x, i) => x && moved2[i]).map(x => x.text);
-    return { now, was: old.length ? `Before: ${old.join('. ')}` : '' };
-  }
   const gradePick = s => select('grade', `Grade in ${s}`, [['', 'Grade'], ...(S.GRADE_SCALES[me().qualificationSystem] ?? []).map(g => [g, g])], trial.predicted?.[s], { id: s });
   const pointsPick = () => select('points', 'Predicted points', [['', 'Points'], ...Array.from({ length: 22 }, (_, i) => [45 - i, `${45 - i} points`])], AltioraGradeScales.parsePoints('IB', trial.predicted) ?? '');
   // What a count of courses can't say about a change of subjects.
@@ -215,42 +215,34 @@
   }
   function whatif() {
     if (!has()) return check();
-    trial ??= start();
-    const p = me(), all = Object.keys(qualificationMappings[p.qualificationSystem].subjects), rows = [...new Set([...subjects(), ...trial.subjects])], graded = p.qualificationSystem !== 'IB', d = E.difference(p, trying()), mine = E.saved(), on = changed(), other = JSON.stringify(trial.subjects) !== JSON.stringify(subjects());
-    // The answer in a sentence or two: the student's saved courses, then the fields and courses that move, by name.
-    const said = (lost, gain, maybe, up, down) => {
-      const now = subjects(), out = now.filter(x => !trial.subjects.includes(x)), inn = trial.subjects.filter(x => !now.includes(x)), own = new Set([...mine, ...leads().flatMap(i => IDEAS.every(i, E.list))]);
-      // The student's own fields first, then others, with one example.
-      const such = l => { const k = new Map(), mineIn = x => x[1].some(c => own.has(c)); if (l.length === 1) return E.short(l[0]); l.forEach(c => k.set(fieldName(c), [...(k.get(fieldName(c)) ?? []), c])); const top = [...k].sort((a, b) => mineIn(b) - mineIn(a) || b[1].length - a[1].length).slice(0, 2), eg = top[0][1][0]; return `some ${and(top.map(x => low(x[0])))} courses, such as ${E.short(eg)}`; };
-      const hit = new Map(), brief = c => (mine.filter(x => E.uni(x) === E.uni(c)).length > 1 ? E.short(c) : E.uni(c)), add = (k, c) => hit.set(k, [...(hit.get(k) ?? []), brief(c)]);
-      mine.forEach(c => { if (!sides(c, d.a, d.b)) return; const was = subjectLine(c, d.a(c))?.text, line = subjectLine(c, d.b(c))?.text, g = d.b(c).grades.state; if (was !== line) add(low(line), c); else add(g === 'below' ? 'the published grades are still higher' : g === 'meets' ? 'you’d reach the published grades' : 'the grades compare differently', c); });
-      const list = [...[...hit].map(([k, l]) => `${and(l)}: ${k}.`),
-        lost.length ? `${out.length ? `Without ${out.length === 2 && out.every(x => PAIR()?.includes(x)) ? 'them' : and(out)}` : 'With this change'}, you’d be missing a required subject for ${such(lost)}.` : '',
-        gain.length ? `${inn.length ? `With ${and(inn)}` : 'With this change'}, you’d have the required subjects for ${such(gain)}.` : '',
-        up.length ? `You’d reach the published grades for ${such(up)}.` : '', down.length ? `You’d no longer reach the published grades for ${such(down)}.` : '',
-        !lost.length && !gain.length && maybe.length ? `Ask about ${such(maybe)} before you decide.` : ''].filter(Boolean);
-      return list.length ? list.join(' ') : 'This makes no difference to the courses on Altiora.';
-    };
-    const t = change(), left = `<section class="trial"><ul>${rows.map(s => { const has2 = trial.subjects.includes(s); return `<li${has2 ? '' : ' class="off"'}><span>${esc(s)}</span>${graded && has2 ? gradePick(s) : ''}${btn(has2 ? 'drop' : 'keep', has2 ? 'Drop' : 'Put back', { id: s, kind: 'text', more: ` aria-label="${has2 ? 'Drop' : 'Put back'} ${esc(s)}"` })}</li>`; }).join('')}</ul>
-      <div class="trial__more">${select('add', 'Add a subject', [['', 'Add a subject'], ...all.filter(s => !trial.subjects.includes(s)).map(s => [s, s])], '')}${graded ? '' : pointsPick()}</div></section>`;
-    if (!on) return `<div class="wrap">${backTo()}<h1 class="h1--long">${t.q}</h1><p>Drop one, add one or swap. Your saved subjects won’t change unless you choose to.</p><div class="two">${left}</div></div>`;
-    const kept = ideas().kept.map(IDEAS.byId).filter(i => i && IDEAS.every(i, E.list).length).map(i => ({ i, moves: IDEAS.every(i, E.list).some(c => bucket(d.a(c)) !== bucket(d.b(c))) }));
-    const two = mine.map(c => ({ c, s: sides(c, d.a, d.b) })), same = two.filter(x => !x.s).map(x => E.short(x.c)), still = kept.filter(x => !x.moves).map(x => x.i.name);
+    trial ??= start(); trial.predicted = start().predicted;
+    const p = me(), all = Object.keys(qualificationMappings[p.qualificationSystem].subjects), rows = [...new Set([...subjects(), ...trial.subjects])], t = change();
+    const left = `<section class="trial"><ul>${rows.map(s => { const has2 = trial.subjects.includes(s); return `<li${has2 ? '' : ' class="off"'}><span>${esc(s)}</span>${btn(has2 ? 'drop' : 'keep', has2 ? 'Drop' : 'Put back', { id: s, kind: 'text', more: ` aria-label="${has2 ? 'Drop' : 'Put back'} ${esc(s)}"` })}</li>`; }).join('')}</ul>
+      <div class="trial__more">${select('add', 'Add a subject', [['', 'Add a subject'], ...all.filter(s => !trial.subjects.includes(s)).map(s => [s, s])], '')}</div></section>`;
+    if (!changed()) return `<div class="wrap">${backTo()}<h1 class="h1--long">${t.q}</h1><div class="two">${left}</div></div>`;
+    const d = E.difference(p, trying()), two = E.saved().map(c => ({ c, s: sides(c, d.a, d.b) })), hit = two.filter(x => x.s), same = two.filter(x => !x.s).map(x => E.short(x.c)), other = l => l.filter(c => !hit.some(x => x.c === c));
+    const moves = ideas().kept.map(IDEAS.byId).filter(i => IDEAS.every(i, E.list).some(c => bucket(d.a(c)) !== bucket(d.b(c))));
     // Two courses can both need checking for different reasons. One that may newly need a subject belongs with the possible losses, and the reverse.
-    const other2 = E.list.filter(c => d.sa(c).kind === 'check' && d.sb(c).kind === 'check'), need2 = f => c => (f(c).why === 'maybe' ? f(c).need : []), more = (x, y) => c => x(c).some(k => !y(c).includes(k));
-    const worse = other2.filter(more(need2(d.sb), need2(d.sa))), better = other2.filter(c => !worse.includes(c) && d.sa(c).why === 'maybe' && d.sb(c).why !== 'maybe');
-    const after = c => asksOf(c, d.b(c)), before = c => asksOf(c, d.a(c)), small = l => l.length < 13, missing = graded ? trial.subjects.filter(s => !trial.predicted?.[s]) : [];
-    const lose = [...d.toCheck, ...worse], win = [...d.newLooks, ...d.reopens, ...better], down = missing.length ? [] : d.down;
-    const sure = moved('Courses you’d be missing a subject for', d.lost, after, small(d.lost)) + moved('Courses you’d now have the subjects for', d.newMet, before, small(d.newMet)) + moved('Courses whose grades you’d reach', d.up, byField, small(d.up)) + moved('Courses whose grades you’d no longer reach', down, byField, small(down));
-    const maybe = moved('Courses you might be missing a subject for', lose, after, false) + moved('Courses you might now have the subjects for', win, before, false);
+    const open = E.list.filter(c => d.sa(c).kind === 'check' && d.sb(c).kind === 'check'), need2 = f => c => (f(c).why === 'maybe' ? f(c).need : []), more = (x, y) => c => x(c).some(k => !y(c).includes(k));
+    const worse = open.filter(more(need2(d.sb), need2(d.sa))), better = open.filter(c => !worse.includes(c) && d.sa(c).why === 'maybe' && d.sb(c).why !== 'maybe');
+    const graded = p.qualificationSystem === 'IB' || trial.subjects.every(s => trial.predicted?.[s]), [lost, gain, up, down, lose, win] = [d.lost, d.newMet, graded ? d.up : [], graded ? d.down : [], [...d.toCheck, ...worse], [...d.newLooks, ...d.reopens, ...better]].map(other);
+    // With no saved course affected, one sentence with an example says what the change means, the student's own fields first.
+    const said = () => {
+      const out = subjects().filter(x => !trial.subjects.includes(x)), inn = trial.subjects.filter(x => !subjects().includes(x)), own = new Set(leads().flatMap(i => IDEAS.every(i, E.list)));
+      const such = l => { if (l.length === 1) return E.short(l[0]); const k = new Map(), mine = x => x[1].some(c => own.has(c)); l.forEach(c => k.set(fieldName(c), [...(k.get(fieldName(c)) ?? []), c])); const top = [...k].sort((a, b) => mine(b) - mine(a) || b[1].length - a[1].length).slice(0, 2); return `some ${and(top.map(x => low(x[0])))} courses, such as ${E.short(top[0][1][0])}`; };
+      const list = [lost.length ? `${out.length ? `Without ${out.length === 2 && out.every(x => PAIR()?.includes(x)) ? 'them' : and(out)}` : 'With this change'}, you’d be missing a required subject for ${such(lost)}.` : '',
+        gain.length ? `${inn.length ? `With ${and(inn)}` : 'With this change'}, you’d have the required subjects for ${such(gain)}.` : '',
+        !lost.length && !gain.length && (lose.length || win.length) ? `Ask about ${such([...lose, ...win])} before you decide.` : ''].filter(Boolean);
+      return list.length ? list.join(' ') : up.length || down.length ? '' : 'This makes no difference to the courses on Altiora.';
+    };
+    const lead = hit.length ? '' : said(), after = c => asksOf(c, d.b(c)), before = c => asksOf(c, d.a(c));
     const right = `<section class="result" aria-live="polite">${t.both ? `<dl class="sides sides--both">${t.both.map((l, i) => `<div><dt>${i ? t.b : t.a}</dt><dd>${esc(and(l))}</dd></div>`).join('')}</dl>` : ''}
-      ${two.some(x => x.s) ? `<h2>Your saved courses</h2><ul class="pairs">${two.filter(x => x.s).map(x => pairUp(named(x.c), `course-${x.c.id}`, x.s.map(l => l.map(y => tone(y)).join('')), t)).join('')}</ul>${same.length ? `<p>No change for ${esc(and(same))}.</p>` : ''}` : ''}
-      ${kept.length ? `<h2>Your saved fields</h2>${kept.some(x => x.moves) ? `<p>Changes some courses in ${and(kept.filter(x => x.moves).map(x => `<a class="link" href="#field-${x.i.id}">${esc(low(x.i.name))}</a>`))}.</p>` : ''}${still.length ? `<p>No change for ${esc(and(still.map(low)))}.</p>` : ''}` : ''}
-      ${other && missing.length ? `<p>To compare grades too, choose your predicted grade in ${esc(and(missing))}.</p>` : ''}
-      ${sure ? `<h2>What changes</h2>${sure}` : ''}${maybe ? `<h2>Ask the university first</h2><p>These requirements aren’t confirmed, or your subjects alone don’t settle them.</p>${maybe}` : ''}
-      <p class="fine">${other ? `${practical()} ` : ''}This covers only the courses on Altiora, ${forYear()}.</p>
-      <div class="acts">${btn('use', other ? 'Use these subjects' : 'Use these grades')}${btn('reset', 'Start again', { kind: 'link' })}</div></section>`;
-    return `<div class="wrap">${backTo()}<h1 class="h1--long">${esc(t.q)}</h1><p class="lead" role="status">${esc(said(d.lost, d.newMet, [...lose, ...win], d.up, down))}</p><div class="two">${left}${right}</div></div>`;
+      ${lead ? `<p class="lead">${esc(lead)}</p>` : ''}${hit.length ? `<h2>Your saved courses</h2><ul class="pairs">${hit.map(x => pairUp(named(x.c), `course-${x.c.id}`, x.s.map(l => l.map(y => tone(y)).join('')), t)).join('')}</ul>` : ''}
+      ${same.length ? `<p>No change for ${esc(and(same))}.</p>` : ''}${moves.length ? `<p>Changes some courses in ${and(moves.map(i => `<a class="link" href="#field-${i.id}">${esc(low(i.name))}</a>`))}.</p>` : ''}
+      ${moved(`${hit.length ? 'Other courses' : 'Courses'} you’d be missing a subject for`, lost, after, false)}${moved('Courses you’d now have the subjects for', gain, before, false)}${moved('Courses whose grades you’d reach', up, byField, false)}${moved('Courses whose grades you’d no longer reach', down, byField, false)}${moved('Courses you might be missing a subject for', lose, after, false)}${moved('Courses you might now have the subjects for', win, before, false)}
+      <p class="fine">${practical()} Courses on Altiora, ${forYear()}.</p>
+      <div class="acts">${btn('use', 'Use these subjects')}${btn('reset', 'Start again', { kind: 'link' })}</div></section>`;
+    return `<div class="wrap">${backTo()}<h1 class="h1--long">${esc(t.q)}</h1><div class="two">${left}${right}</div></div>`;
   }
 
   /* ─── Courses ─── */
@@ -285,13 +277,15 @@
     const text = advice.replace(/^Official \(([^)]*)\): /, '$1: ').replace(/^Official: /, '').replace(/^./, x => x.toUpperCase()), lead = ADVICE.of(c.id), url = record(c)?.entry?.sources?.[0]?.url;
     return ['What it asks for', lead || text, '', '', '', lead ? `<details class="full"><summary>Read all of it</summary><p>${esc(text)}</p>${url ? `<p><a class="link" href="${esc(url)}" target="_blank" rel="noopener">Read it on the university’s page</a></p>` : ''}</details>` : ''];
   }
+  // Where the student stands with this course's test. `P` is worked out for this course alone, so no other course's date can appear.
+  const testLine = (P, name) => plainly(P.life.tests[name]?.line ?? '').replace(/^You missed it\. (?=Registration closed)/, '');
   // This course's own next closing date, only where one is published for the student's year or they added it.
   const deadline = (P, id) => P.deadlines.upcoming.find(d => (d.kind === 'application' || d.kind === 'own') && d.targets.some(t => t.id === id));
   function course(id) {
     const c = E.byId(id);
     if (!c) return `<div class="wrap"><h1>That course isn’t here</h1>${go('courses', 'Find a course', 'main')}</div>`;
     const p = me(), blank = !p.qualificationSystem, a = blank ? E.assessor({ ...p, qualificationSystem: 'UK_A_Level', subjects: [] })(c) : E.assess(c), g = a.grades, recs = E.records(c), need = recs.find(r => r.category === 'subjectPrerequisites')?.entry?.items ?? [];
-    const by = k => a.extras.filter(e => e.kind === k), tests = by('test'), P = E.position(), life = P.life, due = deadline(P, id), tag = S.getState().targetTags?.[id], app = S.getJourney().applications[c.id] ?? {}, on = isSaved(id);
+    const by = k => a.extras.filter(e => e.kind === k), tests = by('test'), P = E.position([c]), due = deadline(P, id), tag = S.getState().targetTags?.[id], app = S.getJourney().applications[c.id] ?? {}, on = isSaved(id);
     const sl = has() ? subjectLine(c, a) : null, gl = gradeLine(a), rule = a.subjects, apart = has() && bucket(a) === 'apart', advice = record(c)?.entry?.note ?? '', written = need.filter(i => !/^Not used in Altiora/.test(i)).map(i => i.replace(/^(Required|Expected): /, '')).slice(0, 2).join('. ');
     // Under the answer: what to do about it, or the rule itself when Altiora can't settle it.
     const under = !sl ? '' : apart ? '' : ['level', 'missing'].includes(rule.state) && !rule.sure || rule.state === 'level' ? (rule.state === 'level' ? levelQuestion(rule) : `Ask the university whether you need ${and(rule.missing)} before you plan around this course.`) : sl.tone === 'caution' ? `${/^See /.test(sl.text) && written ? `${written}. ` : ''}${rule.asks.length ? rule.asks.join(' ') : 'We can’t compare this rule with your subjects. Read it on the university’s page.'}` : E.tier(a) === 'looks' ? sl.more || 'Read its page to find out.' : '';
@@ -299,9 +293,9 @@
     const facts = [
       ['Subjects', sl ? (apart && advice ? 'Not compared with your subjects' : `${sl.text}${sl.more ? '.' : ''}`) : written || (advice ? 'See what it asks for below' : 'Not checked yet. See the university’s page'), [under, rule.preferred.length ? `Also prefers ${and(rule.preferred)}` : ''].filter(Boolean).join(' '), '', sl?.tone ?? ''],
       ...(advice && (apart || !sl && !written) ? [whole(c, advice)] : []),
-      ['Grades', g.offer ? `${g.boundary ? 'Guide grades: ' : ''}${g.asks ?? g.offer}${g.named.length ? `, with ${and(g.named.map(x => `${x.need} in ${x.subject}`))}` : ''}${blank ? ' at A-level' : ''}` : g.reason === 'whole' ? 'No set grades. It looks at your whole application' : `Not checked for ${blank ? 'A-levels' : 'your qualification'}`, [grades() && g.offer && gl ? (gl.text.match(/You’re predicted .*$/)?.[0] ?? '') : '', g.boundary ? 'The university gives this as a guide. It isn’t a minimum or a promise.' : ''].filter(Boolean).join('. '), g.boundary ? '' : g.state === 'below' ? 'caution' : g.state === 'meets' ? 'ok' : ''],
-      ...(tests.length ? [['Admissions test', and(tests.map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)), plainly(tests.map(e => life.tests[e.name]?.line).filter(Boolean).join(' '))]] : testNote && !/^None/.test(testNote) ? [['Admissions test', testNote, '']] : []),
-      ...(by('interview').length ? [['Interview', /some/.test(by('interview')[0].text) ? 'Some applicants are invited' : 'Part of the process', '']] : []),
+      ['Grades', g.offer ? `${g.boundary ? 'Guide grades: ' : ''}${g.asks ?? g.offer}${g.named.length ? `, with ${and(g.named.map(x => `${x.need} in ${x.subject}`))}` : ''}${blank ? ' at A-level' : ''}` : g.reason === 'whole' ? 'No set grades. It looks at your whole application' : `Not checked for ${blank ? 'A-levels' : 'your qualification'}`, [grades() && g.offer && gl ? (gl.text.match(/You’re predicted .*$/)?.[0] ?? '') : g.offer ? nowGrades() : '', g.boundary ? 'The university gives this as a guide. It isn’t a minimum or a promise.' : ''].filter(Boolean).join('. '), g.boundary ? '' : g.state === 'below' ? 'caution' : g.state === 'meets' ? 'ok' : ''],
+      ...(tests.length ? [['Admissions test', and(tests.map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)), tests.map(e => testLine(P, e.name)).filter(Boolean).join(' ')]] : testNote && !/^None/.test(testNote) ? [['Admissions test', testNote, '']] : []),
+      ...(by('interview').length ? [['Interview', /some/.test(by('interview')[0].text) ? 'Some applicants are invited' : 'Yes', '']] : []),
       ...(due ? [['Apply by', day(due.date), WHOSE(due)]] : []),
     ];
     const extra = [...by('portfolio'), ...by('condition'), ...by('language')].map(e => `<li>${esc(plainer(e.text))}</li>`).join('');
@@ -394,20 +388,21 @@
     const told = c => { const a = apps[c.id]; return a?.decision ? STATUS[a.decision] : a?.status === 'submitted' ? 'Application sent, waiting to hear' : a?.status === 'not-applying' ? 'Not applying' : ''; };
     // Once it is sent or decided, that is the news. Before then: the grades, and the subjects only if something is wrong or open.
     const later = c => { const due = deadline(P, c.id), k = now(c).extras.filter(e => ['test', 'interview'].includes(e.kind) && !e.optional).map(e => (e.kind === 'test' ? e.name : 'interview')); return [k.length ? cap(and(k)) : '', due ? `Apply by ${new Date(`${due.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : '', years === 0 ? 'Not sent yet' : ''].filter(Boolean).join(' · '); };
-    const item = (c, i) => { const s = status(c, now, of), t = told(c), [sub, gr] = s.now, say2 = [gr, sub && (!gr || ['caution', 'stop'].includes(sub.tone)) ? sub : null];
-      return `<li class="row"><a class="row__go" href="#course-${c.id}"><span class="row__name">${esc(E.uni(c))} <span>${esc(E.degree(c))}</span></span><span class="row__say">${t ? tone({ tone: 'plain', text: t }) : `${say2.map(x => tone(x)).join('')}${s.was ? `<span>${esc(s.was)}</span>` : ''}`}</span>${!t && later(c) ? `<span class="row__under">${esc(later(c))}</span>` : ''}</a>${i && ordering ? btn('up', 'Move up', { id: c.id, kind: 'text', more: ` aria-label="Move ${esc(E.short(c))} up"` }) : ''}</li>`; };
+    const was = c => { const x = now(c).grades.state, y = of(c).grades.state; return x === y ? '' : x === 'below' ? `Before: higher than ${g}` : x === 'meets' ? 'Before: you met this' : ''; };
+    const item = (c, i) => { const t = told(c), sub = subjectLine(c, of(c)), gr = gradeLine(of(c), !!g && !sent), say2 = [gr, sub && (!gr || ['caution', 'stop'].includes(sub.tone)) ? sub : null];
+      return `<li class="row"><a class="row__go" href="#course-${c.id}"><span class="row__name">${esc(E.uni(c))} <span>${esc(E.degree(c))}</span></span><span class="row__say">${t ? tone({ tone: 'plain', text: t }) : `${say2.map(x => tone(x)).join('')}${was(c) ? `<span>${esc(was(c))}</span>` : ''}`}</span>${!t && later(c) ? `<span class="row__under">${esc(later(c))}</span>` : ''}</a>${i && ordering ? btn('up', 'Move up', { id: c.id, kind: 'text', more: ` aria-label="Move ${esc(E.short(c))} up"` }) : ''}</li>`; };
     const open2 = mine.filter(c => !told(c) && (now(c).confidence.level !== 'verified' || ['looks', 'check'].includes(E.tier(now(c)))));
-    const sys = me().qualificationSystem, bar = sent ? '' : !g ? gradeForm() : `<details class="moved tryout"${changed() ? ' open' : ''}><summary>What if your grades were different?</summary><div class="tryout__set">${sys === 'IB' ? pointsPick() : subjects().map(s => `<div><span aria-hidden="true">${esc(s)}</span>${gradePick(s)}</div>`).join('')}</div>${changed() ? `<p class="fine" role="status">Nothing is saved. Your predicted grades are still ${esc(g)}.</p><div class="acts">${btn('use', 'Use these grades')}${btn('reset', 'Start again', { kind: 'link' })}</div>` : ''}</details>`;
-    return `<div class="wrap"><h1>My shortlist</h1><ul class="rows rows--list">${mine.map(item).join('')}</ul>
+    const sys = me().qualificationSystem, bar = sent ? '' : !g ? gradeForm() : `<details class="moved tryout"${changed() ? ' open' : ''}><summary>What if your grades were different?</summary><div class="tryout__set">${sys === 'IB' ? pointsPick() : subjects().map(s => `<div><span aria-hidden="true">${esc(s)}</span>${gradePick(s)}</div>`).join('')}</div>${changed() ? `<p class="fine" role="status">Not saved. Your predicted grades are still ${esc(g)}.</p><div class="acts">${btn('use', 'Use these grades')}${btn('reset', 'Start again', { kind: 'link' })}</div>` : ''}</details>`;
+    return `<div class="wrap"><h1>My shortlist</h1>${g && !sent ? `<p class="under">${changed() ? `With ${esc(grades(trying()))}` : `You’re predicted ${esc(g)}`}</p>` : ''}<ul class="rows rows--list">${mine.map(item).join('')}</ul>
       ${open2.length ? `<p class="fine">Some requirements aren’t confirmed. ${open2.length < mine.length ? `Check ${esc(and(open2.map(E.short)))}.` : 'Open a course to see what to check.'}</p>` : ''}
       <div class="acts">${mine.length > 1 ? go('versus', 'Compare courses') : ''}${go('courses', 'Find another course', 'link')}${mine.length > 2 ? btn('order', ordering ? 'Done' : 'Change order', { kind: 'link' }) : ''}</div>
       ${close ? closerCourses(close, g) : ''}${bar}${savedFields}</div>`;
   }
   // Courses nearer the student's grades. The same subject and a different one are never mixed, and nothing is taken off the shortlist.
   function closerCourses({ same, related, branch }, g) {
-    const part = (l, title, under) => (l.length ? `<h3>${esc(title)}</h3><ul class="rows">${l.map(x => row(E.byId(x.id), E.assess, { save: true, under: under ? fieldName(E.byId(x.id)) : '' })).join('')}</ul>` : ''), near2 = l => Math.min(...l.map(x => x.assessment.grades.short?.steps ?? 0));
+    const part = (l, title, under) => (l.length ? `<h3>${esc(title)}</h3><ul class="rows">${l.map(x => row(E.byId(x.id), E.assess, { save: true, said: true, under: under ? fieldName(E.byId(x.id)) : '' })).join('')}</ul>` : ''), near2 = l => Math.min(...l.map(x => x.assessment.grades.short?.steps ?? 0));
     const parts = [[same, `${cap(fieldsOf(same.map(x => E.byId(x.id))))} at other universities`, false], [related, branch ? 'Other branches of engineering' : 'Related subjects', true]].filter(([l]) => l.length).sort((a, b) => near2(a[0]) - near2(b[0]));
-    return `<section id="closer" tabindex="-1"><h2>Closer to ${esc(g)}</h2>${parts.length ? `<p>Keep the courses you want most. One or two of these would give you more choice, though meeting the grades doesn’t mean you’d get an offer.</p>${parts.map(x => part(...x)).join('')}` : `<p>Altiora has no course closer to your grades in these fields. Universities offer many more, and these official sites list them:</p>${finders()}`}</section>`;
+    return `<section id="closer" tabindex="-1"><h2>Closer to ${esc(g)}</h2>${parts.length ? `<p>Keep the courses you want most. One or two of these would give you more choice. Meeting the grades doesn’t guarantee an offer.</p>${parts.map(x => part(...x)).join('')}` : `<p>Altiora has no course closer to your grades in these fields. Universities offer many more, and these official sites list them:</p>${finders()}`}</section>`;
   }
   function gradeForm() {
     const p = me(), sys = p.qualificationSystem, scale = S.GRADE_SCALES[sys] ?? [];
@@ -419,7 +414,7 @@
     const mine = E.saved();
     if (mine.length < 2) return shortlist();
     pair = [pair[0], pair[1]].map((id, i) => (mine.some(c => c.id === id) ? id : mine[i].id)); if (pair[0] === pair[1]) pair[1] = mine.find(c => c.id !== pair[0]).id;
-    const P = E.position(), [x, y] = pair.map(E.byId), facts = c => { const a = E.assess(c), k = t => a.extras.filter(e => e.kind === t), due = deadline(P, c.id); return { Subjects: subjectLine(c, a)?.text ?? 'Add your subjects to compare', Grades: a.grades.offer ? `${a.grades.boundary ? 'Guide grades: ' : ''}${a.grades.asks ?? a.grades.offer}${a.grades.named.length ? `, with ${and(a.grades.named.map(v => `${v.need} in ${v.subject}`))}` : ''}` : a.grades.reason === 'whole' ? 'No set grades. It looks at your whole application' : 'Not checked for your qualification', 'Admissions test': and(k('test').map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)) || testText(c), Interview: k('interview').length ? (/some/.test(k('interview')[0].text) ? 'Some applicants are invited' : 'Part of the process') : E.interview(c.id) ? 'None listed' : 'Not checked yet', 'Apply by': due ? day(due.date) : 'No date published yet', Country: E.COUNTRY[c.country], 'How sure is this?': { verified: 'Confirmed on the university’s page', partly: 'Some details not confirmed', unchecked: 'Not checked yet' }[a.confidence.level] }; };
+    const P = E.position(), [x, y] = pair.map(E.byId), facts = c => { const a = E.assess(c), k = t => a.extras.filter(e => e.kind === t), due = deadline(P, c.id); return { Subjects: subjectLine(c, a)?.text ?? 'Add your subjects to compare', Grades: a.grades.offer ? `${a.grades.boundary ? 'Guide grades: ' : ''}${a.grades.asks ?? a.grades.offer}${a.grades.named.length ? `, with ${and(a.grades.named.map(v => `${v.need} in ${v.subject}`))}` : ''}` : a.grades.reason === 'whole' ? 'No set grades. It looks at your whole application' : 'Not checked for your qualification', 'Admissions test': and(k('test').map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)) || testText(c), Interview: k('interview').length ? (/some/.test(k('interview')[0].text) ? 'Some applicants are invited' : 'Yes') : E.interview(c.id) ? 'None listed' : 'Not checked yet', 'Apply by': due ? day(due.date) : 'No date published yet', Country: E.COUNTRY[c.country], 'How sure is this?': { verified: 'Confirmed on the university’s page', partly: 'Some details not confirmed', unchecked: 'Not checked yet' }[a.confidence.level] }; };
     const fx = facts(x), fy = facts(y), keys = Object.keys(fx).map(k => [k, fx[k], fy[k]]), diff = keys.filter(([, a, b]) => a !== b), same = keys.filter(([, a, b]) => a === b), who = c => `<span class="versus__who">${esc(E.short(c))}</span>`;
     const head = i => (mine.length > 2 ? select('pair', `Course ${i + 1}`, mine.map(c => [c.id, E.short(c)]), pair[i], { id: String(i) }) : esc(E.short([x, y][i])));
     return `<div class="wrap">${backTo()}<h1>Compare courses</h1><table class="versus"><thead><tr><td></td><th scope="col">${head(0)}</th><th scope="col">${head(1)}</th></tr></thead><tbody>${diff.map(([k, a, b]) => `<tr><th scope="row">${k}</th><td>${who(x)}${esc(a)}</td><td>${who(y)}${esc(b)}</td></tr>`).join('') || '<tr><td colspan="3">Altiora has no differences recorded between these two.</td></tr>'}</tbody></table>
@@ -428,14 +423,15 @@
 
   /* ─── My plan ─── */
   // Dates for a sitting that closed without them are left out.
-  const relevant = (P, l) => l.filter(d => !(d.kind.startsWith('test') && Object.values(P.life.tests).some(t => d.title.startsWith(t.test) && t.missedFor?.length && d.date < t.sitFrom)));
+  const relevant = (P, l) => l.filter(d => !(d.kind.startsWith('test') && Object.values(P.life.tests).some(t => d.title.startsWith(t.test) && t.missedFor?.length && d.date < t.sitFrom && !(t.open?.length && d.date === t.closes))));
   // Which saved courses a date is for, when the student has saved others it doesn't apply to.
   const forWhom = d => { const ids = (d?.targets ?? []).map(t => t.id), all = E.saved(); return ids.length && ids.length < all.length ? ` for ${and(ids.map(id => E.short(E.byId(id))))}` : ''; };
   // The live site's plan sentences, without “2027 entry”.
   const plainly = t => String(t ?? '').replace(/^Check whether (\d{4}) entry needs the (.+)$/, 'Check whether you’ll need the $2 to start in $1').replace(/\b(for|For) (\d{4}) entry/g, '$1 students starting in $2');
   const because = c => plainly(c.short ?? c.why).replace(/^UCAS application deadline: (.+)\.$/, 'The UCAS application deadline is $1.');
   const LEAD = { reference: ['ref', 'I’ve asked'], submit: ['sent', 'I’ve sent it'] };
-  const gaps = (P, mine) => [mine.length ? '' : ['a saved course', has() ? 'answer' : 'check', has() ? 'See my options' : 'Check my subjects'], P.entryYear == null ? ['the year you want to start', 'profile', 'Set my year'] : '', has() ? '' : ['your subjects', 'check', 'Check my subjects']].filter(Boolean);
+  const years = l => [['', 'Choose a year'], ...l.map(k => [Number(E.today.slice(0, 4)) + k, Number(E.today.slice(0, 4)) + k]), ['unsure', 'Not sure']];
+  const askYear = () => select('entry', 'When would you start university?', years([0, 1, 2, 3, 4]), me().entryUnsure ? 'unsure' : '', { seen: true });
   // Nothing saved yet: carry on from wherever the student got to.
   function begin() {
     const kept = ideas().kept.map(IDEAS.byId), at = kept.find(i => IDEAS.every(i, E.list).length) ?? kept[0], then = 'Save a course you like, and its dates and next steps will appear here.';
@@ -450,60 +446,66 @@
     const x = E.closer(mine, ideas().kept), far = Math.min(...l.map(c => E.assess(c).grades.short?.steps ?? Infinity)), any = x && [...x.same, ...x.related].some(y => (y.assessment.grades.short?.steps ?? 0) < far), g = grades();
     return { title: l.length > 1 ? `Every course you’ve saved asks for more than ${g}` : `${E.short(l[0])} asks for more than ${g}`, text: any ? `Keep ${l.length > 1 ? 'the ones you want most' : 'it if you want it'}, and add one or two closer to your grades.` : 'None in the same fields and countries is closer on Altiora. Look at another country or a related subject.', act: any ? ['closer', 'See closer courses'] : ['look', 'Find another course'] };
   }
+  const remove = (kind, id, title) => btn('remove', 'Remove', { id: `${kind}|${id}`, kind: 'text', more: ` aria-label="Remove ${esc(title)}"` });
+  // One page: what to do now, then everything with a date, in order.
   function plan() {
-    const P = E.position(), w = E.week(P), y = P.entryYear, mine = E.saved(), gap = gaps(P, mine);
-    const head = `<p class="under">${esc([me().yearGroup, sayYear(y)].filter(Boolean).join(' · '))}</p>`, bar = `<div class="tabs" role="navigation" aria-label="My plan"><a href="#plan" aria-current="page">This week</a><a href="#journey">Full journey</a></div>`;
-    const missed = Object.values(P.life.tests).filter(t => t.missedFor?.length), booked = Object.values(P.life.tests).filter(t => t.stage === 'registered');
-    // Only what the dates show. Whether a university would still consider an application is the university's answer.
-    const note = missed.map(t => { const free = mine.filter(c => ![...t.missedFor, ...t.open].some(x => x.id === c.id)), names = l => esc(and(l.map(x => E.short(E.byId(x.id))))); return `<section class="note"><h2>${esc(t.name)}</h2><dl class="facts"><div><dt>Registration has closed</dt><dd>${names(t.missedFor)}<span>${esc(plainly(t.gone) || `Registration closed on ${day(t.closedOn)}.`)} ${t.missedFor.length === 1 ? 'It asks' : 'They ask'} for this test. Ask the university whether you still have an option this year.</span></dd></div>${t.open.length ? `<div><dt>Still open</dt><dd>${names(t.open)}<span>${t.closes ? `Register by ${day(t.closes)}.` : ''}${t.sitting ? ` Sit it ${esc(t.sitting)}.` : ''}</span></dd></div>` : ''}${free.length ? `<div><dt>Not affected</dt><dd>${names(free)}</dd></div>` : ''}</dl><a class="link" href="${esc(t.link.url)}" target="_blank" rel="noopener">${esc(t.link.label)}</a></section>`; }).join('') + booked.map(t => `<p class="lead">${esc(t.name)}: ${esc(t.line.replace('You’re registered. The next sitting is', 'your sitting is'))}</p>`).join('');
-    const q = w.questions[0], sorted = [...w.due].sort((a, b) => (a.tasks[0].type === 'submit' ? -1 : 0) - (b.tasks[0].type === 'submit' ? -1 : 0)), lead = q ? null : sorted[0] ?? null, rest = q ? sorted : sorted.slice(1);
+    const P = E.position(), w = E.week(P), mine = E.saved(), noYear = P.entryYear == null, gap = noYear || !has();
+    const missed = Object.values(P.life.tests).filter(t => t.missedFor?.length), booked = Object.values(P.life.tests).filter(t => t.stage === 'registered' && !P.life.milestones.some(m => m.id === `sit:${t.test}` && !m.done));
+    // Only what the dates show. Whether a university would still consider an application is the university's answer. The date still open is in the timeline.
+    const ask = missed.map(t => `<li class="row"><div class="row__go"><span class="row__name">Ask ${esc(and([...new Set(t.missedFor.map(x => E.uni(E.byId(x.id))))]))} about the ${esc(t.name)}</span><span class="row__under">${esc(plainly(t.gone).replace(t.missedFor.length === 1 ? ` for ${t.missedFor[0].name}` : '\u0000', '') || `Registration closed on ${day(t.closedOn)}.`)} Ask whether you still have an option this year. <a class="link" href="${esc(t.link.url)}" target="_blank" rel="noopener">${esc(t.link.label)}</a></span></div></li>`).join('');
+    const sat = booked.map(t => `<p class="lead">${esc(t.name)}: ${esc(t.line.replace('You’re registered. The next sitting is', 'your sitting is'))}</p>`).join('');
+    const q = w.questions[0], sorted = [...w.due].sort((a, b) => (a.tasks[0].type === 'submit' ? -1 : 0) - (b.tasks[0].type === 'submit' ? -1 : 0)), lead = q ? null : sorted[0] ?? null, rest = q ? sorted : sorted.slice(1), writes = !!lead && ['submit', 'draft'].includes(lead.tasks[0].type);
     const acts = c => { const t = c.tasks[0], [k, l] = LEAD[t.type] ?? ['done', 'Done']; return btn('step', l, { id: `${k}|${c.key}`, kind: c === lead ? 'lime' : 'text' }); };
     const top = q ? `<section class="focus"><h2>${esc(q.text)}</h2><p>${esc(plainly(q.why))}</p><div class="acts">${q.options.map((o, i) => btn('reply', o.label, { id: `${q.id}|${o.value}`, kind: i ? 'light' : 'lime' })).join('')}</div></section>`
-      : lead ? `<section class="focus"><h2>${esc(plainly(lead.title))}</h2><p>${esc(because(lead))}</p><div class="acts">${acts(lead)}${lead.tasks[0].type === 'submit' || lead.tasks[0].type === 'draft' ? go('statement', 'Personal statement', 'light') : ''}</div></section>` : '';
-    const dates = relevant(P, w.dates), reach = reaching(mine), nextUp = P.life.milestones.filter(m => !m.done && m.from > E.today && m.id !== 'first-courses').sort((a, b) => a.from.localeCompare(b.from))[0], soon = nextUp ? `<p>Next: ${esc(low(nextUp.title.replace('Settle the list you’ll apply to', 'Decide which courses to apply for')))}, ${esc(nextUp.when)}.</p>` : '', empty = !top && !w.own.length && !dates.length && !note;
+      : lead ? `<section class="focus"><h2>${esc(plainly(lead.title))}</h2><p>${esc(because(lead))}</p><div class="acts">${acts(lead)}${writes ? go('statement', 'Personal statement', 'light') : ''}</div></section>` : '';
+    const reach = reaching(mine), empty = !top && !w.own.length && !ask && !sat && !relevant(P, w.dates).length;
     // Quiet is only said when Altiora knows enough to say it.
-    const quiet = !empty ? '' : !mine.length ? begin() : gap.length ? `<section><h1>Your next steps will appear here</h1><p>First, Altiora needs ${esc(and(gap.map(x => x[0])))}.</p><div class="acts">${gap.filter((x, i, l) => l.findIndex(z => z[1] === x[1]) === i).slice(0, 2).map((x, i) => go(x[1], x[2], i ? '' : 'main')).join('')}</div></section>`
-      : reach ? `<section class="focus"><h1>${esc(reach.title)}</h1><p>${esc(reach.text)}</p><div class="acts">${btn(...reach.act, { kind: 'lime' })}</div></section>${soon}`
-      : `<section class="quiet"><h1>Nothing to do this week</h1>${soon}<img src="../../images/campus/lakeside.webp" alt="" loading="lazy"></section>`;
-    return `<div class="wrap">${head}${quiet ? bar + quiet : `<h1 class="vh">My plan</h1>${bar}${top}`}${note}
-      ${rest.length || w.own.length || (reach && !quiet) ? `<ul class="rows">${reach && !quiet ? `<li class="row"><div class="row__go"><span class="row__name">${esc(reach.title)}</span><span class="row__under">${esc(reach.text)}</span></div>${btn(reach.act[0], 'See courses', { kind: 'text' })}</li>` : ''}${rest.map(c => `<li class="row"><div class="row__go"><span class="row__name">${esc(plainly(c.title))}</span><span class="row__under">${esc(because(c))}</span></div>${acts(c)}</li>`).join('')}${w.own.map(i => `<li class="row"><div class="row__go"><span class="row__name">${esc(i.text)}</span><span class="row__under">Your task, by ${day(i.dueDate)}</span></div>${btn('own-done', 'Done', { id: i.id, kind: 'text' })}</li>`).join('')}</ul>` : ''}
-      ${dates.length ? `<h2>Coming up</h2><ul class="rows">${dates.map(d => `<li class="row"><div class="row__go"><span class="row__name">${esc(d.title + forWhom(d))}</span><span>${day(d.date)}${d.time ? `, ${esc(d.time)}` : ''}<span class="row__under">${cap(near(d.date))}. ${WHOSE(d)}</span></span></div></li>`).join('')}</ul>` : ''}
-      ${gap.length && !quiet ? `<p class="fine">Your plan is missing ${esc(and(gap.map(x => x[0])))}. ${go(gap[0][1], gap[0][2], 'link')}</p>` : ''}${strip(P)}</div>`;
+    const quiet = !empty ? '' : !mine.length ? begin() : gap ? `<section><h1>Your next steps will appear here</h1>${noYear ? askYear() : ''}${has() ? '' : `<div class="acts">${go('check', 'Check my subjects', 'main')}</div>`}</section>`
+      : reach ? `<section class="focus"><h1>${esc(reach.title)}</h1><p>${esc(reach.text)}</p><div class="acts">${btn(...reach.act, { kind: 'lime' })}</div></section>`
+      : '<section class="quiet"><h1>Nothing to do this week</h1><img src="../../images/campus/lakeside.webp" alt="" loading="lazy"></section>';
+    const list = `${reach && !quiet ? `<li class="row"><div class="row__go"><span class="row__name">${esc(reach.title)}</span><span class="row__under">${esc(reach.text)}</span></div>${btn(reach.act[0], 'See courses', { kind: 'text' })}</li>` : ''}${rest.map(c => `<li class="row"><div class="row__go"><span class="row__name">${esc(plainly(c.title))}</span><span class="row__under">${esc(because(c))}</span></div>${acts(c)}</li>`).join('')}${ask}${w.own.map(i => `<li class="row"><div class="row__go"><span class="row__name">${esc(i.text)}</span><span class="row__under">Your task, by ${day(i.dueDate)}</span></div>${btn('own-done', 'Done', { id: i.id, kind: 'text' })}${remove('task', i.id, i.text)}</li>`).join('')}`;
+    return `<div class="wrap"><p class="under">${esc([me().yearGroup, sayYear(P.entryYear)].filter(Boolean).join(' · '))}</p>${quiet || `<h1 class="vh">My plan</h1>${top}`}${sat}
+      ${list ? `<ul class="rows">${list}</ul>` : ''}${gap && !quiet ? `${noYear ? askYear() : ''}${has() ? '' : go('check', 'Check my subjects')}` : ''}${timeline(P, w)}${strip(P, writes)}</div>`;
   }
   const older = () => { const items = S.getPlanItems().filter(i => KEEP[i.type] === 'retired'), p = me(); return { items, marks: p.gradeLog ?? [], projects: p.projects ?? [], scores: p.attempts ?? [], notes: p.notes ?? '' }; };
-  const kept2 = o => o.items.length + o.marks.length + o.projects.length + o.scores.length + (o.notes ? 1 : 0);
+  // A grade set on Profile is logged by state.js as it is saved. That alone is not an older record.
+  const kept2 = o => o.items.length + o.marks.filter(m => !['working', 'predicted'].includes(m.kind)).length + o.projects.length + o.scores.length + (o.notes ? 1 : 0);
   // The statement appears when this student's own UK application is within six months and not sent, or once they have written something.
   function writing(P) {
     if (Object.values(S.getStatementDrafts()).some(Boolean)) return true;
     const apps = S.getJourney().applications, left = E.saved().filter(c => c.country === 'UK' && !['submitted', 'not-applying'].includes(apps[c.id]?.status)), on = left.map(c => deadline(P, c.id)?.date ?? P.life.milestones.find(m => m.id === 'apply')?.from).filter(Boolean).sort()[0];
     return !!on && on >= E.today && AltioraDeadlines.daysBetween(E.today, on) <= 183;
   }
-  function strip(P) {
-    const k = kept2(older()), uk = writing(P);
+  function strip(P, linked) {
+    const k = kept2(older()), uk = !linked && writing(P);
     const links = [uk ? go('statement', 'Personal statement', 'link') : '', k ? go('older', 'Your older notes and records', 'link') : ''].filter(Boolean).join('');
     return `${links ? `<p class="strip">${links}</p>` : ''}<details class="moved"><summary>Add a task or date</summary><form class="own" data-form="own"><label for="own">What is it?</label><input id="own" maxlength="120" autocomplete="off"><label for="ownDate">Date</label><input id="ownDate" type="date" min="${E.today}"><label for="ownWho">Type</label><select id="ownWho"><option value="">My task</option><option value="me">A date to remember</option><option value="school">A school deadline</option></select><button type="submit" class="btn">Add</button></form></details>`;
   }
   // Only dates a university published or the student added. Estimates and retired steps never leave Altiora.
   const dated = P => relevant(P, P.dates).filter(d => !d.done);
-  function journey() {
-    const P = E.position(), w = E.week(P), SURE = { official: 'Official', typical: 'Estimated', suggested: 'Suggested' }, school = S.getDeadlines().filter(d => d.owner === 'school').map(d => `date:${d.id}`), kind = m => SURE[m.sure] ?? (school.includes(m.id) ? 'School date' : 'Yours');
-    const list = [...P.life.milestones].filter(m => !(m.id === 'first-courses')), done = list.filter(m => m.done), ahead = list.filter(m => !m.done && !(m.sure === 'typical' && m.to < E.today)), years = [...new Set(ahead.map(m => m.from.slice(0, 4)))];
-    const span = m => (m.sure === 'typical' ? cap(m.when.replace(/^usually /, '')).replace(/ (\d{4})(?= to)/, (_, y2) => (m.from.slice(0, 4) === m.to.slice(0, 4) ? '' : ` ${y2}`)).replace(m.from.slice(0, 4) === m.to.slice(0, 4) ? ` ${m.from.slice(0, 4)}` : '\u0000', '') : new Date(`${m.from}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }));
-    const named2 = m => (m.sure === 'official' && /^Register for/.test(m.title) ? m.title.replace(/^Register/, 'Last day to register') : m.title.replace('Settle the list you’ll apply to', 'Decide which courses to apply for')) + forWhom(P.dates.find(d => `date:${d.id}` === m.id));
-    return `<div class="wrap"><p class="under">${esc([me().yearGroup, sayYear(P.entryYear)].filter(Boolean).join(' · '))}</p><h1 class="vh">Full journey</h1><div class="tabs" role="navigation" aria-label="My plan"><a href="#plan">This week</a><a href="#journey" aria-current="page">Full journey</a></div>
-      ${ahead.length ? years.map(y => `<section class="year"><h2>${y}</h2><ol>${ahead.filter(m => m.from.startsWith(y)).map(m => `<li><span>${esc(span(m))}</span><span>${esc(named2(m))}<small${m.sure === 'official' ? ' class="tone--ok"' : ''}>${kind(m)}</small></span></li>`).join('')}</ol></section>`).join('') : `<p>Choose the year you’d start university.</p>${go('profile', 'Set my year', 'main')}`}
-      ${ahead.some(m => m.sure === 'typical') ? `<p class="fine">Estimated dates are based on earlier years. Wait for the official date before you plan around one.</p>` : ''}
+  function timeline(P, w) {
+    const asked = Object.values(P.life.tests).filter(t => t.missedFor?.length).map(t => t.test), later = w.later.filter(c => !(c.tasks[0].type === 'test-late' && asked.includes(c.tasks[0].params?.test)));   // already asked about above
+    const SURE = { official: 'Official', typical: 'Estimated', suggested: 'Suggested' }, own = S.getDeadlines(), mine = m => own.find(d => `date:${d.id}` === m.id), kind = m => SURE[m.sure] ?? (mine(m)?.owner === 'school' ? 'School date' : 'Yours');
+    const tasks = P.items.filter(i => i.type === 'own' && !i.done && i.status === 'open' && !w.own.includes(i)).map(i => ({ id: '', task: i, title: i.text, from: i.dueDate, to: i.dueDate, sure: 'student' }));
+    // Recorded dates the milestones leave out: the student's own, interviews, and a test sitting before the one the milestones name.
+    const more = relevant(P, P.dates).filter(d => { const sit = d.kind.startsWith('test') && P.life.milestones.find(m => m.id.startsWith('sit:') && d.title.startsWith(m.id.slice(4))); return !P.life.milestones.some(m => m.id === `date:${d.id}`) && (!sit || (d.kind === 'test' && d.date < sit.from)); }).map(d => ({ id: `date:${d.id}`, title: d.title, from: d.date, to: d.endDate ?? d.date, sure: d.sourceType === 'official' ? 'official' : 'student' }));
+    const list = [...P.life.milestones, ...more, ...tasks].filter(m => m.id !== 'first-courses').map(m => (mine(m) ? { ...m, done: mine(m).done } : m)).sort((a, b) => a.from.localeCompare(b.from)), done = list.filter(m => m.done), ahead = list.filter(m => !m.done && !(m.sure === 'typical' && m.to < E.today)), years2 = [...new Set(ahead.map(m => m.from.slice(0, 4)))], on = m => P.dates.find(d => `date:${d.id}` === m.id);
+    const span = m => (m.sure === 'typical' ? cap(m.when.replace(/^usually /, '')).replace(/ (\d{4})(?= to)/, (_, y2) => (m.from.slice(0, 4) === m.to.slice(0, 4) ? '' : ` ${y2}`)).replace(m.from.slice(0, 4) === m.to.slice(0, 4) ? ` ${m.from.slice(0, 4)}` : '\u0000', '') : [...new Set([m.from, m.to])].map(d => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })).join(' to ').replace(/^(\d+) (\w+)(?= to \d+ \2$)/, '$1') + (on(m)?.time ? `, ${on(m).time}` : ''));
+    const named2 = m => (m.sure === 'official' && /^Register for/.test(m.title) ? m.title.replace(/^Register/, 'Last day to register') : m.title.replace('Settle the list you’ll apply to', 'Decide which courses to apply for')) + (E.saved().some(c => m.title.startsWith(E.uni(c))) ? '' : forWhom(on(m)));
+    const undo2 = m => (m.task ? remove('task', m.task.id, m.title) : mine(m) ? remove('date', mine(m).id, m.title) : '');
+    return `${years2.map(y => `<section class="year"><h2>${y}</h2><ol>${ahead.filter(m => m.from.startsWith(y)).map(m => `<li><span>${esc(span(m))}</span><span>${esc(named2(m))}<small${m.sure === 'official' ? ' class="tone--ok"' : ''}>${kind(m)}</small>${undo2(m)}</span></li>`).join('')}</ol></section>`).join('')}
+      ${ahead.some(m => m.sure === 'typical') ? '<p class="fine">Estimated dates are based on earlier years.</p>' : ''}
       ${dated(P).length ? `<div class="acts">${btn('calendar', `Add ${n(dated(P).length, 'date')} to my calendar`)}</div>` : ''}
-      ${w.later.length ? `<details class="moved"><summary>No fixed date <span>${w.later.length}</span></summary><ul class="plain">${w.later.map(c => `<li><strong>${esc(plainly(c.title))}.</strong> ${esc(because(c))}</li>`).join('')}</ul></details>` : ''}
-      ${done.length ? `<details class="moved"><summary>Done <span>${done.length}</span></summary><ul class="plain">${done.map(m => `<li>${esc(m.title)}</li>`).join('')}</ul></details>` : ''}</div>`;
+      ${later.length ? `<details class="moved"><summary>No fixed date <span>${later.length}</span></summary><ul class="plain">${later.map(c => `<li><strong>${esc(plainly(c.title))}.</strong> ${esc(because(c))}</li>`).join('')}</ul></details>` : ''}
+      ${done.length ? `<details class="moved"><summary>Done <span>${done.length}</span></summary><ul class="plain">${done.map(m => `<li>${esc(m.title)}${mine(m) ? ` ${remove('date', mine(m).id, m.title)}` : ''}</li>`).join('')}</ul></details>` : ''}`;
   }
   const QUESTIONS = [['q1', 'Why do you want to study this course or subject?'], ['q2', 'How have your qualifications and studies helped you to prepare for this course or subject?'], ['q3', 'What else have you done to prepare outside of education, and why are these experiences useful?']];
   const lengths = () => { const d = S.getStatementDrafts(), k = QUESTIONS.map(([q]) => (d[q] ?? '').length); return { each: k, all: k.reduce((a, b) => a + b, 0) }; };
-  const counts = () => { const l = lengths(), low = l.each.map((k, i) => (k < 350 ? i + 1 : 0)).filter(Boolean); return `${l.all} of 4,000 characters.${low.length ? ` ${low.length === 1 ? `Answer ${low[0]} is` : `Answers ${and(low.map(String))} are`} shorter than the 350-character minimum.` : ''}`; };
+  const counts = () => { const l = lengths(), short = l.each.map((k, i) => (k && k < 350 ? i + 1 : 0)).filter(Boolean); return l.all ? `${l.all.toLocaleString('en-GB')} of 4,000 characters.${short.length ? ` ${short.length === 1 ? `Answer ${short[0]} needs` : `Answers ${and(short.map(String))} each need`} at least 350.` : ''}` : ''; };
   function statement() {
     const d = S.getStatementDrafts(), st = S.getAchievements();
     return `<div class="wrap wrap--read">${backTo()}<h1>Personal statement</h1><p class="fine" id="count">${counts()}</p>${QUESTIONS.map(([q, t]) => `<label class="write"><span>${esc(t)}</span><textarea data-act="draft" data-id="${q}" rows="6">${esc(d[q] ?? '')}</textarea></label>`).join('')}
-      <h2>Your experiences</h2><p>Note what you did and what it taught you, then use it in your answers above.</p>${st.map(a => `<details class="moved" data-key="${esc(a.id)}"><summary>${esc(a.title)}</summary><label class="write"><span>What I did</span><textarea data-act="story" data-id="${esc(a.id)}|${a.whatIDid || !a.description ? 'whatIDid' : 'description'}" rows="3">${esc(a.whatIDid || a.description)}</textarea></label><label class="write"><span>What it taught me</span><textarea data-act="story" data-id="${esc(a.id)}|whatItTaught" rows="3">${esc(a.whatItTaught)}</textarea></label></details>`).join('')}
+      <h2>Your experiences</h2><p>Note what you did and what it taught you, then use it in your answers above.</p>${st.map(a => `<details class="moved" data-key="${esc(a.id)}"><summary>${esc(a.title)}</summary><label class="write"><span>What I did</span><textarea data-act="story" data-id="${esc(a.id)}|${a.whatIDid || !a.description ? 'whatIDid' : 'description'}" rows="3">${esc(a.whatIDid || a.description)}</textarea></label><label class="write"><span>What it taught me</span><textarea data-act="story" data-id="${esc(a.id)}|whatItTaught" rows="3">${esc(a.whatItTaught)}</textarea></label>${remove('story', a.id, a.title)}</details>`).join('')}
       <form class="own" data-form="story"><label for="storyName">New</label><input id="storyName" maxlength="120" autocomplete="off" placeholder="A project, job, club or book"><button type="submit" class="btn">Add</button></form></div>`;
   }
   function olderPage() {
@@ -516,30 +518,30 @@
       ${o.items.length ? `<h2>Steps</h2><ul class="plain">${o.items.map(i => `<li>${esc(i.text)}${i.done ? ' (done)' : ''}</li>`).join('')}</ul>` : ''}<div class="acts">${btn('export', 'Download my plan')}</div></div>`;
   }
   function profile() {
-    const p = me(), y = Number(E.today.slice(0, 4)), o = older(), scale = S.GRADE_SCALES[p.qualificationSystem === 'IB' ? 'IB' : p.qualificationSystem] ?? [], cur = p.currentGrades ?? {};
+    const p = me(), o = older(), scale = S.GRADE_SCALES[p.qualificationSystem === 'IB' ? 'IB' : p.qualificationSystem] ?? [], cur = p.currentGrades ?? {};
     return `<div class="wrap wrap--read">${backTo()}<h1>Profile</h1><dl class="facts"><div><dt>Subjects</dt><dd>${esc(subjects().length ? and(subjects()) : 'None yet')} ${go('check', 'Change', 'link')}</dd></div></dl>${gradeForm()}
-      ${subjects().length ? `<details class="moved"${Object.keys(cur).length ? ' open' : ''}><summary>Current grades</summary><fieldset class="grades"><legend class="vh">Current grades</legend>${subjects().map(s => select('now-grade', s, [['', 'Not added yet'], ...scale.map(g => [g, g])], cur[s], { id: s, seen: true })).join('')}</fieldset></details>` : ''}
-      ${select('entry', 'Starting university', [['', 'Choose a year'], ...[0, 1, 2, 3, 4].map(k => [y + k, y + k]), ['unsure', 'Not sure']], p.entryUnsure ? 'unsure' : E.planning().entryYear ?? '', { seen: true })}
-      <h2>Your data</h2><p>Everything is saved on this device only. Clearing your browser removes it, so download a copy to keep.</p><div class="acts">${btn('export', 'Download my plan')}${kept2(o) ? go('older', 'Your older notes and records', 'link') : ''}</div></div>`;
+      ${subjects().length && (!p.predictedGrades || Object.keys(cur).length) ? `<details class="moved"><summary>${p.predictedGrades ? 'Current grades' : 'No predicted grades yet? Add current ones'}</summary><fieldset class="grades"><legend class="vh">Current grades</legend>${subjects().map(s => select('now-grade', s, [['', 'Not added yet'], ...scale.map(g => [g, g])], cur[s], { id: s, seen: true })).join('')}</fieldset></details>` : ''}
+      ${select('entry', 'Starting university', years([0, 1, 2, 3, 4]), p.entryUnsure ? 'unsure' : E.planning().entryYear ?? '', { seen: true })}
+      <h2>Your data</h2><p>Everything is saved on this device only. Clearing your browser removes it, so download a copy to keep.</p><div class="acts">${btn('export', 'Download my plan')}<label class="btn"><input type="file" class="vh" id="planFile" accept=".json,application/json">Open a saved plan</label>${kept2(o) ? go('older', 'Your older notes and records', 'link') : ''}</div></div>`;
   }
 
   /* ─── Frame ─── */
   const tabs = now => `<div class="tabs" role="navigation" aria-label="Explore">${[['deciding', 'Interests'], ['answer', 'Subjects'], ['courses', 'Courses']].map(([id, t]) => `<a href="#${id === 'answer' && !has() ? 'check' : id}"${now === id ? ' aria-current="page"' : ''}>${t}</a>`).join('')}</div>`;
   /* Where the student has been, so a detail page can say where Back goes and the menu shows the part they came from. */
   let trail = []; const spots = {};
-  const NAMED = { home: 'home', check: 'subjects', answer: 'subjects', whatif: 'comparing subjects', courses: 'courses', deciding: 'interests', fields: 'all fields', shortlist: 'my shortlist', versus: 'comparing courses', plan: 'my plan', journey: 'full journey', statement: 'personal statement', older: 'older notes', profile: 'profile' };
+  const NAMED = { home: 'home', check: 'subjects', answer: 'subjects', whatif: 'comparing subjects', courses: 'courses', deciding: 'interests', fields: 'all fields', shortlist: 'my shortlist', versus: 'comparing courses', plan: 'my plan', statement: 'personal statement', older: 'older notes', profile: 'profile' };
   const PARENT = { course: 'courses', field: 'fields', whatif: 'answer', versus: 'shortlist', statement: 'plan', older: 'plan' }, kindOf = h => h.match(/^(course|field)-/)?.[1] ?? h;
   const nameOf = h => { const [, k, id] = h.match(/^(course|field)-(.+)$/) ?? []; return k === 'course' ? (E.byId(id) ? E.short(E.byId(id)) : 'courses') : k ? low(IDEAS.byId(id)?.name ?? 'all fields') : NAMED[h] ?? 'home'; };
   const backTo = () => { const p = trail.at(-2) ?? PARENT[kindOf(route())] ?? landing(); return `<p class="backto"><a class="link" href="#${p}">Back to ${esc(nameOf(p))}</a></p>`; };
   const section = name => (['course', 'field', 'whatif'].includes(name) ? PLACE[[...trail].reverse().find(h => !['course', 'field', 'whatif'].includes(kindOf(h)))] || 'explore' : PLACE[name] ?? 'explore');
   // Going to the screen before this one is going back: the list is where they left it.
   function moveTo(h) { if (trail.at(-2) === h) { trail.pop(); return spots[h] ?? 0; } if (trail.at(-1) !== h) trail = [...trail, h].slice(-30); return 0; }
-  const VIEWS = { home, check, answer, whatif, courses, deciding, fields, shortlist, versus, plan, journey, statement, older: olderPage, profile };
-  const PLACE = { shortlist: 'shortlist', versus: 'shortlist', plan: 'plan', journey: 'plan', statement: 'plan', older: 'plan', profile: '' };
+  const VIEWS = { home, check, answer, whatif, courses, deciding, fields, shortlist, versus, plan, statement, older: olderPage, profile };
+  const PLACE = { shortlist: 'shortlist', versus: 'shortlist', plan: 'plan', statement: 'plan', older: 'plan', profile: '' };
   const back = () => !!(S.getShortlist().length || S.getPlanItems().length);
   // Someone with a plan opens on it. Anyone else goes back to the last question they hadn't finished.
   const landing = () => (back() ? 'plan' : has() ? 'answer' : ideas().liked.length || ideas().kept.length ? 'deciding' : subjects().length || me().qualificationSystem ? 'check' : 'home');
-  const route = () => { const h = location.hash.slice(1); return h || landing(); };
+  const route = () => { const h = location.hash.slice(1); return h === 'journey' ? 'plan' : h || landing(); };   // an old link to the full journey
   function draw({ keep = false } = {}) {
     const r = route(), [, kind, id] = r.match(/^(course|field)-(.+)$/) ?? [], name = kind ?? (VIEWS[r] ? r : 'home'), place = section(name), pub = name === 'home', open = keep ? [...document.querySelectorAll('main details')].map(x => [x.dataset.key ?? x.querySelector('summary')?.firstChild?.textContent.trim(), x.open]) : [], at = document.activeElement, mark = keep && at?.dataset?.act ? [at.dataset.act, at.dataset.id ?? ''] : null;
     if (name !== 'whatif' && !keep) { trial = kind ? trial : null; ordering = false; }
@@ -610,6 +612,11 @@
     'done-picking': () => { picking = false; draw(); }, 'pick-again': () => { picking = true; draw(); },
     'keep-idea': id => { const kept = S.getCandidateFields(), on = kept.includes(id); setFields(on ? kept.filter(x => x !== id) : [...kept, id]); say(`${IDEAS.byId(id).name} ${on ? 'removed from' : 'added to'} saved fields.`, () => setFields(kept)); draw({ keep: true }); },
     forget: id => { const [kind, k] = id.split('|'), was = me()[kind].find(x => x.id === k); S.removeRecord(kind, k); say('Removed.', () => S.addRecord(kind, was)); draw({ keep: true }); },
+    remove: id => {
+      const [kind, k] = id.split('|'), [list, off, on] = { date: [S.getDeadlines(), S.removeDeadline, S.addDeadline], task: [S.getPlanItems(), S.removePlanItem, x => S.addPlanItems([x])], story: [S.getAchievements(), S.removeAchievement, S.addAchievement] }[kind], was = list.find(x => x.id === k);
+      if (!was) return;
+      off(k); say(`${was.title ?? was.text} removed.`, () => { const again = on(was); if (was.done && kind === 'date') S.updateDeadline(again, { done: true }); }); draw({ keep: true });
+    },
     calendar: () => { const e = AltioraDeadlines.calendarEvents(dated(E.position())); save('altiora-dates.ics', 'text/calendar', AltioraCalendar.buildIcs(e, { now: new Date() })); },
     up: id => { S.moveTarget(id, -1); draw({ keep: true }); },
     reply: id => { const [q, v] = [id.slice(0, id.lastIndexOf('|')), id.slice(id.lastIndexOf('|') + 1)], x = E.position().life.questions.find(k => k.id === q); E.apply(x.options.find(o => o.value === v).effects); draw(); },
@@ -629,10 +636,22 @@
     pair: (i, v) => { const k = Number(i), o = 1 - k; if (pair[o] === v) pair[o] = pair[k]; pair[k] = v; draw({ keep: true }); },
     app: (id, v) => { S.setApplication([id], { status: v, on: v ? E.today : '' }); draw({ keep: true }); }, decision: (id, v) => { S.setApplication([id], { decision: v, decidedOn: v ? E.today : '' }); draw({ keep: true }); },
   };
+  // A plan the student downloaded, from here or the live site. state.js checks the file and brings an older one up to date.
+  async function openPlan(input) {
+    const file = input.files[0]; input.value = ''; if (!file) return;
+    if (file.size > S.MAX_PLAN_FILE_BYTES) { say('That file is too large to be an Altiora plan.'); return; }
+    const text = await file.text().catch(() => ''), ok = S.validateBackup(text);
+    if (!ok.ok) { say(ok.error); return; }
+    if ((back() || subjects().length) && !window.confirm('Replace the plan on this device with this file?')) return;
+    const was = JSON.stringify(S.exportBackup()), wasIdeas = localStorage.getItem('ideas');
+    // Fields kept in the file's older place join the list, as they do on a first visit.
+    const put = t => { S.importBackup(t); localStorage.setItem('ideas', JSON.stringify({ liked: bag().liked ?? [] })); carryFields(); trial = null; };
+    put(text); draw(); say('Your saved plan is open.', () => { S.importBackup(was); if (wasIdeas) localStorage.setItem('ideas', wasIdeas); trial = null; });
+  }
   let holding = false, aim = '';
   const drawAt = h => { holding = true; if (location.hash.slice(1) === h) { holding = false; draw({ keep: true }); window.scrollTo(0, 0); } else location.hash = h; };
   document.addEventListener('click', e => { spots[route()] = window.scrollY; const b = e.target.closest('button[data-act], a[data-act]'); if (!b || b.disabled) return; if (b.tagName === 'A') e.preventDefault(); CLICK[b.dataset.act]?.(b.dataset.id ?? ''); });
-  document.addEventListener('change', e => { const f = CHANGE[e.target.dataset?.act]; if (f) f(e.target.dataset.id ?? '', e.target.value); });
+  document.addEventListener('change', e => { if (e.target.id === 'planFile') { openPlan(e.target); return; } const f = CHANGE[e.target.dataset?.act]; if (f) f(e.target.dataset.id ?? '', e.target.value); });
   document.addEventListener('input', e => {
     const x = e.target;
     if (['q', 'fq'].includes(x.dataset?.act)) { if (x.id === 'q') { find.q = x.value; find.max = 20; } else findField = x.value; const at = x.selectionStart; draw({ keep: true }); const again = $(x.id); again.focus(); again.setSelectionRange(at, at); }

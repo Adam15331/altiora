@@ -10,6 +10,15 @@ For anyone writing a screen. The reader is 14 to 18, has never applied to a univ
 4. Keep the doubt. If shortening a sentence removes “may” or “we’ve checked”, it is too short. Say exactly what isn’t known, never only that something isn’t.
 5. If a sentence would be true of every course, say it once or not at all.
 
+## On every screen
+
+1. Say each fact once. Try deleting a sentence before rewriting it.
+2. One question or answer to a screen, and at most one filled button.
+3. Ask only on the screen that uses the answer, and only if it changes what the student sees.
+4. Anything added can be removed. Anything downloaded can be opened again.
+5. A course page shows only that course.
+6. Before adding anything: what would a student do differently because of it?
+
 ## The words for subjects
 
 | What Altiora knows | On a course |
@@ -32,10 +41,12 @@ Green is confirmed. Red is a confirmed gap. Amber needs action. Unconfirmed is p
 | Topic | Say | Meaning |
 | --- | --- | --- |
 | Published grades | Asks for A\*AA. You’re predicted AAB | The university’s stated grades |
+| Predicted grades, already on the screen | Asks for A\*AA, which is higher. Asks for AAB, which you meet | A comparison of grades, not an answer about a place |
+| Current grades | Your current grades: A in Physics | Only while there is no prediction. Never compared, and never called predicted |
 | Indicative grades | Guide grades: 38 points | A guide the university gives. Not a minimum or a promise |
 | No grades set | No set grades | It looks at the whole application |
 | Test | The test’s name, or “None listed”, “None found, but not confirmed”, “Not checked yet” | Never “none” when a page is unread |
-| Interview | Part of the process / Some applicants are invited | |
+| Interview | Yes / Some applicants are invited | |
 | Published date | Official date | On the organisation’s own page |
 | Date from earlier years | Estimated | Wait for the official one before planning around it |
 | Year | Starting in 2027 | Not “2027 entry” or “cycle” |

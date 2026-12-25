@@ -36,8 +36,9 @@ const Engine = (() => {
   }
 
   /* ─── One reading of a course, for the saved profile or one being tried ─── */
+  // Predicted grades are compared, and only those. Current grades stay on the profile and never stand in for a prediction or lower one.
   function compare(c, p) {
-    return AltioraTargetComparison.compareTarget({ profile: p, target: c, records: records(c), studentCodes: codes(p), studentHLCodes: higher(p), codeOf: map(p) });
+    return AltioraTargetComparison.compareTarget({ profile: { ...p, currentGrades: {} }, target: c, records: records(c), studentCodes: codes(p), studentHLCodes: higher(p), codeOf: map(p) });
   }
   function assessor(p, entryYear = planning().entryYear) {
     const seen = new Map(), mine = codes(p), own = S.getState().targetEntry ?? {};
@@ -102,8 +103,9 @@ const Engine = (() => {
     const r = records(c).find(x => x.category === 'admissionsTests'), status = r ? AltioraRequirementRecords.displayStatus(r) : 'unverified';
     return { id: c.id, name: short(c), country: c.country, university: c.university, url: url(c), tests: status === 'unverified' ? [] : r.entry?.codes ?? [], testsVerified: status === 'verified' };
   }
-  function position() {
-    const ctx = planning(), { profile, entryYear, years } = ctx, own = S.getState().targetEntry ?? {}, mine = saved();
+  // For the saved courses, or for the ones given: a course page asks about that course alone.
+  function position(only = saved()) {
+    const ctx = planning(), { profile, entryYear, years } = ctx, own = S.getState().targetEntry ?? {}, mine = only;
     const same = mine.filter(c => (own[c.id] ?? entryYear) === AltioraOfficialDates.entryYear), other = mine.filter(c => !same.includes(c));
     const deadlines = AltioraDeadlines.buildDeadlines({ official: AltioraOfficialDates, targets: (same.length ? same : mine).map(forDates), student: S.getDeadlines(), applicationYear: same.length ? AltioraOfficialDates.entryYear - 1 : entryYear == null ? null : entryYear - 1, today,
       chosen: AltioraDeadlines.sittingDates({ sittings: AltioraTestSittings, plans: profile.testPlans ?? [], today }) });

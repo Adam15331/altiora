@@ -149,3 +149,11 @@ a.row__go:hover .row__name { text-decoration-color: currentColor; }
 .acts--top { margin: 1rem 0 1.5rem; } .focus h1 { color: #fff; margin: 0 0 .75rem; font-size: clamp(1.75rem, 4vw, 2.5rem); } .focus + p { margin-top: 1.5rem; }
 #closer { scroll-margin-top: 1rem; } #closer:focus { outline: none; }
 @media (max-width: 760px) { .art { max-height: 9rem; object-fit: cover; margin-bottom: 1.25rem; } }
+
+/* Removing something the student added is quieter than using it. */
+.year li .btn, .plain .btn, details .btn--text[data-act="remove"] { min-height: 44px; margin-left: .5rem; font-size: 1rem; } details > .btn--text[data-act="remove"] { margin: 0 0 1rem; padding-left: 0; }
+.row > .btn--text + .btn--text { border-color: transparent; padding-inline: .5rem; }
+label.btn { position: relative; cursor: pointer; } label.btn:focus-within { outline: 3px solid var(--alt-focus); outline-offset: 3px; }
+#count:empty { display: none; }
+.moved + .pick { margin-top: 1.5rem; }
+.rows + .year { margin-top: 1.5rem; }
