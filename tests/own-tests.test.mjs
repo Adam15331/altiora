@@ -58,6 +58,14 @@ test('CUHK’s two pages disagree on the portfolio date, so the student is told 
   assert.match(src.slice(src.indexOf("id: 'cuhk-architecture-application-2027'")).slice(0, 1000), /11:59pm, Hong Kong time/);
 });
 
+test('who a date is for is in its title, because only the calendar file carries the note', () => {
+  const src = fs.readFileSync(new URL('../data/deadlines/2027.js', import.meta.url), 'utf8');
+  const titles = [...src.matchAll(/id: '(?:cuhk-architecture|hpat)[^']*', kind: '[^']*', title: '([^']*)'/g)].map(m => m[1]);
+  assert.equal(titles.length, 6);
+  for (const t of titles) assert.match(t, /outside JUPAS|JUPAS|EU applicants/, t);
+  assert.ok(titles.some(t => /Send your portfolio by 7 January/.test(t)));
+});
+
 test('Warwick Economics: TMUA is optional and can lower the offer, never required', () => {
   const a = read('uk-economics-warwick', AL, ['Mathematics', 'Economics', 'History'], 'A*');
   const t = a.extras.filter((/** @type {any} */ e) => e.kind === 'test'); assert.equal(t.length, 1); assert.equal(t[0].optional, true);
