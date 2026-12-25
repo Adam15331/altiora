@@ -59,6 +59,10 @@ None open.
 
 - The data integrity proposal of 25 December 2026 (a 60-course measurement, a full audit, then weekly checking) was written and not approved. Nothing was built.
 
+- **Generic “not confirmed” wording.** “Some requirements aren’t confirmed”, “Some of this isn’t confirmed, so read the university’s page before relying on it” and “You meet the subject
+  requirements we’ve checked” don’t say which requirement is open, because the records often don’t either. Making them specific needs the open rows confirmed first, so it belongs
+  with the admissions-data work, not the course-page design. Raised in the prototype review of 25 December 2026.
+
 ## S3
 
 - Oxford Medicine is labelled “MBChB”. Oxford’s degree is the BM BCh.

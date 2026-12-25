@@ -43,10 +43,13 @@ Green is confirmed. Red is a confirmed gap. Amber needs action. Unconfirmed is p
 | Published grades | Asks for A\*AA. You’re predicted AAB | The university’s stated grades |
 | Predicted grades, already on the screen | Asks for A\*AA, which is higher. Asks for AAB, which you meet | A comparison of grades, not an answer about a place |
 | Current grades | Your current grades: A in Physics | Only while there is no prediction. Never compared, and never called predicted |
+| Courses whose published grades they meet | You meet the grades for these. Say “We found no … on Altiora” when there are none | Always with “Meeting the grades doesn’t guarantee an offer” |
 | Indicative grades | Guide grades: 38 points | A guide the university gives. Not a minimum or a promise |
 | No grades set | No set grades | It looks at the whole application |
 | Test | The test’s name, or “None listed”, “None found, but not confirmed”, “Not checked yet” | Never “none” when a page is unread |
 | Interview | Yes / Some applicants are invited | |
+| What a change of subject means | You’d be missing a required subject for 4 courses. You might be missing a subject for 19 | “Might” only while the requirement isn’t confirmed. The number and an example are in the heading |
+| Test dates | ESAT registration closes for Imperial | Always says for whom, on the plan and in the calendar |
 | Published date | Official date | On the organisation’s own page |
 | Date from earlier years | Estimated | Wait for the official one before planning around it |
 | Year | Starting in 2027 | Not “2027 entry” or “cycle” |

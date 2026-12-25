@@ -85,17 +85,23 @@ const Engine = (() => {
 
   /* ─── The shortlist ─── */
   const saved = () => S.getShortlist().map(byId).filter(Boolean);
-  /* Other courses whose published grades are nearer the student's, in a country already on their list: the same subjects, and
-   * apart from them, related ones. For engineering that is every other branch. Elsewhere it is the fields ideas.js links.
-   * alternatives() in the live site's course-assessment.js still decides which are nearer and leaves out any missing a subject. */
+  /* Other courses whose published grades match the student's or are nearer to them: the same subjects, and apart from them, related
+   * ones. For engineering that is every other branch. Elsewhere it is the fields ideas.js links. The countries already on their list
+   * come first. A match elsewhere is offered only for a subject with none there, and `none` names that subject.
+   * alternatives() in the live site's course-assessment.js still decides which match or are nearer and leaves out any missing a subject. */
   function closer(l, fieldsKept = []) {
     const low = l.filter(c => assess(c).grades.state === 'below'), target = low[0];
     if (!target || !S.getProfile().predictedGrades) return null;
     const ids = new Set(l.map(c => c.id)), where = new Set(l.map(c => c.country)), same = new Set([...low.map(IDEAS.home), ...fieldsKept]), homes = [...new Set(low.map(IDEAS.home))].map(IDEAS.byId);
     const linked = i => homes.some(h => (h.area === 'engineering' ? i.area === 'engineering' : h.near.includes(i.id) || i.near.includes(h.id) || i.parent === h.id || h.parent === i.id));
-    const from = list.filter(c => !ids.has(c.id) && where.has(c.country)), steps = x => x.assessment.grades.short?.steps ?? 0;
-    const pick = (test, max) => A.alternatives({ target: wrap(target), courses: from.filter(test).map(c => wrap(c)), max: 30 }).list.sort((a, b) => steps(a) - steps(b)).slice(0, max);
-    return { target, same: pick(c => same.has(IDEAS.home(c)), 2), related: pick(c => !same.has(IDEAS.home(c)) && linked(IDEAS.byId(IDEAS.home(c))), 3), branch: homes.every(h => h.area === 'engineering') };
+    const rest = list.filter(c => !ids.has(c.id)), field = c => same.has(IDEAS.home(c)) || linked(IDEAS.byId(IDEAS.home(c))), here = c => where.has(c.country), steps = x => x.assessment.grades.short?.steps ?? 0, meets = x => x.assessment.grades.state === 'meets';
+    const pick = test => A.alternatives({ target: wrap(target), courses: rest.filter(c => field(c) && test(c)).map(c => wrap(c)), max: 60 }).list.sort((a, b) => steps(a) - steps(b) || same.has(IDEAS.home(byId(b.id))) - same.has(IDEAS.home(byId(a.id))));
+    const near = pick(here), above = near.filter(x => !meets(x)), own = x => same.has(IDEAS.home(byId(x.id)));
+    // Each subject they are aiming at: a match in their own countries, or one elsewhere and its name in `none`.
+    const engineer = i => IDEAS.byId(i).area === 'engineering', aims = [...new Set([...same].map(i => (engineer(i) ? 'engineering' : i)))], at = a => c => (a === 'engineering' ? engineer(IDEAS.home(c)) : IDEAS.home(c) === a);
+    const none = aims.filter(a => low.some(at(a)) && !rest.some(c => here(c) && at(a)(c) && assess(c).grades.state === 'meets' && assess(c).subjects.state !== 'missing'));
+    const found = [near.filter(meets), ...none.map(a => pick(c => !here(c) && at(a)(c)).filter(meets).slice(0, 1))], away = found.slice(1).flat(), first = aims.map(a => found[0].find(x => at(a)(byId(x.id)))).filter(Boolean), kept = [...new Set([...first, ...found[0]])].slice(0, Math.max(first.length, 3 - away.length)), match = [...kept, ...away].slice(0, 3);
+    return { target, match, none, where: [...where], same: above.filter(own).slice(0, match.length ? 1 : 2), related: above.filter(x => !own(x)).slice(0, match.length ? 2 : 3), branch: homes.every(h => h.area === 'engineering') };
   }
 
   /* ─── Where the student is: lifecycle.js, deadlines.js and counsel.js ─── */

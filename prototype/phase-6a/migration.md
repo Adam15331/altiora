@@ -28,6 +28,17 @@ An earlier draft kept a second list, `fields`. Fields saved in the older version
 
 The one limit is that fifth row: after going back, a student with three or more saved fields must remove one before adding another, even if the older site doesn't show it.
 
+## Plan files
+
+In the prototype, “Download my plan” already writes `likes` into the file, and opening a file restores it. Nothing changes on the live site.
+
+| File | Opened in the prototype | Opened on today's live site |
+| --- | --- | --- |
+| New, with `likes` | Interests, fields and everything else are restored | Opens. The interests are kept in the plan and in its next export, but not shown |
+| Older, without `likes` | Everything in it is restored. Interests already picked on that device stay | As today |
+
+Before the live site writes it, Adam needs to approve the new key and the privacy wording below. No conversion is needed, and the version doesn't change.
+
 ## Why the version stays at 8
 
 The tests support it. Today's build opens, edits, saves, exports and restores a plan from the new version and keeps every field and interest. It refuses a plan marked version 9, so a new number would lock students out if the release were withdrawn.

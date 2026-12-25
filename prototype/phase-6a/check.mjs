@@ -44,12 +44,14 @@ async function journey(name, id, view, steps, words) {
 
 if (mine()) await Promise.all([
   journey('First visit, knows subjects: fields, then courses by subject requirement', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['Fields that use your subjects', 'Compare subjects', 'Subjects you don’t take', 'Courses to look at', 'You have the required subjects']),
+  journey('The Year 10 student, start to finish: interests, a field, a course saved, then the plan', 'y10', '', ['a[href="#deciding"]', '[data-act=like][data-id=he]', '[data-act=done-picking]', '.rows a[href^="#field-"]', '[data-act=keep-idea]', 'main .row a[href^="#course-"]', '[data-act=save]', 'nav a[href="#shortlist"]', 'nav a[href="#plan"]'], ['Year 10', 'Settle your subjects', 'Sit the UCAT for Oxford']),
+  journey('The Year 10 student, by subjects', 'y10', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['Fields that use your subjects', 'Courses to look at']),
   journey('First visit, knows nothing: interests, then ideas in order', 'new', '', ['a[href="#deciding"]', '[data-id=he]', '[data-act=done-picking]'], ['Medicine', 'Nursing', 'You might not have thought of', 'Browse all fields']),
   journey('Undecided and back: the saved ideas, not the homepage', 'back', '', [], ['Ideas for you', 'Saved', 'Artificial intelligence']),
-  journey('Changing subjects: drop Further Maths', 'y12', 'answer', ['[data-act=try]', '[data-act=drop][data-id="Further Mathematics"]'], ['What changes if you drop Further Mathematics?', 'Your saved courses', 'With Further Mathematics', 'Without Further Mathematics', 'Requires Further Mathematics', 'Other courses you’d be missing a subject for', 'Courses you might be missing a subject for', 'Ask your school']),
+  journey('Changing subjects: drop Further Maths', 'y12', 'answer', ['[data-act=try]', '[data-act=drop][data-id="Further Mathematics"]'], ['What changes if you drop Further Mathematics?', 'Your saved courses', 'Requires Further Mathematics if your school offers it', 'No change for LSE Economics and Imperial', 'You’d be missing a required subject for 4 courses', 'You might be missing a subject for 19 courses', 'such as Cambridge Mathematics', 'Altiora covers 327 courses', 'Ask your school']),
   journey('Trying grades from the shortlist: open it, then three taps', 'y12b', 'shortlist', ['.tryout summary', ['select[data-id=Mathematics]', 'A*'], ['select[data-id="Further Mathematics"]', 'A*'], ['select[data-id=Physics]', 'A*']], ['With A*A*A*', 'Before: higher than BBB', 'Your predicted grades are still BBB']),
-  journey('Ambitious shortlist: the plan leads to nearer courses, the same subject apart from other branches', 'y12b', '', ['[data-act=closer]'], ['Closer to BBB', 'Keep the courses you want most', 'doesn’t guarantee an offer', 'Other branches of engineering', 'Birmingham', 'General engineering at other universities', 'Warwick']),
-  journey('Back after a missed test date: what passed, what is open', 'y13', '', ['[data-id$="|no"]'], ['Ask Cambridge about the ESAT', 'Registration closed on 28 September 2026', 'Ask whether you still have an option', '21 December', 'Last day to register for the ESAT', 'Imperial Electrical']),
+  journey('Ambitious shortlist: the plan leads to nearer courses, the same subject apart from other branches', 'y12b', '', ['[data-act=closer]'], ['Closer to BBB', 'Keep the courses you want most', 'We found no engineering course on Altiora in the UK where you meet the subjects and grades', 'You meet the grades for these', 'Asks for BBB, which you meet', 'General engineering, Hong Kong', 'doesn’t guarantee an offer', 'Other branches of engineering', 'Birmingham', 'General engineering at other universities', 'Warwick']),
+  journey('Back after a missed test date: what passed, what is open', 'y13', '', ['[data-id$="|no"]'], ['Ask Cambridge about the ESAT', 'Registration closed on 28 September 2026', 'Ask whether you still have an option', '21 December', 'ESAT registration closes for Imperial', 'Sit the ESAT for Imperial']),
   journey('Every saved course asks for more: the week says so', 'y12b', '', [], ['Every course you’ve saved asks for more than BBB', 'Keep the ones you want most', 'June to September', 'Decide which courses to apply for']),
   journey('An empty plan starts the student off', 'y10', 'plan', [], ['What could you study?', 'Explore my interests', 'Check my subjects']),
   journey('A saved field with no course yet leads back to it', 'back', 'plan', [], ['Where could you study', 'Save a course you like']),
@@ -161,7 +163,8 @@ if (mine()) { // Words that would claim too much, on every screen, for every stu
 }
 if (mine()) { // The calendar holds official and own dates only: no estimate, no retired step.
   const page = await open('y13', 'journey'), [file] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), page.tap_('[data-act=calendar]').catch(() => null)]), ics = file ? fs.readFileSync(await file.path(), 'utf8') : '';
-  const extra = await page.evaluate(t => { const ok = Engine.position().dates.map(d => d.title); return [...t.replace(/\r?\n /g, '').matchAll(/SUMMARY:(.*)/g)].map(m => m[1].trim().replace(/\\/g, '')).filter(x => !ok.some(y => x.includes(y) || y.includes(x))); }, ics);
+  // Each event has the day of a recorded date, and its title or, for a test, that test's name.
+  const extra = await page.evaluate(t => { const ok = Engine.position().dates; return t.replace(/\r?\n /g, '').split('BEGIN:VEVENT').slice(1).map(e => [/DTSTART[^:]*:(\d{8})/.exec(e)[1], /SUMMARY:(.*)/.exec(e)[1].trim().replace(/\\/g, '')]).filter(([on, x]) => !ok.some(d => d.date.replace(/-/g, '') === on && (x.includes(d.title) || (/^test/.test(d.kind) && x.includes(d.title.split(/\W/)[0]))))).map(x => x.join(' ')); }, ics);
   report(/BEGIN:VEVENT/.test(ics) && !extra.length, 'The calendar file holds only recorded dates', `${(ics.match(/BEGIN:VEVENT/g) ?? []).length} dates ${extra.join(', ')}`);
   await page.context().close();
 }
@@ -205,16 +208,15 @@ if (mine()) { // Compare subjects: a confirmed change is confirmed, a possible o
     for (const x of out) await page.tap_(`[data-act=drop][data-id="${x}"]`); for (const x of inn) await page.tap_('[data-act=add]', x);
     const bad = await page.evaluate(([o, i, q]) => {
       const E = Engine, me = AltioraState.getProfile(), then = { ...me, subjects: [...me.subjects.filter(s => !o.includes(s)), ...i] }, a = E.assessor(me), b = E.assessor(then), bad2 = [], m = document.querySelector('main');
-      const of = l => [...l].map(y => E.byId(y.getAttribute('href').slice(8))), lists = [...m.querySelectorAll('.result details')].map(x => [x.querySelector('summary').textContent, of(x.querySelectorAll('a'))]), saved = of(m.querySelectorAll('.pairs a'));
+      const of = l => [...l].map(y => E.byId(y.getAttribute('href').slice(8))), lists = [...m.querySelectorAll('.result details')].map(x => [x.querySelector('summary').textContent, of(x.querySelectorAll('a')), x.open]), saved = of(m.querySelectorAll('.pairs a'));
       if (m.querySelector('h1').textContent !== q) bad2.push(m.querySelector('h1').textContent);
       const maybe = lists.filter(x => /might/.test(x[0])), sure = lists.filter(x => !maybe.includes(x));
-      for (const [t, l] of sure) for (const c of l) if (/missing/.test(t) ? E.tier(b(c)) !== 'not' : /you’d now have/.test(t) ? E.tier(b(c)) !== 'met' : false) bad2.push(`${t} ${c.id}`);
+      for (const [t, l] of sure) for (const c of l) if (/missing/.test(t) ? E.tier(b(c)) !== 'not' : /d have the required/.test(t) ? E.tier(b(c)) !== 'met' : false) bad2.push(`${t} ${c.id}`);
       for (const [t, l] of maybe) for (const c of l) if (['met', 'not'].includes(E.tier(b(c)))) bad2.push(`${t} ${c.id}`);
       const both = [...saved, ...lists.flatMap(x => x[1])].map(c => c.id); if (new Set(both).size !== both.length) bad2.push('a course is listed twice');
       if (!both.length) bad2.push('nothing listed');
-      const lead = m.querySelector('.lead')?.textContent ?? ''; if (saved.length ? lead : /no difference/.test(lead) || ![...o, ...i].some(x => lead.includes(x))) bad2.push(`lead: ${lead}`); if (m.querySelector('.result').firstElementChild?.matches('details, .fine')) bad2.push('no consequence first'); if (m.querySelector('.trial [data-act=grade], .trial [data-act=points]')) bad2.push('asks for grades');
+      const lead = m.querySelector('.lead')?.textContent ?? ''; if (lead) bad2.push(`lead: ${lead}`); for (const [t, l, open2] of lists) if (open2 || !t.includes(` ${l.length} course${l.length === 1 ? '' : 's'}`) || !l.some(c => t.includes(E.short(c)))) bad2.push(`the closed heading doesn’t give the number and an example: ${t}`); if (!/Altiora covers \d+ courses/.test(m.innerText)) bad2.push('coverage not stated'); if (m.querySelector('.result').firstElementChild?.matches('details, .fine')) bad2.push('no consequence first'); if (m.querySelector('.trial [data-act=grade], .trial [data-act=points]')) bad2.push('asks for grades');
       const kind = f => c => ({ met: 'yes', looks: 'yes' }[E.tier(f(c))] ?? E.tier(f(c))); E.list.filter(c => kind(a)(c) !== kind(b)(c) && !both.includes(c.id)).forEach(c => bad2.push(`silent ${c.id}`));
-      if (i.length === 1 && o.length === 1 && !m.innerText.includes(`With ${i[0]}`)) bad2.push('sides not named');
       return bad2;
     }, [out, inn, want]);
     bad.push(...page.errors); await page.context().close(); return bad;
@@ -230,7 +232,8 @@ if (mine()) { // Moving about: Back names the screen before and returns to it, t
   await press('nav a[href="#shortlist"]'); await press('main .row a[href^="#course-"]'); is(`course from the shortlist ${await at()}`, /\|My shortlist\|Back to my shortlist$/.test(await at()));
   await press('nav a[href="#plan"]'); const week = () => page.evaluate(() => { location.hash = 'profile'; return new Promise(k => { setTimeout(() => { location.hash = 'plan'; setTimeout(() => k(document.querySelector('main').innerText), 60); }, 60); }); });
   is('a plan with a next step is not quiet', !/Nothing to do/.test(await week()));
-  await page.evaluate(() => AltioraState.addToShortlist('uk-engineering-birmingham')); is('with the nearest course saved, it stops offering nearer ones', /closer on Altiora/.test(await week()) && !/add one or two/.test(await week()));
+  await page.evaluate(() => AltioraState.addToShortlist('uk-engineering-birmingham')); is('with the nearest course here saved, only a course that matches is offered', /You meet the grades for Hong Kong Polytechnic Engineering/.test(await week()) && !/closer to your grades/.test(await week()));
+  await page.evaluate(() => AltioraState.addToShortlist('hk-engineering-polyu')); is('with a match saved, it stops', !/asks for more than|You meet the grades for/.test(await week()));
   await page.evaluate(() => AltioraState.setProfile({ predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } })); is('a quiet week is said when grades are met', /Nothing to do this week/.test(await week()) && !/asks for more/.test(await week()));
   bad.push(...page.errors); await page.context().close(); report(!bad.length, 'Back, the menu and a quiet week tell the truth', bad.join('; '));
 }
@@ -282,7 +285,8 @@ if (mine()) { // The button a student presses really saves their plan, old recor
   const page = await open('old', 'older'), want = await page.evaluate(() => AltioraState.exportBackup().data);
   const [file] = await Promise.all([page.waitForEvent('download', { timeout: 5000 }).catch(() => null), page.tap_('[data-act=export]')]);
   const got = file && JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
-  report(!!got && JSON.stringify(got.data) === JSON.stringify(want) && !page.errors.length, 'Download my plan saves the whole plan', file ? file.suggestedFilename() : 'nothing saved');
+  const inner = d => { const x = JSON.parse(d.altiora_state_v1); delete x.profile.likes; return JSON.stringify({ ...d, altiora_state_v1: x }); }, text = got?.data.altiora_state_v1 ?? '';   // the interests are the one addition
+  report(!!got && inner(got.data) === inner(want) && Array.isArray(JSON.parse(text).profile.likes) && got.checksum.value === crypto.createHash('sha256').update(text).digest('hex') && !page.errors.length, 'Download my plan saves the whole plan', file ? file.suggestedFilename() : 'nothing saved');
   await page.context().close();
 }
 if (mine()) { // One plan page: what to do now, then every date in order. An old link to the full journey opens it.
@@ -290,7 +294,7 @@ if (mine()) { // One plan page: what to do now, then every date in order. An old
   for (const w of ['y12b', 'y13', 'y13f', 'old', 'back']) {
     const page = await open(w, 'plan'), r = await page.evaluate(() => {
       const m = document.querySelector('main'), at = s => (m.querySelector(s) ? [...m.querySelectorAll('*')].indexOf(m.querySelector(s)) : null), P = Engine.position(), days = [...m.querySelectorAll('.year li')].length;
-      const soon = Engine.week(P).dates.filter(d => ![...m.querySelectorAll('.year li')].some(x => x.innerText.includes(d.title) || (/^Register/.test(d.title) && /Last day to register/.test(x.innerText)))).map(d => d.title);
+      const soon = Engine.week(P).dates.filter(d => ![...m.querySelectorAll('.year li')].some(x => x.innerText.includes(d.title) || (/^test/.test(d.kind) && x.innerText.includes(d.title.split(/\W/)[0]) && (d.kind === 'test' ? /\bsit\b/i : /registration closes|Register for/).test(x.innerText)))).map(d => d.title);
       return { view: document.body.dataset.view, tabs: m.querySelectorAll('.tabs').length, days, soon, first: [at('.focus'), at('.rows'), at('section h1')].filter(x => x != null).every(x => x < at('.year')) };
     });
     if (r.view !== 'plan' || r.tabs || !r.days || r.soon.length || !r.first) bad.push(`${w} ${JSON.stringify(r)}`);
@@ -337,8 +341,48 @@ if (mine()) { // What a student adds, they can take away, and get back.
   const later = await open('y13f', 'plan'); is('a future date of their own is not Done', await later.evaluate(() => [...document.querySelectorAll('.year li')].some(x => /Reply to Imperial/.test(x.innerText)))); bad.push(...later.errors); await later.context().close();
   bad.push(...page.errors); await page.context().close(); report(!bad.length, 'Own dates, tasks and experiences can be removed and restored', bad.join('; '));
 }
+if (mine()) { // Every admissions test date names its courses, on the plan and in the calendar, and never one whose own date has gone.
+  const bad = [], SETS = [['ESAT', ['uk-engineering-cambridge', 'uk-electrical-imperial'], 'Cambridge', 'Imperial'], ['TARA', ['uk-ppe-oxford', 'uk-cs-ucl'], 'Oxford', 'University College London'], ['LNAT', ['uk-law-oxford', 'uk-law-lse'], 'Oxford', 'LSE'], ['TMUA', ['uk-maths-cambridge', 'uk-maths-durham'], 'Cambridge', 'Durham (optional)'], ['UCAT', ['uk-medicine-oxford', 'uk-medicine-imperial'], 'Oxford and Imperial', ''], ['STEP', ['uk-maths-cambridge'], 'Cambridge', '']];
+  await Promise.all(SETS.map(async ([test, list, early, late]) => {
+    const page = await open('y13', 'shortlist');
+    await page.evaluate(l => { AltioraState.getShortlist().forEach(c => AltioraState.removeFromShortlist(c)); l.forEach(c => AltioraState.addToShortlist(c)); Engine.today = '2026-09-05'; location.hash = 'plan'; }, list); await page.waitForTimeout(150);
+    const [f] = await Promise.all([page.waitForEvent('download'), page.tap_('[data-act=calendar]')]), about = l => l.filter(x => new RegExp(`\\b${test}\\b`).test(x)), ics = about(fs.readFileSync(await f.path(), 'utf8').replace(/\r?\n /g, '').match(/^SUMMARY.*/gm).map(x => x.replace(/\\/g, ''))), plan = about((await page.text()).split('\n'));
+    for (const [where, l] of [['plan', plan], ['calendar', ics]]) { if (l.length < 2 || l.some(x => !/ for /.test(x)) || !l.some(x => x.includes(`for ${early}`)) || (late && !l.some(x => x.includes(`for ${late}`))) || l.some(x => late && x.includes(early) && x.includes(late))) bad.push(`${test} ${where}: ${l.join(' | ')}`); }
+    bad.push(...page.errors); await page.context().close();
+  }));
+  const page = await open('y13', 'plan'); await page.tap_('[data-id$="|no"]'); const l = (await page.text()).split('\n').filter(x => /ESAT/.test(x) && / for /.test(x)); if (l.length !== 2 || l.some(x => /Cambridge/.test(x))) bad.push(`missed: ${l.join(' | ')}`); await page.context().close();
+  report(!bad.length, 'Every admissions test date names its courses, and a missed one is not offered a later date', bad.join('; '));
+}
+if (mine()) { // The shortlist puts courses that match first, says so plainly when there are none, and claims nothing it hasn't compared.
+  const page = await open('y12b', 'shortlist'), d = await page.evaluate(() => {
+    const E = Engine, bad = []; let n = 0, none = 0;
+    for (const g of [['B', 'B', 'B'], ['A', 'A', 'B'], ['A', 'A', 'A'], ['A*', 'A', 'A'], ['C', 'C', 'C']]) for (const l of [['Mathematics', 'Further Mathematics', 'Physics'], ['Biology', 'Chemistry', 'Mathematics'], ['History', 'English Literature', 'Economics']]) {
+      AltioraState.setProfile({ qualificationSystem: 'UK_A_Level', subjects: l, predictedGrades: Object.fromEntries(l.map((x, i) => [x, g[i]])) });
+      for (const ids of [['uk-engineering-cambridge', 'uk-electrical-imperial'], ['uk-economics-lse'], ['uk-medicine-oxford', 'uk-law-oxford'], ['uk-engineering-cambridge', 'uk-economics-lse']]) {
+        const saved = ids.map(E.byId), c = E.closer(saved, []); if (!c) continue; n += 1;
+        for (const x of c.match) { const a = E.assess(E.byId(x.id)); if (a.grades.state !== 'meets' || E.tier(a) === 'not' || ids.includes(x.id)) bad.push(`${x.id} is no match`); if (!c.where.includes(E.byId(x.id).country) && !c.none.length) bad.push(`${x.id} abroad, unexplained`); }
+        for (const x of [...c.same, ...c.related]) if (E.assess(E.byId(x.id)).grades.state === 'meets') bad.push(`${x.id} match listed as higher`);
+        for (const k of c.none) { none += 1; const hit = E.list.find(y => !ids.includes(y.id) && c.where.includes(y.country) && (k === 'engineering' ? IDEAS.byId(IDEAS.home(y)).area === 'engineering' : IDEAS.home(y) === k) && E.assess(y).grades.state === 'meets' && E.assess(y).subjects.state !== 'missing'); if (hit) bad.push(`says none, but ${hit.id}`); }
+      }
+    }
+    return { bad, n, none };
+  });
+  report(!d.bad.length && d.none > 0, 'Courses that match the predicted grades come first, and “We found no” is true', `${d.n} shortlists, ${d.none} with none ${[...new Set(d.bad)].slice(0, 6).join('; ')}`);
+  await page.context().close();
+}
+if (mine()) { // Interests travel in the plan file. A file without them leaves this device's alone, and the live site's own reader accepts the new file.
+  const bad = [], is = (t, ok) => { if (!ok) bad.push(t); }, likes = p => p.evaluate(() => JSON.parse(localStorage.getItem('ideas') ?? '{}').liked ?? []), put = async (p, buffer) => { await p.setInputFiles('#planFile', { name: 'plan.json', mimeType: 'application/json', buffer }); await p.waitForTimeout(200); };
+  const from = await open('back', 'profile'), had = await likes(from), whole = p => p.evaluate(() => { const s = JSON.parse(localStorage.getItem('altiora_state_v1')); delete s.meta; delete s.profile.likes; return JSON.stringify(s); }), was = await whole(from);
+  const [f] = await Promise.all([from.waitForEvent('download'), from.tap_('[data-act=export]')]), file = fs.readFileSync(await f.path()), older = Buffer.from(await from.evaluate(() => JSON.stringify(AltioraState.exportBackup()))); await from.context().close();
+  is('the sample has interests', had.length > 0); is('version unchanged', JSON.parse(file).schemaVersion === JSON.parse(older).schemaVersion);
+  const to = await open('new', 'profile'); await put(to, file); is('interests restored', JSON.stringify(await likes(to)) === JSON.stringify(had)); is('everything else restored', await whole(to) === was);
+  await to.reload(); is('still there after a reload', JSON.stringify(await likes(to)) === JSON.stringify(had) && await whole(to) === was);
+  const [again] = await Promise.all([to.waitForEvent('download'), to.evaluate(() => { location.hash = 'profile'; }).then(() => to.tap_('[data-act=export]'))]); is('a second copy holds the same interests', JSON.stringify(JSON.parse(JSON.parse(fs.readFileSync(await again.path(), 'utf8')).data.altiora_state_v1).profile.likes) === JSON.stringify(had)); bad.push(...to.errors); await to.context().close();
+  const kept = await open('back', 'profile'); kept.on('dialog', x => x.accept()); await put(kept, older); is('a file without interests leaves them', JSON.stringify(await likes(kept)) === JSON.stringify(had)); await kept.context().close();
+  report(!bad.length, 'Interests travel in the plan file, and older files still open', bad.join('; '));
+}
 if (mine()) { // A downloaded plan opens again, on another device, from an older version too. A wrong file changes nothing.
-  const bad = [], is = (what, ok) => { if (!ok) bad.push(what); }, data = p => p.evaluate(() => JSON.stringify(AltioraState.exportBackup().data).replace(/\\"(first|last|prev)Visit\\":(\\"[^"]*\\"|null),?/g, ''));
+  const bad = [], is = (what, ok) => { if (!ok) bad.push(what); }, data = p => p.evaluate(() => JSON.stringify(AltioraState.exportBackup().data).replace(/,?\\"likes\\":\[[^\]]*\]/, '').replace(/\\"(first|last|prev)Visit\\":(\\"[^"]*\\"|null),?/g, ''));
   const from = await open('old', 'profile'), [file] = await Promise.all([from.waitForEvent('download'), from.tap_('[data-act=export]')]), at = { name: 'plan.json', mimeType: 'application/json', buffer: fs.readFileSync(await file.path()) }, want = await data(from); await from.context().close();
   const to = await open('new', 'profile'); await to.setInputFiles('#planFile', at); await to.waitForTimeout(150); is('same plan on an empty device', (await data(to)) === want); is('says so', /saved plan is open/.test(await to.locator('#said').innerText()));
   await to.setInputFiles('#planFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"not":"a plan"}') }); await to.waitForTimeout(100); is('wrong file refused', (await data(to)) === want && /Nothing has been changed/.test(await to.locator('#said').innerText())); bad.push(...to.errors); await to.context().close();
