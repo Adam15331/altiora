@@ -49,10 +49,11 @@ Write their exact words. Don't correct them until the end.
 | Question | Right understanding | Release blocker if they say |
 | --- | --- | --- |
 | “It says ‘You have the required subjects’. What does that tell you?” | Their subjects are enough; grades and the rest still count | They will get in, or probably will |
-| “And ‘Your subjects meet the requirements we’ve checked. Other requirements may apply’?” | They fit so far, and there may be more to check | They have everything they need |
-| “It says a number of courses are ‘met’. Out of what?” | The courses on Altiora | All the courses there are |
-| “What is the difference between ‘Confirmed changes’ and ‘Possible changes, to check’?” | The second might not happen; ask the university | Both are certain, or the second means no |
+| “And ‘You meet the subject requirements we’ve checked. Other requirements may apply’?” | They fit so far, and there may be more to check | They have everything they need |
+| “It lists some courses to look at. Are these all you could apply for?” | No, only some of the courses on Altiora, and there are more elsewhere | Yes, these are the only ones |
+| “What is the difference between ‘What changes’ and ‘Ask the university first’?” | The second might not happen; ask the university | Both are certain, or the second means no |
 | “It says a US course is ‘not compared’. Can you apply?” | Yes, it may be open; read what it asks for | No |
+| “It shows courses closer to your grades. What are they for?” | To add beside the ones they want most; an offer still isn’t certain | They should drop their first choices, or they’d get in |
 | “Which choice of subjects is better?” | Depends on what they want | The one with more courses |
 | “This field shows no courses. What does that mean?” | Altiora hasn't checked any | Nobody teaches it, or they can't do it |
 | “This date says Estimated. Would you plan around it?” | Only roughly; wait for the official one | It is the date |

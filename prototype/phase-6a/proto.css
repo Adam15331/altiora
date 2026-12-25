@@ -58,7 +58,6 @@ strong { color: var(--alt-forest); font-weight: 600; }
 .row__name { grid-row: span 2; color: var(--alt-forest); font-weight: 600; } .row__name > span { font-weight: 400; }
 .row__under { display: block; grid-column: 2; font-size: 1rem; } .row__go--count .row__name, .rows--art .row__name { grid-row: auto; } .row__go--count { grid-template-columns: 1fr auto; } .row__go--count > :last-child { text-align: right; }
 .rows--art { margin-top: 1.5rem; } .rows--art .row__go { align-items: start; grid-template-rows: auto 1fr; } .rows--art .row__go { grid-template-columns: 9rem 1fr; } .rows--art img { grid-row: span 2; width: 100%; height: auto; border-radius: .75rem; } .row__text { grid-column: 2; }
-.up { width: 48px; height: 48px; border: 0; background: none; color: var(--alt-body); font-size: 1.25rem; cursor: pointer; }
 .year small.tone--ok, .tone--ok { color: var(--alt-ok); } .tone--caution { color: var(--alt-caution); } .tone--stop { color: var(--alt-stop); font-weight: 600; }
 .art { width: 100%; height: auto; border-radius: var(--alt-radius); margin-bottom: 1.5rem; }
 .facts { margin: 1.25rem 0; } .facts > div { display: grid; grid-template-columns: 9rem 1fr; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--alt-line); } .facts dt { color: var(--alt-forest); font-weight: 600; } .facts dd { margin: 0; } .facts dd > span { display: block; }
@@ -141,3 +140,12 @@ strong { color: var(--alt-forest); font-weight: 600; }
 .h1--long + .two { margin-top: 1.5rem; }
 @media (min-width: 761px) { .trial { position: sticky; top: 1.5rem; align-self: start; } }
 .full summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--alt-forest); text-decoration: underline; text-underline-offset: 4px; } .full p { margin: 0 0 .5rem; } .full a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* A name that opens something is underlined, as every other link is. Save is a button, so it looks like one. */
+a.row__go .row__name { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--alt-outline); text-underline-offset: 4px; }
+a.row__go:hover .row__name { text-decoration-color: currentColor; }
+.row > .btn--text { min-height: 44px; padding: .375rem .875rem; border: 1px solid var(--alt-outline); font-size: 1rem; }
+.backto { margin: 0 0 .5rem; } .backto .link { font-weight: 400; }
+.acts--top { margin: 1rem 0 1.5rem; } .focus h1 { color: #fff; margin: 0 0 .75rem; font-size: clamp(1.75rem, 4vw, 2.5rem); } .focus + p { margin-top: 1.5rem; }
+#closer { scroll-margin-top: 1rem; } #closer:focus { outline: none; }
+@media (max-width: 760px) { .art { max-height: 9rem; object-fit: cover; margin-bottom: 1.25rem; } }

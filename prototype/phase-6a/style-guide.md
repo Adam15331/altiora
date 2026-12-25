@@ -12,18 +12,18 @@ For anyone writing a screen. The reader is 14 to 18, has never applied to a univ
 
 ## The words for subjects
 
-| What Altiora knows | On a course | In a count |
-| --- | --- | --- |
-| Confirmed, and the student has them | You have the required subjects | met |
-| Confirmed, none needed | No required subjects | met |
-| Meets everything found on the page for their qualification, and part of it isn’t confirmed | Your subjects meet the requirements we’ve checked. Other requirements may apply. | to check |
-| Takes the subjects named, but the rules for their qualification haven’t been read | You take the subjects it names. We haven’t checked its rules for A-levels. | to check |
-| None found, page not confirmed | We found no required subjects. Other requirements may apply. | to check |
-| The subject requirements haven’t been read | We haven’t confirmed whether it requires any subjects | to check |
-| A subject may be missing, not confirmed | You may need Chemistry | to check |
-| A level or rule Altiora can’t settle | Requires Mathematics: confirm which A-level maths course it accepts. The course page gives the question to ask: “Does A-level Mathematics meet your maths requirement, or do I also need Further Mathematics?” | to check |
-| Subjects never compared | Not compared with your subjects, then what the university says | not compared |
-| Confirmed, and one is missing | You’d need Chemistry | not met |
+| What Altiora knows | On a course |
+| --- | --- |
+| Confirmed, and the student has them | You have the required subjects |
+| Confirmed, none needed | No required subjects |
+| Meets everything found on the page for their qualification, and part of it isn’t confirmed | You meet the subject requirements we’ve checked. Other requirements may apply. |
+| Takes the subjects named, but the rules for their qualification haven’t been read | You take the subjects it names. We haven’t checked its rules for A-levels. |
+| None found, page not confirmed | We found no required subjects. Other requirements may apply. |
+| The subject requirements haven’t been read | We haven’t confirmed whether it requires any subjects |
+| A subject may be missing, not confirmed | You may need Chemistry |
+| A level or rule Altiora can’t settle | Requires Mathematics: confirm which A-level maths course it accepts. The course page gives the question to ask: “Does A-level Mathematics meet your maths requirement, or do I also need Further Mathematics?” |
+| Subjects never compared | Not compared with your subjects, then what the university says |
+| Confirmed, and one is missing | You’d need Chemistry |
 
 Green is confirmed. Red is a confirmed gap. Amber needs action. Unconfirmed is plain text, never green or red.
 
@@ -31,7 +31,7 @@ Green is confirmed. Red is a confirmed gap. Amber needs action. Unconfirmed is p
 
 | Topic | Say | Meaning |
 | --- | --- | --- |
-| Published grades | Asks for A\*AA. You’re predicted AAB, which doesn’t meet this | The university’s stated grades |
+| Published grades | Asks for A\*AA. You’re predicted AAB | The university’s stated grades |
 | Indicative grades | Guide grades: 38 points | A guide the university gives. Not a minimum or a promise |
 | No grades set | No set grades | It looks at the whole application |
 | Test | The test’s name, or “None listed”, “None found, but not confirmed”, “Not checked yet” | Never “none” when a page is unread |
@@ -48,7 +48,8 @@ Green is confirmed. Red is a confirmed gap. Amber needs action. Unconfirmed is p
 - *Rule, matching, checked here, sure, record, entry, cycle:* our words, not the student’s.
 - *Chance, likely, realistic, safe:* Altiora doesn’t know.
 - *Great, exciting, unlock, journey to success.*
-- A number of courses as a reason to choose a subject.
+- A number of courses as a reason to choose a subject. No screen where a student decides shows one.
+- The same warning on every row. Say it once under the list, and name the courses it is about.
 
 `check.mjs` opens every course page for seven kinds of student and fails if the words and the assessment disagree.
 

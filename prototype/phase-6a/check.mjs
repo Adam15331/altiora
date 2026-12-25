@@ -39,15 +39,16 @@ async function journey(name, id, view, steps, words) {
 }
 
 await Promise.all([
-  journey('First visit, knows subjects: fields, then courses by subject requirement', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['Fields that use your subjects', '67 met', 'to check', 'not compared', 'not met', 'This is about subjects only']),
-  journey('First visit, knows nothing: interests, then ideas in order', 'new', '', ['a[href="#deciding"]', '[data-id=he]', '[data-act=done-picking]'], ['Medicine', 'Nursing', 'You might not have thought of', 'All fields']),
+  journey('First visit, knows subjects: fields, then courses by subject requirement', 'new', '', ['a[href="#check"]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', '[data-id=Economics]', 'a[href="#answer"]'], ['Fields that use your subjects', 'Compare subjects', 'Subjects you don’t take', 'Courses to look at', 'You have the required subjects']),
+  journey('First visit, knows nothing: interests, then ideas in order', 'new', '', ['a[href="#deciding"]', '[data-id=he]', '[data-act=done-picking]'], ['Medicine', 'Nursing', 'You might not have thought of', 'Browse all fields']),
   journey('Undecided and back: the saved ideas, not the homepage', 'back', '', [], ['Ideas for you', 'Saved', 'Artificial intelligence']),
-  journey('Changing subjects: drop Further Maths', 'y12', 'shortlist', ['[data-act=try]', '[data-act=drop][data-id="Further Mathematics"]'], ['What changes if you drop Further Mathematics?', 'With Further Mathematics', 'Without Further Mathematics', 'Confirmed changes', 'Requires Further Mathematics', 'Possible changes, to check', 'A longer list doesn’t make one choice better', 'Ask your school']),
-  journey('Trying grades from the shortlist: three taps', 'y12b', 'shortlist', [['select[data-id=Mathematics]', 'A*'], ['select[data-id="Further Mathematics"]', 'A*'], ['select[data-id=Physics]', 'A*']], ['Before: Asks for A*A*A. You’re predicted BBB, which doesn’t meet this', 'You’re predicted A*A*A*', 'Your predicted grades are still BBB']),
-  journey('Nearer grades: same field and country only, said plainly', 'y12b', 'shortlist', [], ['Courses asking for grades closer to BBB', 'doesn’t mean an offer is more likely', 'Warwick']),
+  journey('Changing subjects: drop Further Maths', 'y12', 'answer', ['[data-act=try]', '[data-act=drop][data-id="Further Mathematics"]'], ['What changes if you drop Further Mathematics?', 'With Further Mathematics', 'Without Further Mathematics', 'Without Further Mathematics, you’d be missing a required subject for', 'What changes', 'Requires Further Mathematics', 'Ask the university first', 'Ask your school']),
+  journey('Trying grades from the shortlist: open it, then three taps', 'y12b', 'shortlist', ['.tryout summary', ['select[data-id=Mathematics]', 'A*'], ['select[data-id="Further Mathematics"]', 'A*'], ['select[data-id=Physics]', 'A*']], ['Before: Asks for A*A*A. You’re predicted BBB', 'You’re predicted A*A*A*', 'Your predicted grades are still BBB']),
+  journey('Ambitious shortlist: the plan leads to nearer courses, the same subject apart from other branches', 'y12b', '', ['[data-act=closer]'], ['Closer to BBB', 'Keep the courses you want most', 'doesn’t mean you’d get an offer', 'Other branches of engineering', 'Birmingham', 'General engineering at other universities', 'Warwick']),
   journey('Back after a missed test date: what passed, what is open', 'y13', '', ['[data-id$="|no"]'], ['Registration has closed', 'Cambridge Engineering', 'Still open', 'Imperial Electrical', '21 December 2026', 'Ask the university']),
-  journey('A quiet week Altiora can vouch for', 'y12b', '', [], ['Nothing to do this week', 'June to September 2027']),
-  journey('An empty plan is not called quiet', 'y10', 'plan', [], ['Your next steps will appear here', 'a saved course']),
+  journey('Every saved course asks for more: the week says so', 'y12b', '', [], ['Every course you’ve saved asks for more than BBB', 'Keep the ones you want most', 'June to September 2027']),
+  journey('An empty plan starts the student off', 'y10', 'plan', [], ['What could you study?', 'Explore my interests', 'Check my subjects']),
+  journey('A saved field with no course yet leads back to it', 'back', 'plan', [], ['Where could you study', 'Save a course you like']),
   journey('I know what I want: search, open, save, see it', 'y12b', 'courses', [['#q', 'mechanical'], '#found a[href="#field-mechanical"]', '[data-act=save]', 'nav a[href="#shortlist"]'], ['Mechanical Engineering', 'Cambridge Engineering']),
   journey('A regulated field with no courses here offers no substitute degree', 'y12b', 'field-dentistry', [], ['Altiora hasn’t checked any dentistry courses yet', 'Discover Uni', 'A related degree on its own isn’t enough', 'Usually after a first degree']),
   journey('A course link, with no profile, then back to that course', 'new', 'course-uk-economics-lse', ['[data-act=against]', '[data-id=UK_A_Level]', '[data-id=Mathematics]', '[data-id=Physics]', 'a[href="#answer"]'], ['LSE Economics']),
@@ -55,7 +56,7 @@ await Promise.all([
 
 { // Trying something never writes to the profile, and saving it can be undone.
   const page = await open('y12b', 'shortlist'), grades = () => page.evaluate(() => JSON.stringify(AltioraState.getProfile().predictedGrades)), was = await grades();
-  await page.tap_('select[data-id=Physics]', 'A');
+  await page.tap_('.tryout summary'); await page.tap_('select[data-id=Physics]', 'A');
   const during = await grades(); await page.tap_('[data-act=use]'); const after = await grades(); await page.tap_('[data-act=undo]');
   report(was === during && after !== was && (await grades()) === was, 'A trial leaves the profile alone, Save writes it, Undo restores it');
   await page.context().close();
@@ -125,16 +126,16 @@ await Promise.all([
   report(!d.bad.length, 'A change of subject lists every course that moves, on the right side', `${d.n} swaps ${d.bad.slice(0, 6).join('; ')}`);
   const g = await page.evaluate(() => {
     const E = Engine, bad = []; let n = 0;
-    for (const s of STUDENTS.filter(x => x.state)) { AltioraState.setProfile(JSON.parse(JSON.stringify(s.state.profile))); const l = (s.state.shortlist ?? []).map(E.byId).filter(Boolean), c = l.length ? E.closer(l, []) : null; if (!c) continue; for (const x of c.list) { n += 1; const y = E.byId(x.id); if (l.includes(y)) bad.push('already saved'); if (!l.some(z => z.country === y.country)) bad.push(`${x.id} country`); if (!l.some(z => IDEAS.home(z) === IDEAS.home(y))) bad.push(`${x.id} field`); if (E.tier(E.assess(y)) === 'not') bad.push(`${x.id} subjects not met`); } }
+    for (const s of STUDENTS.filter(x => x.state)) { AltioraState.setProfile(JSON.parse(JSON.stringify(s.state.profile))); const l = (s.state.shortlist ?? []).map(E.byId).filter(Boolean), c = l.length ? E.closer(l, []) : null; if (!c) continue; for (const x of [...c.same, ...c.related]) { n += 1; const y = E.byId(x.id); if (l.includes(y)) bad.push('already saved'); if (!l.some(z => z.country === y.country)) bad.push(`${x.id} country`); const h = l.map(z => IDEAS.byId(IDEAS.home(z))), i = IDEAS.byId(IDEAS.home(y)), own = h.some(z => z.id === i.id), kin = h.some(z => (z.area === 'engineering' ? i.area === 'engineering' : z.near.includes(i.id) || i.near.includes(z.id) || z.parent === i.id || i.parent === z.id)); if (c.same.includes(x) !== own || (!own && !kin)) bad.push(`${x.id} field`); if (E.A.standing(E.assess(y)).kind === 'missing') bad.push(`${x.id} missing`); if (x.assessment.grades.state === 'below' && x.assessment.grades.short.steps >= Math.max(...l.map(z => E.assess(z).grades.short?.steps ?? 0))) bad.push(`${x.id} no nearer`); if (E.tier(E.assess(y)) === 'not') bad.push(`${x.id} subjects not met`); } }
     const groups = E.fields().flatMap(x => x.all.map(c => c.id)), options = [...document.querySelectorAll('[data-act=f-field] option')].map(o => o.value).filter(Boolean).filter(o => !E.inField(E.list, o).length);
     return { bad, n, groups: groups.length === E.list.length && new Set(groups).size === groups.length && !options.length };
   });
-  report(!g.bad.length && g.n > 0, 'Nearer courses share a field and a country, and none is ruled out by subject', `${g.n} suggested ${g.bad.join(', ')}`);
+  report(!g.bad.length && g.n > 0, 'Nearer courses really are nearer, share a country, keep the same subject apart from related ones, and none is ruled out by subject', `${g.n} suggested ${g.bad.join(', ')}`);
   report(g.groups, 'Every course is in one group, and every field filter finds courses');
   await page.context().close();
 }
 { // A trial on the shortlist says exactly what the shortlist says once those grades are saved.
-  const page = await open('y12b', 'shortlist'), says = () => page.evaluate(() => [...document.querySelectorAll('.rows--list .tone')].map(x => x.textContent).join('|'));
+  const page = await open('y12b', 'shortlist'); await page.tap_('.tryout summary'); const says = () => page.evaluate(() => [...document.querySelectorAll('.rows--list .tone')].map(x => x.textContent).join('|'));
   for (const s of ['Mathematics', 'Further Mathematics', 'Physics']) await page.tap_(`select[data-id="${s}"]`, 'A');
   const trial = await says(); await page.tap_('[data-act=use]'); report(trial === (await says()) && trial.includes('AAA'), 'Tried grades and saved grades give the same answers', trial.slice(0, 90));
   await page.context().close();
@@ -171,7 +172,7 @@ await Promise.all([
         if (/undefined|NaN|\bnull\b|Not used in|matching yet|see the note/.test(t)) out.push(`${c.id} system words`);
         const items = E.records(c).find(r => r.category === 'admissionsTests')?.entry?.items?.length; if (items && !cell('Admissions test') && !/^No admissions test/.test(E.records(c).find(r => r.category === 'admissionsTests').entry.items[0])) out.push(`${c.id} test left out`);
         if (!l.length) continue;
-        const a = E.assess(c), tier = E.tier(a), says = { met: /^(You have the required subjects|No required subjects)$/, looks: /^(Your subjects meet the requirements we’ve checked|You take the subjects it names|We found no required subjects|We haven’t confirmed whether it requires any subjects)\.?$/, not: /^You’d need / }, w = E.A.standing(a).why;
+        const a = E.assess(c), tier = E.tier(a), says = { met: /^(You have the required subjects|No required subjects)$/, looks: /^(You meet the subject requirements we’ve checked|You take the subjects it names|We found no required subjects|We haven’t confirmed whether it requires any subjects)\.?$/, not: /^You’d need / }, w = E.A.standing(a).why;
         for (const [k, re] of Object.entries(says)) if (re.test(line) !== (tier === k)) out.push(`${c.id} ${tier}: ${line}`);
         if (w === 'maybe' && !/^You may need /.test(line)) out.push(`${c.id} maybe: ${line}`);
         if (['unread', 'unknown'].includes(w) && !/^(Not compared with your subjects|See what it says|Subject requirements not checked yet)/.test(line)) out.push(`${c.id} ${w}: ${line}`);
@@ -202,11 +203,12 @@ await Promise.all([
       const E = Engine, me = AltioraState.getProfile(), then = { ...me, subjects: [...me.subjects.filter(s => !o.includes(s)), ...i] }, a = E.assessor(me), b = E.assessor(then), bad2 = [], m = document.querySelector('main');
       const under = h => { const l = []; let x = [...m.querySelectorAll('h2')].find(y => y.textContent === h)?.nextElementSibling; for (; x && x.tagName !== 'H2'; x = x.nextElementSibling) if (x.tagName === 'DETAILS') l.push([x.querySelector('summary').textContent, [...x.querySelectorAll('a')].map(y => E.byId(y.getAttribute('href').slice(8)))]); return l; };
       if (m.querySelector('h1').textContent !== q) bad2.push(m.querySelector('h1').textContent);
-      const sure = under('Confirmed changes'), maybe = under('Possible changes, to check');
-      for (const [t, l] of sure) for (const c of l) if (/missing/.test(t) ? E.tier(b(c)) !== 'not' : /have all/.test(t) ? E.tier(b(c)) !== 'met' : false) bad2.push(`${t} ${c.id}`);
+      const sure = under('What changes'), maybe = under('Ask the university first');
+      for (const [t, l] of sure) for (const c of l) if (/missing/.test(t) ? E.tier(b(c)) !== 'not' : /you’d now have/.test(t) ? E.tier(b(c)) !== 'met' : false) bad2.push(`${t} ${c.id}`);
       for (const [t, l] of maybe) for (const c of l) if (['met', 'not'].includes(E.tier(b(c)))) bad2.push(`${t} ${c.id}`);
       const both = [...sure, ...maybe].flatMap(x => x[1].map(c => c.id)); if (new Set(both).size !== both.length) bad2.push('a course is listed twice');
       if (!both.length) bad2.push('nothing listed');
+      const lead = m.querySelector('.lead').textContent; if (/no difference/.test(lead) || ![...o, ...i].some(x => lead.includes(x))) bad2.push(`lead: ${lead}`);
       const kind = f => c => ({ met: 'yes', looks: 'yes' }[E.tier(f(c))] ?? E.tier(f(c))); E.list.filter(c => kind(a)(c) !== kind(b)(c) && !both.includes(c.id)).forEach(c => bad2.push(`silent ${c.id}`));
       if (i.length === 1 && o.length === 1 && !m.innerText.includes(`With ${i[0]}`)) bad2.push('sides not named');
       return bad2;
@@ -215,12 +217,29 @@ await Promise.all([
   }));
   report(!all.flat().length, 'Compare subjects names the subjects and keeps confirmed changes apart from possible ones', `${swaps.length} changes ${all.flat().slice(0, 6).join('; ')}`);
 }
+{ // Moving about: Back names the screen before and returns to it, the menu shows the part the student came from, and a week is quiet only when nothing is left to do.
+  const bad = [], page = await open('y12b', 'answer'), is = (what, ok) => { if (!ok) bad.push(what); }, at = () => page.evaluate(() => [location.hash.slice(1), document.querySelector('#bar nav [aria-current]')?.textContent, document.querySelector('.backto')?.textContent ?? ''].join('|'));
+  const press = async sel => { await page.locator(sel).first().click(); await page.waitForTimeout(120); };
+  await press('main a[href^="#field-"]'); is(`field from subjects ${await at()}`, /^field-.*\|Explore\|Back to subjects$/.test(await at()));
+  await press('main .row a[href^="#course-"]'); is(`course from a field ${await at()}`, /^course-.*\|Explore\|Back to .+/.test(await at()));
+  await press('.backto a'); await press('.backto a'); is(`back twice ${await at()}`, (await at()) === 'answer|Explore|');
+  await press('nav a[href="#shortlist"]'); await press('main .row a[href^="#course-"]'); is(`course from the shortlist ${await at()}`, /\|My shortlist\|Back to my shortlist$/.test(await at()));
+  await press('nav a[href="#plan"]'); const week = () => page.evaluate(() => { location.hash = 'profile'; return new Promise(k => { setTimeout(() => { location.hash = 'plan'; setTimeout(() => k(document.querySelector('main').innerText), 60); }, 60); }); });
+  is('a plan with a next step is not quiet', !/Nothing to do/.test(await week()));
+  await page.evaluate(() => AltioraState.addToShortlist('uk-engineering-birmingham')); is('with the nearest course saved, it stops offering nearer ones', /closer on Altiora/.test(await week()) && !/add one or two/.test(await week()));
+  await page.evaluate(() => AltioraState.setProfile({ predictedGrades: { Mathematics: 'A*', 'Further Mathematics': 'A*', Physics: 'A*' } })); is('a quiet week is said when grades are met', /Nothing to do this week/.test(await week()) && !/asks for more/.test(await week()));
+  bad.push(...page.errors); await page.context().close(); report(!bad.length, 'Back, the menu and a quiet week tell the truth', bad.join('; '));
+}
+{ // Numbers of courses are not advice: none on the screens where a student decides.
+  const bad = []; for (const w of ['y11', 'y12b', 'y13']) { const page = await open(w, 'answer'); for (const v of ['answer', 'whatif', 'field-mechanical', 'field-psychology', 'shortlist', 'deciding']) { const t = await page.evaluate(h => { location.hash = h; return new Promise(k => { setTimeout(() => k(document.querySelector('main').innerText), 60); }); }, v); if (/\d+ (met|to check|not met|not compared|courses?)\b/.test(t)) bad.push(`${w} ${v}: ${t.match(/\d+ (met|to check|not met|not compared|courses?)\b/)[0]}`); } await page.context().close(); }
+  report(!bad.length, 'No screen where a student decides leads with a count of courses', bad.join('; '));
+}
 { // Further Mathematics is never left without Mathematics: in the picker, when dropping, when putting back and when adding.
   const bad = [], page = await open('y12b', 'shortlist'), title = () => page.evaluate(() => document.querySelector('main h1').textContent), text = () => page.evaluate(() => document.querySelector('main').innerText), is = (what, ok) => { if (!ok) bad.push(what); };
   const own = () => page.evaluate(() => AltioraState.getProfile().subjects.join()), was = await own(), tap = (act, id) => page.tap_(`[data-act=${act}][data-id="${id}"]`);
   await page.evaluate(() => { location.hash = 'whatif'; }); await page.waitForTimeout(60); await tap('drop', 'Mathematics');
   is('dropping Mathematics', await title() === 'What changes if you drop Mathematics and Further Mathematics?'); is('saved courses change', !/No change for[^.]*(Cambridge|Imperial)/.test(await text()));
-  await tap('keep', 'Further Mathematics'); is('putting both back is no change', await title() === 'What if you changed a subject?');
+  await tap('keep', 'Further Mathematics'); is('putting both back is no change', await title() === 'Which subjects are you deciding between?');
   await tap('drop', 'Mathematics'); await tap('keep', 'Mathematics'); is('Mathematics can come back alone', await title() === 'What changes if you drop Further Mathematics?'); is('nothing is saved', await own() === was);
   bad.push(...page.errors); await page.context().close();
   const add = await open('y11', 'whatif'); await add.tap_('[data-act=drop][data-id="Mathematics"]'); await add.tap_('[data-act=add]', 'Further Mathematics'); is('adding brings Mathematics', await add.evaluate(() => document.querySelector('main h1').textContent) === 'What changes if you add Further Mathematics?'); bad.push(...add.errors); await add.context().close();

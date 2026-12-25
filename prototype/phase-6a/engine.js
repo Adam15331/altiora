@@ -84,13 +84,17 @@ const Engine = (() => {
 
   /* ─── The shortlist ─── */
   const saved = () => S.getShortlist().map(byId).filter(Boolean);
-  // Other courses whose published grades are nearer the student's: the same field, or one they saved, in a country already on their list.
+  /* Other courses whose published grades are nearer the student's, in a country already on their list: the same subjects, and
+   * apart from them, related ones. For engineering that is every other branch. Elsewhere it is the fields ideas.js links.
+   * alternatives() in the live site's course-assessment.js still decides which are nearer and leaves out any missing a subject. */
   function closer(l, fieldsKept = []) {
-    const target = l.find(c => assess(c).grades.state === 'below');
+    const low = l.filter(c => assess(c).grades.state === 'below'), target = low[0];
     if (!target || !S.getProfile().predictedGrades) return null;
-    const ids = new Set(l.map(c => c.id)), where = new Set(l.map(c => c.country)), same = new Set([IDEAS.home(target), ...l.map(IDEAS.home), ...fieldsKept]);
-    const from = list.filter(c => !ids.has(c.id) && where.has(c.country) && same.has(IDEAS.home(c)));
-    return { target, ...A.alternatives({ target: wrap(target), courses: from.map(c => wrap(c)) }) };
+    const ids = new Set(l.map(c => c.id)), where = new Set(l.map(c => c.country)), same = new Set([...low.map(IDEAS.home), ...fieldsKept]), homes = [...new Set(low.map(IDEAS.home))].map(IDEAS.byId);
+    const linked = i => homes.some(h => (h.area === 'engineering' ? i.area === 'engineering' : h.near.includes(i.id) || i.near.includes(h.id) || i.parent === h.id || h.parent === i.id));
+    const from = list.filter(c => !ids.has(c.id) && where.has(c.country)), steps = x => x.assessment.grades.short?.steps ?? 0;
+    const pick = (test, max) => A.alternatives({ target: wrap(target), courses: from.filter(test).map(c => wrap(c)), max: 30 }).list.sort((a, b) => steps(a) - steps(b)).slice(0, max);
+    return { target, same: pick(c => same.has(IDEAS.home(c)), 2), related: pick(c => !same.has(IDEAS.home(c)) && linked(IDEAS.byId(IDEAS.home(c))), 3), branch: homes.every(h => h.area === 'engineering') };
   }
 
   /* ─── Where the student is: lifecycle.js, deadlines.js and counsel.js ─── */
