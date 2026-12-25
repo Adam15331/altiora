@@ -105,7 +105,7 @@ const AltioraState = (() => {
   const MAX_TEST_PLANS = 20;
   const MAX_DEADLINES = 100;
   // The kinds of plan step: kinds only older plans have, 'suggested' for a step
-  // accepted from a proposal (proposals.js), 'own' for the student's own, and
+  // a student accepted before Phase 6, 'own' for the student's own, and
   // counsel.js GUIDES (tests keep those in step).
   const PLAN_TYPES = ['grades', 'subjects', 'test', 'deadline', 'project', 'deadline-check', 'suggested',
     'agenda', 'meeting', 'practice', 'log-grade', 'fix-concepts', 'fix-application', 'fix-timing', 'fix-technique', 'error-pattern',
@@ -142,7 +142,7 @@ const AltioraState = (() => {
   const MAX_REVIEWS = 60;
   const MINUTES_MAX = 2400;   // 40 hours a week
   const PLAN_TEXT_MAX = 400;
-  const MAX_PLAN_ITEMS = 300;
+  const MAX_PLAN_ITEMS = 600;   // kept steps, finished and retired ones included. It was 300: an older plan can arrive full and still take new steps
   const _TEST_IDS = new Set(TESTS.map(t => t.id));
   const _TEST_STATUS_IDS = new Set(TEST_STATUSES.map(t => t.id));
   const _TAG_IDS = new Set(TARGET_TAGS.map(t => t.id));
@@ -170,7 +170,7 @@ const AltioraState = (() => {
   // RECOVERY_KEY holds the save exactly as it was before the version 6 step.
   const RECOVERY_KEY = 'altiora_before_v6';
   const OWNED_KEYS = [STORAGE_KEY, RECOVERY_KEY];
-  // The one sessionStorage entry the site sets (strengths-param.js): "open the strengths view on the next load".
+  // The one sessionStorage entry the site used to set; erasePlan() still clears it.
   const SESSION_MARKER = 'openStrengthsMode';
   // Set by erasePlan(): nothing is written back to storage between the wipe and the page reload.
   let _erased = false;
@@ -190,7 +190,8 @@ const AltioraState = (() => {
         subjects:            [],      // subject tag strings
         predictedGrades:     null,    // letter systems: {subject → grade} map · IB: points string · AP: {subject → '1'-'5'} map (legacy single letter is discarded, never converted)
         interests:           [],      // category strings
-        candidateFields:     [],      // category ids the student is considering (max 3, order = priority)
+        likes:               null,    // the interests picked (ids in data/fields.js). null: never asked, so main.js still has to carry fields over from `interests`
+        candidateFields:     [],      // the fields the student saved (ids in data/fields.js), in their order
         achievements:        [],      // the student's STORY BANK: entries with reflections + optional field tags — see addAchievement()
         applicationTasks:    {},      // Applying checklist: { taskId: true } for completed tasks — see setApplicationTask()
         interviewPractice:   {},      // Interview practice: { promptKey: true } for prompts marked practised — see setInterviewPractised()
@@ -323,6 +324,7 @@ const AltioraState = (() => {
     ['subjects', 'interests', 'candidateFields'].forEach(k => {
       profile[k] = Array.isArray(profile[k]) ? profile[k].filter(x => typeof x === 'string') : [];
     });
+    profile.likes = Array.isArray(profile.likes) ? profile.likes.filter(x => typeof x === 'string') : null;
     if (!KNOWN_STAGES.includes(profile.stage)) profile.stage = null;
     if (!KNOWN_SYSTEMS.includes(profile.qualificationSystem)) profile.qualificationSystem = null;
     if (typeof profile.yearGroup !== 'string') profile.yearGroup = null;
@@ -789,6 +791,7 @@ const AltioraState = (() => {
       predictedGrades:       v => typeof v === 'string' || (isObj(v) && Object.values(v).every(x => typeof x === 'string')),
       interests:             isStrArr,
       candidateFields:       isStrArr,
+      likes:                 isStrArr,
       achievements:          v => Array.isArray(v) && v.every(isObj),
       applicationTasks:      isObj,
       interviewPractice:     isObj,
@@ -891,6 +894,7 @@ const AltioraState = (() => {
       grades: typeof grades === 'string' ? (grades ? 1 : 0)
         : (grades && typeof grades === 'object' ? Object.values(grades).filter(Boolean).length : 0),
       fields: p.candidateFields.length,
+      likes: (p.likes ?? []).length,
       shortlist: s.shortlist.length,
       shortlistIds: s.shortlist.slice(),   // the ids themselves, so the caller can tell courses from retired ones
       story: p.achievements.length,
@@ -962,7 +966,7 @@ const AltioraState = (() => {
   // a stray field can't pollute the shape.
   function setProfile(partial) {
     if (!partial || typeof partial !== 'object') return;
-    const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'candidateFields',
+    const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'likes', 'candidateFields',
                      'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks', 'visitReason', 'arrivedFrom'];
     const prevSystem = _state.profile.qualificationSystem, before = _state.profile.predictedGrades;
     allowed.forEach(key => {
@@ -1299,7 +1303,9 @@ const AltioraState = (() => {
     const apps = _state.journey.applications;
     for (const id of ids) {
       if (!_state.shortlist.includes(id)) continue;
-      const a = _cleanApplication({ ...(apps[id] ?? {}), ...patch });
+      // An answer belongs to an application that was sent. Saying it wasn't sent takes the answer away too.
+      const unsent = 'status' in patch && patch.status !== 'submitted' ? { decision: '', decidedOn: '', reply: '' } : {};
+      const a = _cleanApplication({ ...(apps[id] ?? {}), ...unsent, ...patch });
       if (a) apps[id] = a; else delete apps[id];
       // One place can be accepted: the rest are no longer accepted.
       if (patch.reply === 'accepted') for (const k of Object.keys(apps)) if (k !== id && apps[k].reply === 'accepted') apps[k].reply = 'declined';
@@ -1359,8 +1365,7 @@ const AltioraState = (() => {
   function getReview() { return _clone(_state.review); }
 
   /* ─── Accepted suggestions ────────────────────────────────────
-   * Store the result of the changes a student accepted (proposals.js
-   * applyAccepted), in one write. These five parts are the only ones a
+   * Store the result of changes a student accepted, in one write. These five parts are the only ones a
    * proposal can reach: any other key is ignored. All or nothing: if
    * cleaning would drop or cut any entry, nothing is stored.
    * ───────────────────────────────────────────────────────────── */
@@ -1412,26 +1417,18 @@ const AltioraState = (() => {
   }
 
   /* ─── Candidate fields ────────────────────────────────────────
-   * The durable output of the exploring stage: up to MAX_CANDIDATE_FIELDS
-   * course-category ids the student is considering, in priority order.
-   * The Subject Planner optimises subject combinations across this set.
+   * The fields a student has saved (data/fields.js ids), newest last. No limit.
    * ───────────────────────────────────────────────────────────── */
-  const MAX_CANDIDATE_FIELDS = 3;
-
   function getCandidateFields() {
     const cf = _state.profile.candidateFields;
     return Array.isArray(cf) ? cf.slice() : [];
   }
 
-  // Returns true when the field is in the set after the call (added now or
-  // already present); false when the cap prevented adding — callers use the
-  // false case to show a gentle "up to 3" message.
   function addCandidateField(categoryId) {
     if (typeof categoryId !== 'string' || !categoryId) return false;
     if (!Array.isArray(_state.profile.candidateFields)) _state.profile.candidateFields = [];
     const cf = _state.profile.candidateFields;
     if (cf.includes(categoryId)) return true;
-    if (cf.length >= MAX_CANDIDATE_FIELDS) return false;
     cf.push(categoryId);
     _commit();
     return true;
@@ -1628,18 +1625,32 @@ const AltioraState = (() => {
     if (typeof courseId !== 'string' || !courseId) return;
     if (!_state.shortlist.includes(courseId)) {
       _state.shortlist.push(courseId);
+      delete _state.journey.applications[courseId];   // saving a course says nothing about applying to it, whatever an earlier save of it held
       _commit();
     }
   }
 
   function removeFromShortlist(courseId) {
     const i = _state.shortlist.indexOf(courseId);
-    if (i !== -1) {
-      _state.shortlist.splice(i, 1);
-      delete _state.targetTags[courseId];
-      delete _state.targetEntry[courseId];
-      _commit();
-    }
+    if (i === -1) return null;
+    const apps = _state.journey.applications, was = _clone({ id: courseId, at: i, tag: _state.targetTags[courseId] ?? null, entry: _state.targetEntry[courseId] ?? null, application: apps[courseId] ?? null });
+    _state.shortlist.splice(i, 1);
+    delete _state.targetTags[courseId];
+    delete _state.targetEntry[courseId];
+    delete apps[courseId];
+    _commit();
+    return was;
+  }
+  /** Undo a removal: the course goes back to its place with its label, entry year and application, from what removeFromShortlist() returned. */
+  function restoreToShortlist(was) {
+    if (!was || _state.shortlist.includes(was.id)) return false;
+    _state.shortlist.splice(was.at, 0, was.id);
+    if (was.tag) _state.targetTags[was.id] = was.tag;
+    if (was.entry) _state.targetEntry[was.id] = was.entry;
+    const a = _cleanApplication(was.application);
+    if (a) _state.journey.applications[was.id] = a;
+    _commit();
+    return true;
   }
 
   // Remove several course ids from the saved plan in one change: the
@@ -1711,7 +1722,6 @@ const AltioraState = (() => {
     getCandidateFields,
     addCandidateField,
     removeCandidateField,
-    MAX_CANDIDATE_FIELDS,
     getApplicationTasks,
     isApplicationTaskDone,
     setApplicationTask,
@@ -1726,6 +1736,7 @@ const AltioraState = (() => {
     ACHIEVEMENT_TYPES,
     addToShortlist,
     removeFromShortlist,
+    restoreToShortlist,
     removeCourseIds,
     isInShortlist,
     // Targets: the shortlist's order and the student's own labels.

@@ -145,19 +145,17 @@ test('notes are kept verbatim and cut at the limit', () => {
   assert.equal(S.getProfile().notes, '');
 });
 
-test('the grade scales match main.js, and the IB total stays 24–45', () => {
+test('the grade scales are the ones the comparison uses, and the IB total stays 24–45', () => {
   const { S } = loadState();
-  const main = read('main.js');
-  const block = /const GRADE_SCALES = \{([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
+  /** @type {any} */ const Scales = createRequire(import.meta.url)('../grade-scales.js');
+  // Every letter or number a student can pick is one the comparison can place, best first.
   for (const sys of ['UK_A_Level', 'SG_A_Level', 'HK_DSE', 'US_AP']) {
-    const m = new RegExp(`${sys}:\\s*\\[([^\\]]*)\\]`).exec(block);
-    assert.ok(m, sys);
-    const list = [...(m?.[1] ?? '').matchAll(/'([^']+)'/g)].map(x => x[1]);
-    assert.deepEqual(plain(S.GRADE_SCALES[sys]), list, sys);
+    const list = plain(S.GRADE_SCALES[sys]);
+    assert.ok(list.length >= 5, sys);
+    for (const g of list) assert.ok(Scales.rank(sys, g) != null && !Number.isNaN(Scales.rank(sys, g)), `${sys} ${g}`);
   }
   assert.equal(S.IB_TOTAL_MIN, 24);
   assert.equal(S.IB_TOTAL_MAX, 45);
-  assert.match(main, /n >= 24 && n <= 45/);
 });
 
 /* ─── Targets ────────────────────────────────────────────────── */
@@ -458,8 +456,8 @@ test('a target shows no verdict when a row that decides it is not verified', () 
 test('one assessment for every page: no page judges a course from subjects alone, or states a chance', () => {
   const main = read('main.js');
   // course-assessment.js is called from one place, and the labels it replaced are gone.
-  assert.equal((['main.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js', 'counsel.js'].map(read).join('').match(/AltioraAssessment\.assess\(/g) ?? []).length, 1);
-  for (const f of ['main.js', 'app.html', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js']) assert.doesNotMatch(read(f), /label: ?'(Strong match|Possible|Out of reach|Grades a stretch)'|strong matches|out of reach/i, f);
+  assert.equal((['main.js', 'tools.js', 'advisor.js', 'counsel.js'].map(read).join('').match(/(?:AltioraAssessment|\bA)\.assess\(/g) ?? []).length, 1);
+  for (const f of ['main.js', 'app.html', 'tools.js', 'advisor.js']) assert.doesNotMatch(read(f), /label: ?'(Strong match|Possible|Out of reach|Grades a stretch)'|strong matches|out of reach/i, f);
   // The engine it replaced is gone, from every script the site loads.
   for (const f of fs.readdirSync(ROOT).filter(x => x.endsWith('.js'))) assert.doesNotMatch(read(f), /\b(checkStatusFor|shortlistVerdictRaw|compareGradeToStudent|compareProfileToOffer|gradeGapInfo|apRequirementMet|function classify)\b/, f);
   // No likelihood wording in what the student reads.

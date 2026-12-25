@@ -250,7 +250,7 @@ body:has(.alt-ask:not(.hidden)) .alt-foot > p:not(.footer-meta) { display: none;
   .alt-stat .alt-meta { width: 100%; margin: 0; }
 }
 
-/* ─── Explore and Universities (discover.js) ─── */
+/* ─── Explore and Universities ─── */
 .alt-wide { width: 100%; max-width: var(--alt-content); margin: 0 auto; padding: 4px 0 48px; color: var(--alt-forest); font-family: var(--alt-reading); }
 .alt-wide .alt-heading { font-size: clamp(2.2rem, 4.4vw, 3.6rem); }
 .alt-top { margin-bottom: 24px; }

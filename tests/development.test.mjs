@@ -16,14 +16,13 @@ const require = createRequire(import.meta.url), ROOT = path.join(path.dirname(fi
 /** @type {any} */ const Activities = require('../activities.js');
 /** @type {any} */ const Projects = require('../projects.js');
 /** @type {any} */ const Outcomes = require('../outcomes.js');
-/** @type {any} */ const Opps = require('../data/opportunities.js');
 /** @type {any} */ const Sittings = require('../data/deadlines/sat-act.js');
 const State = (store = new Map()) => { const localStorage = { getItem: (/** @type {string} */ k) => store.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => store.set(k, v), removeItem: (/** @type {string} */ k) => store.delete(k) };
   return vm.runInNewContext(`${fs.readFileSync(path.join(ROOT, 'state.js'), 'utf8')}\n;AltioraState`, { window: { localStorage }, localStorage, structuredClone, console }); };
 
 const TODAY = '2026-12-22', AL = ['A*', 'A', 'B', 'C', 'D', 'E'];
 /** @param {any} [o] @returns {any} */
-const student = ({ profile = {}, ...o } = {}) => ({ today: TODAY, years: 1, entryYear: 2028, cycleEntryYear: 2027, targets: [], fields: [], scale: AL, items: [], availability: { minutes: 180, blocks: [] }, sittings: Sittings, opportunities: Opps.RECORDS, ...o,
+const student = ({ profile = {}, ...o } = {}) => ({ today: TODAY, years: 1, entryYear: 2028, cycleEntryYear: 2027, targets: [], fields: [], scale: AL, items: [], availability: { minutes: 180, blocks: [] }, sittings: Sittings, ...o,
   profile: { qualificationSystem: 'UK_A_Level', subjects: ['Maths', 'Physics'], predictedGrades: { Maths: 'B', Physics: 'B' }, gradeLog: [], attempts: [], testPlans: [], projects: [], stories: 0, ...profile } });
 let n = 0;
 /** @param {any} o @returns {any} */
@@ -241,15 +240,6 @@ test('what a student sets aside or has finished isn’t suggested again', () => 
   const aside = { ...done(first.tasks[0], '2026-11-20'), done: false, status: 'dismissed' };
   const second = card(student({ fields: ['cs'], items: [liked, aside] }), 'start:');
   assert.notEqual(second.key, first.key);
-});
-test('discovery: lasting pages, no dates or promises, and something for every field', () => {
-  for (const f of Object.keys(Activities.FIELDS)) assert.ok(Opps.forField(f).length >= 2, f);
-  for (const o of Opps.RECORDS) {
-    assert.ok(o.url.startsWith('https://') && o.checked && Opps.KINDS[o.kind], o.id);
-    assert.ok(o.fields.every((/** @type {string} */ f) => Activities.FIELDS[f]), o.id);
-    assert.doesNotMatch(`${o.what} ${o.who ?? ''}`, /\b20\d\d\b|deadline|£|\$/, o.id);
-    assert.doesNotMatch(o.what, CLAIMS);
-  }
 });
 test('version 7 saves load, and a project keeps everything through a save', () => {
   const store = new Map([['altiora_state_v1', JSON.stringify({ schemaVersion: 7, profile: { projects: [{ id: 'old', title: 'Old', field: 'cs', stage: 'feedback', feedback: 'Hard to read', startedOn: '2026-01-01' }], testPlans: [{ id: 't', test: 'SAT', status: 'planned', targetDate: '' }] } })]]);

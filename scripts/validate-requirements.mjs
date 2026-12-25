@@ -60,14 +60,6 @@ for (const f of deadlineFiles) {
 }
 const sittings = createRequire(import.meta.url)(path.join(ROOT, 'data/deadlines/sat-act.js'));
 problems.push(...validateSittings(sittings, { officialHosts, today: todayIso }));
-// Places to look (competitions, lectures, real research): a page and a check date each, and nothing that goes out of date.
-for (const o of createRequire(import.meta.url)(path.join(ROOT, 'data/opportunities.js')).RECORDS) {
-  const bad = (/** @type {string} */ message) => problems.push({ level: 'error', where: `data/opportunities.js ${o.id}`, message });
-  if (!/^https:\/\/\S+$/.test(o.url)) bad('needs an https link to the page of whoever runs it');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(o.checked) || o.checked > todayIso) bad('needs the day its page was checked, not in the future');
-  if (!o.fields?.length || !o.what) bad('needs its subjects and what it is');
-  if (/\b20\d\d\b|deadline|closes|£|\$/i.test(`${o.what} ${o.who ?? ''}`)) bad('holds a date, a price or a deadline, which would go out of date: leave it to the linked page');
-}
 if (!deadlineFiles.some(f => appHtml.includes(`src="data/deadlines/${f}`))) {
   problems.push({ level: 'error', where: 'app.html', message: 'does not load an official dates file from data/deadlines/' });
 }

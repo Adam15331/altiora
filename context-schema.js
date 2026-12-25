@@ -2,17 +2,14 @@
 /* ═══════════════════════════════════════════════════════════════
  * Altiora — context-schema.js
  *
- * The two open file formats, as JSON Schema (draft 2020-12), and a small
- * validator for them:
+ * The open file format of a shared copy, as JSON Schema (draft 2020-12), and a small
+ * validator for it:
  *   CONTEXT   "altiora-context":  a read-only copy of what a student chose to
  *             share (shared-context.js builds it)
- *   PROPOSAL  "altiora-proposal": changes someone suggests to the student's
- *             own plan (proposals.js reads it)
- * They name no assistant, company or product: anything that reads and writes
- * JSON can use them. Documented in docs/context-schema.md.
+ * It names no assistant, company or product: anything that reads JSON can use it. Documented in docs/context-schema.md.
  *
  * This file is the source. `node scripts/build-schemas.mjs` writes
- * schemas/*.json and the field tables in the docs from it.
+ * schemas/*.json and the field table in the docs from it.
  *
  * Extra keywords, for people and tools to read (they validate nothing):
  *   x-sensitive  true on personal information about the student
@@ -23,7 +20,9 @@
  * never changes: a new version is a new file.
  *   1.1 adds "journey" (phase, objectives, milestones, next check-in) and
  *       "progress" (what was finished and what came of it, applications, open
- *       questions). "priorities" are now the same suggestions Home shows.
+ *       questions). "priorities" are now the same suggestions My plan shows.
+ *   2.0 drops "proposals": suggested changes can no longer be sent back. The earlier files, altiora-proposal-1.0.json
+ *       included, are still served as they were.
  *
  * validate() supports only the keywords used here, and throws on any other,
  * so a schema can never be half-checked. It never runs text as code (the Content
@@ -34,11 +33,11 @@
  * ═══════════════════════════════════════════════════════════════ */
 
 (function (/** @type {any} */ root) {
-  const VERSION = '1.1';            // the shared context
-  const PROPOSAL_VERSION = '1.0';   // suggestions: unchanged
+  const VERSION = '2.0';
   const BASE = 'https://usealtiora.com/schemas/';
   const CONTEXT_URL = `${BASE}altiora-context-${VERSION}.json`;
-  const PROPOSAL_URL = `${BASE}altiora-proposal-${PROPOSAL_VERSION}.json`;
+  const TEXT_MAX = 400;    // state.js PLAN_TEXT_MAX
+  const TITLE_MAX = 120;   // state.js DEADLINE_TITLE_MAX
   const DRAFT = 'https://json-schema.org/draft/2020-12/schema';
 
   // Kept in step with state.js by tests/context-schema.test.mjs.
@@ -47,7 +46,6 @@
   const TEST_STATUSES = ['considering', 'planned', 'registered', 'taken'];
   const TAGS = ['dream', 'reach', 'likely'];
   // Every grade on every curriculum's scale, plus an IB total from 24 to 45.
-  // Whether it fits the student's own curriculum is checked in proposals.js.
   const GRADE = '^(A\\*|[A-EUS]|5\\*\\*|5\\*|[1-7]|2[4-9]|3[0-9]|4[0-5])$';
 
   /** @param {string} description @param {any} [more] */
@@ -77,18 +75,13 @@
     $schema: DRAFT,
     $id: CONTEXT_URL,
     title: 'Altiora shared context',
-    ...obj('A read-only copy of what a student chose to share from Altiora. A part the student did not choose is absent.', ['format', 'version', 'createdAt', 'included', 'about', 'proposals'], {
+    ...obj('A read-only copy of what a student chose to share from Altiora. A part the student did not choose is absent.', ['format', 'version', 'createdAt', 'included', 'about'], {
       $schema: str('The address of this schema.', { const: CONTEXT_URL }),
       format: str('Always "altiora-context".', { const: 'altiora-context' }),
       version: str('The version of this format.', { const: VERSION }),
       createdAt: str('When the student made this copy (UTC).', { format: 'date-time' }),
       included: list('The parts the student chose.', { type: 'string', enum: ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'journey', 'progress', 'priorities', 'plan', 'deadlines'] }, { minItems: 1 }),
       about: str('How to read this file, in words.'),
-      proposals: obj('How to suggest changes back.', ['format', 'version', 'schema'], {
-        format: str('The format to answer in.', { const: 'altiora-proposal' }),
-        version: str('Its version.', { const: PROPOSAL_VERSION }),
-        schema: str('The address of its schema.', { const: PROPOSAL_URL }),
-      }),
       profile: obj('The student’s own details. Only the chosen parts are present.', [], {
         curriculum: str('The curriculum.', { enum: SYSTEMS, ...PERSONAL, ...section('basics') }),
         yearGroup: str('The year group, in the student’s own system.', { ...PERSONAL, ...section('basics') }),
@@ -98,7 +91,7 @@
         predictedTotal: str('Predicted IB total (IB only).', { pattern: GRADE, ...PERSONAL, ...section('grades') }),
         currentGrades: { ...gradeMap('Current grade for each subject.'), ...PERSONAL, ...section('grades') },
         testPlans: list('Tests the student is planning for.', obj('One test.', ['id', 'test', 'status'], {
-          id: str('Use this id to suggest a change to it.'),
+          id: str('The student’s own id for it.'),
           test: str('The test.', { enum: TESTS }),
           status: str('How far the student has got.', { enum: TEST_STATUSES }),
           targetDate: day('The student’s own target date.'),
@@ -147,7 +140,7 @@
           requirementsForEntryYear: { type: 'integer', description: 'The entry year the requirements are for.' }, studentEntryYear: { type: 'integer', description: 'The entry year the student plans.' },
         }),
       }), { ...PERSONAL, ...section('gaps') }),
-      priorities: obj('Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements.', ['status', 'items'], {
+      priorities: obj('Altiora’s suggestions for what to do first, the same ones My plan shows. Recommendations, not requirements.', ['status', 'items'], {
         status: str('"quiet" means nothing needs doing now.', { enum: ['ranked', 'quiet'] }),
         summary: str('Where the student stands, as Home says it.'),
         quietReason: str('When nothing needs doing: on-track, waiting for something external, waiting for information from the student, set aside by the student, or none (Altiora has no advice, which is a gap in Altiora).', { enum: ['on-track', 'external', 'information', 'set-aside', 'none'] }),
@@ -175,7 +168,7 @@
         unresolved: list('What isn’t known yet: questions Altiora is asking, and steps left waiting or unclear.', obj('One of them.', ['text'], { text: str('What it is.'), state: str('The last answer.'), askAgainOn: day('When it comes back.') })),
       }, { ...PERSONAL, ...section('progress') }),
       plan: list('The student’s plan steps.', obj('One step.', ['id', 'text', 'dueDate', 'done'], {
-        id: str('Use this id to suggest a change to it.'),
+        id: str('The student’s own id for it.'),
         text: str('The step.'),
         for: str('The priority or suggestion it came from.'),
         dueDate: day('When it is due.'),
@@ -183,7 +176,7 @@
         requirementIds, targetIds,
       }), { ...PERSONAL, ...section('plan') }),
       deadlines: list('The student’s own deadlines, and official dates for the shared courses.', obj('One date.', ['id', 'title', 'date', 'sourceType', 'verificationStatus', 'done'], {
-        id: str('For one of the student’s own dates, use this id to suggest a change to it.'),
+        id: str('An id for the date.'),
         title: str('What it is.'),
         date: day('The day, or the first day of a range.'),
         endDate: day('The last day of a range.'),
@@ -195,57 +188,6 @@
         targetIds,
         done: { type: 'boolean', description: 'Ticked by the student.' },
       }), { ...PERSONAL, ...section('deadlines') }),
-    }),
-  };
-
-  /* ─── Proposals ─── */
-  const TEXT_MAX = 400;    // state.js PLAN_TEXT_MAX
-  const TITLE_MAX = 120;   // state.js DEADLINE_TITLE_MAX
-  const base = {
-    id: str('Your own id for this change, unique in the file.', { pattern: '^[A-Za-z0-9_-]{1,40}$' }),
-    reason: str('Why, in words. Shown to the student.', { maxLength: 300 }),
-  };
-  const itemId = str('The id of the item to change, from the shared context.', { minLength: 1, maxLength: 80 });
-  /** @param {string} field @param {string} action @param {string} description @param {string[]} required @param {any} props */
-  const change = (field, action, description, required, props) => obj(description, ['id', 'field', 'action', ...required], {
-    id: base.id, field: { const: field }, action: { const: action }, ...props, reason: base.reason,
-  });
-  const from = str('The value you saw. The student is told if it has changed since.', { maxLength: 10 });
-  const grade = str('The new grade, on the student’s own scale.', { pattern: GRADE });
-  const subject = str('The subject, spelled as in the shared context.', { minLength: 1, maxLength: 80 });
-  const testValue = { test: str('The test.', { enum: TESTS }), status: str('How far the student has got.', { enum: TEST_STATUSES }), targetDate: day('The target date.') };
-  const deadlineValue = { title: str('What it is.', { minLength: 1, maxLength: TITLE_MAX }), date: day('The day.') };
-  const stepValue = { text: str('The step.', { minLength: 1, maxLength: TEXT_MAX }), dueDate: day('When it is due.') };
-  const done = { type: 'boolean', description: 'Whether it is finished.' };
-
-  const PROPOSAL = {
-    $schema: DRAFT,
-    $id: PROPOSAL_URL,
-    title: 'Altiora proposal',
-    ...obj('Changes suggested to a student’s own profile and plan. Nothing is applied until the student accepts it, change by change. Requirements, official dates and courses can’t be changed.', ['format', 'version', 'createdAt', 'source', 'changes'], {
-      $schema: str('The address of this schema.', { const: PROPOSAL_URL }),
-      format: str('Always "altiora-proposal".', { const: 'altiora-proposal' }),
-      version: str('The version of this format.', { const: PROPOSAL_VERSION }),
-      createdAt: str('When the proposal was made.', { format: 'date-time' }),
-      source: obj('Who or what is suggesting this. Shown to the student.', ['name'], {
-        name: str('A name the student will recognise.', { minLength: 1, maxLength: 80 }),
-        note: str('A short message.', { maxLength: 500 }),
-      }),
-      changes: list('The suggested changes. Each can be accepted or rejected on its own.', {
-        oneOf: [
-          change('profile.predictedGrades', 'set', 'Set a predicted grade. Give the subject, or leave it out for an IB total.', ['to'], { subject, from, to: grade }),
-          change('profile.currentGrades', 'set', 'Set a current grade.', ['subject', 'to'], { subject, from, to: grade }),
-          change('profile.testPlans', 'add', 'Add a test.', ['value'], { value: obj('The test plan.', ['test', 'status'], testValue) }),
-          change('profile.testPlans', 'update', 'Change a test’s status or date.', ['itemId', 'value'], { itemId, value: obj('What changes.', [], { status: testValue.status, targetDate: testValue.targetDate }, { minProperties: 1 }) }),
-          change('profile.testPlans', 'remove', 'Remove a test.', ['itemId'], { itemId }),
-          change('deadlines', 'add', 'Add one of the student’s own deadlines.', ['value'], { value: obj('The deadline.', ['title', 'date'], { ...deadlineValue, courseId: str('A saved course it is for.', { minLength: 1, maxLength: 80 }) }) }),
-          change('deadlines', 'update', 'Change one of the student’s own deadlines.', ['itemId', 'value'], { itemId, value: obj('What changes.', [], { ...deadlineValue, done }, { minProperties: 1 }) }),
-          change('deadlines', 'remove', 'Remove one of the student’s own deadlines.', ['itemId'], { itemId }),
-          change('plan', 'add', 'Add a plan step.', ['value'], { value: obj('The step.', ['text', 'dueDate'], stepValue) }),
-          change('plan', 'update', 'Change a plan step.', ['itemId', 'value'], { itemId, value: obj('What changes.', [], { ...stepValue, done }, { minProperties: 1 }) }),
-          change('plan', 'remove', 'Remove a plan step.', ['itemId'], { itemId }),
-        ],
-      }, { minItems: 1, maxItems: 50 }),
     }),
   };
 
@@ -330,7 +272,7 @@
     return errors;
   }
 
-  const api = { VERSION, PROPOSAL_VERSION, CONTEXT, PROPOSAL, CONTEXT_URL, PROPOSAL_URL, SYSTEMS, TESTS, TEST_STATUSES, TAGS, GRADE, TEXT_MAX, TITLE_MAX, validate, isDate };
+  const api = { VERSION, CONTEXT, CONTEXT_URL, SYSTEMS, TESTS, TEST_STATUSES, TAGS, GRADE, TEXT_MAX, TITLE_MAX, validate, isDate };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AltioraSchemas = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

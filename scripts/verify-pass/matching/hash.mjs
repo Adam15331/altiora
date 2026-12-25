@@ -1,7 +1,7 @@
-/* global switchMode, assessmentFor, courses */
+/* global AltioraAdvisor, assessmentFor, courses */
 // Assessment-hash baselines: node scripts/verify-pass/matching/hash.mjs <repo root> <port> [dump-prefix]
 // sha256 (first 8 hex) of [id, key, tone, label, explanation] for every course, per fixture, from
-// assessmentFor(), the one reading every page shows. (Before December 2026 it hashed the older
+// AltioraAdvisor.assess(), the one reading every page shows (assessmentFor() before the Phase 6 screens, so either version can be served). (Before December 2026 it hashed the older
 // matching engine, since removed, so older baselines can't be compared.) The student starts in 2027,
 // the year of the requirement data, so every colour can appear,
 // with the fixture seeded into localStorage altiora_state_v1. Needs playwright-core
@@ -27,11 +27,10 @@ for (const [k, f] of Object.entries(FIX)) {
   const st = { profile: { stage: 'choosing', qualificationSystem: f.sys, subjects: f.subjects, predictedGrades: predicted, interests: [], candidateFields: [], achievements: [], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: f.year, yearsUntilApplication: 1, yearSetAt: null, entryYear: 2027 }, shortlist: [], progress: {}, meta: { firstVisit: null, lastVisit: null, hasOnboarded: true } };
   await page.addInitScript(s => { localStorage.setItem('altiora_state_v1', s); }, JSON.stringify(st));
   await page.goto(`http://localhost:${port}/app.html`);
-  await page.waitForFunction(() => typeof assessmentFor === 'function' && typeof courses !== 'undefined');
+  await page.waitForFunction(() => (typeof AltioraAdvisor !== 'undefined' || typeof assessmentFor === 'function') && window.AltioraBoot?.state === 'ready');
   const r = await page.evaluate(async () => {
-    switchMode('check');
-    await new Promise(r => setTimeout(r, 300));
-    const rows = courses.map(c => { const a = assessmentFor(c); return [c.id, a.key, a.tone, a.label, a.explanation]; });
+    const read = typeof AltioraAdvisor !== 'undefined' ? AltioraAdvisor.assess : assessmentFor;
+    const rows = courses.map(c => { const a = read(c); return [c.id, a.key, a.tone, a.label, a.explanation]; });
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(rows)));
     return { rows, hash: [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 8), tones: rows.reduce((n, x) => ({ ...n, [x[2]]: (n[x[2]] ?? 0) + 1 }), {}) };
   });

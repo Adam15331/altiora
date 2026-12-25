@@ -1,0 +1,179 @@
+/* Altiora: advisor.js. Asks the matching, date and advice modules on the student's behalf.
+ *
+ * No rule about a course, a grade, a test or a date is written here. This file hands the saved profile to
+ * the modules that hold those rules, then orders what comes back: week() keeps a suggestion only when
+ * plan-steps.js says its kind belongs in a plan, and puts the earliest real date first. */
+/* global AltioraFields, courses, qualificationMappings, admissionTestInfo, AltioraPlanSteps, AltioraRequirementsConfig, AltioraRequirementCycles, AltioraRequirementRecords, AltioraTargetComparison, AltioraAssessment,
+   AltioraGradeScales, AltioraOfficialDates, AltioraTestSittings, AltioraDeadlines, AltioraInterviewData, AltioraInterviewView, AltioraRoadmap, AltioraCounsel, AltioraState */
+/* exported AltioraAdvisor */
+const AltioraAdvisor = (() => {
+  const A = AltioraAssessment, S = AltioraState, Scales = AltioraGradeScales;
+  const COUNTRY = { UK: 'UK', US: 'US', CA: 'Canada', SG: 'Singapore', HK: 'Hong Kong', IE: 'Ireland', ES: 'Spain' };
+  const START = { SG_A_Level: 1 };
+  const list = [...new Map(courses.map(c => [`${c.university}|${c.name}`, c])).values()];
+  const byId = id => courses.find(c => c.id === id) ?? null;
+  const cycle = Number(AltioraRequirementsConfig.currentCycle);
+  // The student's own calendar day, wherever they are.
+  const day = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  let today = day();
+
+  const uni = c => c.university.replace(/^(The\s+)?University of\s+/i, '').replace(/\s+University$/i, '').replace(/^Imperial College London$/i, 'Imperial').replace(/^London School of Economics.*$/i, 'LSE');
+  const degree = c => c.name.replace(/\s+\(?(B[A-Z][a-z]?|M[A-Z][a-z]{1,4}|LLB|MBChB|MBBS|BEng|MEng|BSc|MSci|BA)\b[\w/()]*\)?\s*$/, '').trim();
+  const short = c => `${uni(c)} ${degree(c)}`;
+
+  const _records = new Map();
+  const records = c => { if (!_records.has(c.id)) _records.set(c.id, AltioraRequirementRecords.recordsFor({ config: AltioraRequirementsConfig, cycle: AltioraRequirementCycles[cycle], course: c })); return _records.get(c.id); };
+  const url = c => ((c.verification?.sourceStatus ?? 'ok') === 'ok' && /^https?:/.test(c.verification?.source ?? '') ? c.verification.source : null);
+  const interview = id => AltioraInterviewView.forCourse(AltioraInterviewData, id);
+
+  /* ─── The student ─── */
+  const map = p => qualificationMappings[p.qualificationSystem]?.subjects ?? {};
+  const codes = p => new Set((p.subjects ?? []).map(s => map(p)[s]).filter(Boolean));
+  const higher = p => (p.qualificationSystem === 'IB' ? new Set((p.subjects ?? []).filter(s => / HL/.test(s)).map(s => map(p)[s]).filter(Boolean)) : new Set());
+  const schoolYear = (d, first) => (Number(d.slice(5, 7)) >= first ? Number(d.slice(0, 4)) : Number(d.slice(0, 4)) - 1);
+  /* An older plan holds a year group, not an entry year. The entry year follows from the day the year group was given, so a plan
+   * opened again a school year later keeps the same one. Without that day there is nothing to count from, so it is asked. */
+  function planning() {
+    const profile = S.getProfile(), first = START[profile.qualificationSystem] ?? 9, start = schoolYear(today, first), said = Number.isNaN(Date.parse(profile.yearSetAt ?? '')) ? null : schoolYear(profile.yearSetAt, first);
+    const from = profile.yearsUntilApplication, entryYear = profile.entryUnsure ? null : profile.entryYear ?? (from == null || said == null ? null : said + from + 1);
+    return { profile, today, startMonth: first, entryYear, years: entryYear == null ? null : Math.max(0, Math.min(3, entryYear - 1 - start)), group: said === start ? profile.yearGroup : null };
+  }
+
+  /* ─── One reading of a course, for the saved profile or one being tried ─── */
+  // Predicted grades are compared, and only those. Current grades stay on the profile and never stand in for a prediction or lower one.
+  function compare(c, p) {
+    return AltioraTargetComparison.compareTarget({ profile: { ...p, currentGrades: {} }, target: c, records: records(c), studentCodes: codes(p), studentHLCodes: higher(p), codeOf: map(p) });
+  }
+  function assessor(p, entryYear = planning().entryYear) {
+    const seen = new Map(), mine = codes(p), own = S.getState().targetEntry ?? {};
+    return c => {
+      if (!seen.has(c.id)) {
+        const iv = interview(c.id);
+        seen.set(c.id, A.assess({ course: c, records: records(c), codes: mine, hasSubjects: (p.subjects ?? []).length > 0, entryYear: own[c.id] ?? entryYear,
+          interview: AltioraInterviewView.interviews(iv) ? { some: iv.interviewed !== 'yes' } : null, result: compare(c, p) }));
+      }
+      return seen.get(c.id);
+    };
+  }
+  let _now = { sig: '', of: null };
+  function assess(c) {
+    const { profile, entryYear } = planning(), sig = JSON.stringify([profile, entryYear, S.getState().targetEntry]);
+    if (_now.sig !== sig) _now = { sig, of: assessor(profile, entryYear) };
+    return _now.of(c);
+  }
+  const wrap = (c, of = assess) => ({ id: c.id, name: short(c), courseName: c.name, university: c.university, country: c.country, countryName: COUNTRY[c.country] ?? c.country, assessment: of(c) });
+
+  /* ─── What is known about the subjects a course requires ───
+   *   met    every subject rule is met, and was confirmed on the university's page
+   *   looks  every rule Altiora holds is met, but the page was only partly checked. Shown as needing a check
+   *   check  something is open: a choice, a level, advice to read, or nothing recorded
+   *   not    a confirmed required subject isn't there
+   * course-assessment.js standing() decides. This only keeps its “sure” apart, so a partly checked rule never reads as confirmed. */
+  const tier = a => { const s = A.standing(a); return s.kind === 'missing' ? 'not' : s.kind === 'check' ? 'check' : s.sure ? 'met' : 'looks'; };
+  const TIERS = ['met', 'looks', 'check', 'not'];
+  const count = (l, of = assess) => { const k = { met: 0, looks: 0, check: 0, not: 0 }; l.forEach(c => { k[tier(of(c))] += 1; }); return k; };
+
+  /* ─── What a change of subjects or grades does ─── */
+  function difference(before, after, only = list) {
+    const a = assessor(before), b = assessor(after), sa = c => A.standing(a(c)), sb = c => A.standing(b(c)), d = A.compareStandings(only, sa, sb);
+    const met = x => x.grades.state === 'meets', graded = only.filter(c => sa(c).kind === sb(c).kind && a(c).grades.state !== b(c).grades.state && 'unknown' !== b(c).grades.state && 'unknown' !== a(c).grades.state);
+    return { ...d, a, b, sa, sb, lost: [...d.onlyA.filter(c => sb(c).kind === 'missing'), ...d.worseB], toCheck: d.onlyA.filter(c => sb(c).kind === 'check'), newMet: d.onlyB.filter(c => sb(c).sure), newLooks: d.onlyB.filter(c => !sb(c).sure), reopens: d.worseA,
+      up: graded.filter(c => met(b(c))), down: graded.filter(c => met(a(c))) };
+  }
+  // How the checked courses are grouped on screen. Economics and psychology are shown apart from the other social sciences.
+  const ALONE = ['economics', 'psychology'], groupOf = c => { const i = AltioraFields.byId(AltioraFields.home(c)); return ALONE.includes(i.id) ? i.id : `all-${i.area}`; };
+  const GROUPS = [...new Set(list.map(groupOf))].map(id => [id, id.startsWith('all-') ? AltioraFields.areas.find(a => `all-${a.id}` === id).name : AltioraFields.byId(id).name]);
+  // A group, or one field with the wider degrees that offer it.
+  const inField = (l, f) => { if (f.startsWith('all-')) return l.filter(c => groupOf(c) === f || `all-${AltioraFields.areaOf(AltioraFields.byId(AltioraFields.home(c))).id}` === f); const i = AltioraFields.byId(f), of = AltioraFields.every(i, list); return l.filter(c => of.includes(c)); };
+  const fields = () => GROUPS.map(([id, name]) => ({ id, name, all: list.filter(c => groupOf(c) === id) }));
+
+  /* ─── The shortlist ─── */
+  const saved = () => S.getShortlist().map(byId).filter(Boolean);
+  /* Other courses whose published grades match the student's or are nearer to them: the same subjects, and apart from them, related
+   * ones. For engineering that is every other branch. Elsewhere it is the fields data/fields.js links. The countries already on their list
+   * come first. A match elsewhere is offered only for a subject with none there, and `none` names that subject.
+   * alternatives() in course-assessment.js still decides which match or are nearer and leaves out any missing a subject. */
+  function closer(l, fieldsKept = []) {
+    const low = l.filter(c => assess(c).grades.state === 'below'), target = low[0];
+    if (!target || !S.getProfile().predictedGrades) return null;
+    const ids = new Set(l.map(c => c.id)), where = new Set(l.map(c => c.country)), same = new Set([...low.map(AltioraFields.home), ...fieldsKept]), homes = [...new Set(low.map(AltioraFields.home))].map(AltioraFields.byId);
+    const linked = i => homes.some(h => (h.area === 'engineering' ? i.area === 'engineering' : h.near.includes(i.id) || i.near.includes(h.id) || i.parent === h.id || h.parent === i.id));
+    const rest = list.filter(c => !ids.has(c.id)), field = c => same.has(AltioraFields.home(c)) || linked(AltioraFields.byId(AltioraFields.home(c))), here = c => where.has(c.country), steps = x => x.assessment.grades.short?.steps ?? 0, meets = x => x.assessment.grades.state === 'meets';
+    const pick = test => A.alternatives({ target: wrap(target), courses: rest.filter(c => field(c) && test(c)).map(c => wrap(c)), max: 60 }).list.sort((a, b) => steps(a) - steps(b) || same.has(AltioraFields.home(byId(b.id))) - same.has(AltioraFields.home(byId(a.id))));
+    const near = pick(here), above = near.filter(x => !meets(x)), own = x => same.has(AltioraFields.home(byId(x.id)));
+    // Each subject they are aiming at: a match in their own countries, or one elsewhere and its name in `none`.
+    const engineer = i => AltioraFields.byId(i).area === 'engineering', aims = [...new Set([...same].map(i => (engineer(i) ? 'engineering' : i)))], at = a => c => (a === 'engineering' ? engineer(AltioraFields.home(c)) : AltioraFields.home(c) === a);
+    const none = aims.filter(a => low.some(at(a)) && !rest.some(c => here(c) && at(a)(c) && assess(c).grades.state === 'meets' && assess(c).subjects.state !== 'missing'));
+    const found = [near.filter(meets), ...none.map(a => pick(c => !here(c) && at(a)(c)).filter(meets).slice(0, 1))], away = found.slice(1).flat(), first = aims.map(a => found[0].find(x => at(a)(byId(x.id)))).filter(Boolean), kept = [...new Set([...first, ...found[0]])].slice(0, Math.max(first.length, 3 - away.length)), match = [...kept, ...away].slice(0, 3);
+    return { target, match, none, where: [...where], same: above.filter(own).slice(0, match.length ? 1 : 2), related: above.filter(x => !own(x)).slice(0, match.length ? 2 : 3), branch: homes.every(h => h.area === 'engineering') };
+  }
+
+  /* ─── Where the student is: lifecycle.js, deadlines.js and counsel.js ─── */
+  function forDates(c) {
+    const r = records(c).find(x => x.category === 'admissionsTests'), status = r ? AltioraRequirementRecords.displayStatus(r) : 'unverified';
+    return { id: c.id, name: short(c), country: c.country, university: c.university, url: url(c), tests: status === 'unverified' ? [] : r.entry?.codes ?? [], testsVerified: status === 'verified' };
+  }
+  // For the saved courses, or for the ones given: a course page asks about that course alone.
+  function position(only = saved()) {
+    const ctx = planning(), { profile, entryYear, years } = ctx, own = S.getState().targetEntry ?? {}, mine = only;
+    const same = mine.filter(c => (own[c.id] ?? entryYear) === AltioraOfficialDates.entryYear), other = mine.filter(c => !same.includes(c));
+    const deadlines = AltioraDeadlines.buildDeadlines({ official: AltioraOfficialDates, targets: (same.length ? same : mine).map(forDates), student: S.getDeadlines(), applicationYear: same.length ? AltioraOfficialDates.entryYear - 1 : entryYear == null ? null : entryYear - 1, today,
+      chosen: AltioraDeadlines.sittingDates({ sittings: AltioraTestSittings, plans: profile.testPlans ?? [], today }) });
+    deadlines.testDates = AltioraDeadlines.testDates({ official: AltioraOfficialDates, tests: (profile.testPlans ?? []).map(t => t.test), entryYear });
+    const earlier = other.length ? { entryYear: AltioraOfficialDates.entryYear, records: AltioraDeadlines.buildDeadlines({ official: AltioraOfficialDates, targets: other.map(forDates), student: [], applicationYear: AltioraOfficialDates.entryYear - 1, today }).records } : null;
+    const targets = mine.map(c => ({ id: c.id, name: short(c), uni: uni(c), courseName: c.name, university: c.university, url: url(c), field: c.category, country: c.country, result: compare(c, profile), assessment: assess(c), satAct: AltioraRoadmap.needsSat(records(c)), entryYear: own[c.id] ?? null }));
+    const items = S.getPlanItems();
+    const advice = AltioraCounsel.advise({ today, years, entryYear, cycleEntryYear: cycle, reason: profile.visitReason, profile: { ...profile, stories: S.getAchievements().length }, scale: S.GRADE_SCALES[profile.qualificationSystem] ?? [], targets,
+      fields: profile.candidateFields ?? [], deadlines, items, availability: profile.availability, testInfo: admissionTestInfo, sittings: AltioraTestSittings, startMonth: ctx.startMonth, earlier, journey: S.getJourney(),
+      experience: S.getAchievements().map(a => ({ type: a.type, fields: a.fields ?? [] })), opportunities: [], interviews: targets.filter(t => AltioraInterviewView.interviews(interview(t.id))).map(t => t.id) });
+    const off = Object.values(advice.life.tests).filter(x => ['missed', 'dropped'].includes(x.stage)).map(x => x.test);
+    const dates = deadlines.upcoming.filter(d => !(d.kind.startsWith('test') && off.some(t => d.title.startsWith(t))));
+    return { ...ctx, targets, deadlines, dates, advice, life: advice.life, items };
+  }
+
+  /* ─── This week ───
+   * One rule: a date, an answer only the student has, or a decision. The earliest real date comes first, whoever set it: a
+   * university's, a test's, the school's or the student's own. */
+  const SOON = 21, OWN = ['own', 'suggested'];
+  const until = d => AltioraDeadlines.daysBetween(today, d);
+  const mine = i => !i.done && i.status === 'open' && AltioraPlanSteps[i.type] === 'plan' && (OWN.includes(i.type) || i.origin === 'student');
+  function week(p = position()) {
+    const life = p.life, step = c => c.tasks[0], by = c => step(c).anchorDate || '';
+    const all = p.advice.all.filter(c => AltioraPlanSteps[step(c).type] === 'plan');
+    // Registration that is open and closing soon. lifecycle.js holds the date and which courses it is for.
+    const register = Object.values(life.tests).filter(t => t.stage === 'open' && t.wanted && t.closes && until(t.closes) >= 0 && until(t.closes) <= SOON)
+      .map(t => { const at = t.open.filter(x => x.closes === t.closes); return { key: `register:${t.test}`, title: `Register for the ${t.name}`, why: t.register, ids: (at.length ? at : t.open).map(x => x.id), tasks: [{ type: 'test-book', anchorDate: t.closes, params: { test: t.test } }], points: { time: 5 } }; });
+    const booking = c => ['test-book', 'test-check'].includes(step(c).type) && register.some(x => step(x).params.test === step(c).params?.test);
+    const due = [...register, ...all.filter(c => !booking(c) && (c.points.time >= 4 || (by(c) && until(by(c)) <= SOON)))].map((c, i) => ({ c, i }))
+      .sort((a, b) => (by(a.c) || '9').localeCompare(by(b.c) || '9') || a.i - b.i).map(x => x.c);
+    const tasks = p.items.filter(mine).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), own = tasks.filter(i => until(i.dueDate) <= 7);
+    return { questions: life.questions, due, own, tasks, dates: p.dates.filter(d => until(d.date) <= SOON), later: all.filter(c => !due.includes(c) && !booking(c)), hidden: p.advice.all.filter(c => AltioraPlanSteps[step(c).type] !== 'plan') };
+  }
+
+  /* What a shared copy says about the plan: the same steps, in the same order, for the same reasons. Retired steps are in neither. */
+  const active = items => items.filter(i => AltioraPlanSteps[i.type] !== 'retired');
+  function forSharing(p = position()) {
+    const w = week(p), a = p.advice, items = active(p.items);
+    return { entryYear: p.entryYear, status: w.due.length ? 'ranked' : 'quiet', summary: a.summary, quiet: a.quiet, life: p.life, waiting: a.waiting.filter(x => AltioraPlanSteps[x.type] !== 'retired'), items, applications: S.getJourney().applications,
+      priorities: w.due.map(c => ({ key: c.key, type: c.area ?? 'tests', title: c.title, rationale: c.why, objective: c.objective, milestone: c.milestone, requirementIds: [...new Set(c.tasks.flatMap(t => t.requirementIds ?? []))], targetIds: c.targetIds ?? c.ids ?? [], nextActions: c.tasks.map(t => t.text ?? c.title) })) };
+  }
+
+  /* ─── What an answer changes  ─── */
+  function apply(effects) {
+    for (const e of effects) {
+      const open = () => S.getPlanItems().filter(i => !i.done && i.status === 'open');
+      if (e.do === 'testPlan') S.setTestPlan(e.test, e.status, e.date);
+      else if (e.do === 'answer') S.setAnswer(e.id, e.value, e.again ?? '');
+      else if (e.do === 'application') S.setApplication(e.ids, e.patch);
+      else if (e.do === 'deadlineDone') S.updateDeadline(e.id, { done: true });
+      else if (e.do === 'entryYear') S.setEntryYear(e.year);
+      else if (e.do === 'gradesConfirmed') S.confirmGrades();
+      else if (e.do === 'close' && e.prefix) open().filter(i => i.key.startsWith(e.prefix)).forEach(i => S.updatePlanItem(i.id, { done: true, doneOn: today }));
+      else if (e.do === 'close') open().filter(i => i.params?.test === e.test && i.id !== e.not).forEach(i => S.updatePlanItem(i.id, { status: 'dismissed' }));
+      else if (e.do === 'finish') S.getPlanItems().filter(i => !i.done && i.type === e.type && i.params?.test === e.test).forEach(i => S.updatePlanItem(i.id, e.outcome === 'booked' ? { done: true, doneOn: today, status: 'open', outcome: e.outcome } : { status: 'dismissed', outcome: e.outcome }));
+    }
+  }
+
+  return { GROUPS, groupOf, COUNTRY, list, byId, cycle, uni, degree, short, records, url, interview, planning, assessor, assess, wrap, tier, TIERS, count, difference, fields, inField, saved, closer, position, week, compare, day, active, forSharing, apply, Scales, A, S,
+    get today() { return today; }, set today(d) { today = d; } };
+})();

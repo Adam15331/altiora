@@ -14,7 +14,7 @@
  *   - turn a practice paper into an official sitting, a mock into a working
  *     grade, or a working grade into a prediction.
  *
- * Effects are plain data. guide-tasks.js applies them through state.js, so
+ * Effects are plain data. advisor.js applies them through state.js, so
  * the plan, the checklist, My progress and a shared copy all read one record.
  *
  * CHECKLIST ties each line of the Applications checklist to that record.

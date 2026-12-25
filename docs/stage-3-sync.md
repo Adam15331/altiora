@@ -1,7 +1,7 @@
 # Stage 3 design note: optional sync
 
 Status: **design only. Nothing here is built.** The only code is a switch that is off
-(`accountSync` in `feature-flags.js`) and an empty section behind it on Your profile.
+(`accountSync` in `feature-flags.js`, not loaded by the site).
 
 ## Goal
 
@@ -62,7 +62,7 @@ risk.
 
 Each upload names the revision it started from, and the server refuses a stale one. The
 device then downloads the newer copy and shows the differences in the same review screen
-that suggestions use (`proposals.js`). Nothing is overwritten silently.
+that opening a plan file uses. Nothing is overwritten silently.
 
 ## What would have to change
 

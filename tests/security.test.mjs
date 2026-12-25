@@ -91,7 +91,7 @@ test('nothing the policy would block: no inline scripts, no inline event handler
     assert.doesNotMatch(html, HANDLER, f);
     assert.doesNotMatch(html, /href="javascript:/i, f);
   }
-  assert.ok(SHIPPED_JS.includes('main.js') && SHIPPED_JS.includes('strengths-param.js') && SHIPPED_JS.includes('about-pill.js'));
+  assert.ok(SHIPPED_JS.includes('main.js') && SHIPPED_JS.includes('tools.js') && SHIPPED_JS.includes('resume.js'));
   for (const f of SHIPPED_JS) {
     const js = read(f);
     assert.doesNotMatch(js, HANDLER, `${f}: inline event handler in a template`);
@@ -105,7 +105,7 @@ test('nothing the policy would block: no inline scripts, no inline event handler
 
 test('the scripts download together: the policy tag stops the browser looking ahead, so each one after the first two is deferred', () => {
   const tags = [...read('app.html').matchAll(/<script\b([^>]*\bsrc="(?!https:)([^"?]+)[^>]*)>/g)].map(m => ({ attrs: m[1], src: m[2] }));
-  assert.ok(tags.length > 40);
+  assert.ok(tags.length > 35);
   assert.deepEqual(tags.slice(0, 2).map(t => t.src), ['boot.js', 'first-questions.js']); assert.equal(tags.at(-1)?.src, 'main.js');   // deferred scripts run in this order
   // These say the page is opening and ask the first questions, so they run at once. Asked for early, so nothing waits for them.
   for (const t of tags.slice(0, 2)) { assert.doesNotMatch(t.attrs, /\bdefer\b/, t.src); assert.match(read('app.html'), new RegExp(`<link rel="preload" as="script" href="${/src="([^"]+)"/.exec(t.attrs)?.[1].replace(/[.?]/g, '\\$&')}"`), `${t.src}: the same address`); }
@@ -144,22 +144,17 @@ test('erase my plan: the wipe removes every key the site owns and the session ma
   S.setStatementDraft('q1', 'Typed after the wipe.');
   for (const k of S.OWNED_KEYS) assert.ok(!local.m.has(k), `${k} stays removed`);
   assert.deepEqual([...S.getState().profile.subjects], []);
-  // It is the only wipe in the site's code, and the session marker name matches the one that sets it.
-  assert.match(read('strengths-param.js'), /sessionStorage\.setItem\('openStrengthsMode'/);
+  // It is the only wipe in the site's code. (An older version could leave the session marker; nothing sets it now.)
   for (const f of SHIPPED_JS.filter(f => f !== 'state.js')) assert.doesNotMatch(read(f), /localStorage\.(removeItem|clear)\(/, f);
   assert.equal((read('state.js').match(/localStorage\.removeItem\(k\)/g) ?? []).length, 1);
 });
 
-test('erase my plan: the control on Your profile, its note and the confirmation wording', () => {
-  const main = read('main.js');
-  assert.match(main, /data-plan-save>Save my plan to a file<\/button>[\s\S]{1,120}data-plan-restore>Restore my plan from a file<\/button>[\s\S]{1,400}data-plan-erase>Delete my profile and plan from this device<\/button>/);
+test('delete my plan: the control on Profile, its note and the confirmation wording', () => {
+  const main = read('main.js'), tools = read('tools.js');
+  assert.ok(main.includes("btn('erase', 'Delete my plan'"));
   assert.ok(main.includes('On a shared or school computer, delete your plan when you finish.'));
-  assert.match(read('app.html'), /<input id="backupImportFile"/);
-  assert.ok(main.includes("title: 'Delete your plan from this device?'"));
-  assert.ok(main.includes("confirmLabel: 'Delete everything'"));
-  assert.ok(main.includes('This deletes everything Altiora has saved in this browser: your profile, grades, saved courses, plan, dates, notes, story and statement drafts. It can’t be undone.'));
-  assert.match(read('privacy.html'), /You can also erase your plan on the website itself: open Profile and choose “Delete my profile and plan from this device”\./);
-  // The policy no longer mentions Google Fonts (self-hosted). It does say what opening a Google Calendar link sends.
-  assert.doesNotMatch(read('privacy.html'), /Google Fonts|fonts\.google/);
-  assert.match(read('privacy.html'), /Google Calendar links<\/strong> are the one exception/);
+  assert.match(tools, /title: 'Delete your plan from this device\?', yes: 'Delete everything', no: 'Keep my plan'/);
+  assert.ok(tools.includes('This deletes everything Altiora has saved in this browser: your subjects, grades, saved courses and fields, dates, experiences and statement. It can’t be undone.'));
+  assert.match(read('privacy.html'), /You can also erase your plan on the website itself: open Profile and choose “Delete my plan”\./);
+  assert.doesNotMatch(read('privacy.html') + main + tools, /Google Fonts|fonts\.google|Google Calendar|session storage/i);
 });

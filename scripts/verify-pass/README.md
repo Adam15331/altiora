@@ -11,7 +11,6 @@ official pages. Nothing here runs on the site or in `npm run check`.
 | `apply.mjs <batch> <changes.json>` | Writes the rows via `writeCycle` and records old → new. |
 | `changelog.mjs <changes.json> "<title>"` | Appends old → new, URL, date and quote to `data/requirements/CHANGELOG.md`. |
 | `land.sh <batch> "<title>"` | verify → engine-check → apply → report → `npm run check` → changelog → commit; restores `data/` and `docs/` on any failure. Set `COAUTHOR` / `SESSION_TRAILER` for the commit trailers. |
-| `journeys.mjs <root> [port]` | Three simulated students, the same on any version of the site, for comparing one version's advice with another's. Reads no course pages. |
 | `summary.mjs <COUNTRY>` | Status counts per category; ✓* = verified but dated before the snippet cutoff (kept, not re-checked). |
 
 A batch is JSON: `{ "courses": [id…], "rows": [{ "id", "cat", "entry" }], "perCourse": { id: "one-line summary" } }`.
