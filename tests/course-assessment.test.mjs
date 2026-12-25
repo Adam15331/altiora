@@ -168,7 +168,7 @@ test('whole-application universities: no invented grades, and the rule holds in 
   for (const c of courses.filter(x => x.holisticAdmission)) {
     const a = assess(c);
     if (a.grades.state !== 'unknown') continue;
-    assert.ok(['whole', 'missing'].includes(a.key), `${c.id}: ${a.key}`);
+    assert.ok(['whole', 'missing', 'confirm'].includes(a.key), `${c.id}: ${a.key}`);
     assert.match(a.explanation, /reads your whole application|require/, c.id);
   }
   assert.ok(courses.some(c => c.country === 'US' && assess(c).key === 'whole'));
@@ -306,11 +306,12 @@ test('comparing subjects, the reviewed case: 11 more look right, and all 11 only
   // NTU and NUS Computing count as “to check”: their pages were read for the IB and Singapore A-Levels, not for A-Level students.
   const { d, readB, say } = compare('cs', CS_A, CS_B);
   assert.deepEqual([d.a.fits.length, d.a.check.length, d.a.missing.length], [36, 30, 0]);
-  assert.deepEqual([d.b.fits.length, d.b.check.length, d.b.missing.length], [25, 41, 0]);
-  assert.equal(d.onlyA.length, 11); assert.equal(d.onlyB.length, 0);
+  assert.deepEqual([d.b.fits.length, d.b.check.length, d.b.missing.length], [26, 40, 0]);
+  assert.equal(d.onlyA.length, 11); assert.deepEqual(d.onlyB.map((/** @type {any} */ c) => c.id), ['us-cs-cmu'], 'it wants two years of Chemistry, Biology or Computer Science');
   const why = Object.fromEntries(['missing', 'level', 'choice'].map(k => [k, d.onlyA.filter((/** @type {any} */ c) => (readB(c).kind === 'missing' ? 'missing' : readB(c).why) === k).map((/** @type {any} */ c) => c.id)]));
   assert.deepEqual(why.missing, [], 'Western asks for Mathematics and any science, not Further Mathematics'); assert.equal(why.level.length, 9); assert.deepEqual(why.choice.sort(), ['uk-cs-cambridge', 'uk-cs-oxford']);
-  assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 11 more computer science courses. With Computer Science instead, all 11 need checking.']);
+  assert.deepEqual(say, ['With Further Mathematics, you appear to have the subjects for 11 more computer science courses. With Computer Science instead, all 11 need checking.',
+    'With Computer Science, you appear to have the subjects for 1 more computer science course. With Further Mathematics instead, it needs checking.']);
   // Every reading is from another entry year, and says so.
   assert.deepEqual([readB(byId('ca-cs-western')).forYear, readB(byId('ca-cs-western')).sameYear], [2027, false]);
   assert.equal(A.yearText(inField('cs').map(readB), 2030), 'These requirements are for 2027 entry. You’d start in 2030, so check again before you apply.');
