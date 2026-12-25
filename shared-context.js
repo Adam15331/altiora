@@ -36,18 +36,17 @@
     { id: 'grades', label: 'Grades', detail: 'Your predicted and current grades.', personal: true, needs: [] },
     { id: 'tests', label: 'Test plans', detail: 'Which tests, how far you’ve got, and your target dates.', personal: true, needs: [] },
     { id: 'notes', label: 'Your notes', detail: 'Everything in your notes, word for word.', personal: true, needs: [] },
-    { id: 'targets', label: 'Target courses', detail: 'The courses on your Shortlist, in your order, with your labels.', personal: true, needs: [] },
-    { id: 'requirements', label: 'Verified requirements', detail: 'What those courses ask for, with the source and the date Altiora checked it.', personal: false, needs: ['targets'] },
-    { id: 'gaps', label: 'Gap analysis', detail: 'How your profile compares with each requirement. It repeats your grades and tests.', personal: true, needs: ['basics', 'grades', 'tests', 'targets', 'requirements'] },
-    { id: 'journey', label: 'Where you are and what’s ahead', detail: 'Your phase, what you’re working towards and the next milestones. They name your courses and tests.', personal: true, needs: ['basics', 'tests', 'targets'] },
+    { id: 'targets', label: 'Saved courses', detail: 'The courses on your shortlist, in your order, with your labels.', personal: true, needs: [] },
+    { id: 'requirements', label: 'What those courses ask for', detail: 'Their checked requirements, each with its source and date.', personal: false, needs: ['targets'] },
+    { id: 'gaps', label: 'How you compare', detail: 'Your subjects, grades and tests against each requirement.', personal: true, needs: ['basics', 'grades', 'tests', 'targets', 'requirements'] },
+    { id: 'journey', label: 'Where you are and what’s ahead', detail: 'Your stage, and the next dates and steps. They name your courses and tests.', personal: true, needs: ['basics', 'tests', 'targets'] },
     { id: 'progress', label: 'Progress and outcomes', detail: 'Steps you finished and what came of them, your applications and their answers, and what isn’t settled yet. The wording can mention your tests and grades.', personal: true, needs: ['targets'] },
-    { id: 'plan', label: 'My plan', detail: 'Your plan steps. Their wording can mention your subjects, grades, tests and courses.', personal: true, needs: [] },
-    { id: 'deadlines', label: 'Deadlines', detail: 'The deadlines you added. If you also share your year and target courses, their official dates too.', personal: true, needs: [] },
-    { id: 'priorities', label: 'Priorities', detail: 'The suggestions on Home, and why. They repeat your grades, tests, deadlines and what you recorded.', personal: true, needs: ['basics', 'grades', 'tests', 'targets', 'requirements', 'deadlines', 'progress'] },
+    { id: 'plan', label: 'My plan', detail: 'Your steps and tasks. Their wording can mention your subjects, grades, tests and courses.', personal: true, needs: [] },
+    { id: 'deadlines', label: 'Deadlines', detail: 'The dates you added. If you also share your year and saved courses, their official dates too.', personal: true, needs: [] },
+    { id: 'priorities', label: 'Priorities', detail: 'What My plan suggests, and why. It repeats your grades, tests, deadlines and what you recorded.', personal: true, needs: ['basics', 'grades', 'tests', 'targets', 'requirements', 'deadlines', 'progress'] },
   ];
   const ABOUT = 'A student chose to share this copy of their Altiora plan. It is read-only. Only the parts listed in "included" are here; treat anything missing as not shared, not as empty. '
-    + 'Requirements were read on the linked sources on the dates given and can change, so confirm them there. A gap status compares two values; it says nothing about the chance of an offer. Milestones marked "typical" are usual months, not deadlines. Priorities are recommendations, not requirements. '
-    + 'To suggest changes, send back an "altiora-proposal" file. The student reviews each change, and requirements and official dates can’t be changed.';
+    + 'Requirements were read on the linked sources on the dates given and can change, so confirm them there. A gap status compares two values; it says nothing about the chance of an offer. Milestones marked "typical" are usual months, not deadlines. Priorities are recommendations, not requirements.';
 
   /** The chosen parts whose needs are met, in SECTIONS order. @param {Iterable<string>} chosen */
   function included(chosen) {
@@ -86,7 +85,6 @@
     });
     /** @type {any} */ const out = {
       $schema: Schemas.CONTEXT_URL, format: 'altiora-context', version: Schemas.VERSION, createdAt, included: parts, about: ABOUT,
-      proposals: { format: 'altiora-proposal', version: Schemas.PROPOSAL_VERSION, schema: Schemas.PROPOSAL_URL },
     };
 
     const isIB = profile.qualificationSystem === 'IB';

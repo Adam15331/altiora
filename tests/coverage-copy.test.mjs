@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { syncCoverageCopy, coverageFacts, engineeringFacts, distinctCourseCount } from '../scripts/lib/coverage-copy.mjs';
+import { syncCoverageCopy, coverageFacts, distinctCourseCount } from '../scripts/lib/coverage-copy.mjs';
 import { ROOT, loadConfig, loadCycle, loadCourses } from '../scripts/lib/requirements-io.mjs';
 
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -36,45 +36,15 @@ test('the landing page states the labelling claim, verbatim, in its link preview
   assert.equal(index.split(claim).length - 1, 3, 'meta description, og:description and JSON-LD');
 });
 
-test('the homepage states the current course count and the per-requirement check', () => {
-  const f = coverageFacts();
-  const hero = /<p class="[^"]*" data-coverage>From &ldquo;no idea what to study&rdquo;[^<]*<\/p>/.exec(read('index.html'))?.[0] ?? '';
-  assert.equal(hero.replace(/^<p [^>]*>/, ''), `From &ldquo;no idea what to study&rdquo; to a finished application plan, across ${f.total} courses. `
-    + 'Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>');
-});
 
-test('the Engineering hook is recomputed from essential subjects, with its caveat', () => {
-  // Independent recount: engineering courses naming no Mathematics_* essential.
-  const eng = loadCourses().filter(c => c.category === 'engineering');
-  const without = eng.filter(c => !(c.requirements?.essential ?? []).some((/** @type {string} */ x) => x.startsWith('Mathematics')));
-  const uk = eng.filter(c => c.country === 'UK');
-  const ukWithout = uk.filter(c => without.includes(c));
-  assert.deepEqual(engineeringFacts(), {
-    total: eng.length,
-    withoutMaths: without.length,
-    withoutMathsCountries: [...new Set(without.map(c => c.country))],
-    ukTotal: uk.length,
-    ukWithoutMaths: ukWithout.length,
-  });
-  const index = read('index.html');
-  assert.ok(index.includes(`<span class="guides__example">Without Maths: UK Engineering ${uk.length} \u2192 ${ukWithout.length}</span>`));
-  if (without.length > 0 && without.every(c => c.country === 'US')) {
-    assert.ok(index.includes(
-      `Across all ${eng.length} engineering courses, the only ones left without Maths are ${without.length} holistic US courses, which name no essential subjects.`));
-  }
-});
 
-test('trust and privacy copy states the labelling, the legend and cookieless counting', () => {
-  const index = read('index.html');
-  assert.ok(index.includes('<strong>Every requirement is labelled verified, partly verified or not yet checked.</strong>'));
-  for (const label of ['>Verified</span>', '>Partly verified</span>', '>Not yet checked</span>']) {
-    assert.ok(index.includes(label), label);
-  }
-  assert.match(index, /<h2[^>]*>No account\. No cookies\.<\/h2>/);
-  assert.ok(index.includes('We count visits with cookieless analytics that never sees what you enter.'));
-  for (const file of ['index.html', 'app.html']) {
-    assert.ok(read(file).includes('keeps your data on your device. Every requirement is labelled verified, partly verified or not yet checked.'), file);
-  }
+
+test('the homepage and app.html say how many courses, where, and that each is checked against its university', () => {
+  const f = coverageFacts(), index = read('index.html');
+  assert.ok(index.includes(`Altiora covers ${f.total} courses in the UK, US, Canada, Singapore, Hong Kong, Ireland and Spain so far. Each one links to the university’s own page and says what is confirmed and what to check yourself.`));
+  assert.equal(f.countries.length, 7);
+  assert.ok(index.includes('Your answers stay on your device.'));
+  assert.ok(read('app.html').includes(`<p>${f.total} courses.`));
 });
 
 test('no site file claims "verified courses" or "Every requirement checked"', () => {

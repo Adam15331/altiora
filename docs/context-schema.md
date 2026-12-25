@@ -1,17 +1,16 @@
-# Open formats: shared context and proposals
+# Open format: shared context
 
-Two JSON formats let a student take a copy of their plan to any person or tool, and
-review changes suggested back. They name no assistant or company. Altiora has no API,
-stores nothing on a server and sends nothing: the student moves each file.
+A JSON format lets a student take a copy of parts of their plan to any person or tool.
+It names no assistant or company. Altiora has no API, stores nothing on a server and
+sends nothing: the student moves the file.
 
 | Format | Direction | Schema |
 | --- | --- | --- |
-| `altiora-context` 1.1 | Student → someone they choose. Read-only | [`schemas/altiora-context-1.1.json`](../schemas/altiora-context-1.1.json) |
-| `altiora-proposal` 1.0 | Back to the student, for review | [`schemas/altiora-proposal-1.0.json`](../schemas/altiora-proposal-1.0.json) |
+| `altiora-context` 2.0 | Student → someone they choose. Read-only | [`schemas/altiora-context-2.0.json`](../schemas/altiora-context-2.0.json) |
 
-The schemas are JSON Schema draft 2020-12, published at `https://usealtiora.com/schemas/`.
-Their source is `context-schema.js`. After changing it, run `npm run build-schemas`,
-which rewrites the schema files and the tables below.
+The schema is JSON Schema draft 2020-12, published at `https://usealtiora.com/schemas/`.
+Its source is `context-schema.js`. After changing it, run `npm run build-schemas`,
+which rewrites the schema file and the table below.
 
 ## Versions
 
@@ -21,7 +20,8 @@ which rewrites the schema files and the tables below.
 - Context 1.1 adds `journey` and `progress`, `priorities` now holds exactly what Home shows, and each `gapAnalysis` entry can carry `assessment`: the label every page shows for that course, with the entry year the requirements are for.
   Because `priorities.status` has new values, a reader of 1.0 should check `version` first. The 1.0 file
   stays published for copies already made.
-- Altiora reads proposals in the current version only, and says so otherwise.
+- Context 2.0 drops the required `proposals` pointer. Altiora no longer reads suggested changes, so there is
+  nothing to send back. `altiora-context-1.1.json` and `altiora-proposal-1.0.json` stay published for copies already made.
 
 ## Required, optional and sensitive
 
@@ -66,16 +66,12 @@ visit times are never offered.
 
 | Field | Value | Required | Sensitive | Included by | What it is |
 | --- | --- | --- | --- | --- | --- |
-| `$schema` | `https://usealtiora.com/schemas/altiora-context-1.1.json` | Optional |  |  | The address of this schema. |
+| `$schema` | `https://usealtiora.com/schemas/altiora-context-2.0.json` | Optional |  |  | The address of this schema. |
 | `format` | `altiora-context` | Required |  |  | Always "altiora-context". |
-| `version` | `1.1` | Required |  |  | The version of this format. |
+| `version` | `2.0` | Required |  |  | The version of this format. |
 | `createdAt` | date and time | Required |  |  | When the student made this copy (UTC). |
 | `included` | list of `basics`, `grades`, `tests`, `notes`, `targets`, `requirements`, `gaps`, `journey`, `progress`, `priorities`, `plan`, `deadlines` | Required |  |  | The parts the student chose. |
 | `about` | text | Required |  |  | How to read this file, in words. |
-| `proposals` | object | Required |  |  | How to suggest changes back. |
-| `proposals.format` | `altiora-proposal` | Required |  |  | The format to answer in. |
-| `proposals.version` | `1.0` | Required |  |  | Its version. |
-| `proposals.schema` | `https://usealtiora.com/schemas/altiora-proposal-1.0.json` | Required |  |  | The address of its schema. |
 | `profile` | object | Optional |  |  | The student’s own details. Only the chosen parts are present. |
 | `profile.curriculum` | `UK_A_Level`, `IB`, `US_AP`, `SG_A_Level`, `HK_DSE` | Optional | Sensitive | `basics` | The curriculum. |
 | `profile.yearGroup` | text | Optional | Sensitive | `basics` | The year group, in the student’s own system. |
@@ -85,7 +81,7 @@ visit times are never offered.
 | `profile.predictedTotal` | grade | Optional | Sensitive | `grades` | Predicted IB total (IB only). |
 | `profile.currentGrades` | subject → grade | Optional | Sensitive | `grades` | Current grade for each subject. |
 | `profile.testPlans` | list of objects | Optional | Sensitive | `tests` | Tests the student is planning for. |
-| `profile.testPlans[].id` | text | Required | Sensitive | `tests` | Use this id to suggest a change to it. |
+| `profile.testPlans[].id` | text | Required | Sensitive | `tests` | The student’s own id for it. |
 | `profile.testPlans[].test` | `SAT`, `ACT`, `UCAT`, `LNAT`, `TMUA`, `ESAT`, `TARA`, `STEP`, `IELTS`, `TOEFL` | Required | Sensitive | `tests` | The test. |
 | `profile.testPlans[].status` | `considering`, `planned`, `registered`, `taken` | Required | Sensitive | `tests` | How far the student has got. |
 | `profile.testPlans[].targetDate` | date | Optional | Sensitive | `tests` | The student’s own target date. |
@@ -129,7 +125,7 @@ visit times are never offered.
 | `gapAnalysis[].assessment.label` | text | Required | Sensitive | `gaps` | In a few words. No figure that is only partly checked is given. |
 | `gapAnalysis[].assessment.requirementsForEntryYear` | integer | Optional | Sensitive | `gaps` | The entry year the requirements are for. |
 | `gapAnalysis[].assessment.studentEntryYear` | integer | Optional | Sensitive | `gaps` | The entry year the student plans. |
-| `priorities` | object | Optional | Sensitive | `priorities` | Altiora’s suggestions for what to do first, the same ones Home shows. Recommendations, not requirements. |
+| `priorities` | object | Optional | Sensitive | `priorities` | Altiora’s suggestions for what to do first, the same ones My plan shows. Recommendations, not requirements. |
 | `priorities.status` | `ranked`, `quiet` | Required | Sensitive | `priorities` | "quiet" means nothing needs doing now. |
 | `priorities.summary` | text | Optional | Sensitive | `priorities` | Where the student stands, as Home says it. |
 | `priorities.quietReason` | `on-track`, `external`, `information`, `set-aside`, `none` | Optional | Sensitive | `priorities` | When nothing needs doing: on-track, waiting for something external, waiting for information from the student, set aside by the student, or none (Altiora has no advice, which is a gap in Altiora). |
@@ -179,7 +175,7 @@ visit times are never offered.
 | `progress.unresolved[].state` | text | Optional | Sensitive | `progress` | The last answer. |
 | `progress.unresolved[].askAgainOn` | date | Optional | Sensitive | `progress` | When it comes back. |
 | `plan` | list of objects | Optional | Sensitive | `plan` | The student’s plan steps. |
-| `plan[].id` | text | Required | Sensitive | `plan` | Use this id to suggest a change to it. |
+| `plan[].id` | text | Required | Sensitive | `plan` | The student’s own id for it. |
 | `plan[].text` | text | Required | Sensitive | `plan` | The step. |
 | `plan[].for` | text | Optional | Sensitive | `plan` | The priority or suggestion it came from. |
 | `plan[].dueDate` | date | Required | Sensitive | `plan` | When it is due. |
@@ -187,7 +183,7 @@ visit times are never offered.
 | `plan[].requirementIds` | list of text | Optional | Sensitive | `plan` | Ids of the requirement records this refers to. |
 | `plan[].targetIds` | list of text | Optional | Sensitive | `plan` | Course ids this is for. |
 | `deadlines` | list of objects | Optional | Sensitive | `deadlines` | The student’s own deadlines, and official dates for the shared courses. |
-| `deadlines[].id` | text | Required | Sensitive | `deadlines` | For one of the student’s own dates, use this id to suggest a change to it. |
+| `deadlines[].id` | text | Required | Sensitive | `deadlines` | An id for the date. |
 | `deadlines[].title` | text | Required | Sensitive | `deadlines` | What it is. |
 | `deadlines[].date` | date | Required | Sensitive | `deadlines` | The day, or the first day of a range. |
 | `deadlines[].endDate` | date | Optional | Sensitive | `deadlines` | The last day of a range. |
@@ -200,163 +196,3 @@ visit times are never offered.
 | `deadlines[].done` | boolean | Required | Sensitive | `deadlines` | Ticked by the student. |
 
 <!-- fields:context:end -->
-
-## Suggesting changes
-
-A proposal can change predicted grades, current grades, test plans, the student's own
-deadlines and plan steps. It can't change requirements, official dates, courses, subjects,
-curriculum, year group, notes or anything else: the schema has no field for them.
-
-```json
-{
-  "format": "altiora-proposal",
-  "version": "1.0",
-  "createdAt": "2026-12-22T09:00:00Z",
-  "source": { "name": "Study helper" },
-  "changes": [
-    { "id": "1", "field": "profile.currentGrades", "action": "set", "subject": "Physics", "from": "B", "to": "A", "reason": "You said your last mock was an A." },
-    { "id": "2", "field": "plan", "action": "add", "value": { "text": "Do one timed Physics paper.", "dueDate": "2027-01-15" } }
-  ]
-}
-```
-
-What happens to it:
-
-1. The whole file is checked against the schema. One bad part refuses the file, with the
-   reason in words. Text over 256 KB is refused. Two changes with the same id, or about
-   the same thing, are refused.
-2. Each change is shown beside the current value, as text. It can be accepted, is already
-   true, or can't be applied (for example, a subject the student doesn't take, a grade not
-   on their scale, or an official date).
-3. If `from` no longer matches, the student is told.
-4. Only accepted changes are applied, in one write. The gap analysis and priorities are
-   then worked out again, and the page shows what changed.
-
-An accepted plan step is saved as "Suggested by" and the source's name, with no
-requirement linked to it.
-
-<!-- fields:proposal:start -->
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `$schema` | `https://usealtiora.com/schemas/altiora-proposal-1.0.json` | Optional | The address of this schema. |
-| `format` | `altiora-proposal` | Required | Always "altiora-proposal". |
-| `version` | `1.0` | Required | The version of this format. |
-| `createdAt` | date and time | Required | When the proposal was made. |
-| `source` | object | Required | Who or what is suggesting this. Shown to the student. |
-| `source.name` | text | Required | A name the student will recognise. |
-| `source.note` | text | Optional | A short message. |
-| `changes` | list of text | Required | The suggested changes. Each can be accepted or rejected on its own. |
-
-#### `profile.predictedGrades`, `set`
-
-Set a predicted grade. Give the subject, or leave it out for an IB total.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `subject` | text | Optional | The subject, spelled as in the shared context. |
-| `from` | text | Optional | The value you saw. The student is told if it has changed since. |
-| `to` | grade | Required | The new grade, on the student’s own scale. |
-
-#### `profile.currentGrades`, `set`
-
-Set a current grade.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `subject` | text | Required | The subject, spelled as in the shared context. |
-| `from` | text | Optional | The value you saw. The student is told if it has changed since. |
-| `to` | grade | Required | The new grade, on the student’s own scale. |
-
-#### `profile.testPlans`, `add`
-
-Add a test.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `value` | object | Required | The test plan. |
-| `value.test` | `SAT`, `ACT`, `UCAT`, `LNAT`, `TMUA`, `ESAT`, `TARA`, `STEP`, `IELTS`, `TOEFL` | Required | The test. |
-| `value.status` | `considering`, `planned`, `registered`, `taken` | Required | How far the student has got. |
-| `value.targetDate` | date | Optional | The target date. |
-
-#### `profile.testPlans`, `update`
-
-Change a test’s status or date.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `itemId` | text | Required | The id of the item to change, from the shared context. |
-| `value` | object | Required | What changes. |
-| `value.status` | `considering`, `planned`, `registered`, `taken` | Optional | How far the student has got. |
-| `value.targetDate` | date | Optional | The target date. |
-
-#### `profile.testPlans`, `remove`
-
-Remove a test.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `itemId` | text | Required | The id of the item to change, from the shared context. |
-
-#### `deadlines`, `add`
-
-Add one of the student’s own deadlines.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `value` | object | Required | The deadline. |
-| `value.title` | text | Required | What it is. |
-| `value.date` | date | Required | The day. |
-| `value.courseId` | text | Optional | A saved course it is for. |
-
-#### `deadlines`, `update`
-
-Change one of the student’s own deadlines.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `itemId` | text | Required | The id of the item to change, from the shared context. |
-| `value` | object | Required | What changes. |
-| `value.title` | text | Optional | What it is. |
-| `value.date` | date | Optional | The day. |
-| `value.done` | boolean | Optional | Whether it is finished. |
-
-#### `deadlines`, `remove`
-
-Remove one of the student’s own deadlines.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `itemId` | text | Required | The id of the item to change, from the shared context. |
-
-#### `plan`, `add`
-
-Add a plan step.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `value` | object | Required | The step. |
-| `value.text` | text | Required | The step. |
-| `value.dueDate` | date | Required | When it is due. |
-
-#### `plan`, `update`
-
-Change a plan step.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `itemId` | text | Required | The id of the item to change, from the shared context. |
-| `value` | object | Required | What changes. |
-| `value.text` | text | Optional | The step. |
-| `value.dueDate` | date | Optional | When it is due. |
-| `value.done` | boolean | Optional | Whether it is finished. |
-
-#### `plan`, `remove`
-
-Remove a plan step.
-
-| Field | Value | Required | What it is |
-| --- | --- | --- | --- |
-| `itemId` | text | Required | The id of the item to change, from the shared context. |
-
-<!-- fields:proposal:end -->

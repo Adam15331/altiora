@@ -1,5 +1,7 @@
 # The redesign, phase by phase
 
+> History: this describes the screens before Phase 6. The current ones are in `docs/screens.md`.
+
 The approved direction: ivory paper, forest serif headings, one filled action per screen, the river panorama. It
 moves over one phase at a time, and each phase is reviewed on its own. Advice, requirements, saved plans and routes
 don't change.

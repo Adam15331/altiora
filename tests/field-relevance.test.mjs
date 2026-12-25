@@ -1,7 +1,6 @@
 // @ts-check
 // Field relevance. Altiora's list of "core" subjects for a field is its own idea, not something the
-// universities' pages state: it gives a labelled tip and orders suggested combinations, and never
-// decides what a course's assessment says. The line for Law asks the student to check.
+// universities' pages state: it orders suggested fields, and never decides what a course's assessment says.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -25,17 +24,9 @@ test('"expect strong humanities" appears nowhere in user-facing copy', () => {
   }
 });
 
-test('Law: the card line asks the student to check, and no field list can judge a course', () => {
-  const main = read('main.js');
-  const reasons = /const FIELD_CORE_REASON = \{([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
-  assert.match(reasons, /\n {2}law: {10}'Check whether this course prefers particular subjects\.',\n/);
-  // No other line in the table makes a claim about Law or the humanities.
-  assert.equal((reasons.match(/\blaw\b/gi) ?? []).length, 1);
-  assert.doesNotMatch(reasons, /humanit/i);
-  // The lists are read by the tip and the combination order only, and course-assessment.js never sees them.
-  assert.equal((main.match(/\bfieldRelevance\(/g) ?? []).length, 3, 'its definition, the tip and combinationFit');
-  assert.doesNotMatch(main, /status: fr\.|FIELD_CORE_ADVISORY_ONLY/);
-  assert.doesNotMatch(read('course-assessment.js'), /CORE_FIELD_GROUPS|fieldRelevance/);
+
+test('no list of a field\'s usual subjects can judge a course', () => {
+  assert.doesNotMatch(read('course-assessment.js') + read('target-comparison.js'), /AltioraFields|CORE_FIELD|fieldRelevance/);
 });
 
 test('Trinity Law: the subject row is unverified (its source is silent), with the reason on file', () => {
@@ -58,13 +49,3 @@ test('Glasgow Law: no "no subjects required" flag; the note gives the requiremen
   for (const q of quoted) assert.ok(snippets.includes(q), `not in the source snippet: ${q}`);
 });
 
-test('the field-check lines are Altiora\'s own check, never what a field "expects"', () => {
-  const main = read('main.js');
-  const reasons = /const FIELD_CORE_REASON = \{([\s\S]*?)\n\};/.exec(main)?.[1] ?? '';
-  assert.doesNotMatch(reasons, /\bexpects?\b/i);
-  for (const line of reasons.split('\n').filter(l => /^\s+[a-z]+:/.test(l) && !/^\s+law:/.test(l))) {
-    assert.match(line, /Altiora's field check looks for /, line);
-  }
-  // Each line is shown with the recommendation label linking to how matching works.
-  assert.match(main, /<div data-advice="field-check">\$\{adviceLabelHtml\(MATCHING_BASIS\)\}<p class="alt-text">/);
-});

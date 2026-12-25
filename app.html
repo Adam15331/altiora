@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <!-- csp:start --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" /><!-- csp:end -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="description" content="Your next step to university: a personal plan, and what your subjects and predicted grades open up. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
-  <title>Altiora · Your plan for university</title>
+  <meta name="description" content="Discover what you could study, check university requirements and plan your next steps. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
+  <title>Altiora · Find what you could study</title>
   <link rel="canonical" href="https://usealtiora.com/app.html" />
   <link rel="icon" href="favicon.png" type="image/png" sizes="32x32" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any" />
@@ -20,8 +20,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://usealtiora.com/app.html" />
-  <meta property="og:title" content="Altiora · Your plan for university" />
-  <meta property="og:description" content="Your next step to university: a personal plan, and what your subjects and predicted grades open up. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
+  <meta property="og:title" content="Altiora · Find what you could study" />
+  <meta property="og:description" content="Discover what you could study, check university requirements and plan your next steps. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device." />
   <meta property="og:site_name" content="Altiora" />
   <meta property="og:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd" />
   <meta property="og:image:width" content="1200" />
@@ -29,323 +29,43 @@
   <meta property="og:image:alt" content="The Altiora logo above a river, a stone bridge and a sunlit university campus" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd" />
-  <link rel="preload" as="script" href="boot.js?v=7b186b14" />
-  <link rel="preload" as="script" href="first-questions.js?v=c4b0992f" />
+  <link rel="preload" as="script" href="boot.js?v=5a3becc7" />
+  <link rel="preload" as="script" href="first-questions.js?v=a324cdf4" />
   <link rel="stylesheet" href="tokens.css?v=e5d7bf52" />
-  <link rel="stylesheet" href="app.css?v=89fe5a78" />
-  <link rel="stylesheet" href="design.css?v=3e38f503" />
+  <link rel="stylesheet" href="app.css?v=cce0ba63" />
   <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 </head>
 <body>
 
-  <a class="alt-skip" href="#content">Skip to content</a>
+  <a class="skip" href="#main">Skip to content</a>
 
-  <!-- ── The bar: Back, the logo, five places and Profile. The places move to the bottom of a phone.
-       They show once the first questions are answered (main.js, showEntryScreen). ── -->
-  <header class="alt-bar alt-page">
-    <div class="alt-bar__start">
-      <button type="button" id="navBack" class="alt-back hidden" aria-label="Back"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5 6.5 10l5.5 5.5"/></svg><span class="alt-back__label">Back</span></button>
-      <!-- Relative "./" so it resolves under a subpath. Home, inside Altiora, is the first of the five places. -->
-      <a id="navHome" class="alt-logo" href="./" aria-label="Altiora, about this site"><span class="nav__logo"><svg viewBox="0 0 372 92" height="26" style="display:block" aria-hidden="true" focusable="false"><path fill="#103E33" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/><text x="102" y="88" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="85" letter-spacing="-4.6" fill="#103E33">Altiora</text></svg></span></a>
-    </div>
-    <nav id="mainNav" class="alt-tabs hidden" aria-label="Main">
-      <button type="button" class="alt-tab" data-dest="home">Home</button>
-      <button type="button" class="alt-tab" data-dest="plan">Plan</button>
-      <button type="button" class="alt-tab" data-dest="explore">Explore</button>
-      <button type="button" class="alt-tab" data-dest="universities">Universities</button>
-      <button type="button" class="alt-tab" data-dest="progress">Progress</button>
-    </nav>
-    <button type="button" id="profileNavBtn" class="alt-action alt-action--quiet alt-bar__profile hidden" data-dest="profile">Profile</button>
-  </header>
-
-  <!-- ── Main content ───────────────────────────────────────── -->
-  <main id="content" tabindex="-1">
-    <div class="content">
-
-      <!-- On show until main.js opens the first screen, and if it can't (boot.js). -->
-      <div id="pageOpening" class="page-opening" role="status">
-        <p class="page-opening__text">Opening Altiora…</p>
-        <p class="page-opening__text">If this stays here, refresh the page. Anything you’ve saved is still on this device.</p>
-        <noscript><p class="page-opening__text">Altiora needs JavaScript to build your plan. Turn it on for this site, then refresh the page.</p></noscript>
-      </div>
-
-      <!-- ═══════════════════════════════════════════════════════
-           The first questions, one at a time: why they came, the qualification,
-           the year, then interests (guide-progress.js, main.js). The steps are
-           counted on a first visit only.
-           ═══════════════════════════════════════════════════════ -->
-      <!-- What the questions are for, when a course, university or field guide led here (first-questions.js). -->
-      <p id="arrivalLine" class="alt-page alt-arrival hidden"></p>
-      <section id="reasonSelect" class="alt-page alt-ask hidden" aria-labelledby="reasonSelectHeading">
-        <p class="alt-step" data-step="1">Step 1 of 4</p>
-        <h1 id="reasonSelectHeading" class="alt-heading">Where do you want to start?</h1>
-        <div id="reasonCards" class="alt-choices" role="group" aria-labelledby="reasonSelectHeading"></div>
-      </section>
-
-      <section id="systemSelect" class="alt-page alt-ask hidden" aria-labelledby="systemSelectHeading">
-        <p class="alt-step" data-step="2">Step 2 of 4</p>
-        <h1 id="systemSelectHeading" class="alt-heading">Which qualification?</h1>
-        <div id="systemCards" class="alt-choices" role="group" aria-labelledby="systemSelectHeading">
-          <button type="button" class="alt-choice" data-system="UK_A_Level">UK A-Levels</button>
-          <button type="button" class="alt-choice" data-system="IB">International Baccalaureate</button>
-          <button type="button" class="alt-choice" data-system="US_AP">US APs</button>
-          <button type="button" class="alt-choice" data-system="SG_A_Level">Singapore A-Levels</button>
-          <button type="button" class="alt-choice" data-system="HK_DSE">Hong Kong DSE</button>
-          <button type="button" class="alt-choice" data-system="">Not sure yet</button>
-        </div>
-      </section>
-
-      <!-- The labels depend on the qualification, so this comes after it. -->
-      <section id="yearSelect" class="alt-page alt-ask hidden" aria-labelledby="yearSelectHeading">
-        <p class="alt-step" data-step="3">Step 3 of 4</p>
-        <h1 id="yearSelectHeading" class="alt-heading">Which year are you in?</h1>
-        <p id="yearSelectSub" class="alt-text alt-ask__sub"></p>
-        <div id="yearCards" class="alt-choices" role="group" aria-labelledby="yearSelectHeading"></div>
-      </section>
-
-      <!-- Interests (or, for someone here about a test, which one) and the entry year. Both can be left:
-           the usual year is already chosen, and Home says so. -->
-      <section id="aboutSelect" class="alt-page alt-ask hidden" aria-labelledby="aboutSelectHeading">
-        <p class="alt-step" data-step="4">Step 4 of 4</p>
-        <h1 id="aboutSelectHeading" class="alt-heading"></h1>
-        <div id="aboutForm"></div>
-      </section>
-
-      <!-- Entry year, opened from “Change” on Home. -->
-      <section id="entrySelect" class="alt-page alt-ask hidden" aria-labelledby="entrySelectHeading">
-        <h1 id="entrySelectHeading" class="alt-heading">When would you start university?</h1>
-        <p id="entrySub" class="alt-text alt-ask__sub"></p>
-        <div id="entryCards" class="alt-choices" role="group" aria-labelledby="entrySelectHeading"></div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════
-           Subject capture, opened from Home's “Choose subjects”: asked
-           when it has a use, not on the first visit. The LIVE Check Combination picker is moved into
-           #subjectOnboardSlot for this step and moved back after —
-           a placement of the existing component, not a copy.
-           Grades are deliberately NOT asked here.
-           ═══════════════════════════════════════════════════════ -->
-      <section id="subjectOnboard" class="alt-page alt-ask alt-ask--wide hidden" aria-labelledby="subjectOnboardHeading">
-        <p class="alt-step hidden">Step 3 of 3</p>
-        <h1 id="subjectOnboardHeading" class="alt-heading">Which subjects are you taking?</h1>
-        <p id="subjectOnboardSub" class="alt-text alt-ask__sub">Altiora uses them to match you with courses.</p>
-        <div id="subjectOnboardSlot" class="subject-onboard__slot">
-          <!-- #subjectPickerSection moves here (showSubjectOnboard) -->
-        </div>
-        <div class="alt-ask__actions">
-          <button id="subjectOnboardContinue" class="alt-action" type="button">Save subjects</button>
-          <button id="subjectOnboardSkip" class="alt-action alt-action--plain" type="button">Not now</button>
-        </div>
-      </section>
-
-      <!-- ═══════════════════════════════════════════════════════
-           Workspace, shown once the first questions are answered. This row
-           lists the pages inside the place that is open (guide-ui.js, DEST).
-           Applications has no tab of its own: Plan and Universities both
-           lead to it.
-           ═══════════════════════════════════════════════════════ -->
-      <div id="workspace" class="hidden">
-
-        <div class="stage-bar alt-page alt-sub hidden">
-          <nav id="sectionNav" class="section-nav" aria-label="In this section">
-            <button type="button" class="stage-tool" data-in="plan" data-mode="timeline">My plan</button>
-            <button type="button" class="stage-tool" data-in="plan" data-mode="checkin">Check in</button>
-            <button type="button" class="stage-tool" data-in="plan" data-go="applications">Applications</button>
-            <button type="button" class="stage-tool" data-in="explore" data-mode="strengths">Fields</button>
-            <button type="button" class="stage-tool" data-in="explore" data-mode="plan">Compare subjects</button>
-            <button type="button" class="stage-tool" data-in="explore" data-mode="whatif">Try grades</button>
-            <button type="button" class="stage-tool" data-in="universities" data-mode="check">All courses</button>
-            <button type="button" id="shortlistLink" class="stage-tool" data-in="universities" data-mode="shortlist">Saved (<span id="shortlistCount">0</span>)</button>
-            <button type="button" class="stage-tool" data-in="universities" data-mode="compare">Compare</button>
-            <button type="button" class="stage-tool" data-in="universities" data-go="applications">Applications</button>
-            <button type="button" class="stage-tool" data-in="progress" data-mode="progress">Grades, tests, projects</button>
-            <button type="button" id="storyLink" class="stage-tool" data-in="progress" data-mode="story">Story bank (<span id="storyCount">0</span>)</button>
-            <button type="button" class="stage-tool" data-in="applications" data-mode="applying">Applications</button>
-            <button type="button" class="stage-tool" data-in="applications" data-mode="interview">Interview practice</button>
-            <button type="button" class="stage-tool" data-in="applications" data-mode="summary">Summary</button>
-            <button type="button" class="stage-tool" data-in="profile" data-mode="profile">Your profile</button>
-            <button type="button" class="stage-tool" data-in="profile" data-mode="share">Share or review</button>
-            <button type="button" id="moreTools" class="stage-tool hidden">More tools</button>
-          </nav>
-          <input id="backupImportFile" type="file" accept="application/json,.json" class="hidden" aria-hidden="true" tabindex="-1">
-        </div>
-
-        <!-- What an edit changed, and the way to the updated plan (guide-ui.js) -->
-        <div id="changeNote" class="alt-note hidden" role="status"></div>
-        <!-- The plan's step that opened this page, and where to finish it (guide-tasks.js) -->
-        <div id="stepBar" class="alt-stepbar hidden" role="region" aria-label="Your step"></div>
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Home: where you are, and what to do next
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-home" class="panel hidden" role="region" aria-label="Home">
-        <!-- rendered by JS (guide-ui.js) -->
-      </div><!-- /panel-home -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Field Overview ("What [Field] needs")
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-field-overview" class="panel hidden" role="region" aria-label="Field overview">
-        <!-- rendered by JS (discover.js) -->
-      </div><!-- /panel-field-overview -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Universities: search every course (discover.js). The subject and
-           grade editor below is the only place both are changed.
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-check" class="panel hidden" role="region" aria-label="All courses">
-        <div class="alt-wide">
-          <h1 class="alt-heading" tabindex="-1">Find a course</h1>
-          <form id="uniSearch" class="alt-search" role="search">
-            <label class="alt-sr" for="resultSearchInput">Search by university or course</label>
-            <input type="search" id="resultSearchInput" class="alt-field" placeholder="University or course" autocomplete="off" maxlength="80" />
-          </form>
-          <div id="academicLine" class="alt-profile"></div>
-          <div id="academicEdit" class="alt-edit alt-inner hidden">
-            <!-- Grade input — shown after system is chosen, above subject picker -->
-            <div id="gradeInputSection" class="grade-input-section hidden" aria-live="polite">
-              <!-- populated by JS -->
-            </div>
-
-            <!-- Subject picker — hidden until a system is chosen -->
-            <div id="subjectPickerSection" class="subject-picker-section hidden" aria-live="polite">
-              <!-- Compact summary — shown instead of the full picker when saved
-                   subjects are pre-loaded; Edit expands the picker below. -->
-              <div id="subjectSummaryRow" class="subject-summary hidden">
-                <!-- rendered by JS (syncPickerCollapse) -->
-              </div>
-              <div class="subject-picker-header">
-                <span class="control-label">Your subjects</span>
-                <span id="subjectCountBadge" class="count-badge">none selected</span>
-                <button type="button" id="clearSubjectsBtn" class="clear-subjects-btn hidden" aria-label="Clear all selected subjects">Clear all</button>
-                <button type="button" id="collapsePickerBtn" class="clear-subjects-btn hidden" aria-label="Collapse the subject picker">Done</button>
-              </div>
-              <div class="subject-search-bar">
-                <input
-                  type="search"
-                  id="subjectFilterInput"
-                  class="subject-filter-input"
-                  placeholder="Filter subjects…"
-                  autocomplete="off"
-                  aria-label="Filter subject list"
-                />
-              </div>
-              <div
-                id="subjectPicker"
-                class="subject-picker"
-                role="group"
-                aria-label="Select your subjects"
-              >
-                <!-- chip labels inserted by JS -->
-              </div>
-              <p id="subjectPickerHint" class="picker-hint"><!-- filled per system from MIN_SUBJECTS (buildSubjectPicker) --></p>
-            </div>
-          </div>
-          <div id="uniFilters" class="alt-filters" role="group" aria-label="Filters"></div>
-          <p id="resultSummary" class="alt-text" role="status"></p>
-          <div id="courseGrid"></div>
-        </div>
-      </div><!-- /panel-check -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Explore, and the rest of Universities, drawn by discover.js
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-strengths" class="panel hidden" role="region" aria-label="Explore fields"></div>
-      <div id="panel-plan" class="panel hidden" role="region" aria-label="Compare subjects"></div>
-      <div id="panel-shortlist" class="panel hidden" role="region" aria-label="Saved courses"></div>
-      <div id="panel-course" class="panel hidden" role="region" aria-label="One course"></div>
-      <div id="panel-compare" class="panel hidden" role="region" aria-label="Compare courses"></div>
-      <div id="compareTray" class="alt-tray hidden" role="region" aria-label="Courses to compare"></div>
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Applying (shortlist + what's-next checklist)
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-applying" class="panel hidden" role="region" aria-label="Applying">
-        <!-- rendered by JS (renderApplyingPanel) -->
-      </div><!-- /panel-applying -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panels rendered by guide-ui.js, guide-tasks.js and guide-progress.js
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-timeline" class="panel hidden" role="region" aria-label="My plan"></div>
-      <div id="panel-task" class="panel hidden" role="region" aria-label="One step"></div>
-      <div id="panel-progress" class="panel hidden" role="region" aria-label="My progress"></div>
-      <div id="panel-checkin" class="panel hidden" role="region" aria-label="Check in"></div>
-      <div id="panel-whatif" class="panel hidden" role="region" aria-label="Try grades"></div>
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Interview practice (official questions + the student's own story)
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-interview" class="panel hidden" role="region" aria-label="Interview practice">
-        <!-- rendered by JS (renderInterviewPanel) -->
-      </div><!-- /panel-interview -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Your profile (year, curriculum, grades, tests, notes, own deadlines)
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-profile" class="panel hidden" role="region" aria-label="Your profile">
-        <!-- rendered by JS (renderProfilePanel) -->
-      </div><!-- /panel-profile -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Share a copy, or review suggestions (from Your profile)
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-share" class="panel hidden" role="region" aria-label="Share a copy, or review suggestions">
-        <!-- rendered by JS (renderSharePanel) -->
-      </div><!-- /panel-share -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Your story (the story bank; reachable cross-stage)
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-story" class="panel hidden" role="region" aria-label="Your story">
-        <!-- rendered by JS (renderStoryPanel) -->
-      </div><!-- /panel-story -->
-
-      <!-- ═══════════════════════════════════════════════════════
-           Panel — Counsellor summary (printable one-page snapshot)
-           ═══════════════════════════════════════════════════════ -->
-      <div id="panel-summary" class="panel hidden" role="region" aria-label="Your summary to print">
-        <!-- rendered by JS (renderCounselorSummary) -->
-      </div><!-- /panel-summary -->
-
-      </div><!-- /workspace -->
-
-    </div><!-- /content -->
-  </main>
+  <!-- Drawn by main.js. Until it is ready, first-questions.js draws the bar and the first question, and boot.js says so if it can't open. -->
+  <header id="bar" class="bar"></header>
+  <div id="notices"></div>
+  <div id="pageOpening" role="status">
+    <p class="wrap">Opening Altiora…</p>
+    <p class="wrap late">If this stays here, refresh the page. Anything you’ve saved is still on this device.</p>
+    <noscript><p class="wrap">Altiora needs JavaScript. Turn it on for this site, then refresh the page.</p></noscript>
+  </div>
+  <main id="main" tabindex="-1"></main>
+  <div id="said" class="said" role="status"></div>
+  <dialog id="dialog" aria-labelledby="dialogTitle"></dialog>
 
   <!-- ── Footer ──────────────────────────────────────────────── -->
-  <footer class="alt-foot">
-    <p>Covers UK, US, Canada, Singapore, Hong Kong, Ireland &amp; Spain &middot; 327 courses &middot; <span data-requirements-cycle>Requirements for the current admissions cycle</span> &middot; Always check with the university directly.</p>
-    <p class="footer-meta">
-      <a href="mailto:support@usealtiora.com?subject=Altiora%20issue%20report">Report an issue</a><!-- info-links:start --> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a> · <a href="how-altiora-works.html">How it works</a><!-- info-links:end -->
-    </p>
-    <p>Altiora is free, has no accounts, and keeps your data on your device. Every requirement is labelled verified, partly verified or not yet checked.</p>
+  <footer class="foot">
+    <p>327 courses. <span data-requirements-cycle>Requirements for the current admissions cycle</span>. Always check with the university.</p>
+    <p><a href="mailto:support@usealtiora.com?subject=Altiora%20issue%20report">Report an issue</a><!-- info-links:start --> · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a> · <a href="how-altiora-works.html">How it works</a><!-- info-links:end --></p>
     <p>Developed by Adam Arab, a Year 12 student in Dubai, UAE.</p>
   </footer>
 
-  <!-- Plan restore (what the file holds) and plan erase: the explicit confirmation -->
-  <dialog id="planDialog" class="alt-page alt-dialog" aria-labelledby="planDialogTitle">
-    <h2 id="planDialogTitle" class="alt-subheading"></h2>
-    <div id="planDialogBody"></div>
-    <div class="alt-dialog__actions">
-      <button type="button" class="alt-action" data-plan-cancel>Keep my plan</button>
-      <button type="button" class="alt-action alt-action--plain alt-dialog__risk" data-plan-confirm>Replace my plan</button>
-    </div>
-  </dialog>
-
-  <!-- Clipboard toast notification -->
-  <div id="toast" class="toast alt-toast" role="status" aria-live="assertive"></div>
-
   <!-- First: says the page is opening, and says so if it can't -->
-  <script src="boot.js?v=7b186b14"></script>
-  <!-- The first three questions, while everything below downloads -->
-  <script src="first-questions.js?v=c4b0992f"></script>
+  <script src="boot.js?v=5a3becc7"></script>
+  <!-- The first question, while everything below downloads -->
+  <script src="first-questions.js?v=a324cdf4"></script>
   <!-- Data layer must be loaded before main.js -->
   <script defer src="data/qualificationMappings.js?v=e482c56a"></script>
   <script defer src="data/courseRequirements.js?v=76e6fe39"></script>
-  <script defer src="data/university-profiles.js?v=01ca2302"></script>
   <script defer src="data/admissionTestInfo.js?v=3ae287b9"></script>
-  <script defer src="data/fieldProfiles.js?v=cf2a4f82"></script>
   <!-- State layer — single source of truth for the journey/stage flow -->
   <!-- Admissions requirements: central config, the CURRENT cycle's data
        (npm run new-cycle rewrites this path), and the shared renderer. -->
@@ -368,27 +88,23 @@
   <script defer src="course-assessment.js?v=7e9f497b"></script>
   <!-- Where the student is on the way to university, and what an answer changes -->
   <script defer src="lifecycle.js?v=c7816482"></script>
-  <script defer src="outcomes.js?v=5f0f3c32"></script>
-  <!-- Open file formats: sharing a copy, and suggested changes (docs/context-schema.md) -->
-  <script defer src="context-schema.js?v=e049fdb2"></script>
-  <script defer src="shared-context.js?v=78bf4d41"></script>
-  <script defer src="proposals.js?v=c9d06272"></script>
-  <script defer src="feature-flags.js?v=938fc347"></script>
-  <script defer src="state.js?v=1e6c16f8"></script>
-  <!-- The weekly plan: pure modules, then the pages that show them -->
+  <script defer src="outcomes.js?v=c33d3c44"></script>
+  <!-- Sharing a copy: an open file format (docs/context-schema.md) -->
+  <script defer src="context-schema.js?v=807495cd"></script>
+  <script defer src="shared-context.js?v=109897b1"></script>
+  <script defer src="state.js?v=dca0009a"></script>
+  <!-- Advice: pure modules, then the one that asks them -->
   <script defer src="timeline.js?v=3f6221f6"></script>
   <script defer src="progress.js?v=7d6e549c"></script>
   <script defer src="projects.js?v=af504d71"></script>
   <script defer src="roadmap.js?v=031cf90b"></script>
   <script defer src="activities.js?v=d98d1d3d"></script>
-  <script defer src="data/opportunities.js?v=96ba878e"></script>
   <script defer src="counsel.js?v=764c835b"></script>
-  <script defer src="checkin.js?v=ed5e6aa5"></script>
-  <script defer src="strengths-param.js?v=3b4c1333"></script>
-  <script defer src="guide-ui.js?v=3b09c523"></script>
-  <script defer src="guide-tasks.js?v=241d5513"></script>
-  <script defer src="guide-progress.js?v=df62047c"></script>
-  <script defer src="discover.js?v=790e8beb"></script>
-  <script defer src="main.js?v=3cdf2eed"></script>
+  <script defer src="plan-steps.js?v=a9001e04"></script>
+  <script defer src="data/fields.js?v=d745f046"></script>
+  <script defer src="data/school-guidance.js?v=8323ac93"></script>
+  <script defer src="advisor.js?v=dcd11f8b"></script>
+  <script defer src="tools.js?v=1e52b056"></script>
+  <script defer src="main.js?v=e18773b1"></script>
 </body>
 </html>

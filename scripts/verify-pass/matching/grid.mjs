@@ -1,4 +1,4 @@
-/* global switchMode, assessmentFor, courses */
+/* global AltioraAdvisor, assessmentFor, courses */
 // SYNTHETIC profile grid — made-up student profiles, not real data.
 // Usage: node scripts/verify-pass/matching/grid.mjs <root> <port> <out.json>  → { profileName: { courseId: 'assessment/colour' } }
 import { chromium } from 'playwright-core'; import { serve } from './serve.mjs'; import fs from 'node:fs';
@@ -19,8 +19,8 @@ for (const [name, f] of Object.entries(P)) {
   const st = { profile: { stage: 'choosing', qualificationSystem: f.sys, subjects: f.subjects, predictedGrades: f.grades, interests: [], candidateFields: [], achievements: [], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: 'Year 12', yearsUntilApplication: 1, yearSetAt: null, entryYear: 2027 }, shortlist: [], progress: {}, meta: { firstVisit: null, lastVisit: null, hasOnboarded: true } };
   await page.addInitScript(s => { localStorage.setItem('altiora_state_v1', s); }, JSON.stringify(st));
   await page.goto(`http://localhost:${port}/app.html`);
-  await page.waitForFunction(() => typeof assessmentFor === 'function' && typeof courses !== 'undefined');
-  out[name] = await page.evaluate(async () => { switchMode('check'); await new Promise(r => setTimeout(r, 300)); return Object.fromEntries(courses.filter(c => c.country === 'UK').map(c => [c.id, `${assessmentFor(c).key}/${assessmentFor(c).tone}`])); });
+  await page.waitForFunction(() => (typeof AltioraAdvisor !== 'undefined' || typeof assessmentFor === 'function') && window.AltioraBoot?.state === 'ready');
+  out[name] = await page.evaluate(async () => { const read = typeof AltioraAdvisor !== 'undefined' ? AltioraAdvisor.assess : assessmentFor; return Object.fromEntries(courses.filter(c => c.country === 'UK').map(c => [c.id, `${read(c).key}/${read(c).tone}`])); });
   await page.close();
 }
 fs.writeFileSync(outFile, JSON.stringify(out));

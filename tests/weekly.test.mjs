@@ -1,5 +1,5 @@
 // @ts-check
-/* The weekly experience: timeline.js, counsel.js, progress.js, checkin.js and
+/* The weekly experience: timeline.js, counsel.js, progress.js and
  * the version 6 saved data. Every date is synthetic or from a frozen fixture. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +14,6 @@ const require = createRequire(import.meta.url);
 /** @type {any} */ const Counsel = require('../counsel.js');
 /** @type {any} */ const Progress = require('../progress.js');
 /** @type {any} */ const Activities = require('../activities.js');
-/** @type {any} */ const CheckIn = require('../checkin.js');
 /** @type {any} */ const TC = require('../target-comparison.js');
 /** @type {any} */ const Assessment = require('../course-assessment.js');
 const Records = require('../requirement-records.js');
@@ -82,17 +81,6 @@ test('an official 2027 date is never a 2028 deadline: it becomes an undated chec
 });
 
 /* ─── Useful guidance without data ─── */
-test('the landing page’s example week is what the rules really give that student', () => {
-  const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const { now } = Counsel.advise(base({ targets: [target(F.courses[0])], fields: ['engineering'] }));
-  assert.deepEqual(now.map((/** @type {any} */ c) => c.tasks[0].type), ['agenda', 'compare', 'source-check']);
-  const example = index.slice(index.indexOf('id="example"'), index.indexOf('id="trust"'));
-  const shown = [...example.matchAll(/data-sample-minutes="(\d+)">\1 min</g)].map(m => Number(m[1]));
-  assert.deepEqual(shown, now.map((/** @type {any} */ c) => c.tasks[0].minutes));
-  // Its three titles are the advice's own, in the same order.
-  let at = -1;
-  for (const c of now) { const i = example.indexOf(`>${c.title}<`, at + 1); assert.ok(i > at, c.title); at = i; }
-});
 
 test('no targets, no grades, no subjects: still something to do, and nothing invented', () => {
   const none = { qualificationSystem: 'UK_A_Level', subjects: [], predictedGrades: null, stories: 0 };
@@ -278,59 +266,6 @@ test('a project already under way is taken further before a new one is suggested
   assert.deepEqual(['try', 'feedback', 'change'].map(x => p(x).tasks[0].type), ['project-feedback', 'project-change', 'project-reflect']);
 });
 
-/* ─── The six check-in transitions ─── */
-const saved = (/** @type {any} */ s, /** @type {string} */ on = F.today) => Time.reconcile({ items: [], wanted: Counsel.advise(s).wanted, today: on }).items.map((/** @type {any} */ x) => ({ data: {}, done: false, ...x }));
-test('check-in: one hour instead of four', () => {
-  const s = base({ targets: F.courses.map((/** @type {any} */ c) => target(c)), fields: ['engineering'] });
-  const items = Time.reconcile({ items: [], wanted: Counsel.advise(s).wanted, availability: { minutes: 240 }, today: F.today }).items.map((/** @type {any} */ x) => ({ data: {}, done: false, ...x }));
-  const r = CheckIn.propose({ items, wanted: Counsel.advise({ ...s, items }).wanted, today: '2026-12-22', minutes: 60 });
-  assert.ok(r.load.planned <= 60, `${r.load.planned}`);
-  assert.ok(r.moved.length > 0);
-  assert.match(r.summary, /1 hour this week/);
-  assert.equal(r.kept.length + r.moved.length + r.paused.length, items.length, 'nothing disappears');
-});
-test('check-in: three missed weeks is a small restart, and fixed dates stay', () => {
-  const s = base({ targets: F.courses.map((/** @type {any} */ c) => target(c)), fields: ['engineering'] });
-  const items = [...saved(s), { id: 'x', key: 'd', type: 'draft', text: 'Draft', minutes: 60, area: 'applications', origin: 'altiora', status: 'open', done: false, data: {}, dueDate: '2027-01-20', anchorId: 's1', anchorDate: '2027-01-27' }];
-  const today = '2027-01-14';
-  const r = CheckIn.propose({ items, wanted: Counsel.advise({ ...s, today, items }).wanted, today, minutes: 120, away: 23 });
-  assert.ok(r.restart);
-  const week = r.items.filter((/** @type {any} */ x) => Time.isOpen(x) && x.dueDate <= Time.addDays(today, 6) && !x.anchorId);
-  assert.ok(week.length <= 2, `${week.length} steps`);
-  assert.equal(r.items.find((/** @type {any} */ x) => x.key === 'd').dueDate, '2027-01-20');
-  assert.ok(r.items.filter((/** @type {any} */ x) => Time.isOpen(x)).every((/** @type {any} */ x) => x.dueDate >= today), 'no backlog');
-  assert.match(r.summary, /small restart/);
-});
-test('check-in: a removed target keeps the shared test and pauses what only it needed', () => {
-  const s = base({ targets: F.courses.map((/** @type {any} */ c) => target(c)) });
-  const items = saved(s);
-  const after = { ...s, targets: s.targets.slice(1), items };
-  const r = CheckIn.propose({ items, wanted: Counsel.advise(after).wanted, today: '2026-12-29', minutes: 120 });
-  assert.ok(r.items.some((/** @type {any} */ x) => x.key === 'test-check:ESAT' && Time.isOpen(x)), 'Cambridge still asks for it');
-  assert.ok(r.paused.some((/** @type {any} */ x) => x.key === `source:${F.courses[0].id}`));
-});
-test('check-in: a changed entry year re-asks about applicability and keeps history', () => {
-  const s = base({ targets: [target(F.courses[1])] });
-  const items = saved(s).map((/** @type {any} */ x) => (x.key.startsWith('source:') ? { ...x, done: true, doneOn: '2026-12-23' } : x));
-  const early = Counsel.advise({ ...s, entryYear: 2029, years: 2, items });
-  assert.ok(!early.all.some((/** @type {any} */ c) => c.tasks[0].type === 'source-check'), 'a page for 2029 entry isn’t usually out yet');
-  const moved = Counsel.advise({ ...s, today: '2028-01-10', entryYear: 2029, years: 1, items });
-  const again = moved.all.find((/** @type {any} */ c) => c.tasks[0].type === 'source-check');
-  assert.match(JSON.stringify(again), /2029 entry/);
-  assert.match(again.tasks[0].key, /@2029$/, 'a new check for a new year, beside the finished one');
-  assert.ok(CheckIn.propose({ items, wanted: moved.wanted, today: '2026-12-29', minutes: 120 }).items.some((/** @type {any} */ x) => x.key.startsWith('source:') && x.done), 'finished work is kept');
-});
-test('check-in: a student’s own edits, pins and notes never move', () => {
-  const s = base({ targets: [target(F.courses[0])] });
-  const items = saved(s).map((/** @type {any} */ x, /** @type {number} */ i) => ({ ...x, ...(i === 0 ? { edited: true, text: 'My words' } : i === 1 ? { pinned: true } : i === 2 ? { data: { note: 'hello' } } : {}) }));
-  const r = CheckIn.propose({ items, wanted: [], today: '2026-12-29', minutes: 30 });
-  for (let i = 0; i < 3; i++) assert.deepEqual(r.items.find((/** @type {any} */ x) => x.key === items[i].key), items[i]);
-});
-test('check-in: due after seven days, and a last visit isn’t a last review', () => {
-  assert.equal(CheckIn.due({ lastOn: '', nextOn: '', startedOn: '2026-12-22', today: '2026-12-28' }).due, false);
-  assert.equal(CheckIn.due({ lastOn: '', nextOn: '', startedOn: '2026-12-22', today: '2026-12-29' }).due, true);
-  assert.equal(CheckIn.due({ lastOn: '2026-12-29', nextOn: '', startedOn: '2026-12-22', today: '2027-01-02' }).due, false);
-});
 
 /* ─── Saved data, version 6 ─── */
 function loadState(/** @type {Record<string, string>} */ initial = {}, full = false) {

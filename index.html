@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <!-- csp:start --><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" /><!-- csp:end -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Altiora · Your next step to university</title>
-<meta name="description" content="A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
+<title>Altiora · Where could your subjects take you?</title>
+<meta name="description" content="Discover what you could study, check university requirements and plan your next steps. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
 <link rel="canonical" href="https://usealtiora.com/">
 <link rel="icon" href="favicon.png" type="image/png" sizes="32x32">
 <link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
@@ -20,8 +20,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://usealtiora.com/">
-<meta property="og:title" content="Altiora · Your next step to university">
-<meta property="og:description" content="A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
+<meta property="og:title" content="Altiora · Where could your subjects take you?">
+<meta property="og:description" content="Discover what you could study, check university requirements and plan your next steps. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.">
 <meta property="og:site_name" content="Altiora">
 <meta property="og:image" content="https://usealtiora.com/og-image.png?v=d14c6bdd">
 <meta property="og:image:width" content="1200">
@@ -34,7 +34,7 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Altiora",
-  "description": "A free university counsellor to help you explore your options, make the right choices and build a personal plan from now until university. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.",
+  "description": "Discover what you could study, check university requirements and plan your next steps. 327 courses. Every requirement is labelled verified, partly verified or not yet checked. No account; your data stays on your device.",
   "url": "https://usealtiora.com",
   "applicationCategory": "EducationalApplication",
   "offers": {
@@ -46,7 +46,7 @@
 </script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "48e78fd025b74d35921517dcb99a87ed"}'></script><!-- End Cloudflare Web Analytics -->
 <link rel="stylesheet" href="tokens.css?v=e5d7bf52">
-<link rel="stylesheet" href="design.css?v=3e38f503">
+<link rel="stylesheet" href="design.css?v=b5b28e2e">
 <style>
 /* The homepage's own layout. Type, colour, buttons and the forest panel come from design.css and tokens.css. */
 *, *::before, *::after { box-sizing: border-box; }
@@ -59,23 +59,13 @@ ul { list-style: none; }
 /* ─── Top bar ─── */
 .top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 24px 5.3%; }
 .top nav { display: flex; align-items: center; gap: 6px; }
-.top__links { display: flex; }
-.top .alt-action--quiet { margin-left: 8px; }
-.top__short { display: none; }
-.about-wrap { position: relative; }
-.about-panel { display: none; position: absolute; right: 0; top: calc(100% + 8px); z-index: 5; width: min(340px, calc(100vw - 24px)); padding: 22px 24px; background: var(--alt-raised); border: 1px solid var(--alt-outline); border-radius: var(--alt-radius); }
-.about-panel.open { display: block; }
-@media (hover: hover) and (pointer: fine) { .about-wrap:hover .about-panel { display: block; } .about-wrap::after { content: ''; position: absolute; inset: 100% 0 auto; height: 8px; } }
-.about-panel p { padding-right: 22px; color: var(--alt-body); }
-.about-panel p.about-panel__credit { margin-top: 14px; padding: 14px 0 0; border-top: 1px solid var(--alt-line); font-size: var(--alt-small); color: var(--alt-muted); }
-.about-panel__close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--alt-forest); font: 1.4rem/1 var(--alt-reading); cursor: pointer; }
-.about-panel__close:hover { background: var(--alt-active); }
-
 /* ─── First screen: words, action, river ─── */
 .landing { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: calc(100vh - 98px); min-height: calc(100svh - 98px); overflow: hidden; }
 .hero { padding: clamp(20px, 6vh, 90px) 18px 0; text-align: center; }
 .hero .alt-lead { max-width: 555px; margin: 23px auto 26px; text-wrap: balance; }
-.hero .alt-meta { margin-top: 14px; text-wrap: balance; }
+.hero__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.hero__acts .alt-action { min-width: 15.5rem; }
+.hero__free { margin-top: 14px; }
 /* The box has its size before the picture arrives, so nothing moves, and the page reads the same if it never does. */
 .art { flex: 1 0 auto; position: relative; z-index: -1; height: clamp(390px, 58vh, 56vw); margin-top: -10vh; }
 .art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 64%; -webkit-mask-image: linear-gradient(transparent, #000 31%); mask-image: linear-gradient(transparent, #000 31%); }
@@ -84,31 +74,15 @@ ul { list-style: none; }
 .part { padding: 110px 0; }
 .part + .part { padding-top: 0; }
 .part__lead { margin-top: 18px; }
-.helps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin: 40px 0 28px; }
-.helps > li { padding: 23px 0; border-top: 1px solid var(--alt-outline); }
-.helps .alt-text { margin-top: 12px; }
-.guides { margin-top: 8px; border-block: 1px solid var(--alt-line); }
-.guides .alt-text { padding-bottom: 14px; line-height: 1.75; }
-.guides__example { display: block; margin-bottom: 4px; font-weight: 600; }
-.sample { margin-top: 34px; }
-.sample .alt-focus .alt-text { margin-top: 14px; }
-.sample__time { flex: none; font-size: var(--alt-small); color: var(--alt-muted); }
-.sample .alt-meta { margin-top: 16px; }
-.trust { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; }
-.trust > li { padding: 20px 0; border-top: 1px solid var(--alt-outline); }
-.trust strong { display: block; margin-bottom: 6px; font-size: 1.1rem; line-height: 1.35; }
-.key { display: grid; gap: 10px; margin-top: 14px; }
-.key .alt-status { margin-right: 8px; }
-.last { padding: 0 0 96px; text-align: center; }
-.last .alt-action { margin-top: 28px; }
-.last .small { margin-top: 18px; text-wrap: balance; font-size: var(--alt-small); color: var(--alt-muted); }
+.part .alt-lead + .alt-lead { margin-top: 12px; }
+.browse { margin-top: 28px; }
+.browse .alt-text { line-height: 1.75; }
 .site-foot { padding: 26px 0 40px; border-top: 1px solid var(--alt-line); text-align: center; font-size: var(--alt-small); color: var(--alt-muted); line-height: 2.2; }
 .site-foot a { color: inherit; text-underline-offset: 4px; }
 .site-foot a:hover { color: var(--alt-forest); }
 
 @media (max-width: 810px) {
   .top { padding: 18px 5%; }
-  .top__links { display: none; }
   .top nav { gap: 0; }
   .landing { min-height: calc(100svh - 82px); }
   .hero { padding-top: 6svh; }
@@ -116,25 +90,17 @@ ul { list-style: none; }
   .art { height: 45svh; min-height: 320px; margin-top: -3vh; }
   .art img { object-position: 56% 50%; }
   .part { padding: 64px 0; }
-  .helps, .trust { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .last { padding-bottom: 72px; }
 }
-@media (max-width: 560px) { .about-panel { position: fixed; left: 12px; right: 12px; top: 78px; width: auto; } }
-/* A narrow phone: one row, with the shorter label. The words stay 16px and the targets 44px. */
 @media (max-width: 430px) {
   .top { gap: 4px; padding-block: 14px; }
   .top .alt-action { padding-inline: 10px; white-space: nowrap; }
-  .top .alt-action--quiet { min-height: 44px; padding: .625rem 14px; margin-left: 0; }
-  .top__full { display: none; }
-  .top__short { display: inline; }
   .landing { min-height: calc(100svh - 74px); }
 }
-@media (max-width: 350px) { .top { padding-inline: 14px; } .top .alt-logo { padding: 8px 0; font-size: 1.5rem; } .top .alt-logo svg { width: 26px; height: 26px; } .top .alt-action { padding-inline: 6px; } .top .alt-action--quiet { padding-inline: 11px; } }
+@media (max-width: 350px) { .top { padding-inline: 14px; } .top .alt-logo { padding: 8px 0; font-size: 1.5rem; } .top .alt-logo svg { width: 26px; height: 26px; } .top .alt-action { padding-inline: 6px; } }
 /* A short phone: less empty space, and the picture's sky goes behind the words, so more of the campus shows. */
 @media (max-width: 560px) and (max-height: 720px) {
   .hero { padding-top: 10px; }
   .hero .alt-lead { margin: 14px auto 18px; }
-  .hero .alt-meta { margin-top: 10px; }
   .art { margin-top: -52px; }
 }
 </style>
@@ -143,32 +109,17 @@ ul { list-style: none; }
 
 <header class="top" id="top">
   <a class="alt-logo" href="#top" aria-label="Altiora"><svg viewBox="0 0 88 88" aria-hidden="true" focusable="false"><path fill="currentColor" d="M0 88 41 5l10 19-33 64zM32 88l26-51 26 51H65l-8-15-7 15z"/></svg><span aria-hidden="true">Altiora</span></a>
-  <nav aria-label="Main">
-    <div class="top__links">
-      <a class="alt-action alt-action--plain" href="courses/">Courses</a>
-      <a class="alt-action alt-action--plain" href="#journey">How it works</a>
-    </div>
-    <div class="about-wrap">
-      <button type="button" id="aboutPill" class="alt-action alt-action--plain" aria-expanded="false" aria-controls="aboutPanel">About</button>
-      <div id="aboutPanel" class="about-panel" role="dialog" aria-label="About Altiora">
-        <button type="button" id="aboutClose" class="about-panel__close" aria-label="Close">&times;</button>
-        <p>Altiora is free, has no accounts, and keeps your data on your device. Every requirement is labelled verified, partly verified or not yet checked.</p>
-        <p class="about-panel__credit">Developed by Adam Arab, a Year 12 student in Dubai, UAE.</p>
-      </div>
-    </div>
-    <!-- resume.js: with a plan saved on this device, this opens the plan. -->
-    <a class="alt-action alt-action--quiet" id="navStart" href="#example"><span class="top__full">View sample plan</span><span class="top__short">Sample plan</span></a>
-  </nav>
+  <nav aria-label="Main"><a class="alt-action alt-action--plain" href="courses/">Courses</a><a class="alt-action alt-action--plain" href="how-altiora-works.html">How it works</a></nav>
 </header>
 
 <main>
 <section class="landing">
   <div class="hero">
-    <h1 class="alt-title">Your next step to <em>university.</em></h1>
-    <p class="alt-text alt-lead">Discover what to study, find universities that fit and get a personal plan to take you there.</p>
-    <!-- resume.js: with a plan saved on this device, the button carries on with it. -->
-    <a class="alt-action alt-action--main" id="startBtn" href="app.html">Find my path</a>
-    <p class="alt-meta" id="startNote">Free. No account needed. Your data stays yours.</p>
+    <h1 class="alt-title">Where could your subjects <em>take you?</em></h1>
+    <p class="alt-text alt-lead">Discover what you could study, check university requirements and plan your next steps.</p>
+    <!-- resume.js: with a plan saved on this device, the first button carries on with it. -->
+    <div class="hero__acts"><a class="alt-action alt-action--main" id="startBtn" href="app.html#check">Check my subjects</a><a class="alt-action alt-action--quiet" href="app.html#deciding">Explore my interests</a></div>
+    <p class="alt-text hero__free" id="startNote">Free. No account.</p>
   </div>
   <!-- Made by scripts/build-artwork.py. A phone gets its own part of the river, not the whole panorama. -->
   <picture class="art">
@@ -181,91 +132,13 @@ ul { list-style: none; }
   </picture>
 </section>
 
-<section class="part" id="journey">
+<section class="part">
   <div class="alt-shell">
-    <h2 class="alt-heading">One plan, from school to campus.</h2>
-    <ul class="helps">
-      <li class="help">
-        <h3 class="alt-subheading">Explore your interests</h3>
-        <p class="alt-text">Try a short activity to see what a subject feels like.</p>
-        <p class="alt-text"><a class="alt-link" href="app.html?mode=strengths">Start from your interests</a></p>
-      </li>
-      <li class="help">
-        <h3 class="alt-subheading">Compare courses</h3>
-        <p class="alt-text">See how your subjects and grades line up with entry requirements.</p>
-        <!-- course-links:start --><p class="alt-text"><a class="alt-link" href="courses/">Browse entry requirements on 318 course pages at 74 universities</a></p><!-- course-links:end -->
-      </li>
-      <li class="help">
-        <h3 class="alt-subheading">Know what&rsquo;s next</h3>
-        <p class="alt-text">Follow a roadmap that changes as you make progress.</p>
-        <p class="alt-text"><a class="alt-link" href="#example">See a sample week</a></p>
-      </li>
-    </ul>
-    <details class="alt-more guides">
-      <summary>Choosing subjects, and guides to ten fields</summary>
-      <!-- Figure and caveat are recomputed from the dataset by
-           scripts/lib/coverage-copy.mjs (`npm run sync-copy`); the
-           coverage-copy test fails if they drift from the data. -->
-      <span class="guides__example">Without Maths: UK Engineering 16 → 0</span>
-        <p class="alt-text">Across all 51 engineering courses, 18 name no Maths as an essential subject.</p>
-      <!-- field-links:start --><p class="alt-text">Read the guides: <a class="alt-link" href="fields/engineering.html">Engineering</a> · <a class="alt-link" href="fields/cs.html">Computer Science</a> · <a class="alt-link" href="fields/mathematics.html">Mathematics</a> · <a class="alt-link" href="fields/sciences.html">Natural Sciences</a> · <a class="alt-link" href="fields/medicine.html">Medicine</a> · <a class="alt-link" href="fields/economics.html">Economics &amp; Finance</a> · <a class="alt-link" href="fields/law.html">Law</a> · <a class="alt-link" href="fields/business.html">Business</a> · <a class="alt-link" href="fields/psychology.html">Psychology &amp; Social Sciences</a> · <a class="alt-link" href="fields/architecture.html">Architecture</a>.</p><!-- field-links:end -->
-    </details>
-  </div>
-</section>
-
-<section class="part" id="example">
-  <div class="alt-shell">
-    <h2 class="alt-heading">One student, one week.</h2>
-    <p class="alt-text alt-lead part__lead">A Year 12 student is predicted BBB and has saved Electrical &amp; Electronic Engineering at Imperial. This is what Altiora suggests.</p>
-    <!-- A synthetic student: Year 12, BBB predicted, one saved course (uk-electrical-imperial). These are the three
-         steps counsel.js gives that student; tests/weekly.test.mjs fails if they stop matching. -->
-    <div class="sample" role="group" aria-label="Sample plan for a made-up student">
-      <div class="alt-focus alt-focus--art">
-        <p class="alt-eyebrow">Sample plan &nbsp;·&nbsp; <span data-sample-minutes="15">15 min</span></p>
-        <h3 class="alt-subheading">Prepare for a meeting with your teacher</h3>
-        <p class="alt-text">The course looks ambitious at BBB. A teacher who marks your work can say which topic would move you most.</p>
-      </div>
-      <ul class="alt-rows">
-        <li class="alt-row"><span><span class="alt-row__title">Compare a course with different grades</span><span class="alt-meta">Keep the first choice, and look at one more.</span></span><span class="sample__time" data-sample-minutes="20">20 min</span></li>
-        <li class="alt-row"><span><span class="alt-row__title">Check the official page for 2028 entry</span><span class="alt-meta">Some details aren&rsquo;t confirmed yet.</span></span><span class="sample__time" data-sample-minutes="10">10 min</span></li>
-      </ul>
-      <p class="alt-meta">A made-up student and a real course. Nothing here is saved. These are suggestions, not requirements.</p>
-    </div>
-  </div>
-</section>
-
-<section class="part" id="trust">
-  <div class="alt-shell">
-    <h2 class="alt-heading">Verified, or honestly unsure.</h2>
-    <p class="alt-text alt-lead part__lead" data-coverage>From &ldquo;no idea what to study&rdquo; to a finished application plan, across 327 courses. Every requirement shows whether it has been checked against the university&rsquo;s own page.</p>
-    <ul class="trust">
-      <li class="alt-text"><strong>Every requirement is labelled verified, partly verified or not yet checked.</strong> Checked ones carry the official source and the date they were checked.</li>
-      <li class="alt-text"><strong>No made-up numbers.</strong> If a university doesn&rsquo;t publish something, Altiora won&rsquo;t pretend it does.</li>
-      <li class="alt-text"><strong>Deadlines move every year.</strong> An official date shows its source. If your entry year isn&rsquo;t confirmed, Altiora says so and links to the official page.</li>
-    </ul>
-    <details class="alt-more guides">
-      <summary>What the three labels mean</summary>
-      <ul class="key alt-text">
-        <li><span class="alt-status alt-status--ok">Verified</span>Checked against the university&rsquo;s own page, with the source and date shown.</li>
-        <li><span class="alt-status alt-status--caution">Partly verified</span>Some of it checked; the rest is flagged, not guessed.</li>
-        <li><span class="alt-status alt-status--stop">Not yet checked</span>Not confirmed yet. Check the official page before relying on it.</li>
-      </ul>
-    </details>
-  </div>
-</section>
-
-<section class="part" id="privacy">
-  <div class="alt-shell">
-    <h2 class="alt-heading">No account. No cookies.</h2>
-    <p class="alt-text alt-lead part__lead">Everything you build stays on your device, and you can back it up to a file you keep. We count visits with cookieless analytics that never sees what you enter.</p>
-  </div>
-</section>
-
-<section class="last">
-  <div class="alt-shell">
-    <h2 class="alt-heading">Start where you are.</h2>
-    <a class="alt-action alt-action--main" id="footStart" href="app.html">Find my path</a>
-    <p class="small">327 courses<span> · for A-Levels, IB, APs, Singapore A-Levels and HK DSE</span></p>
+    <h2 class="alt-heading">Requirements from the universities</h2>
+    <p class="alt-text alt-lead part__lead" data-coverage>Altiora covers 327 courses in the UK, US, Canada, Singapore, Hong Kong, Ireland and Spain so far. Each one links to the university’s own page and says what is confirmed and what to check yourself.</p>
+    <p class="alt-text alt-lead">Your answers stay on your device.</p>
+    <div class="browse"><!-- course-links:start --><p class="alt-text"><a class="alt-link" href="courses/">Browse entry requirements on 318 course pages at 74 universities</a></p><!-- course-links:end -->
+      <!-- field-links:start --><p class="alt-text">Read the guides: <a class="alt-link" href="fields/engineering.html">Engineering</a> · <a class="alt-link" href="fields/cs.html">Computer Science</a> · <a class="alt-link" href="fields/mathematics.html">Mathematics</a> · <a class="alt-link" href="fields/sciences.html">Natural Sciences</a> · <a class="alt-link" href="fields/medicine.html">Medicine</a> · <a class="alt-link" href="fields/economics.html">Economics &amp; Finance</a> · <a class="alt-link" href="fields/law.html">Law</a> · <a class="alt-link" href="fields/business.html">Business</a> · <a class="alt-link" href="fields/psychology.html">Psychology &amp; Social Sciences</a> · <a class="alt-link" href="fields/architecture.html">Architecture</a>.</p><!-- field-links:end --></div>
   </div>
 </section>
 </main>
@@ -274,10 +147,10 @@ ul { list-style: none; }
   <div class="alt-shell">
     <p><a href="courses/">Courses</a> · <a href="universities/">Universities</a> · <a href="fields/">Field guides</a></p>
     <p><!-- info-links:start --><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="accessibility.html">Accessibility</a> · <a href="how-altiora-works.html">How it works</a> · <a href="mailto:support@usealtiora.com">support@usealtiora.com</a><!-- info-links:end --></p>
+    <p>Developed by Adam Arab, a Year 12 student in Dubai, UAE.</p>
   </div>
 </footer>
 
-<script src="resume.js?v=f28970e7"></script>
-<script src="about-pill.js?v=0e99771a"></script>
+<script src="resume.js?v=906b6386"></script>
 </body>
 </html>

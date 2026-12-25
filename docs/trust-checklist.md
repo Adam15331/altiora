@@ -1,5 +1,7 @@
 # Trust checklist
 
+> History: this describes the screens before Phase 6. The current ones are in `docs/screens.md`.
+
 Every screen of the Check my subjects page, checked for the trust principles:
 
 - Altiora's own advice is labelled "Recommendation, not a requirement", with a

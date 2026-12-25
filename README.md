@@ -38,11 +38,11 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
 - The student data layer is `state.js`: one localStorage entry (`altiora_state_v1`) holding the profile
   (year, curriculum, subjects with current and predicted grades, test plans, notes), the targets (course
   ids in the student's order, with an optional dream / reach / likely label of their own), the
-  student's own deadlines and their 30/90-day plan steps. The saved state carries the same `schemaVersion` as the plan file (7);
+  student's own deadlines and their 30/90-day plan steps. The saved state carries the same `schemaVersion` as the plan file (8);
   `MIGRATIONS` in `state.js` turns each older version into the next. Grades, tests, statuses and labels
   come only from the lists in `state.js` (`GRADE_SCALES`, `TESTS`, `TEST_STATUSES`, `TARGET_TAGS`). A save
   that can't be read is never overwritten: the page offers to download it, restore a file or start
-  again (`loadProblem` / `startAgain`). Nothing anywhere states a chance of an offer. Tests: `tests/student-data.test.mjs` and `tests/e2e/student-data.e2e.mjs`.
+  again (`loadProblem` / `startAgain`). Nothing anywhere states a chance of an offer. Tests: `tests/student-data.test.mjs`, `tests/e2e/reliability.e2e.mjs` and `tests/e2e/keeping.e2e.mjs`.
 - Deadlines have two sources, never mixed: official dates in `data/deadlines/<entry year>.js` (each with
   its official URL, a verbatim quote stating the day, month and year, and the day it was read;
   `npm run validate` fails otherwise), and the student's own, saved in `state.js`. `deadlines.js` merges
@@ -50,18 +50,14 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   file with permanent UIDs. A record's `id` is its calendar UID: never rename or reuse one. When the
   2028-entry dates are published, add `data/deadlines/2028.js` and load it in `app.html`. Tests:
   `tests/deadlines.test.mjs`, `tests/calendar-export.test.mjs` (read back with `ical.js`) and
-  `tests/e2e/calendar.e2e.mjs`.
-- Sharing and suggestions (Your profile → Share or review suggestions) use two open, versioned JSON formats that
-  name no assistant. `context-schema.js` is their source and holds the small validator (no `eval`);
-  `node scripts/build-schemas.mjs` writes `schemas/*.json` and the field tables in `docs/context-schema.md`, and a
-  test fails if they are stale. `shared-context.js` builds a copy from only the parts the student ticks.
-  `proposals.js` reads suggested changes, shows each against the current value, and applies the accepted ones
-  through `AltioraState.applyReviewed`, which can store five parts only: predicted grades, current grades,
-  test plans, the student's own deadlines and plan steps. A published schema file never changes: a new version is a
-  new file. Tests: `tests/context-schema.test.mjs` (against Ajv), `tests/shared-context.test.mjs`,
-  `tests/proposals.test.mjs` and `tests/e2e/share.e2e.mjs`.
-- `feature-flags.js` holds switches for unfinished work, all off. `accountSync` is an empty Stage 3 scaffold; the
-  design is in `docs/stage-3-sync.md`.
+  `tests/e2e/plans.e2e.mjs`.
+- Sharing (Profile → Share a copy) uses an open, versioned JSON format that names no assistant. `context-schema.js` is its
+  source and holds the small validator (no `eval`); `node scripts/build-schemas.mjs` writes `schemas/*.json` and the field
+  tables in `docs/context-schema.md`, and a test fails if they are stale. `shared-context.js` builds a copy from only the
+  parts the student ticks. A published schema file never changes: a new version is a new file. Tests:
+  `tests/context-schema.test.mjs` (against Ajv), `tests/shared-context.test.mjs` and `tests/e2e/keeping.e2e.mjs`.
+- `feature-flags.js` holds switches for unfinished work, all off, and isn't loaded by the site. `accountSync` is an empty
+  Stage 3 scaffold; the design is in `docs/stage-3-sync.md`.
 - Requirements are read through one typed model, `requirement-records.js` (`AltioraRequirementRecords`):
   each record has its course, institution, requirement type, value, sources (official or secondary),
   verification status (verified / needs-review / unverified), last-checked date and conditions. An
@@ -69,68 +65,52 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   `npm run validate` fails on any incomplete record and on a source host missing from
   `data/requirements/source-hosts.json`. The shared trust components (badge, source link, last-checked
   date, "What this means", "Recommendation, not a requirement", "Insufficient verified data") are in
-  `trust-ui.js`. `docs/trust-checklist.md` lists every screen's advice and facts;
-  `tests/e2e/trust.e2e.mjs` checks them.
+  `trust-ui.js`. `tests/e2e/courses.e2e.mjs` checks what the
+  screens say against the records.
 - One assessment of each course: `course-assessment.js` (`AltioraAssessment.assess`) reads a comparison and says,
   separately, whether the subjects fit, how the predicted grades compare, what else the course asks for and how
   sure Altiora is (checked or not, and for which entry year). Its label and explanation are what every page shows:
-  results, search, Shortlist, Applying, Home, What if, the printed summary, the CSV and shared copies.
-  `main.js` calls it in one place, `assessorFor(profile)`; a page that needs a verdict asks `assessmentFor(course)`
-  and never works one out. `reviewList`, `alternatives`, `ladder` and `tradeoffs` give the Shortlist its advice.
+  results, search, My shortlist, the printed summary and shared copies.
+  `advisor.js` calls it in one place; a page that needs a verdict asks `AltioraAdvisor.assess(course)` and never works one out. `reviewList`, `alternatives`, `ladder` and `tradeoffs` give the Shortlist its advice.
   It is the only engine: the older one in `main.js` was removed in December 2026. Subject rules such as "one of these
   three" are data (`docs/requirements-data.md`, "Subject rules").
-  Tests: `tests/course-assessment.test.mjs` and `tests/e2e/assessment.e2e.mjs`.
+  Tests: `tests/course-assessment.test.mjs` and `tests/e2e/courses.e2e.mjs`.
 - Target comparison: `target-comparison.js` (`AltioraTargetComparison.compareTarget`) compares the
   student's profile with one target's verified records and returns one check per requirement part
   (met / not met / at risk / insufficient data), each with its requirement id, source and date.
   Partly checked figures are compared in a separate list, marked as such. Unverified and words-only
   requirements are listed without a comparison. The grade rules for each curriculum are in
-  `grade-scales.js` (`RULES`). Both are pure and deterministic, and `course-assessment.js` reads them. The Shortlist shows the breakdown on each target. Tests:
-  `tests/target-comparison.test.mjs` and `tests/e2e/target-comparison.e2e.mjs`.
-- The weekly plan: `counsel.js` (`AltioraCounsel.advise`) turns the target comparisons, the profile, saved
-  marks and dates into at most three things to do now, what can wait, and every step behind them, each with
-  its reason, its basis and what would change it. `timeline.js` (`AltioraTimeline`) dates the steps within the
-  student's weekly time, works back from fixed dates, keeps whatever the student moved or edited, and builds
-  the calendar events. `checkin.js` proposes a revision (kept, added, moved, paused) that is applied only when
-  the student accepts it. `progress.js` compares marks and test attempts like for like; `activities.js` holds
-  the activities and projects suggested in each subject. All are pure, take today's date as input and use no AI. A requirement that isn't
-  fully checked, or is for another entry year, leads to a check, never to a verdict. The screens are in
-  `guide-ui.js`, `guide-tasks.js` and `guide-progress.js`; Explore and Universities are in `discover.js`. The first three
-  questions are in `first-questions.js`, which can ask them before the rest has loaded. Tests: `tests/weekly.test.mjs` and
-  `tests/e2e/weekly.e2e.mjs`. `tests/e2e/clarity.e2e.mjs` keeps it simple: guidance within 60 seconds of the
-  homepage, and never more than one filled button on a page. How it was built and what is left: `docs/implementation-log.md`.
-- Development (grades, tests, projects): there is no second planner. `counsel.js` ranks this work with everything else.
-  `progress.js` has the six kinds of difficulty a student can choose, with three rounds of different practice for each
-  (`FIXES`), and finds repeated topics in the student's own words. It never reads free text for meaning and never turns a
-  percentage into a grade. `activities.js` has three levels for every field: a first try, a project over some weeks, a
-  long project. `projects.js` decides the next step of the student's own project (`next`), when their work is past the
-  introductory level (`levelIn`), and turns its record into a story bank entry (`story`). `data/opportunities.js` lists
-  pages to look at, with no dates or prices, because those change: `npm run validate` checks the shape, and the links
-  need opening by hand now and then (`checked`). Tests: `tests/development.test.mjs` (scenarios A to H) and
-  `tests/e2e/development.e2e.mjs` (the pages, and 24 months).
+  `grade-scales.js` (`RULES`). Both are pure and deterministic, and `course-assessment.js` reads them. Each course's page shows it. Tests:
+  `tests/target-comparison.test.mjs`.
+- The screens: `docs/screens.md` says what each one is for and which file draws it. `main.js` draws Explore, My shortlist,
+  My plan and Profile; `tools.js` the pages opened when needed (sharing, printing, interviews, statement check, dialogs);
+  `first-questions.js` the first question, before the rest has loaded; `advisor.js` (`AltioraAdvisor`) is the one place they
+  read courses, assessments and the plan from, and works out what is due first. It holds no rule about a course of its own.
+- What is advised: `counsel.js` (`AltioraCounsel.advise`) turns the target comparisons, the profile, saved marks and dates
+  into steps, each with its reason and basis. `timeline.js` dates them. `plan-steps.js` (`AltioraPlanSteps`) lists the kinds
+  of step the screens show; retired kinds stay in a student's file and under Profile → older notes, and never come back as
+  tasks. All are pure, take today's date as input and use no AI. A requirement that isn't fully checked, or is for another
+  entry year, leads to a check, never to a verdict. Tests: `tests/weekly.test.mjs`, `tests/advisor.test.mjs`,
+  `tests/plan-steps.test.mjs` and `tests/e2e/plans.e2e.mjs`.
+- `progress.js`, `activities.js` and `projects.js` are read by `counsel.js` for students whose older plans hold marks, tests
+  and projects. No screen asks for new ones. Tests: `tests/development.test.mjs`.
 - Time and outcomes: `lifecycle.js` (`AltioraLifecycle.build`) works out the student's phase, term, milestones,
   the questions time has raised and when to come back, from today's date and their entry year. `outcomes.js` says
   which steps finish with an answer, what each answer changes, and which plan step each line of the Applications
-  checklist stands for. `counsel.js` reads both, and is the only place advice is ranked: Home, the check-in, the
-  Applications page and shared copies all show its result. If a window in `data/admissionTestInfo.js` changes,
+  checklist stands for. `counsel.js` reads both; My plan and shared copies show its result. If a window in `data/admissionTestInfo.js` changes,
   update `TEST_WINDOW_END` in `lifecycle.js`; a test keeps them in step. Usual exam, results and application months
   are in `SYSTEMS` and `COUNTRIES` there, with the official page for each in `docs/calendars.md`. A new country or
-  qualification needs a line in both. Tests: `tests/lifecycle.test.mjs`, then `tests/e2e/longitudinal.e2e.mjs`
-  (A-Levels and the IB), `tests/e2e/calendars.e2e.mjs` (the rest) and `tests/e2e/development.e2e.mjs`, which run 26 simulated students over months and
-  years in a browser with a controlled clock (`REPORT=2` prints every visit; `ONLY="weekly"` runs one). Run all
-  after any change to advice.
+  qualification needs a line in both. Tests: `tests/lifecycle.test.mjs`.
 - The roadmap: `roadmap.js` (`AltioraRoadmap.build`) works back from the milestones in `lifecycle.js` to every step
   before them, up to the first day at university. Each step knows what it follows, how long it takes and which kind of
   date it has: official, expected window, the student's own, or Altiora's suggestion. `counsel.js` returns it as
-  `advice.roadmap`, and `timeline.js` puts it in the same list as the saved steps and dates. The six views on My plan
-  (`Time.range`, `Time.view`) are ranges of that list, so a new view never needs a list of its own. A later step
-  becomes a saved step, under the same key, when the student adds it or sets it aside. `AltioraRoadmap.risks` says which
+  `advice.roadmap`, and `timeline.js` puts it in the same list as the saved steps and dates. `AltioraRoadmap.risks` says which
   close dates the plan may not be ready for, with options when a test is too near. SAT and ACT sittings are in
-  `data/deadlines/sat-act.js` (`docs/calendars.md`). Tests: `tests/roadmap.test.mjs` and `tests/e2e/roadmap.e2e.mjs`.
+  `data/deadlines/sat-act.js` (`docs/calendars.md`). Tests: `tests/roadmap.test.mjs`.
 - Interview information (`data/interviews.js`, display only) is generated by `node scripts/build-interview-data.mjs`
   from `research/interviews-proposed.json`, leaving out every excluded source. `npm run validate` checks that each
-  value has an official source, a read date and a verbatim snippet. `interview-view.js` renders it on course cards
-  and in Interview practice, whose only prompts are the universities' published questions and one fixed template
+  value has an official source, a read date and a verbatim snippet. `interview-view.js` renders it 
+  in Interview practice, whose only prompts are the universities' published questions and one fixed template
   built from the student's own story entries.
 - "Review my statement" (`statement-review.js`) states facts about the student's draft — lengths, the same
   story entry in two answers, repeated 6-word runs, unused entries — and never grades it. Matching rules and

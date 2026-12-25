@@ -11,7 +11,6 @@ const require = createRequire(import.meta.url);
 /** @type {any} */ const Road = require('../roadmap.js');
 /** @type {any} */ const Time = require('../timeline.js');
 /** @type {any} */ const Counsel = require('../counsel.js');
-/** @type {any} */ const CheckIn = require('../checkin.js');
 /** @type {any} */ const Deadlines = require('../deadlines.js');
 const official = require('../data/deadlines/2027.js');
 const Sittings = require('../data/deadlines/sat-act.js');
@@ -250,12 +249,6 @@ test('a step tied to a date moves earlier, never past the date, and what follows
   const by = Object.fromEntries(q.items.map((/** @type {any} */ i) => [i.key, i.dueDate]));
   assert.ok(by.two > by.one, JSON.stringify(by));
   assert.equal(q.moved.find((/** @type {any} */ m) => m.id === 'two').reason, 'after');
-});
-test('the check-in moves a step out of a week off too', () => {
-  const it = saved('a', '2026-12-28'), r = CheckIn.propose({ items: [it], wanted: [it], today: T0, minutes: 120, blocks: HOLIDAY.blocks });
-  assert.equal(r.moved.length, 1);
-  assert.match(r.moved[0].reason, /can’t work/);
-  assert.ok(!Time.blocked(r.moved[0].dueDate, HOLIDAY.blocks));
 });
 
 /* ─── Dates at risk ─── */

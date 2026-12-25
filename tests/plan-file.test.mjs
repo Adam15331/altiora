@@ -133,8 +133,7 @@ test('invalid or tampered files are refused and change nothing', () => {
 test('a file naming a stage or qualification the site does not have is refused, and nothing changes', () => {
   // The lists in state.js are the ones the site actually has.
   const { S } = loadState();
-  const stages = [...read('main.js').match(/const STAGES = \{([\s\S]*?)\n\};/)?.[1].matchAll(/^ {2}(\w+):/gm) ?? []].map(m => m[1]);
-  assert.deepEqual([...S.KNOWN_STAGES], stages);
+  assert.deepEqual([...S.KNOWN_STAGES], ['exploring', 'choosing', 'building', 'applying']);   // older plans still carry one
   const ctx = vm.createContext({});
   vm.runInContext(read('data/qualificationMappings.js'), ctx);
   assert.deepEqual([...S.KNOWN_SYSTEMS], Object.keys(vm.runInContext('qualificationMappings', ctx)));
@@ -184,7 +183,7 @@ test('describePlan counts what the file will restore', () => {
   assert.deepEqual(plain(S.describePlan(S.getState())), {
     qualificationSystem: 'UK_A_Level', yearGroup: 'Year 12', stage: 'building', subjects: 3, grades: 3,
     fields: 1, shortlist: 2, shortlistIds: ['uk-maths-durham', 'uk-maths-oxford'], story: 1, draftWords: 6, checklistTicks: 1,
-    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0, gradeLog: 0, attempts: 0, projects: 0, checkIns: 0, applications: 0,
+    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0, gradeLog: 0, attempts: 0, projects: 0, checkIns: 0, applications: 0, likes: 0,
   });
 });
 
@@ -203,51 +202,6 @@ test('removeCourseIds drops the ids from the shortlist and progress in one chang
   S.removeCourseIds([]);
   S.removeCourseIds(['nothing-here']);
   assert.equal(calls, 1, 'no change, no notification');
-});
-
-/* ── Academic-year rollover (main.js) ─────────────────────────────── */
-function yearRule() {
-  const src = read('main.js');
-  const pick = (/** @type {RegExp} */ re) => { const m = re.exec(src); assert.ok(m, String(re)); return m[0]; };
-  const code = [
-    pick(/const ACADEMIC_YEAR_START_MONTH = \{[^}]+\};/),
-    pick(/function academicYearStart\([\s\S]*?\n\}/),
-    pick(/function yearNeedsConfirm\([\s\S]*?\n\}/),
-  ].join('\n');
-  /** @type {any} */
-  const ctx = {};
-  vm.createContext(ctx);
-  vm.runInContext(`${code}\nthis.academicYearStart = academicYearStart; this.yearNeedsConfirm = yearNeedsConfirm; this.START = ACADEMIC_YEAR_START_MONTH;`, ctx);
-  return ctx;
-}
-
-test('every qualification system has an academic-year start month (Singapore January, others September)', () => {
-  const { START } = yearRule();
-  assert.deepEqual(plain(START), { UK_A_Level: 9, IB: 9, US_AP: 9, SG_A_Level: 1, HK_DSE: 9 });
-});
-
-test('a Singapore year group rolls over in January, not September', () => {
-  const { yearNeedsConfirm, academicYearStart } = yearRule();
-  const now = new Date(2026, 10, 14);                 // 14 Nov 2026
-  assert.equal(academicYearStart('SG_A_Level', now).getTime(), new Date(2026, 0, 1).getTime());
-  const sg = (/** @type {string} */ at) => ({ qualificationSystem: 'SG_A_Level', yearGroup: 'JC1', yearsUntilApplication: 1, yearSetAt: at });
-  assert.equal(yearNeedsConfirm(sg(new Date(2025, 10, 20).toISOString()), now), true);    // November of the previous year → asked
-  assert.equal(yearNeedsConfirm(sg(new Date(2026, 1, 10).toISOString()), now), false);    // February this year → not asked
-  // The same February date would be stale for a September system.
-  assert.equal(yearNeedsConfirm({ ...sg(new Date(2026, 1, 10).toISOString()), qualificationSystem: 'UK_A_Level' }, now), true);
-});
-
-test('a year group set before the current school year began must be confirmed', () => {
-  const { yearNeedsConfirm, academicYearStart } = yearRule();
-  const now = new Date(2026, 10, 14);                 // 14 Nov 2026
-  assert.equal(academicYearStart('UK_A_Level', now).getTime(), new Date(2026, 8, 1).getTime());
-  assert.equal(academicYearStart('UK_A_Level', new Date(2026, 7, 31)).getTime(), new Date(2025, 8, 1).getTime());
-  const p = (/** @type {any} */ over) => ({ qualificationSystem: 'UK_A_Level', yearGroup: 'Year 12', yearsUntilApplication: 1, ...over });
-  assert.equal(yearNeedsConfirm(p({ yearSetAt: new Date(2025, 10, 14).toISOString() }), now), true);   // a year ago
-  assert.equal(yearNeedsConfirm(p({ yearSetAt: new Date(2026, 7, 31).toISOString() }), now), true);    // last day of last year
-  assert.equal(yearNeedsConfirm(p({ yearSetAt: new Date(2026, 8, 1, 12).toISOString() }), now), false); // this school year
-  assert.equal(yearNeedsConfirm(p({ yearSetAt: null }), now), true);                                    // no record of when
-  assert.equal(yearNeedsConfirm(p({ yearsUntilApplication: null, yearSetAt: null }), now), false);      // no year to confirm
 });
 
 /* ── Add to home screen, without offline or caching ────────────────── */
@@ -270,7 +224,7 @@ test('the manifest names Altiora, uses token colours and points at real icons', 
 });
 
 test('there is no service worker and no caching of pages or data', () => {
-  const files = ['boot.js', 'first-questions.js', 'main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'timeline.js', 'roadmap.js', 'progress.js', 'activities.js', 'projects.js', 'counsel.js', 'checkin.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js', 'index.html', 'app.html', 'manifest.webmanifest'];
+  const files = ['boot.js', 'first-questions.js', 'main.js', 'tools.js', 'advisor.js', 'plan-steps.js', 'data/fields.js', 'data/school-guidance.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'timeline.js', 'roadmap.js', 'progress.js', 'activities.js', 'projects.js', 'counsel.js', 'index.html', 'app.html', 'manifest.webmanifest'];
   for (const f of files) assert.doesNotMatch(read(f), /serviceWorker|caches\.|CacheStorage|applicationCache|\bsw\.js\b/, f);
   for (const f of fs.readdirSync(ROOT)) assert.doesNotMatch(f, /^(sw|service-worker)\.js$/);
 });

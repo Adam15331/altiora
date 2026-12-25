@@ -16,7 +16,7 @@ independent review and the five student sessions in `usability-testing.md`.
   with `level`, `forYear`, `sameYear` and `lastChecked`). Only `tone` merges them.
 - Check my subjects is 17 phone screens for a student in one field, even with four courses showing in each group. The course
   cards are the long part. The Shortlist is over five, for the same reason.
-- Time a few real students from the homepage to their first step. The 60 seconds in `tests/e2e/clarity.e2e.mjs` is an estimate.
+- Time a few real students from the homepage to their first step.
 
 ## International qualifications
 

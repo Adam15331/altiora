@@ -1,7 +1,7 @@
 // @ts-check
-// Writes the published copies of the open formats from context-schema.js:
+// Writes the published copies of the open format from context-schema.js:
 //   schemas/<name>-<version>.json     the JSON Schema files
-//   docs/context-schema.md            the field tables between the generated markers
+//   docs/context-schema.md            the field table between the generated markers
 // Run after changing context-schema.js: npm run build-schemas
 // `--check` writes nothing and fails if a file is stale (tests/context-schema.test.mjs does the same).
 import fs from 'node:fs';
@@ -41,30 +41,17 @@ function rows(schema, prefix = '', inherited = {}) {
 }
 
 const contextTable = () => ['| Field | Value | Required | Sensitive | Included by | What it is |', '| --- | --- | --- | --- | --- | --- |', ...rows(Schemas.CONTEXT)].join('\n');
-function proposalTables() {
-  const { changes, ...top } = Schemas.PROPOSAL.properties;
-  const simple = (/** @type {any} */ s) => rows(s).map(r => r.split(' | ').filter((_, i) => i !== 3 && i !== 4).join(' | '));
-  const head = ['| Field | Value | Required | What it is |', '| --- | --- | --- | --- |'];
-  const parts = [[...head, ...simple({ ...Schemas.PROPOSAL, properties: { ...top, changes: { ...changes, items: {} , description: changes.description } } })].join('\n')];
-  for (const c of changes.items.oneOf) {
-    const { field, action } = c.properties;
-    const rest = Object.fromEntries(Object.entries(c.properties).filter(([k]) => !['id', 'field', 'action', 'reason'].includes(k)));
-    parts.push(`#### \`${field.const}\`, \`${action.const}\`\n\n${c.description}\n\n${[...head, ...simple({ ...c, properties: rest })].join('\n')}`);
-  }
-  return parts.join('\n\n');
-}
 
 /** Every generated file and its text. */
 export function buildSchemaFiles() {
   let doc = fs.readFileSync(path.join(ROOT, DOC), 'utf8');
-  for (const [name, text] of [['context', contextTable()], ['proposal', proposalTables()]]) {
+  for (const [name, text] of [['context', contextTable()]]) {
     const re = new RegExp(`(<!-- fields:${name}:start -->)[\\s\\S]*?(<!-- fields:${name}:end -->)`);
     if (!re.test(doc)) throw new Error(`${DOC}: markers for "${name}" are missing`);
     doc = doc.replace(re, (_, a, b) => `${a}\n\n${text}\n\n${b}`);
   }
   return {
     [`schemas/altiora-context-${Schemas.VERSION}.json`]: `${JSON.stringify(Schemas.CONTEXT, null, 2)}\n`,
-    [`schemas/altiora-proposal-${Schemas.PROPOSAL_VERSION}.json`]: `${JSON.stringify(Schemas.PROPOSAL, null, 2)}\n`,
     [DOC]: doc,
   };
 }

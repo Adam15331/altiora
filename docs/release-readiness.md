@@ -1,5 +1,7 @@
 # Release readiness (Prompt 6)
 
+> History: this describes the screens before Phase 6. The current ones are in `docs/screens.md`.
+
 23 December 2026. The final functional audit before the independent review, five student sessions and the redesign.
 
 ## A. Summary

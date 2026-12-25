@@ -14,7 +14,7 @@ const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'u
 const env = { pieces: appPieces() };
 const built = Object.fromEntries(INFO_PAGE_CONTENT.map(p => [p.file, infoPageHtml(p, env)]));
 // Site code that runs in the browser (data files hold no behaviour).
-const SITE_CODE = ['boot.js', 'first-questions.js', 'main.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'proposals.js', 'feature-flags.js', 'timeline.js', 'roadmap.js', 'progress.js', 'activities.js', 'projects.js', 'counsel.js', 'checkin.js', 'guide-ui.js', 'guide-tasks.js', 'guide-progress.js', 'discover.js', 'strengths-param.js', 'about-pill.js', 'resume.js', 'app.html', 'index.html'];
+const SITE_CODE = ['boot.js', 'first-questions.js', 'main.js', 'tools.js', 'advisor.js', 'plan-steps.js', 'data/fields.js', 'data/school-guidance.js', 'state.js', 'requirement-records.js', 'trust-ui.js', 'requirements-view.js', 'statement-review.js', 'ib-hl.js', 'grade-scales.js', 'target-comparison.js', 'course-assessment.js', 'lifecycle.js', 'outcomes.js', 'deadlines.js', 'calendar-export.js', 'context-schema.js', 'shared-context.js', 'timeline.js', 'roadmap.js', 'progress.js', 'activities.js', 'projects.js', 'counsel.js', 'resume.js', 'app.html', 'index.html'];
 
 test('the committed info pages are up to date with their source', () => {
   for (const p of INFO_PAGE_CONTENT) {
@@ -53,7 +53,7 @@ test('privacy facts: the storage keys the policy names are the only ones', () =>
   assert.match(built['privacy.html'], /altiora_state_v1/);
   const sessionKeys = new Set();
   for (const f of SITE_CODE) for (const m of read(f).matchAll(/sessionStorage\.setItem\('([^']+)'/g)) sessionKeys.add(m[1]);
-  assert.deepEqual([...sessionKeys], ['openStrengthsMode']);
+  assert.deepEqual([...sessionKeys], [], 'the policy names no session storage');
   for (const f of SITE_CODE) assert.doesNotMatch(read(f), /indexedDB|caches\.open|serviceWorker\.register/, f);
 });
 

@@ -3,19 +3,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const First = require('../first-questions.js'), Counsel = require('../counsel.js');
+const First = require('../first-questions.js');
 const read = (/** @type {string} */ f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 
-test('the early reasons are the ones the advice knows, in the same order', () => {
-  assert.deepEqual(First.REASONS, Counsel.REASONS.filter((/** @type {any} */ r) => !r.past).map((/** @type {any} */ r) => ({ id: r.id, label: r.label })));
-  for (const r of First.REASONS) assert.match(First.reasonCards(r.id), new RegExp(`data-id="${r.id}" aria-pressed="true"><svg[^>]*><`), `${r.id} has a drawing`);
+test('the qualifications are the ones the site knows, in order, each with a name', () => {
+  assert.deepEqual(First.SYSTEMS.map((/** @type {any} */ x) => x[0]).sort(), Object.keys(vm.runInNewContext(`${read('data/qualificationMappings.js')};qualificationMappings`)).sort());
+  assert.equal((First.systems('IB').match(/aria-pressed="true"/g) ?? []).length, 1);
 });
-test('every qualification on the page has its four years, and "Not sure yet" has its own', () => {
-  const systems = [...read('app.html').matchAll(/data-system="([^"]*)"/g)].map(m => m[1]);
-  assert.deepEqual(systems, [...Object.keys(First.YEAR_OPTIONS), '']);
-  for (const s of systems) assert.deepEqual(First.yearOptions(s).map((/** @type {any} */ y) => y.years), [3, 2, 1, 0], s);
-  assert.equal((First.yearCards('IB', 'IB DP Year 2').match(/aria-pressed="true"/g) ?? []).length, 1);
+test('it names a public page only by kind and a plain id', () => {
+  assert.deepEqual(First.arrival('?course=uk-cs-oxford'), { kind: 'course', id: 'uk-cs-oxford' });
+  assert.deepEqual(First.arrival('?university=kings-college-london'), { kind: 'university', id: 'kings-college-london' });
+  for (const bad of ['?course=<img>', '?course=', '?x=1', '?guide=..%2F']) assert.equal(First.arrival(bad), null, bad);
+  assert.equal(First.universitySlug("King's College London"), 'kings-college-london');
 });
 test('it looks for the same saved plan as state.js', () => assert.ok(read('state.js').includes(`const STORAGE_KEY = '${First.KEY}';`)));

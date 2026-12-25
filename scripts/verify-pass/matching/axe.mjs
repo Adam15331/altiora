@@ -1,4 +1,4 @@
-/* global switchMode, axe, openFieldOverview, AltioraGuide, AltioraState */
+/* global axe, AltioraBoot */
 // axe-core WCAG 2.0 A/AA over every view in VIEWS below; also overflow at 375px, minimum text size, and any
 // open menu, popover or dialog that hangs off the side of the viewport (at either width).
 //   node scripts/verify-pass/matching/axe.mjs <root> <port> build    every view at 375px, details open (per build)
@@ -6,201 +6,88 @@
 // Env: CHROMIUM_PATH, SWEEP_WORKERS (default 4), VIEWS (name filter), VERBOSE=1. Exits 1 on any failure.
 // The site's own fonts (served from /fonts) are loaded, so overflow and text size are checked with real metrics.
 // The sweep injects axe-core and evaluates its guards, both of which the pages' Content-Security-Policy would
-// refuse, so its browser contexts bypass the policy (tests/e2e/csp.e2e.mjs is what checks the policy).
+// refuse, so its browser contexts bypass the policy (tests/e2e/keeping.e2e.mjs is what checks the policy).
 // reducedMotion reduce; each run waits for the page to settle (no DOM change for 300ms, max 3s).
-// App views get a saved state whose year is stamped as set "now" in the page (no new-school-year prompt),
-// except where a view says otherwise. On-demand surfaces are opened with real clicks. Every view has a
+// The year in a saved state is stamped as set "now" in the page. On-demand surfaces are opened with real clicks. Every view has a
 // guard: if what it is meant to check is not on screen, the run fails ("VIEW NOT SHOWN").
 import { chromium } from 'playwright-core'; import { serve } from './serve.mjs'; import fs from 'node:fs';
 const EXE = process.env.CHROMIUM_PATH ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const [root, portArg] = process.argv.slice(2); const port = Number(portArg);
 const AXE = fs.readFileSync(process.env.AXE_PATH ?? new URL('../../../node_modules/axe-core/axe.min.js', import.meta.url), 'utf8');
-const subs = ['Mathematics', 'Further Mathematics', 'Physics', 'Chemistry'];
+const MFP = ['Mathematics', 'Further Mathematics', 'Physics'], grades = (/** @type {string} */ g) => Object.fromEntries(MFP.map(s => [s, g]));
 const NOW = 'NOW';   // yearSetAt sentinel: replaced in the page with the page's own current time
-const st = { profile: { stage: 'choosing', qualificationSystem: 'UK_A_Level', subjects: subs, predictedGrades: Object.fromEntries(subs.map(s => [s, 'A*'])), interests: [], candidateFields: [], achievements: [], applicationTasks: {}, statementDrafts: { q1: '', q2: '', q3: '' }, yearGroup: 'Year 12', yearsUntilApplication: 1, yearSetAt: NOW }, shortlist: ['uk-medicine-oxford', 'uk-medicine-ucl', 'uk-cs-cambridge'], progress: {}, meta: { firstVisit: null, lastVisit: null, hasOnboarded: true } };
-const with_ = (/** @type {any} */ profile, /** @type {any} */ rest = {}) => ({ ...st, ...rest, profile: { ...st.profile, ...profile } });
-const Y13 = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApplication: 0 });
-const Y13_EMPTY = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApplication: 0 }, { shortlist: [] });
-const RETIRED_SAVED = with_({}, { shortlist: ['ca-law-york', 'uk-cs-cambridge', 'made-up-course', 'ca-law-mcgill'] });   // retired ids, one course, one unknown id
-const STALE_YEAR = with_({ yearSetAt: '2020-06-01T00:00:00.000Z' });   // set before this school year began
-// The student data layer: every new part filled, and a target whose A-Level row is not verified (UBC).
-const PROFILE_FILLED = with_({
-  currentGrades: Object.fromEntries(subs.map(s => [s, 'A'])),
-  testPlans: [{ id: 't1', test: 'UCAT', status: 'registered', targetDate: '2026-08-14' }, { id: 't2', test: 'SAT', status: 'considering', targetDate: '' }],
-  notes: 'Ask about the reference before half term.',
+/** A saved plan. @param {any} [profile] @param {any} [rest] */
+const plan = (profile = {}, rest = {}) => ({ schemaVersion: 8, profile: { qualificationSystem: 'UK_A_Level', subjects: MFP, predictedGrades: grades('A'), yearGroup: 'Year 12', yearsUntilApplication: 1, yearSetAt: NOW, ...profile }, shortlist: ['uk-engineering-cambridge', 'uk-electrical-imperial', 'uk-maths-durham'], meta: { hasOnboarded: true }, ...rest });
+const Y12 = plan({ likes: ['ma', 'wo'], candidateFields: ['mechanical'] });
+const LOWER = plan({ predictedGrades: grades('B') });
+const NONE_SAVED = plan({}, { shortlist: [] });
+const NO_GRADES = plan({ predictedGrades: null });
+const IB = plan({ qualificationSystem: 'IB', subjects: ['Mathematics: Analysis and Approaches HL', 'Physics HL', 'Economics HL', 'English A: Literature SL'], predictedGrades: '38' });
+const RETIRED = plan({}, { shortlist: ['ca-law-york', 'uk-cs-cambridge', 'made-up-course'] });
+// Every part filled, with older records from before these screens.
+const FILLED = plan({
+  yearGroup: 'Year 13', yearsUntilApplication: 0, notes: 'Ask about the reference before half term.', currentGrades: grades('B'),
+  testPlans: [{ id: 't1', test: 'ESAT', status: 'registered', targetDate: '' }, { id: 't2', test: 'SAT', status: 'considering', targetDate: '' }],
+  achievements: [{ id: 's1', type: 'project', title: 'Study site', whatIDid: 'Built it', whatItTaught: 'Simple wins' }], statementDrafts: { q1: 'I became curious about systems at the robotics club.', q2: '', q3: '' },
+  gradeLog: [{ id: 'g1', subject: 'Physics', grade: 'C', date: '2026-10-10', kind: 'assessment', topic: 'Circuits' }], attempts: [{ id: 'a1', test: 'SAT', date: '2026-10-10', official: false, total: 990, sections: { rw: 480, math: 510 } }],
+  projects: [{ id: 'p1', title: 'Bike light', field: 'engineering', stage: 'done', startedOn: '2026-03-01', endedOn: '2026-06-01' }],
 }, {
-  shortlist: ['uk-medicine-oxford', 'ca-engineering-ubc', 'uk-cs-cambridge'],
-  targetTags: { 'uk-medicine-oxford': 'dream', 'uk-cs-cambridge': 'likely' },
-  deadlines: [{ id: 'd1', title: 'School reference request for the UCAS form', date: '2026-09-30', courseId: 'uk-medicine-oxford', done: false }],
+  shortlist: ['uk-engineering-cambridge', 'uk-electrical-imperial', 'uk-law-ucl', 'us-cs-mit'], targetTags: { 'uk-law-ucl': 'dream' },
+  deadlines: [{ id: 'd1', title: 'School reference request for the UCAS form', date: '2030-01-10', courseId: null, owner: 'school', done: false }],
+  planItems: [{ id: 'i1', key: 'own:1', type: 'own', text: 'Email the tutor', addedOn: '2026-10-01', dueDate: '2030-01-20', area: 'universities', origin: 'student', status: 'open', done: false }],
+  journey: { applications: { 'uk-electrical-imperial': { status: 'submitted', on: '2026-10-10', decision: 'offer', decidedOn: '2026-12-01' } }, answers: {} },
 });
-// Official dates show while 2027 entry is the student's own year; the own one is always there.
-const DEADLINES = with_({ stage: 'applying', yearGroup: 'Year 13', yearsUntilApplication: 0 }, {
-  shortlist: ['uk-law-ucl', 'uk-maths-cambridge', 'us-cs-mit'],
-  deadlines: [{ id: 'd1', title: 'School reference request', date: '2030-01-10', courseId: 'uk-law-ucl', done: false }],
-});
-
-// Predicted BBB with two courses saved; still choosing subjects; and not sure of the qualification yet.
-const LOWER = with_({ predictedGrades: Object.fromEntries(subs.map(s => [s, 'B'])), candidateFields: ['engineering'], yearGroup: 'Year 12', yearsUntilApplication: 1 }, { shortlist: ['uk-electrical-imperial'] });
-const TWO_SAVED = { ...LOWER, shortlist: ['uk-electrical-imperial', 'uk-engineering-cambridge'] };
-const CHOOSING = with_({ subjects: [], predictedGrades: null, candidateFields: ['cs'], visitReason: 'subjects', yearGroup: 'Year 10 or below', yearsUntilApplication: 3 }, { shortlist: [] });
-const UNSURE = with_({ qualificationSystem: null, subjects: [], predictedGrades: null, candidateFields: ['engineering'], yearGroup: 'Year 10 or below', yearsUntilApplication: 3 }, { shortlist: [] });
-
-// Marks, test attempts and a project, so My progress and a check-in have something to show.
-const HISTORY = with_({
-  gradeLog: [{ id: 'g1', subject: 'Physics', grade: 'C', date: '2026-10-10', kind: 'assessment', topic: 'Circuits', difficulty: 'timing', feedback: '' }, { id: 'g2', subject: 'Physics', grade: 'C', date: '2026-12-15', kind: 'assessment', topic: 'Waves', difficulty: 'technique', feedback: '' }],
-  attempts: [{ id: 'a1', test: 'SAT', date: '2026-10-10', official: false, total: 990, sections: { rw: 480, math: 510 } }, { id: 'a2', test: 'SAT', date: '2026-12-12', official: false, total: 1240, sections: { rw: 560, math: 680 } }],
-  testPlans: [{ id: 't1', test: 'SAT', status: 'planned', targetDate: '', target: 1400 }],
-  projects: [{ id: 'p1', title: 'Study site', field: 'cs', stage: 'live', kind: 'product', goal: 'Help students revise', outcome: '', startedOn: '2026-09-01', milestones: [{ id: 'm1', text: 'Interview five users', minutes: 60, date: '', doneOn: '2026-12-10' }, { id: 'm2', text: 'Add search', minutes: 90, date: '2027-01-20', doneOn: '' }], log: [{ on: '2026-12-10', kind: 'needs', text: 'They want search.' }] },
-    { id: 'p2', title: 'Bike light', field: 'engineering', stage: 'done', startedOn: '2026-03-01', endedOn: '2026-06-01' }],
-}, { schemaVersion: 8 });
 
 // ── Guards: is the surface this view checks actually on screen? ──
-const visible = (/** @type {string} */ sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)});
-  return !!el && el.getClientRects().length > 0 && !el.closest('.hidden') && getComputedStyle(el).visibility !== 'hidden'; })()`;
-const appView = (/** @type {string} */ mode) => `${visible('#workspace')} && !${visible('#yearSelect')} && ${visible(`#panel-${mode}`)}`;
+const visible = (/** @type {string} */ sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); return !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'; })()`;
+const on = (/** @type {string} */ view, /** @type {string[]} */ ...sels) => [`document.body.dataset.view === '${view}'`, visible('#main h1, #main h2'), ...sels.map(visible)].join(' && ');
 const page = () => 'document.querySelector("h1, main") !== null';
-
 // ── Setups: real clicks only. ──
-/** @param {any} p */
-const onboardTo = (/** @type {number} */ step, year = 'Year 13') => async (p) => {
-  if (step >= 1) await p.locator('#reasonSelect .alt-choice', { hasText: 'Find universities' }).click();
-  if (step >= 2) await p.locator('#systemSelect .alt-choice', { hasText: 'UK A-Levels' }).click();
-  if (step >= 3) await p.locator('#yearSelect .alt-choice', { hasText: year }).click();
-};
 const press = (/** @type {string[]} */ ...sels) => async (/** @type {any} */ p) => { for (const x of sels) await p.locator(x).first().click(); };
-/** Opens folds, by selector, the way a student would. */
-const unfold = (/** @type {string[]} */ ...sels) => async (/** @type {any} */ p) => { for (const x of sels) if (!(await p.locator(x).first().evaluate((/** @type {any} */ d) => d.open))) await p.locator(`${x} > summary`).first().click(); };
-const wholePlan = press('[data-g="view"][data-id="all"]');
-/** Home's first step, opened. @param {any} p */
-const openTask = async (p) => { await p.evaluate(() => switchMode('home')); await p.locator('#panel-home [data-g="advice"]').first().click(); };
+const DIALOG = '#dialog[open]';
 /** @param {any} p */
-const statementReview = async (p) => {
-  await p.locator('textarea[data-stmt-input]').first().click();
-  await p.keyboard.type('I became curious about systems at the robotics club.');
-  await p.getByRole('button', { name: 'Review my statement' }).click();
-};
+const openPlan = async p => { const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act="export"]')]); await p.setInputFiles('#main [data-plan-file]', await dl.path()); await p.locator(DIALOG).waitFor(); };
 /** @param {any} p */
-const restoreDialog = async (p) => {
-  await p.locator('#panel-story details', { hasText: 'Keep a copy of your plan' }).locator('summary').click();
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Save my plan to a file' }).click()]);
-  const file = await dl.path();
-  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Restore my plan from a file' }).click()]);
-  await chooser.setFiles(file);
-  await p.locator('#planDialog[open]').waitFor();
-};
+const shareAll = async p => { for (let n = 0; n < 2; n++) for (const box of await p.locator('[data-act="share-part"]:not(:checked):not(:disabled)').evaluateAll((/** @type {any[]} */ l) => l.map(x => x.dataset.id))) await p.locator(`[data-act="share-part"][data-id="${box}"]`).check(); await p.click('[data-act="share-show"]'); };
 
-/** @param {any} p */
-const shareAll = async p => {
-  for (const id of ['basics', 'grades', 'tests', 'notes', 'targets', 'requirements', 'gaps', 'journey', 'progress', 'plan', 'deadlines', 'priorities']) await p.check(`#share-${id}`);
-  await p.click('[data-share-make]');
-};
-/** Later in the same student's life: the page's clock and save move on together. @param {string} at @param {any} o */
-const later = (at, o) => async (/** @type {any} */ p) => {
-  const subjects = ['Mathematics', 'Further Mathematics', 'Physics'];
-  await p.clock.setFixedTime(new Date(at));
-  await p.evaluate((/** @type {string} */ save) => localStorage.setItem('altiora_state_v1', save), JSON.stringify({ schemaVersion: 7,
-    profile: { stage: 'applying', qualificationSystem: 'UK_A_Level', subjects, predictedGrades: Object.fromEntries(subjects.map(x => [x, 'B'])), candidateFields: ['engineering'], yearGroup: 'Year 13', yearsUntilApplication: 0, entryYear: 2028, yearSetAt: '2027-09-20T09:00:00Z' },
-    shortlist: ['uk-electrical-imperial', 'uk-engineering-cambridge'], meta: { hasOnboarded: true, firstVisit: '2026-12-22T09:00:00Z', lastVisit: '2026-12-22T09:00:00Z' }, ...o }));
-  await p.reload();
-  await p.locator('#panel-home:not(.hidden)').waitFor();
-};
-const AWAY = later('2027-10-12T09:00:00Z', {});
-const OFFER = later('2028-02-12T09:00:00Z', { meta: { hasOnboarded: true, firstVisit: '2026-12-22T09:00:00Z', lastVisit: '2028-02-01T09:00:00Z' }, journey: { applications: { 'uk-electrical-imperial': { status: 'submitted', on: '2027-12-10', decision: 'conditional' }, 'uk-engineering-cambridge': { status: 'submitted', on: '2027-10-10' } }, answers: {} } });
-const EXAMS = later('2028-05-18T09:00:00Z', {}), BEFORE_EXAMS = later('2028-04-05T09:00:00Z', {});
-/** @param {any} p */
-const openSuggestions = async p => {
-  const subject = await p.evaluate(() => AltioraState.getProfile().subjects[0]);
-  await p.evaluate(() => { const d = document.querySelector('[data-proposal-paste]'); if (d) d.open = true; }); await p.fill('#proposalText', JSON.stringify({ format: 'altiora-proposal', version: '1.0', createdAt: '2026-12-22T09:00:00Z', source: { name: 'Study helper', note: 'From our chat.' }, changes: [
-    { id: '1', field: 'plan', action: 'add', value: { text: 'Do one timed paper.', dueDate: '2099-01-15' }, reason: 'You asked for practice.' },
-    { id: '2', field: 'profile.currentGrades', action: 'set', subject, from: 'E', to: 'D' },
-    { id: '3', field: 'profile.currentGrades', action: 'set', subject: 'Latin', to: 'A' }] }));
-  await p.click('[data-proposal-read]');
-};
-
-// [name, url, state (null = fresh browser), app mode, setup, guard]
+// [name, url, state (null = fresh browser), screen (its address after #), setup, guard]
 const VIEWS = [
   ['Landing', '/index.html', null, null, null, page()],
-  ['Landing (plan saved)', '/index.html', st, null, null, visible('#startBtn')],
-  ['Home', '/app.html', st, 'home', null, appView('home')],
-  ['Home (dates close by, a school date)', '/app.html', DEADLINES, 'home', null, `${appView('home')} && ${visible('#panel-home [data-advice]')}`],
-  ['Home (back after months, with a question)', '/app.html', st, null, AWAY, `${visible('#panel-home [data-questions]')} && /Welcome back/.test(document.querySelector('#panel-home')?.textContent)`],
-  ['Home (an offer, questions waiting)', '/app.html', st, null, OFFER, visible('#panel-home [data-questions]')],
-  ['Home (exam weeks, nothing to do)', '/app.html', st, null, EXAMS, visible('#panel-home [data-quiet="on-track"]')],
-  ['A step (exam dates)', '/app.html', st, null, async (/** @type {any} */ p) => { await BEFORE_EXAMS(p); await p.evaluate(() => { AltioraState.addPlanItems([{ key: 'exams:2028:dates', type: 'exam-dates', text: 'Add my exam dates', dueDate: '2028-04-07' }]); AltioraGuide.openTask(AltioraState.getPlanItems().find(i => i.type === 'exam-dates').id); }); }, visible('#panel-task [name="from"]')],
-  ['A step (asks what came of it)', '/app.html', st, null, async (/** @type {any} */ p) => { await AWAY(p); await openTask(p); }, visible('#panel-task [data-outcome]')],
-  ['Applying (where each application stands)', '/app.html', st, null, async (/** @type {any} */ p) => { await OFFER(p); await p.evaluate(() => switchMode('applying')); }, visible('#panel-applying [data-applications] select')],
-  ['Change note (a course was saved)', '/app.html', st, 'shortlist', async (/** @type {any} */ p) => { await p.evaluate(() => AltioraState.addToShortlist('uk-maths-durham')); await p.locator('#changeNote:not(.hidden)').waitFor(); }, visible('#changeNote')],
-  ['More tools open', '/app.html', PROFILE_FILLED, 'applying', async (/** @type {any} */ p) => { if (await p.locator('#moreTools').isVisible()) await p.click('#moreTools'); }, visible('#sectionNav [data-mode="interview"]')],
-  ['Home (what can wait, area by area)', '/app.html', HISTORY, 'home', unfold('#panel-home [data-areas]'), visible('#panel-home [data-summary]')],
-  ['Home (nothing chosen yet)', '/app.html', { ...st, shortlist: [], profile: { ...st.profile, subjects: [], predictedGrades: null, candidateFields: [] } }, 'home', null, `${appView('home')} && ${visible('#panel-home [data-main]')}`],
-  ['My plan (this week)', '/app.html', st, 'timeline', null, `${appView('timeline')} && ${visible('#panel-timeline [data-task-row]')}`],
-  ['My plan (to enrolment, official and own dates)', '/app.html', DEADLINES, 'timeline', wholePlan, `${appView('timeline')} && ${visible('#panel-timeline [data-source-type="student"]')}`],
-  ['My plan (dates to confirm)', '/app.html', st, 'timeline', wholePlan, visible('#panel-timeline [data-checks]')],
-  ['My plan (calendar)', '/app.html', DEADLINES, 'timeline', async (/** @type {any} */ p) => { await p.click('#panel-timeline [data-g="more-views"]'); await p.click('#panel-timeline [data-g="cal"]'); }, visible('#panel-timeline .alt-month, #panel-timeline table')],
-  ['My plan (moving a step)', '/app.html', st, 'timeline', press('#panel-timeline [data-g="move"]'), visible('#panel-timeline [data-move-slot] input')],
-  ['A step', '/app.html', PROFILE_FILLED, null, openTask, visible('#panel-task h1')],
-  ['A step (made smaller)', '/app.html', PROFILE_FILLED, null, async (/** @type {any} */ p) => { await openTask(p); await p.click('#panel-task [data-g="t-help"]'); }, visible('#panel-task [data-smaller]')],
-  ['My progress', '/app.html', HISTORY, 'progress', null, `${appView('progress')} && ${visible('#panel-progress [data-test-log]')} && ${visible('#panel-progress [data-project]')}`],
-  ['A step (a project’s next part)', '/app.html', HISTORY, null, async (/** @type {any} */ p) => { await p.evaluate(() => switchMode('progress')); await p.locator('[data-project] .alt-action', { hasText: 'Open next step' }).first().click(); }, visible('#panel-task #t-note')],
-  ['A step (a topic to work on)', '/app.html', { ...HISTORY, shortlist: [] }, null, async (/** @type {any} */ p) => p.locator('#panel-home').locator('.alt-focus, .alt-row', { hasText: 'Physics:' }).locator('[data-g="advice"]').first().click(), visible('#panel-task .alt-steps')],
-  ['Check-in', '/app.html', HISTORY, 'checkin', unfold('[data-ci-more]'), `${appView('checkin')} && ${visible('#ciMinutes')}`],
-  ['Check-in (proposed changes)', '/app.html', HISTORY, 'checkin', async (/** @type {any} */ p) => { await unfold('[data-ci-more]')(p); await p.selectOption('#ciMinutes', '30'); await p.click('[data-g-form="checkin"] [type="submit"]'); }, visible('#panel-checkin [data-ci-summary]')],
-  ['Try grades', '/app.html', LOWER, 'whatif', press('#panel-whatif [data-rung]'), visible('#panel-whatif [data-whatif-result]')],
-  ['Try grades (qualification not known yet)', '/app.html', UNSURE, 'whatif', null, visible('#panel-whatif [data-g="system"]')],
-  ['All courses', '/app.html', LOWER, 'check', null, `${appView('check')} && ${visible('#panel-check [data-course]')}`],
-  ['All courses (search, filter, details, one to compare)', '/app.html', LOWER, 'check', async (/** @type {any} */ p) => { await p.fill('#resultSearchInput', 'engineering'); await p.selectOption('#countryFilter', 'UK'); await p.locator('#panel-check [data-g="pick"]').first().click(); await p.locator('#panel-check [data-course-more] > summary').first().click(); }, `${visible('#compareTray')} && ${visible('#panel-check [data-assessment-text]')}`],
-  ['All courses (editing the profile)', '/app.html', LOWER, 'check', press('#panel-check [data-g="uni-edit"]'), visible('#academicEdit')],
-  ['All courses (qualification not known yet)', '/app.html', UNSURE, 'check', null, appView('check')],
-  ['Compare courses', '/app.html', TWO_SAVED, 'compare', null, `${appView('compare')} && ${visible('#panel-compare [data-differences]')}`],
-  ['Compare courses (nothing chosen)', '/app.html', Y13_EMPTY, 'compare', null, appView('compare')],
-  ['Shortlist', '/app.html', st, 'shortlist', null, appView('shortlist')],
-  ['Shortlist (retired courses notice)', '/app.html', RETIRED_SAVED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-retired-notice]')}`],
-  ['Shortlist (targets: labels, order, unchecked flag)', '/app.html', PROFILE_FILLED, 'shortlist', null, `${appView('shortlist')} && ${visible('#panel-shortlist [data-target-unchecked]')}`],
-  ['Shortlist (per-target breakdown open)', '/app.html', PROFILE_FILLED, 'shortlist',
-    async (/** @type {any} */ p) => p.evaluate(() => document.querySelectorAll('#panel-shortlist [data-target-breakdown]').forEach((/** @type {any} */ d) => { d.open = true; })),
-    `${visible('#panel-shortlist [data-target-check-row]')} && ${visible('#panel-shortlist [data-target-unverified]')}`],
-  ['Shortlist (nothing saved)', '/app.html', Y13_EMPTY, 'shortlist', null, visible('#panel-shortlist .shortlist-empty')],
-  ['Your profile', '/app.html', PROFILE_FILLED, 'profile', unfold('#panel-profile [data-pf="tests"]'), `${appView('profile')} && ${visible('#panel-profile [data-test-plan]')}`],
-  ['Share a copy (everything ticked, preview open)', '/app.html', PROFILE_FILLED, 'share', shareAll, `${appView('share')} && ${visible('#panel-share [data-share-text]')}`],
-  ['Review suggestions (each kind of change)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => openSuggestions(p), `${visible('#panel-share [data-proposal-state="ready"]')} && ${visible('#panel-share [data-proposal-state="blocked"]')}`],
-  ['Review suggestions (after applying)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await openSuggestions(p); await p.locator('[data-proposal-choice][value="accept"]').first().check(); await p.click('[data-proposal-apply]'); }, visible('#panel-share [data-proposal-result]')],
-  ['Review suggestions (refused file)', '/app.html', PROFILE_FILLED, 'share', async (/** @type {any} */ p) => { await p.evaluate(() => { const d = document.querySelector('[data-proposal-paste]'); if (d) d.open = true; }); await p.fill('#proposalText', '{"format":'); await p.click('[data-proposal-read]'); }, visible('#proposalErrors')],
-  ['Unreadable saved plan', '/app.html', st, null, async (/** @type {any} */ p) => { await p.evaluate(() => localStorage.setItem('altiora_state_v1', '{"profile":')); await p.reload(); }, visible('[data-load-problem]')],
-  ['Story', '/app.html', st, 'story', null, appView('story')],
-  ['Interview practice', '/app.html', st, 'interview', null, appView('interview')],
-  ['Applying (Year 12 preview)', '/app.html', st, 'applying', null, appView('applying')],
-  // App modes
-  ['Compare subjects', '/app.html', LOWER, 'plan', null, `${appView('plan')} && ${visible('#panel-plan [data-trade]')}`],
-  ['Compare subjects (asks before it changes them)', '/app.html', LOWER, 'plan', press('#panel-plan [data-g="cs-use"]'), visible('#panel-plan .alt-confirm')],
-  ['Compare subjects (opened from Home, with the step’s bar)', '/app.html', CHOOSING, 'home', press('#panel-home [data-main]'), `${appView('plan')} && ${visible('#stepBar')}`],
-  ['Explore', '/app.html', CHOOSING, 'strengths', null, appView('strengths')],
-  ['Explore (interests picked)', '/app.html', CHOOSING, 'strengths', async (/** @type {any} */ p) => p.locator('#panel-strengths [data-strength]').first().click(), `${appView('strengths')} && ${visible('#panel-strengths [data-featured]')}`],
-  ['Field overview (in Altiora)', '/app.html', st, 'strengths', async (/** @type {any} */ p) => p.evaluate(() => openFieldOverview('engineering', { from: 'strengths' })), `${visible('#panel-field-overview')} && ${visible('#panel-field-overview [data-checked-subjects]')}`],
-  ['Compare subjects (two fields)', '/app.html', with_({ candidateFields: ['engineering', 'cs'] }), 'plan', null, appView('plan')],
-  ['Counsellor summary', '/app.html', st, 'summary', null, appView('summary')],
-  ['Counsellor summary (nothing yet)', '/app.html', Y13_EMPTY, 'summary', null, appView('summary')],
-  // From a public page
-  ['One course (compared)', '/app.html?course=uk-maths-durham', st, null, null, appView('course')],
-  ['One course (its first question)', '/app.html?course=uk-maths-durham', null, null, null, `${visible('#systemSelect')} && ${visible('#arrivalLine')}`],
-  ['One course (subjects and grades)', '/app.html?course=uk-maths-durham', null, null, async (/** @type {any} */ p) => { await p.click('[data-system="UK_A_Level"]'); await p.click('[data-year-label="Year 12"]'); }, visible('#subjectOnboard')],
-  ['Your profile (changing subjects and grades)', '/app.html', st, 'profile', press('[data-profile-subjects]'), visible('#subjectOnboard')],
-  // Applying, other states
-  ['Applying (Year 13, live checklist)', '/app.html', Y13, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-app-task]')}`],
-  ['Applying (empty shortlist)', '/app.html', Y13_EMPTY, 'applying', null, `${appView('applying')} && ${visible('#panel-applying [data-empty]')}`],
-  // Onboarding (fresh browser, real clicks)
-  ['Onboarding: reason', '/app.html', null, null, onboardTo(0), visible('#reasonSelect')],
-  ['Onboarding: qualification', '/app.html', null, null, onboardTo(1), visible('#systemSelect')],
-  ['Onboarding: year', '/app.html', null, null, onboardTo(2), visible('#yearSelect')],
-  ['Onboarding: interests and entry year', '/app.html', null, null, onboardTo(3), visible('#aboutSelect')],
-  ['Onboarding: entry year', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(3, 'Year 10')(p); await p.click('#aboutForm [type="submit"]'); await p.click('[data-g="go-entry"]'); }, visible('#entrySelect')],
-  ['Onboarding: subject picker', '/app.html', null, null, async (/** @type {any} */ p) => { await onboardTo(3)(p); await p.click('#aboutForm [type="submit"]'); await p.locator('[data-advice="subjects:own"] [data-g="advice"]').click(); }, visible('#subjectOnboard')],
-  ['New-school-year prompt', '/app.html', STALE_YEAR, null, null, `${visible('#yearSelect')} && /still your year group/.test(document.getElementById('yearSelectHeading').textContent)`],
-  // On-demand surfaces (real clicks)
-  ['Statement review panel', '/app.html', st, 'story', statementReview, visible('[data-stmt-review-out]')],
-  ['Story-entry form', '/app.html', st, 'story', async (/** @type {any} */ p) => p.click('#achvAddBtn'), visible('#achvForm')],
-  ['Restore-plan dialog', '/app.html', st, 'story', restoreDialog, 'document.getElementById("planDialog").open'],
-  ['Erase-plan dialog', '/app.html', st, 'profile', async (/** @type {any} */ p) => { await p.click('#panel-profile [data-plan-erase]'); await p.locator('#planDialog[open]').waitFor(); },
-    'document.getElementById("planDialog").open && document.getElementById("planDialogTitle").textContent.startsWith("Delete your plan")'],
+  ['Landing (plan saved)', '/index.html', Y12, null, null, visible('#startBtn')],
+  ['First visit: qualification', '/app.html', null, null, null, on('check', '[data-act="system"]')],
+  ['First visit: subjects', '/app.html', null, null, press('[data-id="UK_A_Level"]', '[data-id="Mathematics"]'), on('check', '[data-act="subject"][aria-pressed="true"]')],
+  ['First visit: subjects (IB, all of them)', '/app.html', null, null, press('[data-id="IB"]', '[data-act="more-subjects"]'), on('check', '.levels')],
+  ['First visit: interests', '/app.html', null, 'deciding', press('[data-id="wo"]'), on('deciding', '.dock [data-act="done-picking"]')],
+  ['First visit: from a course page', '/app.html?course=uk-maths-durham', null, null, null, on('check')],
+  ['What your subjects allow', '/app.html', LOWER, 'answer', null, on('answer', '[data-act="save"]')],
+  ['What your subjects allow (IB)', '/app.html', IB, 'answer', null, on('answer')],
+  ['Interests, chosen', '/app.html', Y12, 'deciding', null, on('deciding')],
+  ['All fields', '/app.html', Y12, 'fields', null, on('fields')],
+  ['A field', '/app.html', Y12, 'field-mechanical', null, on('field')],
+  ['A field with no courses yet', '/app.html', Y12, 'field-geography', null, on('field')],
+  ['Courses', '/app.html', LOWER, 'courses', null, on('courses', '#q')],
+  ['Courses (search, filters open)', '/app.html', LOWER, 'courses', async (/** @type {any} */ p) => { await p.fill('#q', 'engineering'); await p.click('details.full summary'); await p.selectOption('[data-act="f-country"]', 'UK'); }, on('courses', '#found')],
+  ['Courses (nothing found)', '/app.html', LOWER, 'courses', async (/** @type {any} */ p) => p.fill('#q', 'zzzz'), on('courses', '[data-act="clear-q"]')],
+  ['A course', '/app.html', FILLED, 'course-uk-engineering-cambridge', null, on('course', '[data-act="app"]')],
+  ['A course (no grades yet)', '/app.html', NO_GRADES, 'course-uk-maths-durham', null, on('course')],
+  ['Compare subjects', '/app.html', LOWER, 'whatif', press('[data-act="drop"][data-id="Physics"]'), on('whatif')],
+  ['My shortlist', '/app.html', LOWER, 'shortlist', press('.tryout summary'), on('shortlist', '[data-act="grade"]')],
+  ['My shortlist (no grades yet)', '/app.html', NO_GRADES, 'shortlist', null, on('shortlist', '[data-act="my-grade"]')],
+  ['My shortlist (nothing saved)', '/app.html', NONE_SAVED, 'shortlist', null, on('shortlist')],
+  ['My shortlist (a course no longer listed)', '/app.html', RETIRED, 'shortlist', null, on('shortlist', '#notices [data-act="drop-retired"]')],
+  ['Compare courses', '/app.html', LOWER, 'versus', null, on('versus', '[data-act="pair"]')],
+  ['My plan', '/app.html', FILLED, 'plan', null, on('plan', '.year')],
+  ['My plan (Year 12)', '/app.html', Y12, 'plan', null, on('plan')],
+  ['My plan (nothing saved)', '/app.html', NONE_SAVED, 'plan', null, on('plan')],
+  ['Interview practice', '/app.html', FILLED, 'interview-uk-engineering-cambridge', press('#timer'), on('interview', '#clock')],
+  ['Your story and statement', '/app.html', FILLED, 'statement', press('[data-act="review"]'), on('statement', '#review')],
+  ['Older notes and records', '/app.html', FILLED, 'older', null, on('older')],
+  ['Your profile', '/app.html', FILLED, 'profile', null, on('profile', '[data-act="export"]')],
+  ['Open a plan: asks first', '/app.html', FILLED, 'profile', openPlan, `${visible(DIALOG)} && ${visible('[data-act="dialog-yes"]')}`],
+  ['Delete the plan: asks first', '/app.html', FILLED, 'profile', press('[data-act="erase"]'), visible(DIALOG)],
+  ['Share a copy (everything ticked, preview open)', '/app.html', FILLED, 'share', shareAll, on('share', '.share-text')],
+  ['Printed summary', '/app.html', FILLED, 'summary', null, on('summary')],
+  ['Unreadable saved plan', '/app.html', Y12, null, async (/** @type {any} */ p) => { await p.evaluate(() => localStorage.setItem('altiora_state_v1', '{"profile":')); await p.reload(); }, visible('#notices [data-act="start-again"]')],
   // Generated pages
   ['courses/index', '/courses/index.html', null, null, null, page()],
   ['course page (uk-maths-durham)', '/courses/uk-maths-durham.html', null, null, null, page()],
@@ -254,8 +141,8 @@ async function run(/** @type {any} */ browser, /** @type {number} */ width, /** 
         }
       }, JSON.stringify(state));
     }
-    await page.goto(`http://localhost:${port}${url}`);
-    if (mode) await page.evaluate(m => switchMode(m), mode);
+    await page.goto(`http://localhost:${port}${url}${mode ? `#${mode}` : ''}`);
+    if (url.startsWith('/app.html')) await page.waitForFunction(() => AltioraBoot.state === 'ready');
     await settle(page);
     try {
       if (setup) { await setup(page); await settle(page); }
@@ -275,7 +162,7 @@ async function run(/** @type {any} */ browser, /** @type {number} */ width, /** 
       // cannot see one that hangs off a side. Measure each open one against the viewport edges: its whole
       // box (padding and border included) must be inside.
       const vw = document.documentElement.clientWidth;
-      const clipped = [...document.querySelectorAll('[role="menu"], .stage-menu, .about-panel, dialog[open], [popover]')]
+      const clipped = [...document.querySelectorAll('dialog[open], [popover]')]
         .filter(el => el.getClientRects().length && !el.closest('.hidden') && getComputedStyle(el).visibility !== 'hidden' && Number(getComputedStyle(el).opacity) > 0)
         .map(el => { const r = el.getBoundingClientRect(); return { el: el.id ? `#${el.id}` : `.${String(el.className).split(' ')[0]}`, left: Math.round(r.left * 10) / 10, right: Math.round(r.right * 10) / 10 }; })
         .filter(b => b.left < 0 || b.right > vw)

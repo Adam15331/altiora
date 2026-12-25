@@ -2,14 +2,13 @@
 /* ═══════════════════════════════════════════════════════════════
  * Altiora — boot.js: what app.html shows until it is ready.
  *
- * Every screen in app.html starts hidden, and main.js opens the first one
- * after some forty files have loaded. If one of them doesn't arrive, or a
+ * main.js draws the first screen after some thirty files have loaded. If one of them doesn't arrive, or a
  * page kept from before an update meets newer files, nothing would open.
  * This loads first. It says the page is opening, and if it can't open it
  * says so and offers to try again. It never reads or changes saved data.
  *
  * It also holds the one answer to "is Altiora ready?": AltioraBoot.state.
- *   opening  from the start. Nothing but the first questions hears a tap.
+ *   opening  from the start. Nothing but the first screen hears a tap.
  *   ready    main.js has run to its end and the first screen is open.
  *   failed   one of our files didn't arrive or stopped with an error first.
  * It leaves 'opening' once, for whichever comes first, and never changes again.
@@ -24,11 +23,12 @@
     if (state !== 'opening' || !box) return;
     state = 'failed';
     /** @type {any} */ (window).AltioraFirst?.cancel();
-    box.className = 'alt-page alt-stopped';
+    box.hidden = false;
+    box.className = 'wrap';
     box.setAttribute('role', 'alert');
-    box.innerHTML = '<h1 class="alt-heading">Altiora didn’t finish opening</h1>'
-      + '<p class="alt-text">Part of the page didn’t load. Check your connection, then try again. Anything you’ve saved is still on this device.</p>'
-      + '<button type="button" class="alt-action">Try again</button>';
+    box.innerHTML = '<h1>Altiora didn’t finish opening</h1>'
+      + '<p>Part of the page didn’t load. Check your connection, then try again. Anything you’ve saved is still on this device.</p>'
+      + '<button type="button" class="btn btn--main">Try again</button>';
     box.querySelector('button')?.addEventListener('click', () => window.location.reload());
   }
 
