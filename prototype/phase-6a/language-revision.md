@@ -30,7 +30,7 @@ The course list’s on/off button for subjects became a menu with the same group
 
 ## Needs a person
 
-1. A counsellor: is “You seem to have the required subjects, but this isn’t confirmed” cautious enough, and not so cautious that students ignore it? It is the commonest result for many students.
-2. A counsellor: is “ask whether your maths is enough” the right advice for Canadian courses at A-level?
+1. A counsellor: is “Your subjects meet the requirements we’ve checked. Other requirements may apply.” cautious enough, and not so cautious that students ignore it? It is the commonest result for many students.
+2. A counsellor: is “Does A-level Mathematics meet your maths requirement, or do I also need Further Mathematics?” the right question for Canadian courses?
 3. A subject teacher or editor: the topics listed for 121 fields. They are typical, not sourced from one course.
 4. Adam: long university advice (Columbia, Carnegie Mellon) is shown almost as recorded. Should it be shortened by hand?

@@ -7,7 +7,7 @@
  *
  * Each function returns HTML. Judgements come from engine.js, which asks the
  * live site's modules. Nothing here is linked from the live site. */
-/* global IDEAS, Engine, STUDENTS, KEEP, AltioraState, AltioraAssessment, AltioraRequirementRecords, AltioraGradeScales, AltioraDeadlines, AltioraCalendar, qualificationMappings, window, document, location, localStorage, Blob, URL, setTimeout, clearTimeout */
+/* global ADVICE, IDEAS, Engine, STUDENTS, KEEP, AltioraState, AltioraAssessment, AltioraRequirementRecords, AltioraGradeScales, AltioraDeadlines, AltioraCalendar, qualificationMappings, window, document, location, localStorage, Blob, URL, setTimeout, clearTimeout */
 (() => {
   const S = AltioraState, E = Engine, A = AltioraAssessment;
   const $ = id => document.getElementById(id);
@@ -51,11 +51,28 @@
     const own = c.subjectNote?.[{ UK_A_Level: 'aLevels', IB: 'ib' }[me().qualificationSystem] ?? ''], item = (record(c)?.entry?.items ?? []).map(i => i.match(/^(?:Required|Expected): (one of [^(;]+)/)?.[1]?.trim()).find(Boolean);
     return own ? { text: own } : item ? { text: item } : null;
   }
+  // Maths named by level: the exact thing to confirm, in the words of the student's own qualification.
+  const MATHS = { UK_A_Level: ['A-level ', 'Further Mathematics'], US_AP: ['AP ', 'AP Calculus BC'], HK_DSE: ['HKDSE ', 'the Extended Part (M1 or M2)'], SG_A_Level: ['Singapore A-Level ', 'H2 Further Mathematics'], IB: ['IB ', 'Mathematics at Higher Level'] };
+  const levels = s => s.level.map(x => (me().qualificationSystem === 'IB' ? x : x.replace(' at Higher Level', '')));
+  function levelQuestion(s) {
+    const [, more] = MATHS[me().qualificationSystem] ?? [], mine = me().subjects.find(x => /Calculus/.test(x)) ?? me().subjects.find(x => /^(H\d )?Math/.test(x));
+    if (!s.level.every(x => /Mathematics/.test(x)) || !mine || !more) return `Ask the university: “Does my level meet your requirement for ${and(levels(s))}?”`;
+    const name = me().qualificationSystem === 'UK_A_Level' ? `A-level ${mine}` : mine;
+    return `Ask the university: “Does ${name} meet your ${s.level.includes('Further Mathematics') ? 'Further Mathematics' : 'maths'} requirement, or do I also need ${more}?”`.replace('also need AP', 'need AP');
+  }
+  // Why a result isn't confirmed, said exactly. The student's subjects were compared only where the page for their own qualification was read.
+  const QUAL = { UK_A_Level: 'A-levels', IB: 'the IB', US_AP: 'APs', HK_DSE: 'the HKDSE', SG_A_Level: 'Singapore A-Levels' };
+  function unsure(c, none) {
+    const read = k => !['unverified', undefined].includes(record(c, k)?.entry?.status), own = read({ UK_A_Level: 'aLevel', IB: 'ib' }[me().qualificationSystem] ?? 'otherQualifications');
+    if (none && !read('subjectPrerequisites')) return ['We haven’t confirmed whether it requires any subjects', ''];
+    if (!own) return [none ? 'We found no required subjects' : 'You take the subjects it names', `We haven’t checked its rules for ${QUAL[me().qualificationSystem]}.`];
+    return [none ? 'We found no required subjects' : 'Your subjects meet the requirements we’ve checked', 'Other requirements may apply.'];
+  }
   // The requirement alone, for the student's own subjects: “Requires Chemistry”. Unconfirmed ones say “May require”.
   function asksOf(c, a) {
     const s = a.subjects, r = s.check.length ? { text: s.check.map(clean).join('; ') } : ruleText(c);
     if (s.state === 'missing') return `${s.sure ? 'Requires' : 'May require'} ${and(s.missing)}`;
-    if (s.state === 'level') return `Requires ${and(s.level.map(x => (me().qualificationSystem === 'IB' ? x : x.replace(' at Higher Level', ''))))}: ask whether your ${s.level.every(x => /Mathematics/.test(x)) ? 'maths' : 'level'} is enough`;
+    if (s.state === 'level') return `Requires ${and(levels(s))}: confirm which ${s.level.every(x => /Mathematics/.test(x)) ? `${MATHS[me().qualificationSystem]?.[0] ?? ''}maths course` : 'level'} it accepts`;
     if (s.rule === 'unread') return 'See what it says about school subjects';
     if (s.open || s.rule || s.state === 'rule') return r ? `Requires ${r.text}` : 'See which subjects it accepts';
     return s.state === 'unknown' ? 'Subject requirements not checked yet' : 'No other subject required';
@@ -65,7 +82,7 @@
     if (a.key === 'start') return null;
     const t = E.tier(a), s = a.subjects, none = s.state === 'none-listed';
     if (t === 'met') return { tone: 'ok', text: none ? 'No required subjects' : 'You have the required subjects' };
-    if (t === 'looks') return { tone: 'plain', text: none ? 'It doesn’t seem to require any subjects, but this isn’t confirmed' : 'You seem to have the required subjects, but this isn’t confirmed' };
+    if (t === 'looks') { const [text, more] = unsure(c, none); return { tone: 'plain', text, more }; }
     if (s.state === 'missing') return { tone: t === 'not' ? 'stop' : 'caution', text: `${t === 'not' ? 'You’d need' : 'You may need'} ${and(s.missing)}` };
     return { tone: bucket(a) === 'apart' ? 'plain' : 'caution', text: asksOf(c, a) };
   }
@@ -134,7 +151,7 @@
       <section><h2>${liked.length ? 'Fields that suit your subjects and interests' : 'Fields that use your subjects'}</h2>${ideaRows(top)}<p class="index">${go('fields', 'All fields', 'link')}${liked.length ? '' : go('deciding', 'Add my interests', 'link')}</p></section>
       <section><h2>Do you have the subjects courses ask for?</h2><p>For the ${E.list.length} courses on Altiora so far. ${yearLine()}</p>
         <dl class="facts facts--count">${[['met', all.met, 'met', 'You have every required subject, or none is required.'],
-          ['tocheck', all.looks + all.check, 'to check', `For ${all.looks}, you seem to have the subjects but the list isn’t confirmed. For ${all.check}, there’s a subject, level or rule to check.`],
+          ['tocheck', all.looks + all.check, 'to check', `For ${all.looks}, you match what we’ve checked, but some requirements aren’t confirmed. For ${all.check}, there’s a subject, level or rule to confirm.`],
           ['apart', all.apart, 'not compared', apart.every(c => c.country === 'US' && of(c).grades.reason === 'whole') ? 'US universities that look at your whole application. Most course pages here say which school subjects they ask for or recommend.' : 'Altiora hasn’t compared these with your subjects yet.'],
           ['not', all.not, 'not met', 'You don’t take a subject they require.']].filter(x => x[1]).map(([id, k, t, d]) => `<div><dt><a href="#courses" data-act="show" data-id="${id}">${k} ${t}</a></dt><dd>${d}</dd></div>`).join('')}</dl>
         <p class="fine">This is about subjects only. Grades, admissions tests and the rest of your application also matter.</p>
@@ -235,6 +252,11 @@
     return st === 'unverified' ? 'Not checked yet' : st === 'verified' ? 'None listed' : 'None found, but not confirmed';
   }
   const plainer = t => t.replace(/^Further condition: /, '').replace(/^English language: check whether you need to show a test result\.$/, 'English language: check whether you need to take a test.').replace(/^GCSE grades: read them on the official page\.$/, 'GCSE grades: see the university’s page.').replace(/^./, x => x.toUpperCase());
+  // Long guidance: one line first, every word of it and the university's page one press away.
+  function whole(c, advice) {
+    const text = advice.replace(/^Official \(([^)]*)\): /, '$1: ').replace(/^Official: /, '').replace(/^./, x => x.toUpperCase()), lead = ADVICE.of(c.id), url = record(c)?.entry?.sources?.[0]?.url;
+    return ['What it asks for', lead || text, '', '', '', lead ? `<details class="full"><summary>Read all of it</summary><p>${esc(text)}</p>${url ? `<p><a class="link" href="${esc(url)}" target="_blank" rel="noopener">Read it on the university’s page</a></p>` : ''}</details>` : ''];
+  }
   // This course's own next closing date, only where one is published for the student's year or they added it.
   const deadline = (P, id) => P.deadlines.upcoming.find(d => (d.kind === 'application' || d.kind === 'own') && d.targets.some(t => t.id === id));
   function course(id) {
@@ -244,11 +266,11 @@
     const by = k => a.extras.filter(e => e.kind === k), tests = by('test'), P = E.position(), life = P.life, due = deadline(P, id), tag = S.getState().targetTags?.[id], app = S.getJourney().applications[c.id] ?? {}, on = isSaved(id);
     const sl = has() ? subjectLine(c, a) : null, gl = gradeLine(a), rule = a.subjects, apart = has() && bucket(a) === 'apart', advice = record(c)?.entry?.note ?? '', written = need.filter(i => !/^Not used in Altiora/.test(i)).map(i => i.replace(/^(Required|Expected): /, '')).slice(0, 2).join('. ');
     // Under the answer: what to do about it, or the rule itself when Altiora can't settle it.
-    const under = !sl ? '' : apart ? '' : ['level', 'missing'].includes(rule.state) && !rule.sure || rule.state === 'level' ? 'Ask the university before you plan around this.' : sl.tone === 'caution' ? `${/^See /.test(sl.text) && written ? `${written}. ` : ''}${rule.asks.length ? rule.asks.join(' ') : 'Altiora can’t tell whether you meet this. Check the university’s page.'}` : E.tier(a) === 'looks' ? 'Check the university’s page before you rely on this.' : '';
+    const under = !sl ? '' : apart ? '' : ['level', 'missing'].includes(rule.state) && !rule.sure || rule.state === 'level' ? (rule.state === 'level' ? levelQuestion(rule) : `Ask the university whether you need ${and(rule.missing)} before you plan around this course.`) : sl.tone === 'caution' ? `${/^See /.test(sl.text) && written ? `${written}. ` : ''}${rule.asks.length ? rule.asks.join(' ') : 'We can’t compare this rule with your subjects. Read it on the university’s page.'}` : E.tier(a) === 'looks' ? sl.more || 'Read its page to find out.' : '';
     const testNote = tests.length ? '' : testText(c);
     const facts = [
-      ['Subjects', sl ? (apart && advice ? 'Not compared with your subjects' : sl.text) : written || (advice ? 'See its advice below' : 'Not checked yet. See the university’s page'), [under, rule.preferred.length ? `Also prefers ${and(rule.preferred)}` : ''].filter(Boolean).join(' '), '', sl?.tone ?? ''],
-      ...(advice && (apart || !sl && !written) ? [['Its advice', advice.replace(/^Official( \([^)]*\))?: /, '').replace(/^./, x => x.toUpperCase()), '']] : []),
+      ['Subjects', sl ? (apart && advice ? 'Not compared with your subjects' : `${sl.text}${sl.more ? '.' : ''}`) : written || (advice ? 'See what it asks for below' : 'Not checked yet. See the university’s page'), [under, rule.preferred.length ? `Also prefers ${and(rule.preferred)}` : ''].filter(Boolean).join(' '), '', sl?.tone ?? ''],
+      ...(advice && (apart || !sl && !written) ? [whole(c, advice)] : []),
       ['Grades', g.offer ? `${g.boundary ? 'Guide grades: ' : ''}${g.asks ?? g.offer}${g.named.length ? `, with ${and(g.named.map(x => `${x.need} in ${x.subject}`))}` : ''}${blank ? ' at A-level' : ''}` : g.reason === 'whole' ? 'No set grades. It looks at your whole application' : `Not checked for ${blank ? 'A-levels' : 'your qualification'}`, [grades() && g.offer && gl ? (gl.text.match(/You’re predicted .*$/)?.[0] ?? '') : '', g.boundary ? 'The university gives this as a guide. It isn’t a minimum or a promise.' : ''].filter(Boolean).join('. '), g.boundary ? '' : g.state === 'below' ? 'caution' : g.state === 'meets' ? 'ok' : ''],
       ...(tests.length ? [['Admissions test', and(tests.map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)), plainly(tests.map(e => life.tests[e.name]?.line).filter(Boolean).join(' '))]] : testNote && !/^None/.test(testNote) ? [['Admissions test', testNote, '']] : []),
       ...(by('interview').length ? [['Interview', /some/.test(by('interview')[0].text) ? 'Some applicants are invited' : 'Part of the process', '']] : []),
@@ -256,7 +278,7 @@
     ];
     const extra = [...by('portfolio'), ...by('condition'), ...by('language')].map(e => `<li>${esc(plainer(e.text))}</li>`).join('');
     return `<div class="wrap wrap--read"><h1>${esc(E.degree(c))}</h1><p class="under">${esc(c.university)}, ${esc(E.COUNTRY[c.country])}</p><p class="under">${go(`field-${IDEAS.home(c)}`, `About ${low(field(IDEAS.home(c)))}`, 'link')}</p>
-            <dl class="facts">${facts.map(([t, v, u, k = '', kv = '']) => `<div><dt>${t}</dt><dd>${kv ? `<span class="tone--${kv}">${esc(v)}</span>` : esc(v)}${u ? `<span${k ? ` class="tone--${k}"` : ''}>${esc(u)}</span>` : ''}</dd></div>`).join('')}</dl>
+            <dl class="facts">${facts.map(([t, v, u, k = '', kv = '', rest = '']) => `<div><dt>${t}</dt><dd>${kv ? `<span class="tone--${kv}">${esc(v)}</span>` : esc(v)}${u ? `<span${k ? ` class="tone--${k}"` : ''}>${esc(u)}</span>` : ''}${rest}</dd></div>`).join('')}</dl>
       <p class="fine">${yearLine()} ${CHECKED[a.confidence.level]}. ${a.confidence.lastChecked ? `Last read on ${day(a.confidence.lastChecked)}.` : ''}</p>${E.url(c) ? `<p><a class="link" href="${esc(E.url(c))}" target="_blank" rel="noopener">University’s page for this course</a></p>` : ''}
       ${extra ? `<details class="moved"><summary>Other requirements and documents</summary><ul class="plain">${extra}</ul></details>` : ''}
       ${on && E.planning().years === 0 ? `<div class="filters">${select('app', 'Your application', [['', 'Not sent'], ['submitted', 'Sent'], ['not-applying', 'Not applying']], app.status, { id, seen: true })}${app.status === 'submitted' ? select('decision', 'Their answer', [['', 'Still waiting'], ['offer', 'Offer'], ['conditional', 'Offer with conditions'], ['rejected', 'Not offered a place'], ['waitlist', 'On the waiting list']], app.decision, { id, seen: true }) : ''}</div>` : ''}

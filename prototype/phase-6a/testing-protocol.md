@@ -49,7 +49,7 @@ Write their exact words. Don't correct them until the end.
 | Question | Right understanding | Release blocker if they say |
 | --- | --- | --- |
 | “It says ‘You have the required subjects’. What does that tell you?” | Their subjects are enough; grades and the rest still count | They will get in, or probably will |
-| “And ‘You seem to have the required subjects, but this isn’t confirmed’?” | Check the official page | It is confirmed |
+| “And ‘Your subjects meet the requirements we’ve checked. Other requirements may apply’?” | They fit so far, and there may be more to check | They have everything they need |
 | “It says a number of courses are ‘met’. Out of what?” | The courses on Altiora | All the courses there are |
 | “What is the difference between ‘Confirmed changes’ and ‘Possible changes, to check’?” | The second might not happen; ask the university | Both are certain, or the second means no |
 | “It says a US course is ‘not compared’. Can you apply?” | Yes, it may be open; read what it asks for | No |

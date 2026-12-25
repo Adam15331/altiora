@@ -140,3 +140,4 @@ strong { color: var(--alt-forest); font-weight: 600; }
 @media (max-width: 760px) { .names a, .sides > div { grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0 .75rem; } }
 .h1--long + .two { margin-top: 1.5rem; }
 @media (min-width: 761px) { .trial { position: sticky; top: 1.5rem; align-self: start; } }
+.full summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--alt-forest); text-decoration: underline; text-underline-offset: 4px; } .full p { margin: 0 0 .5rem; } .full a { display: inline-flex; align-items: center; min-height: 44px; }

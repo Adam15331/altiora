@@ -171,10 +171,20 @@ await Promise.all([
         if (/undefined|NaN|\bnull\b|Not used in|matching yet|see the note/.test(t)) out.push(`${c.id} system words`);
         const items = E.records(c).find(r => r.category === 'admissionsTests')?.entry?.items?.length; if (items && !cell('Admissions test') && !/^No admissions test/.test(E.records(c).find(r => r.category === 'admissionsTests').entry.items[0])) out.push(`${c.id} test left out`);
         if (!l.length) continue;
-        const a = E.assess(c), tier = E.tier(a), says = { met: /^(You have the required subjects|No required subjects)$/, looks: /this isn’t confirmed$/, not: /^You’d need / }, w = E.A.standing(a).why;
+        const a = E.assess(c), tier = E.tier(a), says = { met: /^(You have the required subjects|No required subjects)$/, looks: /^(Your subjects meet the requirements we’ve checked|You take the subjects it names|We found no required subjects|We haven’t confirmed whether it requires any subjects)\.?$/, not: /^You’d need / }, w = E.A.standing(a).why;
         for (const [k, re] of Object.entries(says)) if (re.test(line) !== (tier === k)) out.push(`${c.id} ${tier}: ${line}`);
         if (w === 'maybe' && !/^You may need /.test(line)) out.push(`${c.id} maybe: ${line}`);
         if (['unread', 'unknown'].includes(w) && !/^(Not compared with your subjects|See what it says|Subject requirements not checked yet)/.test(line)) out.push(`${c.id} ${w}: ${line}`);
+        // “We’ve checked” only where the page for the student's own qualification was read and their subjects met it.
+        const row = k => !['unverified', undefined].includes(E.records(c).find(r => r.category === k)?.entry?.status), own = row({ UK_A_Level: 'aLevel', IB: 'ib' }[q] ?? 'otherQualifications');
+        if (/we’ve checked\.?$/.test(line) && !(a.subjects.state === 'met' && own && /Other requirements may apply\./.test(cell('Subjects').textContent))) out.push(`${c.id} claims a check`);
+        if (a.subjects.state === 'level' && !(/confirm which .+ it accepts$/.test(line) && /Ask the university: “Does .+\?”/.test(cell('Subjects').textContent))) out.push(`${c.id} level: ${cell('Subjects').textContent}`);
+        const long = E.records(c).find(r => r.category === 'subjectPrerequisites')?.entry, full = cell('What it asks for');
+        if (w === 'unread' && long?.note) {
+          const lead = full?.firstChild?.textContent ?? '', core = long.note.replace(/^Official( \([^)]*\))?: /, '').slice(1);
+          if (lead.length > 125 || !full.querySelector('details') || !full.textContent.includes(core) || full.querySelector('details a')?.href !== long.sources[0].url) out.push(`${c.id} guidance: ${lead}`);
+          if (/^Requires/.test(lead) && !/requir|minimum|must/i.test(long.note)) out.push(`${c.id} lead overstates`);
+        }
         if (tier !== 'not' && cell('Subjects').querySelector('.tone--stop')) out.push(`${c.id} red but unconfirmed`);
       }
       return out;

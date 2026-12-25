@@ -7,7 +7,7 @@ For anyone writing a screen. The reader is 14 to 18, has never applied to a univ
 1. Write down the question the student has on this screen. The first thing they read should answer it.
 2. Say what happens to them, not what the system found. “You’d need Chemistry”, not “1 rule unmet”.
 3. Use the real name: the subject, the course, the grade, the date.
-4. Keep the doubt. If shortening a sentence removes “seem”, “may” or “isn’t confirmed”, it is too short.
+4. Keep the doubt. If shortening a sentence removes “may” or “we’ve checked”, it is too short. Say exactly what isn’t known, never only that something isn’t.
 5. If a sentence would be true of every course, say it once or not at all.
 
 ## The words for subjects
@@ -16,10 +16,12 @@ For anyone writing a screen. The reader is 14 to 18, has never applied to a univ
 | --- | --- | --- |
 | Confirmed, and the student has them | You have the required subjects | met |
 | Confirmed, none needed | No required subjects | met |
-| Has what was found, page not confirmed | You seem to have the required subjects, but this isn’t confirmed | to check |
-| None found, page not confirmed | It doesn’t seem to require any subjects, but this isn’t confirmed | to check |
+| Meets everything found on the page for their qualification, and part of it isn’t confirmed | Your subjects meet the requirements we’ve checked. Other requirements may apply. | to check |
+| Takes the subjects named, but the rules for their qualification haven’t been read | You take the subjects it names. We haven’t checked its rules for A-levels. | to check |
+| None found, page not confirmed | We found no required subjects. Other requirements may apply. | to check |
+| The subject requirements haven’t been read | We haven’t confirmed whether it requires any subjects | to check |
 | A subject may be missing, not confirmed | You may need Chemistry | to check |
-| A level or rule Altiora can’t settle | Requires Mathematics: ask whether your maths is enough | to check |
+| A level or rule Altiora can’t settle | Requires Mathematics: confirm which A-level maths course it accepts. The course page gives the question to ask: “Does A-level Mathematics meet your maths requirement, or do I also need Further Mathematics?” | to check |
 | Subjects never compared | Not compared with your subjects, then what the university says | not compared |
 | Confirmed, and one is missing | You’d need Chemistry | not met |
 
@@ -49,3 +51,5 @@ Green is confirmed. Red is a confirmed gap. Amber needs action. Unconfirmed is p
 - A number of courses as a reason to choose a subject.
 
 `check.mjs` opens every course page for seven kinds of student and fails if the words and the assessment disagree.
+
+Long US guidance: one line of up to 125 characters, then “Read all of it” with every word and the university’s page. “Requires” only where the university says required. The lines are in `advice.js`.
