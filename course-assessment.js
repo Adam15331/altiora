@@ -499,7 +499,7 @@
       return !miss ? `${all} need checking` : !check ? `${all} ask for a subject you wouldn’t have` : `${miss} ${miss === 1 ? 'asks' : 'ask'} for a subject you wouldn’t have and ${check} ${check === 1 ? 'needs' : 'need'} checking`;
     };
     /** @param {T[]} l @param {string[]} mine @param {string[]} theirs @param {(x: T) => Standing} of */
-    const gains = (l, mine, theirs, of) => (l.length ? [`${without(mine, theirs)}, you appear to have the subjects for ${n(l.length)}. ${theirs.length ? `With ${joinAnd(theirs)}${mine.length ? ' instead' : ''}` : `Without ${mine.length === 1 ? 'it' : 'them'}`}, ${otherwise(l, of)}.`] : []);
+    const gains = (l, mine, theirs, of) => (l.length ? [`${without(mine, theirs)}, ${mine === b && d.onlyA.length ? `it’s ${l.length} other ${l.length === 1 ? 'course' : 'courses'}` : `you appear to have the subjects for ${n(l.length)}`}. ${theirs.length ? `With ${joinAnd(theirs)}${mine.length ? ' instead' : ''}` : `Without ${mine.length === 1 ? 'it' : 'them'}`}, ${otherwise(l, of)}.`] : []);
     const say = [];
     if (!d.onlyA.length && !d.onlyB.length) say.push(d.same.length ? `Either way, you appear to have the subjects for the same ${n(d.same.length, '')}.` : `Altiora can’t confirm the subjects for any ${what} course either way.`);
     else if (d.onlyA.length === d.onlyB.length) say.push('The totals match, but the courses are different.');

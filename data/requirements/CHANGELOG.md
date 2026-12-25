@@ -5102,3 +5102,17 @@ Read against HKUST's 2027 pages after its Business and Management record was fou
   Further Mathematics is no longer “preferred”. AAA as above.
 - `hk-sciences-hkust` · No change to its requirements. Its page now writes out the science choice instead of counting “one at Standard Level” as a fourth subject.
 - Hong Kong DSE minimums for all four now come from JUPAS: JS5300, JS5311, JS5282 and JS5240.
+
+## 2026-12-25: subjects required by US universities that read the whole application
+
+14 courses held a stated requirement only as a note, so the assessment never mentioned it. All pages were read again on 2026-12-25.
+
+- `us-cs-caltech`, `us-physics-caltech`, `us-engineering-caltech`, `us-maths-caltech` · A-Level Maths and IB Higher Level Math are now **required** in the assessment.
+  Caltech also requires a year each of physics and chemistry at school. That is asked about, never counted as missing.
+  Sources: https://www.admissions.caltech.edu/apply/first-year-applicants/international-applicants and …/academic-requirements-for-first-year-applicants
+- `us-cs-cornell`, `us-engineering-cornell` (calculus, physics, chemistry), `us-business-cornell` (calculus if offered, chemistry, biology), `us-cs-rice`, `us-engineering-rice`
+  (trigonometry or pre-calculus, chemistry, physics), `us-cs-notredame` (pre-calculus or calculus, chemistry, physics), `us-cs-cmu` (physics; chemistry, biology or computer
+  science), `us-engineering-cmu`, `us-business-cmu`, `us-maths-cmu` (chemistry, physics, biology) · These are stated in US school years, and no page says how A-Levels, the IB or
+  other qualifications count. A student who doesn’t take one is asked to confirm it. Nobody is told they are missing it. Their A-Level, IB and
+  other-qualification rows are now “partly verified”, because that part is not confirmed.
+- Recommendations (MIT, Stanford, Harvard, Princeton, Yale and others) are unchanged: they stay advice.
