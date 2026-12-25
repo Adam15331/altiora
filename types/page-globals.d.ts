@@ -6,6 +6,8 @@ declare const fieldProfiles: any;
 // that isn't declared for the file.
 declare const AltioraState: any;
 declare const AltioraAdvisor: any;
+declare const AltioraInterviewView: any;
+declare const AltioraInterviewData: any;
 declare const AltioraBoot: any;
 declare const AltioraOutcomes: any;
 declare const AltioraSharedContext: any;
