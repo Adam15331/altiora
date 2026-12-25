@@ -29,7 +29,7 @@ const target = id => {
 const run = (/** @type {string[]} */ ids, /** @type {any} */ over = {}) =>
   D.buildDeadlines({ official, targets: ids.map(target), student: [], applicationYear: 2026, today: '2026-06-01', ...over });
 const ids = (/** @type {any[]} */ ds) => ds.map(d => d.id);
-const validate = (/** @type {any} */ records) => validateDeadlines({ entryYear: 2027, records }, { entryYear: 2027, courses, cycle: cycle.courses, officialHosts, today: '2026-12-22' })
+const validate = (/** @type {any} */ records) => validateDeadlines({ entryYear: 2027, records }, { entryYear: 2027, courses, cycle: cycle.courses, officialHosts, today: '2026-12-25' })
   .map(p => p.message);
 const one = official.records.find((/** @type {any} */ r) => r.id === 'lnat-london-sit-2026');
 

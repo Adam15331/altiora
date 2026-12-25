@@ -54,6 +54,7 @@
  * @property {SubjectRef[]} [standardLevel]  IB: subjects required at Standard Level.
  *
  * @typedef {object} SubjectRule   (A-Level and IB rows; docs/requirements-data.md, "Subject rules")
+ * @property {string} [named]   what to call a long list, in place of its subjects
  * @property {number} take        How many of the subjects in `of` the student needs.
  * @property {string[]} of        Subject codes that count.
  * @property {string[]} [grades]  A-Level: the grade for each subject taken, in any order.

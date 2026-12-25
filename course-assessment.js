@@ -231,8 +231,8 @@
       ...(result?.notCompared ?? []).filter((/** @type {any} */ n) => /^Further condition: /.test(n.text)).map((/** @type {any} */ n) => n.text)];
     conditions.forEach(text => extras.push({ kind: 'condition', text }));
     // A test only some applicants need, on facts Altiora doesn't hold: said in full, never planned for.
-    const maybe = records.find(r => r.category === 'admissionsTests')?.entry?.conditional?.[system ?? ''] ?? '';
-    if (maybe) extras.push({ kind: 'condition', text: maybe, test: true });
+    const testRow = records.find(r => r.category === 'admissionsTests')?.entry, maybe = testRow?.conditional?.[system ?? ''] ?? '';
+    if (maybe) extras.push({ kind: 'condition', text: maybe, test: true, ...(testRow.ownTest ? { name: testRow.ownTest } : {}) });
     if (note) extras.push({ kind: 'note', text: `The university’s page also asks for “${note}”. Altiora can’t check this for you.` });
 
     /* ── How sure ── */

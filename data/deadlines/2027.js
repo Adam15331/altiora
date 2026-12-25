@@ -55,6 +55,8 @@ const AltioraOfficialDates = (() => {
   const UAT_HOME = { url: 'https://esat-tmua.ac.uk/', label: 'UAT-UK: test sittings' };
   const LNAT = { url: 'https://lnat.ac.uk/registration/dates-and-deadlines/', label: 'LNAT: Dates and deadlines' };
   const STEP = { url: 'https://www.ocr.org.uk/students/step-mathematics/key-dates-and-fees/', label: 'OCR: STEP key dates 2027' };
+  const HPAT = { url: 'https://hpat-ireland.acer.org/registration', label: 'HPAT-Ireland: registration and test dates 2027' };
+  const CUHK_ARCH = { url: 'https://www.arch.cuhk.edu.hk/programmes/admissions/ug-architecture-studies/', label: 'CUHK Architecture: BSSc admission' };
   const READ = '2026-12-22';
   const verified = { status: 'verified', lastVerified: READ };
 
@@ -120,6 +122,27 @@ const AltioraOfficialDates = (() => {
       applies: { test: 'STEP' }, source: STEP, ...verified, sourceSnippet: '14 June 2027 … STEP paper 2 test date', note: 'Only if a university asks you for STEP.' },
     { id: 'step-3-2027', kind: 'test', title: 'STEP paper 3', date: '2027-06-21',
       applies: { test: 'STEP' }, source: STEP, ...verified, sourceSnippet: '21 June 2027 … STEP paper 3 test date', note: 'Only if a university asks you for STEP.' },
+
+    // Tests only one course asks for, so Altiora has no plan for them: the date and who it is for.
+    { id: 'hpat-registration-close-2027', kind: 'test-registration', title: 'HPAT-Ireland registration closes, for EU applicants through the CAO', date: '2027-01-15', time: '17:15 UK time',
+      applies: { courseIds: ['ie-medicine-trinity'] }, source: HPAT, status: 'verified', lastVerified: '2026-12-25',
+      sourceSnippet: 'Your online registration and payment must be completed by: 5:15pm GMT 15 January 2027.',
+      note: 'Only if you’re an EU applicant applying through the CAO. Late registration costs extra and closes on 25 January 2027. The test runs from 12 to 21 February 2027.' },
+    { id: 'cuhk-architecture-application-2027', kind: 'application', title: 'CUHK Architecture, outside JUPAS: applications close at 11:59pm, Hong Kong time', date: '2027-01-07', round: 'Outside JUPAS',
+      applies: { courseIds: ['hk-architecture-cuhk'] }, source: CUHK_ARCH, status: 'verified', lastVerified: '2026-12-25',
+      sourceSnippet: 'Application for admission to BSSc (AS) programme should be submitted via the Office of Admissions and Financial Aid Online Application System no later than 7 January 2027 ( Regular Round ).', note: 'If you apply outside JUPAS, in the regular round. CUHK’s dates page says 11:59pm, Hong Kong time.' },
+    { id: 'cuhk-architecture-question-2027', kind: 'test-registration', title: 'CUHK Architecture, outside JUPAS: last day to get your drawing test question', date: '2027-01-03',
+      applies: { courseIds: ['hk-architecture-cuhk'] }, source: CUHK_ARCH, status: 'verified', lastVerified: '2026-12-25',
+      sourceSnippet: 'Applicants are required to generate the questions no later than 8 November 2026 (Advance Offer Round)/ 3 January 2027 (Regular Round)', note: 'If you apply outside JUPAS, in the regular round. Your drawings are due within a week of getting the question. CUHK gives no time of day, so don’t leave it to the last evening.' },
+    { id: 'cuhk-architecture-portfolio-2027', kind: 'test', title: 'CUHK Architecture, outside JUPAS: drawing test due. Send your portfolio by 7 January', date: '2027-01-10',
+      applies: { courseIds: ['hk-architecture-cuhk'] }, source: CUHK_ARCH, status: 'verified', lastVerified: '2026-12-25',
+      sourceSnippet: 'Applicants are required to submit a design portfolio to our Application Materials Collection Platform by 15 November 2026 (Advance Offer Round)/ 10 January 2027 (Regular Round)', note: 'If you apply outside JUPAS, in the regular round. CUHK’s portfolio guidelines say by the application deadline instead, 7 January, so send your portfolio by then.' },
+    { id: 'cuhk-architecture-jupas-question-2027', kind: 'test-registration', title: 'CUHK Architecture, JUPAS band A: last day to get your drawing test question', date: '2027-05-02',
+      applies: { courseIds: ['hk-architecture-cuhk'] }, source: CUHK_ARCH, status: 'verified', lastVerified: '2026-12-25',
+      sourceSnippet: 'Applicants are required to generate the questions no later than 2 May 2027', note: 'If you apply through JUPAS with this course as a band A choice.' },
+    { id: 'cuhk-architecture-jupas-portfolio-2027', kind: 'test', title: 'CUHK Architecture, JUPAS: portfolio and drawing test due', date: '2027-05-09',
+      applies: { courseIds: ['hk-architecture-cuhk'] }, source: CUHK_ARCH, status: 'verified', lastVerified: '2026-12-25',
+      sourceSnippet: 'JUPAS applicants are required to submit a design portfolio to our Application Materials Collection Platform by 9 May 2027', note: 'If you apply through JUPAS. The drawing test is for band A choices. CUHK’s portfolio guidelines say by the application deadline instead, so send your portfolio as early as you can, and ask the School if you’re unsure.' },
 
     // Dates already held, with their year, in verified requirement rows.
     { id: 'northwestern-ed-2026', kind: 'application', title: 'Early Decision deadline', date: '2026-11-01', round: 'Early Decision',
