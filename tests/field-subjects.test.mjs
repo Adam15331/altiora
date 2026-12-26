@@ -30,7 +30,7 @@ test('required counts match a separate count of the raw records', () => {
         const e = /** @type {any} */ (cycle.courses)[r.course.id]?.[q], fam = (/** @type {string} */ c) => (q === 'ib' ? c.replace(/^Mathematics_.*/, 'Mathematics') : c);
         const codes = [...(e?.subjects?.required ?? []), ...(q === 'ib' ? e?.subjects?.higherLevel ?? [] : [])].map(x => fam(x.code)), code = r.required.includes(s.name);
         // Every subject counted as required is in the record's own required list, or is a rule with a single answer.
-        const single = (e?.rules ?? []).some((/** @type {any} */ x) => !x.when && !x.unconfirmed && !x.named && !x.also && x.take === x.of.length);
+        const single = (e?.rules ?? []).some((/** @type {any} */ x) => !x.when && !x.unconfirmed && !x.named && !x.also && x.take >= new Set(x.of.map((/** @type {string} */ c) => (q === 'ib' ? c.replace(/^(English|Mathematics)_.*/, '$1') : c))).size);
         if (code) assert.ok(codes.length || single, `${r.course.id} ${q} ${s.name}`);
         return code;
       });
@@ -82,5 +82,23 @@ test('the page says how many courses it covers, and draws no pattern from a few'
     if (uk.length < ENOUGH) assert.match(html, /too few to show a pattern/);
     else assert.match(html, new RegExp(`(?:all|of the) ${uk.length} UK`));
     assert.ok(html.includes(subjectAnswer(uk, `UK ${GUIDES[k].noun}`, 'A-level').replace(/'/g, '&#39;')) || uk.length < ENOUGH, `${k}: the built page is current`);
+  }
+});
+
+test('an exception or a second route in the record is on the page, beside the rule it changes', () => {
+  assert.equal(row('uk-medicine-glasgow', 'aLevel').besides, 'With International A-levels: Chemistry and Biology plus one of Physics or Mathematics');
+  assert.equal(row('uk-medicine-glasgow', 'ib').besides, '');
+  assert.match(row('uk-engineering-manchester', 'aLevel').besides, /^Exception: without Physics/);
+  assert.equal(row('uk-engineering-manchester', 'ib').besides, '', 'Further Mathematics is an A-level');
+  for (const q of QUALS) assert.match(row('uk-engineering-warwick', q).besides, /^Exception: .*studying only one of them may be considered$/);
+  for (const k of Object.keys(GUIDES)) for (const q of QUALS) for (const r of subjectsFor(model, k, q).main) if (r.besides) assert.ok(page(k).includes(r.besides), r.course.id);
+});
+
+test('IB English is not called English Literature, and each guide leads to Check my subjects', () => {
+  assert.deepEqual(row('hk-law-cuhk', 'ib').required, ['English']);
+  for (const k of Object.keys(GUIDES)) {
+    const to = `href="../app.html?guide=${k}"`, [top, rest] = page(k).split('id="subjects"');
+    assert.ok(top.includes(`${to}>Check my subjects</a>`), k);
+    assert.ok(rest.split('id="whatHead"')[0].includes(`${to}>See which ${GUIDES[k].noun} courses your subjects fit</a>`), k);
   }
 });

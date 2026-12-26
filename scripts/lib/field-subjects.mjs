@@ -18,7 +18,7 @@ import { subjectLine } from './subject-lines.mjs';
 
 /** @typedef {import('./course-pages.mjs').Model} Model */
 /** @typedef {'aLevel' | 'ib'} Qual */
-/** @typedef {{course: any, name: string, state: string, status: string, line: string, required: string[], choice: string[], preferred: string[], conditional: string[], higher: string[], standard: boolean, source: string | null, date: string | null}} Row */
+/** @typedef {{course: any, name: string, state: string, status: string, line: string, required: string[], choice: string[], preferred: string[], conditional: string[], higher: string[], standard: boolean, besides: string, source: string | null, date: string | null}} Row */
 
 /** The guides with this section, and which of the field's courses lead to the subject itself. The rest are listed apart. */
 export const GUIDES = /** @type {Record<string, {noun: string, is: RegExp, not?: RegExp}>} */ ({
@@ -31,8 +31,8 @@ export const GUIDES = /** @type {Record<string, {noun: string, is: RegExp, not?:
 export const ENOUGH = 5;
 
 const PLAIN = /** @type {Record<string, string>} */ ({ Mathematics_Standard: 'Mathematics', Mathematics_Advanced: 'Further Mathematics', English: 'English Literature', Art_Design: 'Art and Design', Design_Technology: 'Design and Technology' });
-/** A subject's name for one qualification. The IB has one Mathematics subject group, so its two codes are one name. @param {string} code @param {Qual} qual */
-const nameOf = (code, qual) => (qual === 'ib' && code.startsWith('Mathematics_') ? 'Mathematics' : PLAIN[code] ?? code.replace(/^Language_/, '').replace(/_/g, ' '));
+/** A subject's name for one qualification. The IB has one Mathematics and one English A group, so the two codes of each are one name. @param {string} code @param {Qual} qual */
+const nameOf = (code, qual) => (qual === 'ib' && /^(?:Mathematics_|English)/.test(code) ? code.replace(/_.*/, '') : PLAIN[code] ?? code.replace(/^Language_/, '').replace(/_/g, ' '));
 const uniq = (/** @type {string[]} */ l) => [...new Set(l)];
 
 /** What the shared subjects row says about one qualification, when the qualification's own record names nothing. @param {any} pre @param {Qual} qual */
@@ -50,11 +50,23 @@ function inWords(pre, qual) {
   return /^(?:Preferred|Recommended|Advisory)/.test(first) ? { state: 'silent', text: first } : null;
 }
 
+/** What the shared subjects row adds to a named rule: another route that asks for more, or applicants who may be considered without a subject. @param {any} pre @param {Qual} qual */
+function besides(pre, qual) {
+  if (!pre || shown(pre) === 'unverified') return '';
+  for (const i of /** @type {string[]} */ (pre.entry?.items ?? [])) {
+    const route = i.match(/^Required \((International A-level)\): (.+)$/), let_ = i.match(/^Required.*\(([^()]*\bconsidered\b[^()]*)\)/);
+    if (route && qual === 'aLevel') return `With International A-levels: ${route[2]}`;
+    // Further Mathematics is an A-level: an exception about it says nothing to an IB student.
+    if (let_ && (qual === 'aLevel' || !/A[- ]level|Further Mathematics/.test(let_[1]))) return `Exception: ${let_[1]}`;
+  }
+  return '';
+}
+
 /** One course, for one qualification. @param {Model} model @param {any} course @param {Qual} qual @returns {Row} */
 export function rowFor(model, course, qual) {
   const r = model.recordOf(course, qual), status = r ? shown(r) : 'unverified', e = /** @type {any} */ (r?.entry), s = e?.subjects ?? {};
   /** @type {Row} */
-  const row = { course, name: displayName(model, course), state: 'unchecked', status, line: '', required: [], choice: [], preferred: [], conditional: [], higher: [], standard: false, source: r?.sourceUrl ?? null, date: r?.lastChecked ?? null };
+  const row = { course, name: displayName(model, course), state: 'unchecked', status, line: '', required: [], choice: [], preferred: [], conditional: [], higher: [], standard: false, besides: '', source: r?.sourceUrl ?? null, date: r?.lastChecked ?? null };
   if (status === 'unverified' || status === 'notApplicable') return row;
   row.required.push(...(s.required ?? []).map((/** @type {any} */ x) => nameOf(x.code, qual)));
   if (qual === 'ib') row.higher.push(...(s.higherLevel ?? []).map((/** @type {any} */ x) => nameOf(x.code, qual)), ...(s.required ?? []).filter((/** @type {any} */ x) => / at Higher Level$|\bHL\b/.test(x.name)).map((/** @type {any} */ x) => nameOf(x.code, qual)));
@@ -64,11 +76,11 @@ export function rowFor(model, course, qual) {
   // Two ways to pass one required subject (AS or A level) is still another way to meet it.
   let unconfirmed = false, own = false;
   for (const q of e?.rules ?? []) {
-    const names = q.of.map((/** @type {string} */ c) => nameOf(c, qual));
+    const names = uniq(q.of.map((/** @type {string} */ c) => nameOf(c, qual))), all = q.take >= names.length;
     if (q.unconfirmed) { unconfirmed = true; continue; }
-    if (q.when) { if (q.take === q.of.length) row.conditional.push(...names); continue; }
+    if (q.when) { if (all) row.conditional.push(...names); continue; }
     if (q.named) { own = true; continue; }
-    if (q.take === q.of.length && !q.also) row.required.push(...names);
+    if (all && !q.also) row.required.push(...names);
     else if (!names.every((/** @type {string} */ n) => row.required.includes(n)) || q.also) { row.choice.push(...names); if (q.also) row.required = row.required.filter(n => !names.includes(n)); }
   }
   row.preferred.push(...(s.preferred ?? []).map((/** @type {any} */ x) => nameOf(x.code, qual)));
@@ -77,6 +89,7 @@ export function rowFor(model, course, qual) {
   row.preferred = uniq(row.preferred).filter(n => !row.required.includes(n) && !row.choice.includes(n) && !row.conditional.includes(n));
   row.line = subjectLine(r, { ib: qual === 'ib', full: true });
   const pre = model.recordOf(course, 'subjectPrerequisites'), words = inWords(pre, qual);
+  row.besides = besides(pre, qual);
   // A subject the record does confirm stays; the rule nobody has confirmed is said to be open, never spelled out.
   if (unconfirmed && row.required.length) return { ...row, state: 'named', line: `${row.required.map(n => (row.higher.includes(n) ? `HL ${n}` : n)).join(' and ')}; another rule to confirm with the university` };
   if (unconfirmed && words?.state !== 'own') return { ...row, state: 'unconfirmed', line: '' };
