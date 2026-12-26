@@ -112,3 +112,8 @@ a test that failed first, or evidence of the change that fixed it.
   three times in December 2026 by saving another course. The step left each time.
 - **P3.** When a later test date is chosen, an untouched timed paper can be moved earlier than it needs to be. Tried in December 2026 with
   four date changes. The paper wasn't moved too early in any of them.
+
+## Portfolio preparation (a planning deficiency, corrected on 26 December 2026)
+
+Until then the plan showed the dates a portfolio was due and never suggested starting one. `PORTFOLIOS` in `data/deadlines/steps.js` now covers every course whose requirements
+ask for one, and `tests/portfolio.test.mjs` fails if a new one is missed. Still open: UCL's page needs reading by hand, and NTU's last day depends on the qualification, so it isn't in the calendar.

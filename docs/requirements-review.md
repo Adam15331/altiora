@@ -15,7 +15,7 @@
 | A-Level requirements | 147 | 103 | 78 | 0 |
 | IB requirements | 200 | 108 | 20 | 0 |
 | Other qualifications | 153 | 102 | 73 | 0 |
-| Other requirements | 181 | 44 | 103 | 0 |
+| Other requirements | 183 | 44 | 101 | 0 |
 
 328 courses × 8 categories = 2624 requirement entries.
 
@@ -25,12 +25,12 @@ What students see is decided by the row’s status. This is who read the page, a
 
 | Evidence | Rows |
 |---|---:|
-| Altiora opened the official page and holds its words | 1551 |
+| Altiora opened the official page and holds its words | 1553 |
 | A reviewer read the official page and supplied what it says. Altiora didn’t open it | 4 |
 | Read through another service or a browser header, not opened directly. A person still has to check it | 256 |
 | Checked, but no wording from the page is held | 253 |
 | A rule here comes from what the page asks of another qualification. Shown as a question, never as met or missing | 51 |
-| Not checked. Students see “Not verified” | 509 |
+| Not checked. Students see “Not verified” | 507 |
 
 Supplied by a reviewer: `uk-pharmacy-ucl` (IB requirements), `sg-medicine-nus` (Admissions tests), `sg-medicine-nus` (Subject prerequisites), `sg-medicine-nus` (IB requirements).
 
@@ -1546,7 +1546,7 @@ category — check the official source; never copy a hint in as a value.
 | `sg-business-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
 | `sg-medicine-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
 | `sg-economics-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other requirements | notes mention A-Level grades |
-| `sg-architecture-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
+| `sg-architecture-ntu` | Nanyang Technological University | SAT / ACT, English language, A-Level requirements, Other qualifications | notes mention A-Level grades |
 | `sg-law-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades; notes mention IB |
 | `sg-business-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, IB requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades; notes mention IB |
 | `sg-economics-smu` | Singapore Management University | SAT / ACT, English language, A-Level requirements, Other qualifications, Other requirements | notes mention an interview / portfolio / audition; notes mention A-Level grades |
@@ -1580,7 +1580,7 @@ category — check the official source; never copy a hint in as a value.
 | `hk-engineering-polyu` | Hong Kong Polytechnic University | SAT / ACT, English language, Other requirements | notes mention an interview / portfolio / audition |
 | `hk-nursing-polyu` | Hong Kong Polytechnic University | SAT / ACT, English language, Other requirements | notes mention an interview / portfolio / audition |
 | `hk-business-polyu` | Hong Kong Polytechnic University | SAT / ACT, English language, Other requirements |  |
-| `hk-architecture-polyu` | Hong Kong Polytechnic University | SAT / ACT, English language, Other requirements | notes mention an interview / portfolio / audition |
+| `hk-architecture-polyu` | Hong Kong Polytechnic University | SAT / ACT, English language |  |
 | `hk-cs-polyu` | Hong Kong Polytechnic University | SAT / ACT, English language, Other requirements | notes mention an interview / portfolio / audition |
 | `hk-cs-cityu` | City University of Hong Kong | SAT / ACT, English language, IB requirements, Other requirements | notes mention an English-language test; notes mention IB |
 | `hk-engineering-cityu` | City University of Hong Kong | SAT / ACT, English language, IB requirements, Other requirements | notes mention IB |

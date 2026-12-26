@@ -5132,3 +5132,16 @@ Read against HKUST's 2027 pages after its Business and Management record was fou
 - `uk-law-leeds` · “Two of your A-levels must be in traditional academic subjects” is now a rule, using the School’s own list. The “preferred” History and English are removed: no Leeds page states them.
   Source: https://essl.leeds.ac.uk/download/downloads/id/957/accepted-a-level-subjects---school-of-law.pdf
 - `uk-law-nottingham` · The current 2027 list of non-traditional or practical subjects replaces an older one. “Not normally accepted” is asked about, never counted as missing. The “preferred” History and English are removed: the page doesn’t state them.
+
+## 2026-12-26: portfolios, checked before the plan suggests starting one
+
+- `hk-architecture-hku` · “By early December 2026” is removed. The Faculty’s page gives early December for interviews, not portfolios: HKU emails instructions in late November (outside JUPAS)
+  or mid-December (JUPAS). The earlier wording came from HKU’s page for international qualifications on 2026-12-24, whose text couldn’t be read again on 2026-12-26. The page limit and the Gaokao exception are added.
+  Source: https://www.arch.hku.hk/programmes/arch/bachelor-of-arts-in-architectural-studies/admissions/
+- `sg-architecture-ntu` · Was unverified. The 2027 page requires a portfolio, a video, creative assignments and a drawing from every applicant. It gives 21 February (polytechnic) and 19 March 2027
+  (A-levels and IB) as examples, and says to check the admission guide, so no date is recorded for the course.
+  Source: https://www.ntu.edu.sg/adm/programmes/undergraduate-admissions/adm-admission-requirements
+- `hk-architecture-polyu` · Was unverified. Only applicants PolyU selects are asked for a portfolio. Source: https://www.polyu.edu.hk/study/ug/jee/2027/js3214
+- `uk-architecture-edinburgh` · An older course note said “Portfolio required”. The 2027 degree page lists none, and Edinburgh asks only “art, design and fine art degrees” for one. The note now says so. The requirement row is unchanged.
+- Checked and unchanged: `hk-architecture-cuhk`; `es-architecture-ie` (IE’s 2027–2028 admissions policy requires one); `sg-architecture-sutd` (its “portfolios” are activities and achievements, not design work, so the row stays unverified).
+- `uk-architecture-ucl` · Unchanged. UCL’s page refused an automated read, so its wording is still Altiora’s reading of 2026-10-19.

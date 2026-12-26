@@ -33,6 +33,7 @@ memory and written only when the student says so.
 - Where a course has two ways of applying with different dates, the student is asked which is theirs. It is never worked out from their
   qualification, and until they answer each step begins “If you’re applying …”. The answer can be changed under the dates.
 - An offer's conditions come before accepting it, and nobody is asked to choose an offer while an application is still to send.
+- Starting a portfolio is a step from the year before applying, for courses that ask for one. It has no date, says the timing is Altiora’s suggestion, and gives way to a dated step to send it. It comes last, after the student’s own tasks. Starting it is not sending it. After the usual closing time it asks the student to check, and only a recorded date ends it.
 - A button always records the step it sits under. In a quiet week it belongs to the step named after “Next”.
 - What is said about grades depends on each course's own application. One sent application changes nothing for the others.
 - A course never moves or disappears from the list a student is reading when they save it.
