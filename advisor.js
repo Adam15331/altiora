@@ -4,7 +4,7 @@
  * the modules that hold those rules, then orders what comes back: week() keeps a suggestion only when
  * plan-steps.js says its kind belongs in a plan, and puts the earliest real date first. */
 /* global AltioraFields, courses, qualificationMappings, admissionTestInfo, AltioraPlanSteps, AltioraRequirementsConfig, AltioraRequirementCycles, AltioraRequirementRecords, AltioraTargetComparison, AltioraAssessment,
-   AltioraGradeScales, AltioraOfficialDates, AltioraTestSittings, AltioraDeadlines, AltioraDeadlineSteps, AltioraTimeline, AltioraInterviewData, AltioraInterviewView, AltioraRoadmap, AltioraCounsel, AltioraState */
+   AltioraGradeScales, AltioraOfficialDates, AltioraTestSittings, AltioraDeadlines, AltioraDeadlineSteps, AltioraLifecycle, AltioraTimeline, AltioraInterviewData, AltioraInterviewView, AltioraRoadmap, AltioraCounsel, AltioraState */
 /* exported AltioraAdvisor */
 const AltioraAdvisor = (() => {
   const A = AltioraAssessment, S = AltioraState, Scales = AltioraGradeScales;
@@ -166,8 +166,24 @@ const AltioraAdvisor = (() => {
     const ofTest = d => Object.keys(admissionTestInfo).some(t => new RegExp(`\\b${t}\\b`).test(d.title)), open = id => { const a = apps[id]; return a?.status !== 'not-applying' && !a?.decision; };
     const steps = p.deadlines.upcoming.filter(d => d.sourceType === 'official' && ['test-registration', 'test'].includes(d.kind) && d.targets.some(t => open(t.id)) && (d.step || !ofTest(d)) && until(d.endDate ?? d.date) <= SOON)
       .map(d => { const last = d.endDate ?? d.date; return { key: `step:${d.id}`, title: only(d.when, d.step?.do ?? d.title), why: `The last day is ${nice(last)}${d.time ? `, ${d.time}` : ''}.${d.step ? ` ${d.step.why}` : ''}`, done: d.step?.done, source: d.source, targetIds: d.targets.map(t => t.id), tasks: [{ type: 'deadline', anchorDate: last, params: { record: d.id } }], points: { time: 5 } }; });
+    // A portfolio takes longer than the weeks before a date, so starting one is a step from the year before applying. It has no date, so it never
+    // comes before one that has. Where the date to send it is near, that step takes over.
+    const folios = p.years == null || p.years > 1 || today > `${p.entryYear}-06-30` ? [] : S.getState().shortlist.map(id => ({ id, ...AltioraDeadlineSteps.PORTFOLIOS[id] })).filter(f => f.why && byId(f.id)).filter(f => {
+      const shut = life.closing[f.id], sends = p.deadlines.records.filter(d => f.sent?.includes(d.id)), left = sends.filter(d => (d.endDate ?? d.date) >= today), sent = apps[f.id]?.status === 'submitted';
+      // Past the closing date, or the usual one where none is recorded, only a course that asks after applying can still want one.
+      const usual = AltioraLifecycle.calendarFor(byId(f.id).country, p.profile.qualificationSystem, p.entryYear), over = shut?.last || shut?.next ? !shut.next : !left.length && !!usual && today > usual.close;
+      return open(f.id) && S.getJourney().answers[`step:portfolio:${f.id}`]?.value !== 'yes' && !(over && !left.length && !(sent && f.after))
+        && !sends.some(d => d.done) && !(sends.length && !left.length) && !left.some(d => until(d.endDate ?? d.date) <= SOON);
+    });
+    const listed = l => l.map(f => f.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), asked = folios.filter(f => f.all), some = folios.filter(f => !f.all);
+    const folio = !folios.length ? [] : [{ key: 'portfolio', title: asked.length ? `Start your portfolio for ${listed(asked)}` : `Start a portfolio in case ${listed(some)} ask${some.length > 1 ? '' : 's'} for one`,
+      why: `${folios.length === 1 ? folios[0].why : `${asked.length ? `${listed(asked)} require${asked.length > 1 ? '' : 's'} one. ` : ''}${some.length ? `${listed(some)} ask${some.length > 1 ? '' : 's'} only some applicants. ` : ''}See each course page for what it asks.`}${p.entryYear > cycle ? ` That’s for starting in ${cycle}, so check it again for ${p.entryYear}.` : ''} Starting now is Altiora’s suggestion, not a university date.`,
+      done: 'I’ve started', source: folios.length === 1 ? folios[0].source : null, targetIds: folios.map(f => f.id), tasks: [{ type: 'deadline', params: { records: folios.map(f => `portfolio:${f.id}`) } }], points: { time: 2 } }];
     const booking = c => ['test-book', 'test-check'].includes(step(c).type) && register.some(x => step(x).params.test === step(c).params?.test);
-    const due = [...register, ...steps, ...all.filter(c => !booking(c) && (c.points.time >= 4 || (by(c) && until(by(c)) <= SOON)))].map((c, i) => ({ c, i }))
+    const soon = [...register, ...steps, ...all.filter(c => !booking(c) && (c.points.time >= 4 || (by(c) && until(by(c)) <= SOON)))];
+    // With nothing else due, the next application step would have been on the page by itself. A portfolio joins it and doesn't replace it.
+    const beside = folio.length && !soon.length ? all.filter(c => c.area === 'applications').slice(0, 1) : [];
+    const due = [...soon, ...beside, ...folio].map((c, i) => ({ c, i }))
       .sort((a, b) => (by(a.c) || '9').localeCompare(by(b.c) || '9') || a.i - b.i).map(x => x.c);
     const tasks = p.items.filter(mine).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), own = tasks.filter(i => until(i.dueDate) <= 7);
     return { questions: life.questions, due, own, tasks, dates: p.dates.filter(d => until(d.date) <= SOON), later: all.filter(c => !due.includes(c) && !booking(c)), hidden: cards.filter(c => AltioraPlanSteps[step(c).type] !== 'plan') };

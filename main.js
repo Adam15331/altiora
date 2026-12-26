@@ -827,7 +827,7 @@
       const [k, key] = [id.slice(0, id.indexOf('|')), id.slice(id.indexOf('|') + 1)], w = E.week(), c = [...w.due, ...w.later].find(x => x.key === key), t = c?.tasks[0];
       if (!c) return;
       if (k === 'sent') { const ids = unsent(c.targetIds); if (ids.length > 1) { several(ids); return; } S.setApplication(ids, { status: 'submitted', on: E.today }); }
-      else if (k === 'took') { const q = `step:${t.params.record}`; S.setAnswer(q, 'yes'); say('Marked as done.', () => S.clearAnswer(q)); }
+      else if (k === 'took') { const l = (t.params.records ?? [t.params.record]).map(r => `step:${r}`); l.forEach(q => S.setAnswer(q, 'yes')); say('Marked as done.', () => l.forEach(q => S.clearAnswer(q))); }
       else if (k === 'booked') E.apply([{ do: 'testPlan', test: t.params.test, status: 'registered' }]);
       else { S.addPlanItems([{ key: t.key, type: t.type, text: t.text, addedOn: E.today, dueDate: E.today, area: c.area, targetIds: t.targetIds ?? [], params: t.params ?? {} }]); const it = S.getPlanItems().find(i => i.key === t.key); if (it) S.updatePlanItem(it.id, { done: true, doneOn: E.today }); }
       draw();

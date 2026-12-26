@@ -669,7 +669,7 @@ const courses = [
       intlFriendly: true,
       notes: "Scotland's largest research university; international students apply via UCAS on the same terms as UK students.",
     },
-    notes: "AAB. Portfolio required.",
+    notes: "AAB. The 2027 degree page lists no portfolio. Evidence of artistic ability is normally required through qualifications.",
   },
   {
     id: "uk-maths-edinburgh", name: "Mathematics BSc (Hons)",
