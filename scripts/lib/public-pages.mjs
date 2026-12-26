@@ -13,13 +13,16 @@ import { createRequire } from 'node:module';
 import { SITE, esc, pageShell } from './site-pages.mjs';
 import { distinctCourseCount } from './coverage-copy.mjs';
 import { subjectLine } from './subject-lines.mjs';
-import { COUNTRY_NAMES, breadcrumbs, courseDescription, courseTitle, displayName, officialUrl, scoreOf, shown } from './course-pages.mjs';
+import { COUNTRY_NAMES, breadcrumbs, displayName, officialUrl, scoreOf, shown } from './course-pages.mjs';
+import { courseDescription, courseTitle, fieldMeta, universityMeta } from './page-meta.mjs';
 
 const require = createRequire(import.meta.url);
 /** @type {typeof import('../../requirements-view.js')} */
 const view = require('../../requirements-view.js');
 /** @type {typeof import('../../trust-ui.js')} */
 const UI = require('../../trust-ui.js');
+/** @type {typeof import('../../requirement-records.js')} */
+const Records = require('../../requirement-records.js');
 
 /** @typedef {import('./course-pages.mjs').Model} Model */
 /** @typedef {import('../../requirement-records.js').RequirementRecord} RequirementRecord */
@@ -42,7 +45,7 @@ const fold = (/** @type {string} */ title, /** @type {string} */ body, { heading
 const statusWord = status => `<span class="alt-status alt-status--${status === 'verified' ? 'ok' : status === 'partial' ? 'caution' : 'none'}">${esc(UI.STATUS_LABEL[/** @type {keyof typeof UI.STATUS_LABEL} */ (status)])}</span>`;
 
 /** The tests a checked record says are required. Its codes name them; its words say whether they are required. @param {RequirementRecord | null} r */
-function requiredTests(r) {
+export function requiredTests(r) {
   if (!r || shown(r) === 'unverified' || r.entry?.none) return [];
   const items = r.entry?.items ?? [];
   return (r.entry?.codes ?? []).filter((/** @type {string} */ c) => items.some((/** @type {string} */ i) => new RegExp(`^${c}\\b[^.;]*— required`).test(i)));
@@ -106,13 +109,16 @@ const LABELS = /** @type {Record<string, string>} */ ({ aLevel: 'A-levels', ib: 
 /** A figure in a heading: an indicative level says that it is one. @param {ReturnType<typeof offer>} o */
 const figureIn = o => (!o?.value ? '' : /^indicative/.test(o.kind) ? `${o.value}, indicative` : o.value);
 
+/** A source whose record only says “Official source” is named by its site, so a link says where it goes. @param {RequirementRecord} r @returns {RequirementRecord} */
+export const namedSources = r => ({ ...r, sources: r.sources.map(s => (s.label === 'Official source' ? { ...s, label: `Official page on ${new URL(s.url).hostname.replace(/^www\./, '')}` } : s)) });
+
 /** @param {Model} model @param {any} course */
 function requirementsHtml(model, course) {
   const url = officialUrl(course), recs = model.records(course);
   const rows = (course.country === 'US' ? ORDER_US : ORDER).map(id => ({ cat: /** @type {any} */ (model.config.categories.find(c => c.id === id)), r: /** @type {RequirementRecord} */ (recs.find(r => r.category === id)) })).filter(x => x.r && x.cat);
   if (rows.length !== model.config.categories.length) throw new Error(`${course.id}: a requirement category has no place on the page.`);
   const checked = rows.filter(x => shown(x.r) !== 'unverified'), not = rows.filter(x => shown(x.r) === 'unverified');
-  const full = (/** @type {typeof rows[number]} */ x) => `<dl class="reqs__list">${view.rowHtml(x.cat, x.r, url).replaceAll('</a> · <a', '</a> <a')}</dl>`;
+  const full = (/** @type {typeof rows[number]} */ x) => `<dl class="reqs__list">${view.rowHtml(x.cat, namedSources(x.r), url).replaceAll('</a> · <a', '</a> <a')}</dl>`;
   const short = (/** @type {RequirementRecord} */ r) => (shown(r) === 'notApplicable' ? '' : r.entry?.none ? 'None listed' : figureIn(offer(r)));
   return `<div class="alt-folds alt-inner">${checked.map(x => { const v = short(x.r); return fold(LABELS[x.cat.id], full(x), { note: `${v ? `${esc(v)} · ` : ''}${statusWord(shown(x.r))}` }); }).join('')}${not.length ? fold('Not verified yet', `<p class="alt-text">${UI.insufficientDataHtml()}. Altiora hasn’t checked these against an official page: ${esc(not.map(x => LABELS[x.cat.id]).join(', '))}. ${url ? `Check the <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">official course page<span class="alt-sr"> (opens in a new tab)</span></a>.` : 'Ask the university.'}</p>${not.filter(x => x.r.conditions || x.r.recorded).map(full).join('')}`, { note: `${not.length} of ${rows.length}` }) : ''}</div>`;
 }
@@ -124,7 +130,7 @@ const CONFIRM = 'Requirements change every year. Always confirm them on the univ
 /** @param {Model} model @param {any} course @param {Env} env */
 export function courseHtml(model, course, env) {
   const uni = /** @type {University} */ (model.universities.get(course.university)), field = model.fieldProfiles[course.category].name, name = displayName(model, course);
-  const url = `${SITE}/courses/${course.id}.html`, official = officialUrl(course), facts = headline(model, course), s = standing(facts.records);
+  const url = `${SITE}/courses/${course.id}.html`, official = officialUrl(course), facts = headline(model, course), s = standing(facts.records), latest = Records.lastCheckedOf(model.records(course));
   const siblings = uni.courses.filter(c => c !== course && model.pageOf(c) === c);
   const sameField = model.paged.filter(c => c !== course && c.category === course.category && c.country === course.country && c.university !== course.university);
   const start = `../app.html?course=${course.id}`, some = sameField.slice(0, 6), more = sameField.slice(6);
@@ -135,7 +141,8 @@ export function courseHtml(model, course, env) {
         <h1 class="alt-heading">${esc(name)} <span class="pg-at">at ${esc(course.university)}</span></h1>
         <p class="alt-meta">${esc(COUNTRY_NAMES[course.country] ?? course.country)} · ${esc(model.cycleLabel)}</p>
         ${facts.records.length ? `<dl class="pg-facts" aria-label="Headline entry requirements">${facts.quals.map(q => `<div class="pg-facts__big"><dt>${esc(q.label)}</dt>${q.value ? `<dd>${esc(q.value)}</dd>` : ''}${q.words ? `<dd class="pg-facts__words">${esc(q.words)}</dd>` : ''}${q.subjects ? `<dd class="pg-facts__subjects">${esc(q.subjects)}</dd>` : ''}</div>`).join('')}${facts.rest.map(f => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>
-        <p class="alt-meta">${statusWord(s.status)}${s.date ? ` · checked ${UI.lastCheckedHtml(s.date, { prefix: '' })}` : ''}${facts.waiting.length ? `. ${esc(facts.waiting.join(' and '))} not checked yet.` : ''}</p>` : `<p class="alt-text">Altiora holds no set grades for this course. <a class="alt-link" href="#requirements">What it asks for</a> is below.</p>`}
+        <p class="alt-meta">${statusWord(s.status)}${s.date ? ` · checked ${UI.lastCheckedHtml(s.date, { prefix: '' })}` : ''}${facts.waiting.length ? `. ${esc(facts.waiting.join(' and '))} not checked yet.` : ''}</p>` : `<p class="alt-text">Altiora holds no set grades for this course. <a class="alt-link" href="#requirements">What it asks for</a> is below.</p>${latest ? `
+        <p class="alt-meta">${UI.lastCheckedHtml(latest)}</p>` : ''}`}
         <div class="pg-do"><a class="alt-action alt-action--main" href="${esc(start)}">Check my subjects</a>
         <p class="alt-meta">See how your subjects and grades compare. Free, no account.</p></div>
       </div>
@@ -221,8 +228,7 @@ export function universityHtml(model, uni, env) {
     </section>`;
   return pageShell({
     ...env, generator: 'scripts/build-course-pages.mjs', source: 'data/courseRequirements.js and the current cycle file in data/requirements/', url, body, action: false,
-    title: `${uni.name}: entry requirements by course, ${model.cycleLabel} · Altiora`,
-    description: `Entry requirements for ${count === 1 ? '1 course' : `${count} courses`} at ${uni.name}, ${model.cycleLabel}: A-Level and IB offers side by side, each labelled verified, partly verified or not verified, with official sources.`,
+    ...universityMeta(model, uni, count, cols.map(c => c[1])),
     structuredData: [breadcrumbs([{ name: 'Altiora', url: `${SITE}/` }, { name: 'Courses', url: `${SITE}/courses/` }, { name: uni.name, url }])],
   });
 }
@@ -278,7 +284,7 @@ export function fieldHtml(key, fp, profiles, model, description, env) {
       <p class="alt-text">The ${esc(low)} courses Altiora has entry requirements for. There are others.</p>
       <div class="alt-folds">${countries.map(([k, l]) => fold(COUNTRY_NAMES[k], courseList(model, l, true), { note: l.length === 1 ? '1 course' : `${l.length} courses` })).join('')}</div>
     </section>` : ''}`;
-  return pageShell({ ...env, generator: 'scripts/build-field-pages.mjs', source: 'data/fieldProfiles.js', url, body, action: false, title: `${fp.name} · Altiora`, description });
+  return pageShell({ ...env, generator: 'scripts/build-field-pages.mjs', source: 'data/fieldProfiles.js', url, body, action: false, ...fieldMeta(fp, description), structuredData: [breadcrumbs([{ name: 'Altiora', url: `${SITE}/` }, { name: 'Field guides', url: `${SITE}/fields/` }, { name: fp.name, url }])] });
 }
 
 /* ─── A site-information page ─── */

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-io.mjs';
 import { appPieces, INFO_PAGES } from '../scripts/lib/site-pages.mjs';
-import { buildModel, buildAll, hasPage, universitySlug, courseDescription } from '../scripts/lib/course-pages.mjs';
+import { buildModel, buildAll, hasPage, universitySlug, courseDescription, courseTitle, shown } from '../scripts/lib/course-pages.mjs';
 
 const require = createRequire(import.meta.url);
 const { fieldProfiles } = require('../data/fieldProfiles.js');
@@ -47,6 +47,26 @@ test('the meta description quotes a grade only from a fully verified row', () =>
   assert.match(describe({ aLevel: { status: 'verified', accepted: 'yes', typicalOffer: 'A*AA', ...src } }), /A-Level A\*AA/);
   assert.doesNotMatch(describe({ aLevel: { status: 'partial', accepted: 'yes', typicalOffer: 'A*AA', note: 'n', ...src } }), /A\*AA/);
   assert.match(describe({ ib: { status: 'verified', accepted: 'yes', overallScore: 39, ...src } }), /IB 39 points/);
+  // What isn't fully verified is named, never quoted, and never called checked.
+  const partly = describe({ aLevel: { status: 'partial', accepted: 'yes', typicalOffer: 'A*AA', subjects: { required: [{ name: 'Chemistry', code: 'Chemistry' }] }, note: 'n', ...src } });
+  assert.match(partly, /A-Level requirements partly verified\. IB not checked yet\./);
+  assert.doesNotMatch(partly, /Chemistry|Checked on official pages/);
+});
+
+test('titles keep the degree and the entry year, and descriptions never drop what a grade is', () => {
+  for (const c of model.paged) {
+    const title = courseTitle(model, c), text = courseDescription(model, c);
+    assert.ok(title.startsWith(c.name) && title.includes('2027'), title);
+    assert.ok(text.includes(c.university) && text.includes('2027 entry'), text);
+    for (const [id, label] of [['aLevel', 'A-Level'], ['ib', 'IB']]) {
+      const r = model.recordOf(c, id), status = shown(r), quoted = new RegExp(`${label} (?:A|B|C|\\d)`).test(text);
+      if (status !== 'verified') assert.ok(!quoted, `${c.id}: ${text}`);
+      if (quoted && /** @type {any} */ (r?.entry)?.boundary) assert.match(text, /indicative/, c.id);
+      if (quoted && /published minimum/.test(String(r?.entry?.typicalOffer))) assert.match(text, /published minimum/, c.id);
+      if (status === 'unverified' && c.country !== 'US' && !/what it asks for/.test(text)) assert.match(text, new RegExp(`${label}[^.]* not checked yet`), c.id);
+    }
+    assert.doesNotMatch(text, /guarantee|chance|likely|\.\.|undefined|null/i, c.id);
+  }
 });
 
 test('unsourced free text is never rendered', () => {
