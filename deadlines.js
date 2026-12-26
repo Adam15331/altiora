@@ -48,7 +48,8 @@
    * @typedef {{ id: string, uid: string, title: string, date: string, endDate: string | null, time: string | null, kind: string,
    *             sourceType: 'official' | 'student', source: {url: string, label: string} | null,
    *             verificationStatus: 'verified' | 'unverified', lastChecked: string | null,
-   *             targets: Array<{id: string, name: string, confirm: boolean, url: string | null}>, note: string | null, owner?: string, done: boolean }} Deadline
+   *             targets: Array<{id: string, name: string, confirm: boolean, url: string | null}>, note: string | null, owner?: string, done: boolean,
+   *             when?: string, step?: any }} Deadline
    */
 
   /** @param {string} iso */
@@ -80,23 +81,31 @@
    * @param {number | null} p.applicationYear  null: year group missing or needs confirming
    * @param {string} p.today  YYYY-MM-DD, the student's local date
    * @param {Deadline[]} [p.chosen]  sittingDates(): official dates of a sitting the student picked
+   * @param {any} [p.steps]  data/deadlines/steps.js: what a date asks for, and which way of applying it is for
+   * @param {Record<string, any>} [p.answers]  the student's saved answers: which way they are applying, and which steps are done
    */
-  function buildDeadlines({ official, targets, student, applicationYear, today, chosen = [] }) {
+  function buildDeadlines({ official, targets, student, applicationYear, today, chosen = [], steps = null, answers = {} }) {
     const entryYear = applicationYear == null ? null : applicationYear + 1;
     /** @type {'ok' | 'no-targets' | 'no-year' | 'no-dates-for-year'} */
     const officialState = !targets.length ? 'no-targets' : entryYear == null ? 'no-year'
       : official?.entryYear === entryYear ? 'ok' : 'no-dates-for-year';
     const usable = officialState === 'ok' ? /** @type {any} */ (official).records.filter(isUsable) : [];
 
+    /** @type {Map<string, any>} */ const routes = new Map();
     /** @type {Deadline[]} */
     const records = usable.flatMap((/** @type {OfficialDate} */ r) => {
       const mine = targets.filter(t => appliesTo(r.applies, t));
       if (!mine.length) return [];
+      // A date for one way of applying. Left out once the student has said they are using the other, and conditional until they say.
+      const step = steps?.STEPS[r.id] ?? null, way = step?.route ? steps.ROUTES[step.route] : null, said = way ? answers[`${step.route}:${entryYear}`]?.value : '', known = ['yes', 'no'].includes(said);
+      if (way) { const x = routes.get(step.route) ?? { ...way, id: step.route, said: known ? said : '', text: known ? way.said[said] : '', targets: mine.map(t => t.id), dates: [] }; x.dates.push(r.endDate ?? r.date); routes.set(step.route, x); }
+      if (known && said !== step.is) return [];
       return [{
         id: r.id, uid: `${r.id}@usealtiora.com`, title: r.title, date: r.date, endDate: r.endDate ?? null, time: r.time ?? null, kind: r.kind,
         sourceType: 'official', source: { url: r.source.url, label: r.source.label }, verificationStatus: 'verified', lastChecked: r.lastVerified,
         targets: mine.map(t => ({ id: t.id, name: t.name, confirm: !!r.applies.test && !t.testsVerified, url: t.url ?? null })),
-        note: r.note ?? null, done: false,
+        note: r.note ?? null, done: answers[`step:${r.id}`]?.value === 'yes',
+        when: way && !known ? way.when[step.is] : '', step: step?.do ? step : null,
       }];
     });
     records.push(...chosen);
@@ -114,7 +123,7 @@
     const dated = new Set(usable.filter((/** @type {OfficialDate} */ r) => r.kind === 'application' && !r.round)
       .flatMap((/** @type {OfficialDate} */ r) => targets.filter(t => appliesTo(r.applies, t)).map(t => t.id)));
     return {
-      entryYear, officialState, records,
+      entryYear, officialState, records, routes: [...routes.values()],
       upcoming: records.filter(d => lastDay(d) >= today && !d.done),
       passed: records.filter(d => lastDay(d) < today && !d.done),
       noOfficialDate: officialState === 'ok' ? targets.filter(t => !dated.has(t.id)) : [],

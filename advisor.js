@@ -4,7 +4,7 @@
  * the modules that hold those rules, then orders what comes back: week() keeps a suggestion only when
  * plan-steps.js says its kind belongs in a plan, and puts the earliest real date first. */
 /* global AltioraFields, courses, qualificationMappings, admissionTestInfo, AltioraPlanSteps, AltioraRequirementsConfig, AltioraRequirementCycles, AltioraRequirementRecords, AltioraTargetComparison, AltioraAssessment,
-   AltioraGradeScales, AltioraOfficialDates, AltioraTestSittings, AltioraDeadlines, AltioraInterviewData, AltioraInterviewView, AltioraRoadmap, AltioraCounsel, AltioraState */
+   AltioraGradeScales, AltioraOfficialDates, AltioraTestSittings, AltioraDeadlines, AltioraDeadlineSteps, AltioraTimeline, AltioraInterviewData, AltioraInterviewView, AltioraRoadmap, AltioraCounsel, AltioraState */
 /* exported AltioraAdvisor */
 const AltioraAdvisor = (() => {
   const A = AltioraAssessment, S = AltioraState, Scales = AltioraGradeScales;
@@ -101,7 +101,7 @@ const AltioraAdvisor = (() => {
   function closer(l, fieldsKept = []) {
     const low = l.filter(c => assess(c).grades.state === 'below'), target = low[0];
     if (!target || !S.getProfile().predictedGrades) return null;
-    const ids = new Set(l.map(c => c.id)), chosen = countries(), where = new Set(chosen.length ? chosen : l.map(c => c.country)), same = new Set([...low.map(AltioraFields.home), ...fieldsKept]), homes = [...new Set(low.map(AltioraFields.home))].map(AltioraFields.byId);
+    const ids = new Set([...S.getShortlist(), ...l.map(c => c.id)]), chosen = countries(), where = new Set(chosen.length ? chosen : l.map(c => c.country)), same = new Set([...low.map(AltioraFields.home), ...fieldsKept]), homes = [...new Set(low.map(AltioraFields.home))].map(AltioraFields.byId);
     const linked = i => homes.some(h => (h.area === 'engineering' ? i.area === 'engineering' : h.near.includes(i.id) || i.near.includes(h.id) || i.parent === h.id || h.parent === i.id));
     const rest = list.filter(c => !ids.has(c.id)), field = c => same.has(AltioraFields.home(c)) || linked(AltioraFields.byId(AltioraFields.home(c))), here = c => where.has(c.country), steps = x => x.assessment.grades.short?.steps ?? 0, meets = x => x.assessment.grades.state === 'meets';
     const pick = test => A.alternatives({ target: wrap(target), courses: rest.filter(c => field(c) && test(c)).map(c => wrap(c)), max: 60 }).list.sort((a, b) => steps(a) - steps(b) || same.has(AltioraFields.home(byId(b.id))) - same.has(AltioraFields.home(byId(a.id))));
@@ -123,7 +123,7 @@ const AltioraAdvisor = (() => {
   function position(only = saved()) {
     const ctx = planning(), { profile, entryYear, years } = ctx, own = S.getState().targetEntry ?? {}, mine = only;
     const same = mine.filter(c => (own[c.id] ?? entryYear) === AltioraOfficialDates.entryYear), other = mine.filter(c => !same.includes(c));
-    const deadlines = AltioraDeadlines.buildDeadlines({ official: AltioraOfficialDates, targets: (same.length ? same : mine).map(forDates), student: S.getDeadlines(), applicationYear: same.length ? AltioraOfficialDates.entryYear - 1 : entryYear == null ? null : entryYear - 1, today,
+    const deadlines = AltioraDeadlines.buildDeadlines({ official: AltioraOfficialDates, targets: (same.length ? same : mine).map(forDates), student: S.getDeadlines(), steps: AltioraDeadlineSteps, answers: S.getJourney().answers, applicationYear: same.length ? AltioraOfficialDates.entryYear - 1 : entryYear == null ? null : entryYear - 1, today,
       chosen: AltioraDeadlines.sittingDates({ sittings: AltioraTestSittings, plans: profile.testPlans ?? [], today }) });
     deadlines.testDates = AltioraDeadlines.testDates({ official: AltioraOfficialDates, tests: (profile.testPlans ?? []).map(t => t.test), entryYear });
     const earlier = other.length ? { entryYear: AltioraOfficialDates.entryYear, records: AltioraDeadlines.buildDeadlines({ official: AltioraOfficialDates, targets: other.map(forDates), student: [], applicationYear: AltioraOfficialDates.entryYear - 1, today }).records } : null;
@@ -139,21 +139,38 @@ const AltioraAdvisor = (() => {
 
   /* ─── This week ───
    * One rule: a date, an answer only the student has, or a decision. The earliest real date comes first, whoever set it: a
-   * university's, a test's, the school's or the student's own. */
-  const SOON = 21, OWN = ['own', 'suggested'];
+   * university's, a test's, the school's or the student's own. Every official date that asks the student to do something counts, not only
+   * the day an application closes. Dates that are only information (an interview period, results) stay in the timeline. */
+  const SOON = 21, OFFER = 14, nice = d => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), OWN = ['own', 'suggested'];
   const until = d => AltioraDeadlines.daysBetween(today, d);
   const mine = i => !i.done && i.status === 'open' && AltioraPlanSteps[i.type] === 'plan' && (OWN.includes(i.type) || i.origin === 'student');
   function week(p = position()) {
-    const life = p.life, step = c => c.tasks[0], by = c => step(c).anchorDate || '';
-    const all = p.advice.all.filter(c => AltioraPlanSteps[step(c).type] === 'plan');
-    // Registration that is open and closing soon. lifecycle.js holds the date and which courses it is for.
-    const register = Object.values(life.tests).filter(t => t.stage === 'open' && t.wanted && t.closes && until(t.closes) >= 0 && until(t.closes) <= SOON)
-      .map(t => { const at = t.open.filter(x => x.closes === t.closes); return { key: `register:${t.test}`, title: `Register for the ${t.name}`, why: t.register, ids: (at.length ? at : t.open).map(x => x.id), tasks: [{ type: 'test-book', anchorDate: t.closes, params: { test: t.test } }], points: { time: 5 } }; });
+    const life = p.life, step = c => c.tasks[0], apps = S.getJourney().applications, lower = t => t.charAt(0).toLowerCase() + t.slice(1), only = (when, t) => (when ? `If you’re applying ${when}, ${lower(t)}` : t);
+    // An offer says when to reply, and Altiora doesn't know that day, so reading it never waits behind something further off than this.
+    const by = c => step(c).anchorDate || (step(c).type === 'offer-conditions' ? AltioraTimeline.addDays(today, OFFER) : '');
+    // One card can hold several steps. The one still open is the one shown, so its button records that step and not the one before it.
+    const over = new Set(p.items.filter(i => i.done || i.status !== 'open').map(i => i.key)), open1 = c => { const t = c.tasks.find(x => !over.has(x.key)); return !t || t === c.tasks[0] ? c : { ...c, tasks: [t, ...c.tasks.filter(x => x !== t)] }; };
+    const cards = p.advice.all.map(open1), all = cards.filter(c => AltioraPlanSteps[step(c).type] === 'plan').map(c => (step(c).type === 'submit' ? sending(c) : c)).filter(Boolean);
+    // An application to a course with two ways of applying. The date is only the student's once they have said which way is theirs.
+    function sending(c) {
+      const rec = p.deadlines.records.find(d => d.id === step(c).anchorId), way = p.deadlines.routes?.find(r => r.targets.some(id => c.targetIds.includes(id))), none = way?.none?.[way.said];
+      if (rec?.when) return { ...c, title: only(rec.when, c.title) };
+      if (rec || !way) return c;
+      return none ? { ...c, title: none.title, why: none.why, short: none.why } : way.said ? c : null;
+    }
+    // Registration that is open and closing soon, or a test with a last day to sit it. lifecycle.js holds the date and which courses it is for.
+    const lastDay = t => t.closes || t.open.map(x => x.sitBy).filter(d => d && d >= today).sort()[0] || '';
+    const register = Object.values(life.tests).filter(t => t.stage === 'open' && t.wanted && lastDay(t) && until(lastDay(t)) >= 0 && until(lastDay(t)) <= SOON)
+      .map(t => { const last = lastDay(t), at = t.open.filter(x => (t.closes ? x.closes : x.sitBy) === last); return { key: `register:${t.test}`, title: t.closes ? `Register for the ${t.name}` : `Book and sit the ${t.name}`, why: t.register, ids: (at.length ? at : t.open).map(x => x.id), tasks: [{ type: 'test-book', anchorDate: last, params: { test: t.test } }], points: { time: 5 } }; });
+    // Anything else a university sets a last day for before or beside the application: its own test, a portfolio, a separate registration.
+    const ofTest = d => Object.keys(admissionTestInfo).some(t => new RegExp(`\\b${t}\\b`).test(d.title)), open = id => { const a = apps[id]; return a?.status !== 'not-applying' && !a?.decision; };
+    const steps = p.deadlines.upcoming.filter(d => d.sourceType === 'official' && ['test-registration', 'test'].includes(d.kind) && d.targets.some(t => open(t.id)) && (d.step || !ofTest(d)) && until(d.endDate ?? d.date) <= SOON)
+      .map(d => { const last = d.endDate ?? d.date; return { key: `step:${d.id}`, title: only(d.when, d.step?.do ?? d.title), why: `The last day is ${nice(last)}${d.time ? `, ${d.time}` : ''}.${d.step ? ` ${d.step.why}` : ''}`, done: d.step?.done, source: d.source, targetIds: d.targets.map(t => t.id), tasks: [{ type: 'deadline', anchorDate: last, params: { record: d.id } }], points: { time: 5 } }; });
     const booking = c => ['test-book', 'test-check'].includes(step(c).type) && register.some(x => step(x).params.test === step(c).params?.test);
-    const due = [...register, ...all.filter(c => !booking(c) && (c.points.time >= 4 || (by(c) && until(by(c)) <= SOON)))].map((c, i) => ({ c, i }))
+    const due = [...register, ...steps, ...all.filter(c => !booking(c) && (c.points.time >= 4 || (by(c) && until(by(c)) <= SOON)))].map((c, i) => ({ c, i }))
       .sort((a, b) => (by(a.c) || '9').localeCompare(by(b.c) || '9') || a.i - b.i).map(x => x.c);
     const tasks = p.items.filter(mine).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), own = tasks.filter(i => until(i.dueDate) <= 7);
-    return { questions: life.questions, due, own, tasks, dates: p.dates.filter(d => until(d.date) <= SOON), later: all.filter(c => !due.includes(c) && !booking(c)), hidden: p.advice.all.filter(c => AltioraPlanSteps[step(c).type] !== 'plan') };
+    return { questions: life.questions, due, own, tasks, dates: p.dates.filter(d => until(d.date) <= SOON), later: all.filter(c => !due.includes(c) && !booking(c)), hidden: cards.filter(c => AltioraPlanSteps[step(c).type] !== 'plan') };
   }
 
   /* What a shared copy says about the plan: the same steps, in the same order, for the same reasons. Retired steps are in neither. */
@@ -169,6 +186,7 @@ const AltioraAdvisor = (() => {
     for (const e of effects) {
       const open = () => S.getPlanItems().filter(i => !i.done && i.status === 'open');
       if (e.do === 'testPlan') S.setTestPlan(e.test, e.status, e.date);
+      else if (e.do === 'unanswer') S.clearAnswer(e.id);
       else if (e.do === 'answer') S.setAnswer(e.id, e.value, e.again ?? '');
       else if (e.do === 'application') S.setApplication(e.ids, e.patch);
       else if (e.do === 'deadlineDone') S.updateDeadline(e.id, { done: true });
