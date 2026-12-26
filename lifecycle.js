@@ -66,6 +66,7 @@
     questions: 2,
     missedDays: 60,          // how long after a date has passed it is still worth asking what can be done
     resultsAgain: { day: 1, decision: 2, usual: 7 },   // days before asking again about results that aren't in: once their day has come, while a university is waiting, otherwise
+    routeAgain: 7,           // days before asking again how they are applying, once they have said they aren't sure
     testLeads: 21,           // a sitting this close: whether they are registered comes first
     missedLeads: 28,         // and for how long that comes before everything else
   };
@@ -519,9 +520,9 @@
 
     /* ─── Dates that have passed ─── */
     // What is known about each course's closing date: the last one to pass, and the next one ahead.
-    const applicationDates = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.round && (d.kind === 'application' || (d.kind === 'own' && d.owner === 'university')) && d.targets.length);
+    const applicationDates = (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.round && !d.when && (d.kind === 'application' || (d.kind === 'own' && d.owner === 'university')) && d.targets.length);
     const dateOf = (/** @type {string} */ id) => { const l = applicationDates.filter((/** @type {any} */ d) => d.targets.some((/** @type {any} */ t) => t.id === id)).map((/** @type {any} */ d) => d.endDate ?? d.date).sort(); return { last: l.filter((/** @type {string} */ d) => d < today).pop() ?? '', next: l.find((/** @type {string} */ d) => d >= today) ?? '' }; };
-    const passed = s.years !== 0 ? [] : (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.done && !d.round && ['application', 'own'].includes(d.kind) && (d.endDate ?? d.date) < today && daysBetween(d.endDate ?? d.date, today) <= RULES.missedDays && (d.targets.length || d.owner))
+    const passed = s.years !== 0 ? [] : (deadlines?.records ?? []).filter((/** @type {any} */ d) => !d.done && !d.round && !d.when && ['application', 'own'].includes(d.kind) && (d.endDate ?? d.date) < today && daysBetween(d.endDate ?? d.date, today) <= RULES.missedDays && (d.targets.length || d.owner))
       .sort((/** @type {any} */ a, /** @type {any} */ b) => (a.endDate ?? a.date).localeCompare(b.endDate ?? b.date));
     const covers = (/** @type {any} */ d) => unsent.filter(t => (d.targets.length ? d.targets.some((/** @type {any} */ x) => x.id === t.id) : true));
     // "Did you apply?" settles a university's date, and a school's date once the university's has gone as well.
@@ -536,7 +537,21 @@
     /** @type {any} */ let unasked = null;   // the results question, when it isn't being asked
     // During final exams only a reply, which has a date of its own, is worth asking about. The rest waits.
     const ask = (/** @type {any} */ q) => { if ((q.again || !answered(q.id)) && (!examsOn || q.id.startsWith('reply:'))) qs.push(q); };
+    /** @type {any[]} */ const stepsMissed = [];
     if (E != null && !started) {
+      const inPlay = (/** @type {string[]} */ ids) => live.some(t => ids.includes(t.id) && !app(t.id).decision);
+      // Two ways of applying, with different dates. Only the student knows which is theirs, so it is asked while either has a date near.
+      for (const r of deadlines?.routes ?? []) {
+        const q = `${r.id}:${E}`, gap = r.dates.map((/** @type {string} */ d) => daysBetween(today, d));
+        if (!r.said && inPlay(r.targets) && gap.some((/** @type {number} */ n) => Math.abs(n) <= RULES.missedDays)) ask({ id: q, leads: gap.some((/** @type {number} */ n) => n >= 0 && n <= RULES.missedLeads), text: r.ask, why: r.why, even: true, options: [
+          { value: 'yes', label: r.labels.yes, effects: [answer(q, 'yes')] }, { value: 'no', label: r.labels.no, effects: [answer(q, 'no')] }, { value: 'unsure', label: 'I’m not sure', effects: [later(q, 'unsure', RULES.routeAgain)] }] });
+      }
+      // The last day for one of those steps has gone. Asked first, and only then something to sort out with the university.
+      for (const d of (deadlines?.records ?? []).filter((/** @type {any} */ x) => x.step && !x.when && !x.done && day(x) < today && daysBetween(day(x), today) <= RULES.missedLeads && inPlay(x.targets.map((/** @type {any} */ t) => t.id)))) {
+        const q = `step:${d.id}`;
+        if (answers[q]?.value === 'no') stepsMissed.push(d);
+        else ask({ id: q, leads: true, text: d.step.ask, why: `The last day was ${nice(day(d))}.`, options: [{ value: 'yes', label: 'Yes', effects: [answer(q, 'yes')] }, { value: 'no', label: 'No', effects: [answer(q, 'no')] }] });
+      }
       // A test's date has gone by: a confirmed closing date, the usual months, or the day the student gave.
       for (const id of tests) {
         const x = status[id], p = plan(id), need = testNeed(items, id, E) || (required.includes(id) ? 'required' : '');
@@ -580,7 +595,9 @@
           { value: 'nothing', label: 'Nothing yet', effects: [later(q, 'nothing', 28)] }] });
         break;
       }
-      if (offers.length && !accepted.length && (!waitingFor.length || today >= first(E, 4))) {
+      // An offer with conditions is read before it is accepted, and nobody chooses between offers with applications still to send.
+      const unread = offers.some(t => app(t.id).decision === 'conditional' && !items.some(i => i.key === `conditions:${t.id}` && i.done)), choosing = unsent.some(t => dateOf(t.id).next);
+      if (offers.length && !accepted.length && !unread && !choosing && (!waitingFor.length || today >= first(E, 4))) {
         const q = `reply:${E}`;
         ask({ id: q, text: 'Which offer are you accepting?', why: 'The offer says when to reply. Altiora doesn’t know that date.', options: [
           ...offers.slice(0, 5).map(t => ({ value: t.id, label: t.name, effects: [{ do: 'application', ids: [t.id], patch: { reply: 'accepted' } }, answer(q, t.id)] })),
@@ -634,7 +651,7 @@
 
     // One that decides everything after it comes first, then results, because Home opens only the first.
     const showing = [...qs].sort((a, b) => Number(!!b.leads) - Number(!!a.leads)).slice(0, RULES.questions).sort((a, b) => Number(!!b.leads) - Number(!!a.leads) || Number(b.id.startsWith('results')) - Number(a.id.startsWith('results')));
-    return { timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, resultsQuestion: unasked, questions: showing, tests: status, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn, missed, closing: Object.fromEntries(live.map(t => [t.id, dateOf(t.id)])),
+    return { stepsMissed, timings: Object.fromEntries((s.known ?? tests).map(id => [id, timing(id)])), term, months: m, phase, streams, milestones: ms, ahead, awayAfter, resultsQuestion: unasked, questions: showing, tests: status, waitingQuestions: Math.max(0, qs.length - RULES.questions), unresolved, checkIn, missed, closing: Object.fromEntries(live.map(t => [t.id, dateOf(t.id)])),
       calendars, apply, finals, chosenBy: sys.chosenBy, predicts: !!sys.predicts,
       facts: { live, sent, unsent, offers, accepted, waitingFor, settled, started, academicYear: ay, result, resultsDue: !!finals && !result && (gradesIn || today >= finals.ask), noResults: !!finals && answers[`results:${finals.year}`]?.value === 'not-yet', examsOn, examsDone, resultsFirst, elsewhere: E != null && (answers[`started:${E}`]?.value === 'other' || answers[`route:${E}`]?.value === 'other'),
         // Every usual window has closed, nothing is waiting, and no place is held.
