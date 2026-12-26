@@ -89,14 +89,19 @@ const AltioraAdvisor = (() => {
 
   /* ─── The shortlist ─── */
   const saved = () => S.getShortlist().map(byId).filter(Boolean);
+  // Where the student said they would study. None chosen means anywhere.
+  const countries = () => (S.getProfile().countries ?? []).filter(c => COUNTRY[c]);
+  // Within this many grades of a published offer (AAB from BBB is two), a course is near.
+  const NEAR = 3;
   /* Other courses whose published grades match the student's or are nearer to them: the same subjects, and apart from them, related
-   * ones. For engineering that is every other branch. Elsewhere it is the fields data/fields.js links. The countries already on their list
-   * come first. A match elsewhere is offered only for a subject with none there, and `none` names that subject.
+   * ones. For engineering that is every other branch. Elsewhere it is the fields data/fields.js links. Countries the student
+   * chose are the only ones used. Otherwise the ones on their list come first, and a match elsewhere is offered only for a subject with
+   * none there. `none` names that subject. With no match, only the nearest are kept: far above their grades isn't “closer”.
    * alternatives() in course-assessment.js still decides which match or are nearer and leaves out any missing a subject. */
   function closer(l, fieldsKept = []) {
     const low = l.filter(c => assess(c).grades.state === 'below'), target = low[0];
     if (!target || !S.getProfile().predictedGrades) return null;
-    const ids = new Set(l.map(c => c.id)), where = new Set(l.map(c => c.country)), same = new Set([...low.map(AltioraFields.home), ...fieldsKept]), homes = [...new Set(low.map(AltioraFields.home))].map(AltioraFields.byId);
+    const ids = new Set(l.map(c => c.id)), chosen = countries(), where = new Set(chosen.length ? chosen : l.map(c => c.country)), same = new Set([...low.map(AltioraFields.home), ...fieldsKept]), homes = [...new Set(low.map(AltioraFields.home))].map(AltioraFields.byId);
     const linked = i => homes.some(h => (h.area === 'engineering' ? i.area === 'engineering' : h.near.includes(i.id) || i.near.includes(h.id) || i.parent === h.id || h.parent === i.id));
     const rest = list.filter(c => !ids.has(c.id)), field = c => same.has(AltioraFields.home(c)) || linked(AltioraFields.byId(AltioraFields.home(c))), here = c => where.has(c.country), steps = x => x.assessment.grades.short?.steps ?? 0, meets = x => x.assessment.grades.state === 'meets';
     const pick = test => A.alternatives({ target: wrap(target), courses: rest.filter(c => field(c) && test(c)).map(c => wrap(c)), max: 60 }).list.sort((a, b) => steps(a) - steps(b) || same.has(AltioraFields.home(byId(b.id))) - same.has(AltioraFields.home(byId(a.id))));
@@ -104,8 +109,9 @@ const AltioraAdvisor = (() => {
     // Each subject they are aiming at: a match in their own countries, or one elsewhere and its name in `none`.
     const engineer = i => AltioraFields.byId(i).area === 'engineering', aims = [...new Set([...same].map(i => (engineer(i) ? 'engineering' : i)))], at = a => c => (a === 'engineering' ? engineer(AltioraFields.home(c)) : AltioraFields.home(c) === a);
     const none = aims.filter(a => low.some(at(a)) && !rest.some(c => here(c) && at(a)(c) && assess(c).grades.state === 'meets' && assess(c).subjects.state !== 'missing'));
-    const found = [near.filter(meets), ...none.map(a => pick(c => !here(c) && at(a)(c)).filter(meets).slice(0, 1))], away = found.slice(1).flat(), first = aims.map(a => found[0].find(x => at(a)(byId(x.id)))).filter(Boolean), kept = [...new Set([...first, ...found[0]])].slice(0, Math.max(first.length, 3 - away.length)), match = [...kept, ...away].slice(0, 3);
-    return { target, match, none, where: [...where], same: above.filter(own).slice(0, match.length ? 1 : 2), related: above.filter(x => !own(x)).slice(0, match.length ? 2 : 3), branch: homes.every(h => h.area === 'engineering') };
+    const found = [near.filter(meets), ...(chosen.length ? [] : none).map(a => pick(c => !here(c) && at(a)(c)).filter(meets).slice(0, 1))], away = found.slice(1).flat(), first = aims.map(a => found[0].find(x => at(a)(byId(x.id)))).filter(Boolean), kept = [...new Set([...first, ...found[0]])].slice(0, Math.max(first.length, 3 - away.length)), match = [...kept, ...away].slice(0, 3);
+    const close = above.filter(x => steps(x) <= NEAR), next = match.length || close.length ? above : above.slice(0, 2), keep = match.length ? next : next.filter(x => !close.length || steps(x) <= NEAR);
+    return { target, match, none, where: [...where], same: keep.filter(own).slice(0, match.length ? 1 : 2), related: keep.filter(x => !own(x)).slice(0, match.length ? 2 : 3), branch: homes.every(h => h.area === 'engineering') };
   }
 
   /* ─── Where the student is: lifecycle.js, deadlines.js and counsel.js ─── */
@@ -174,6 +180,6 @@ const AltioraAdvisor = (() => {
     }
   }
 
-  return { GROUPS, groupOf, COUNTRY, list, byId, cycle, uni, degree, short, records, url, interview, planning, assessor, assess, wrap, tier, TIERS, count, difference, fields, inField, saved, closer, position, week, compare, day, active, forSharing, apply, Scales, A, S,
+  return { GROUPS, groupOf, COUNTRY, list, byId, cycle, uni, degree, short, records, url, interview, planning, assessor, assess, wrap, tier, TIERS, count, difference, fields, inField, saved, countries, NEAR, closer, position, week, compare, day, active, forSharing, apply, Scales, A, S,
     get today() { return today; }, set today(d) { today = d; } };
 })();

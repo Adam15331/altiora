@@ -191,6 +191,7 @@ const AltioraState = (() => {
         predictedGrades:     null,    // letter systems: {subject → grade} map · IB: points string · AP: {subject → '1'-'5'} map (legacy single letter is discarded, never converted)
         interests:           [],      // category strings
         likes:               null,    // the interests picked (ids in data/fields.js). null: never asked, so main.js still has to carry fields over from `interests`
+        countries:           [],      // where the student said they would study (the codes in advisor.js COUNTRY). Empty: anywhere
         candidateFields:     [],      // the fields the student saved (ids in data/fields.js), in their order
         achievements:        [],      // the student's STORY BANK: entries with reflections + optional field tags — see addAchievement()
         applicationTasks:    {},      // Applying checklist: { taskId: true } for completed tasks — see setApplicationTask()
@@ -321,7 +322,7 @@ const AltioraState = (() => {
     const profile = { ...base.profile, ...(isObj(parsed.profile) ? parsed.profile : {}) };
     // Fields that main.js reads as arrays/strings: a wrong type is reset to
     // its default rather than passed through to code that would throw.
-    ['subjects', 'interests', 'candidateFields'].forEach(k => {
+    ['subjects', 'interests', 'candidateFields', 'countries'].forEach(k => {
       profile[k] = Array.isArray(profile[k]) ? profile[k].filter(x => typeof x === 'string') : [];
     });
     profile.likes = Array.isArray(profile.likes) ? profile.likes.filter(x => typeof x === 'string') : null;
@@ -792,6 +793,7 @@ const AltioraState = (() => {
       interests:             isStrArr,
       candidateFields:       isStrArr,
       likes:                 isStrArr,
+      countries:             isStrArr,
       achievements:          v => Array.isArray(v) && v.every(isObj),
       applicationTasks:      isObj,
       interviewPractice:     isObj,
@@ -895,6 +897,7 @@ const AltioraState = (() => {
         : (grades && typeof grades === 'object' ? Object.values(grades).filter(Boolean).length : 0),
       fields: p.candidateFields.length,
       likes: (p.likes ?? []).length,
+      countries: p.countries.length,
       shortlist: s.shortlist.length,
       shortlistIds: s.shortlist.slice(),   // the ids themselves, so the caller can tell courses from retired ones
       story: p.achievements.length,
@@ -966,7 +969,7 @@ const AltioraState = (() => {
   // a stray field can't pollute the shape.
   function setProfile(partial) {
     if (!partial || typeof partial !== 'object') return;
-    const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'likes', 'candidateFields',
+    const allowed = ['stage', 'qualificationSystem', 'subjects', 'predictedGrades', 'interests', 'likes', 'countries', 'candidateFields',
                      'yearGroup', 'yearsUntilApplication', 'yearSetAt', 'applicationTasks', 'visitReason', 'arrivedFrom'];
     const prevSystem = _state.profile.qualificationSystem, before = _state.profile.predictedGrades;
     allowed.forEach(key => {

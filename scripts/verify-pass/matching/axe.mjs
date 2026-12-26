@@ -22,6 +22,8 @@ const Y12 = plan({ likes: ['ma', 'wo'], candidateFields: ['mechanical'] });
 const LOWER = plan({ predictedGrades: grades('B') });
 const NONE_SAVED = plan({}, { shortlist: [] });
 const NO_GRADES = plan({ predictedGrades: null });
+const GAP = plan({ subjects: ['Mathematics', 'Economics', 'Geography'], predictedGrades: null, yearGroup: 'Year 12', yearsUntilApplication: 1, entryYear: 2028 }, { shortlist: ['uk-engineering-cambridge'] });
+const NO_YEAR = plan({ yearGroup: null, yearsUntilApplication: null, entryYear: null }, { shortlist: [] });
 const IB = plan({ qualificationSystem: 'IB', subjects: ['Mathematics: Analysis and Approaches HL', 'Physics HL', 'Economics HL', 'English A: Literature SL'], predictedGrades: '38' });
 const RETIRED = plan({}, { shortlist: ['ca-law-york', 'uk-cs-cambridge', 'made-up-course'] });
 // Every part filled, with older records from before these screens.
@@ -56,7 +58,7 @@ const VIEWS = [
   ['Landing (plan saved)', '/index.html', Y12, null, null, visible('#startBtn')],
   ['First visit: qualification', '/app.html', null, null, null, on('check', '[data-act="system"]')],
   ['First visit: subjects', '/app.html', null, null, press('[data-id="UK_A_Level"]', '[data-id="Mathematics"]'), on('check', '[data-act="subject"][aria-pressed="true"]')],
-  ['First visit: subjects (IB, all of them)', '/app.html', null, null, press('[data-id="IB"]', '[data-act="more-subjects"]'), on('check', '.levels')],
+  ['First visit: subjects (IB, all of them)', '/app.html', null, null, press('[data-id="IB"]', '[data-act="more-subjects"]', 'details[data-key="levels"] summary'), on('check', '.levels')],
   ['First visit: interests', '/app.html', null, 'deciding', press('[data-id="wo"]'), on('deciding', '.dock [data-act="done-picking"]')],
   ['First visit: from a course page', '/app.html?course=uk-maths-durham', null, null, null, on('check')],
   ['What your subjects allow', '/app.html', LOWER, 'answer', null, on('answer', '[data-act="save"]')],
@@ -66,17 +68,22 @@ const VIEWS = [
   ['A field', '/app.html', Y12, 'field-mechanical', null, on('field')],
   ['A field with no courses yet', '/app.html', Y12, 'field-geography', null, on('field')],
   ['Courses', '/app.html', LOWER, 'courses', null, on('courses', '#q')],
-  ['Courses (search, filters open)', '/app.html', LOWER, 'courses', async (/** @type {any} */ p) => { await p.fill('#q', 'engineering'); await p.click('details.full summary'); await p.selectOption('[data-act="f-country"]', 'UK'); }, on('courses', '#found')],
+  ['Courses (search, filters open)', '/app.html', LOWER, 'courses', async (/** @type {any} */ p) => { await p.fill('#q', 'engineering'); await p.click('details.full summary'); await p.click('details[data-key="where"] summary'); await p.click('[data-act="country"][data-id="UK"]'); }, on('courses', '#found')],
   ['Courses (nothing found)', '/app.html', LOWER, 'courses', async (/** @type {any} */ p) => p.fill('#q', 'zzzz'), on('courses', '[data-act="clear-q"]')],
   ['A course', '/app.html', FILLED, 'course-uk-engineering-cambridge', null, on('course', '[data-act="app"]')],
   ['A course (no grades yet)', '/app.html', NO_GRADES, 'course-uk-maths-durham', null, on('course')],
+  ['My options (countries open)', '/app.html', NO_GRADES, 'answer', async (/** @type {any} */ p) => { await p.click('details[data-key="where"] summary'); await p.click('[data-act="country"][data-id="CA"]'); }, on('answer', '[data-act="country"]')],
   ['Compare subjects', '/app.html', LOWER, 'whatif', press('[data-act="drop"][data-id="Physics"]'), on('whatif')],
+  ['Compare subjects (fewer than three A-levels)', '/app.html', NO_GRADES, 'whatif', async (/** @type {any} */ p) => { for (let i = 0; i < 9 && !await p.locator('.notice--in').count(); i++) await p.locator('[data-act="drop"]').first().click(); }, on('whatif', '.notice--in')],
   ['My shortlist', '/app.html', LOWER, 'shortlist', press('.tryout summary'), on('shortlist', '[data-act="grade"]')],
+  ['My shortlist (trying grades)', '/app.html', LOWER, 'shortlist', async (/** @type {any} */ p) => { await p.click('.tryout summary'); const m = p.locator('.tryout select').first(); await m.selectOption(await m.inputValue() === 'A*' ? 'A' : 'A*'); }, on('shortlist', '[data-act="reset"]')],
   ['My shortlist (no grades yet)', '/app.html', NO_GRADES, 'shortlist', null, on('shortlist', '[data-act="my-grade"]')],
   ['My shortlist (nothing saved)', '/app.html', NONE_SAVED, 'shortlist', null, on('shortlist')],
   ['My shortlist (a course no longer listed)', '/app.html', RETIRED, 'shortlist', null, on('shortlist', '#notices [data-act="drop-retired"]')],
-  ['Compare courses', '/app.html', LOWER, 'versus', null, on('versus', '[data-act="pair"]')],
+  ['Compare entry requirements', '/app.html', LOWER, 'versus', null, on('versus', '[data-act="pair"]')],
   ['My plan', '/app.html', FILLED, 'plan', null, on('plan', '.year')],
+  ['My plan (a subject missing)', '/app.html', GAP, 'plan', null, on('plan', '.focus h1')],
+  ['My plan (nothing saved, no starting year)', '/app.html', NO_YEAR, 'plan', null, on('plan', '[data-act="entry"]')],
   ['My plan (Year 12)', '/app.html', Y12, 'plan', null, on('plan')],
   ['My plan (nothing saved)', '/app.html', NONE_SAVED, 'plan', null, on('plan')],
   ['Interview practice', '/app.html', FILLED, 'interview-uk-engineering-cambridge', press('#timer'), on('interview', '#clock')],

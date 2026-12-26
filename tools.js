@@ -36,7 +36,7 @@ const AltioraTools = ({ esc, and, n, day, cap, btn, go, say, save, draw, backTo,
   }
 
   /* ─── Restoring and deleting ─── */
-  const HOLDS = [['subjects', 'subject'], ['grades', 'predicted grade'], ['currentGrades', 'current grade'], ['likes', 'interest'], ['fields', 'saved field'], ['shortlist', 'saved course'], ['applications', 'application'], ['deadlines', 'date'], ['planItems', 'step or task', 'steps and tasks'], ['story', 'experience'], ['draftWords', 'word in your statement', 'words in your statement'], ['testPlans', 'test'], ['gradeLog', 'mark'], ['attempts', 'test score'], ['projects', 'project']];
+  const HOLDS = [['subjects', 'subject'], ['grades', 'predicted grade'], ['currentGrades', 'current grade'], ['likes', 'interest'], ['countries', 'country', 'countries'], ['fields', 'saved field'], ['shortlist', 'saved course'], ['applications', 'application'], ['deadlines', 'date'], ['planItems', 'step or task', 'steps and tasks'], ['story', 'experience'], ['draftWords', 'word in your statement', 'words in your statement'], ['testPlans', 'test'], ['gradeLog', 'mark'], ['attempts', 'test score'], ['projects', 'project']];
   function openPlan(file, open) {
     if (file.size > S.MAX_PLAN_FILE_BYTES) { ask({ title: 'This file can’t be opened', html: '<p>It’s too large to be an Altiora plan. Nothing has changed.</p>' }); return; }
     file.text().catch(() => '').then(text => {

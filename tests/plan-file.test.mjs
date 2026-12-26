@@ -183,7 +183,7 @@ test('describePlan counts what the file will restore', () => {
   assert.deepEqual(plain(S.describePlan(S.getState())), {
     qualificationSystem: 'UK_A_Level', yearGroup: 'Year 12', stage: 'building', subjects: 3, grades: 3,
     fields: 1, shortlist: 2, shortlistIds: ['uk-maths-durham', 'uk-maths-oxford'], story: 1, draftWords: 6, checklistTicks: 1,
-    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0, gradeLog: 0, attempts: 0, projects: 0, checkIns: 0, applications: 0, likes: 0,
+    currentGrades: 0, testPlans: 0, notesChars: 0, targetTags: 0, deadlines: 0, planItems: 0, gradeLog: 0, attempts: 0, projects: 0, checkIns: 0, applications: 0, likes: 0, countries: 0,
   });
 });
 

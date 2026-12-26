@@ -65,7 +65,7 @@ ul { list-style: none; }
 .hero .alt-lead { max-width: 555px; margin: 23px auto 26px; text-wrap: balance; }
 .hero__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 .hero__acts .alt-action { min-width: 15.5rem; }
-.hero__free { margin-top: 14px; }
+.hero__free { margin: 14px auto 0; }
 /* The box has its size before the picture arrives, so nothing moves, and the page reads the same if it never does. */
 .art { flex: 1 0 auto; position: relative; z-index: -1; height: clamp(390px, 58vh, 56vw); margin-top: -10vh; }
 .art img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 64%; -webkit-mask-image: linear-gradient(transparent, #000 31%); mask-image: linear-gradient(transparent, #000 31%); }
@@ -118,8 +118,8 @@ ul { list-style: none; }
     <h1 class="alt-title">Where could your subjects <em>take you?</em></h1>
     <p class="alt-text alt-lead">Discover what you could study, check university requirements and plan your next steps.</p>
     <!-- resume.js: with a plan saved on this device, the first button carries on with it. -->
-    <div class="hero__acts"><a class="alt-action alt-action--main" id="startBtn" href="app.html#check">Check my subjects</a><a class="alt-action alt-action--quiet" href="app.html#deciding">Explore my interests</a></div>
-    <p class="alt-text hero__free" id="startNote">Free. No account.</p>
+    <div class="hero__acts"><a class="alt-action alt-action--main" id="startBtn" href="app.html#check">Check my subjects</a><a class="alt-action alt-action--quiet" href="app.html#deciding">Explore my interests</a><a class="alt-action alt-action--plain" href="app.html#courses">Find a course</a></div>
+    <p class="alt-text hero__free" id="startNote">Free. No account needed.</p>
   </div>
   <!-- Made by scripts/build-artwork.py. A phone gets its own part of the river, not the whole panorama. -->
   <picture class="art">

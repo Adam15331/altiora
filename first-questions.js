@@ -26,7 +26,8 @@
   /** @param {string | null | undefined} sys */
   const systems = sys => `<div class="chips" role="group" aria-label="Qualification">${SYSTEMS.map(([id, t]) => `<button type="button" class="chip" data-act="system" data-id="${id}" aria-pressed="${sys === id}">${t}</button>`).join('')}</div>`;
   /** Which qualification. The subjects follow, once main.js has them. */
-  const check = () => `<div class="wrap">${tabs('answer')}<h1>What are you studying?</h1>${systems(null)}<p>Not chosen yet? <a class="link" href="#deciding">Start with what you enjoy</a></p></div>`;
+  const ASK = 'Which subjects are you taking or considering?';
+  const check = () => `<div class="wrap">${tabs('answer')}<h1>${ASK}</h1><p class="under">Start with your qualification.</p>${systems(null)}<p>Not chosen yet? <a class="link" href="#deciding">Start with what you enjoy</a></p></div>`;
   /** @param {string[]} liked @param {boolean} [has] */
   const deciding = (liked, has = false) => `<div class="wrap">${tabs('deciding', has)}<h1>What do you enjoy?</h1>
       <div class="chips" role="group" aria-label="Interests">${LIKES.map(([id, t]) => `<button type="button" class="chip" data-act="like" data-id="${id}" aria-pressed="${liked.includes(id)}">${esc(t)}</button>`).join('')}</div>
@@ -38,6 +39,36 @@
   function put(el, html) {
     if (!el || (drawn.get(el) === html && el.firstChild)) return false;
     el.innerHTML = html; drawn.set(el, html);
+    return true;
+  }
+
+  /**
+   * The same, around a menu or date the student has just used: everything else is redrawn and that control stays in place.
+   * On an iPhone, a script that gives a menu focus opens it, so putting a new one there and moving focus to it opened the
+   * menu again as soon as something was chosen. False if the new screen doesn't have it in the same place.
+   * @param {HTMLElement} el @param {string} html @param {HTMLElement} used
+   */
+  function around(el, html, used) {
+    const t = document.createElement('template'); t.innerHTML = html;
+    const next = /** @type {HTMLElement | undefined} */ (Array.from(/** @type {NodeListOf<HTMLElement>} */ (t.content.querySelectorAll(used.tagName))).find(e => e.dataset.act === used.dataset.act && e.dataset.id === used.dataset.id));
+    /** @param {Node | null | undefined} e @param {Node} top */
+    const path = (e, top) => { const l = /** @type {HTMLElement[]} */ ([]); for (; e && e !== top; e = e.parentNode) l.unshift(/** @type {HTMLElement} */ (e)); return l; };
+    const old = path(used, el), now = path(next, t.content);
+    if (!next || !el.contains(used) || old.length !== now.length || old.some((x, i) => x.tagName !== now[i].tagName)) return false;
+    old.forEach((x, i) => {
+      const kids = Array.from(/** @type {Node} */ (now[i].parentNode).childNodes), k = kids.indexOf(now[i]);
+      Array.from(/** @type {Node} */ (x.parentNode).childNodes).forEach(c => { if (c !== x) c.remove(); });
+      x.before(...kids.slice(0, k)); x.after(...kids.slice(k + 1));
+      // Whether a list is open is the student's own doing, and main.js keeps it.
+      for (const { name } of Array.from(x.attributes)) if (name !== 'open' && !now[i].hasAttribute(name)) x.removeAttribute(name);
+      for (const { name, value } of Array.from(now[i].attributes)) if (name !== 'open') x.setAttribute(name, value);
+    });
+    if (used instanceof HTMLSelectElement && next instanceof HTMLSelectElement) {
+      const value = next.value, list = (/** @type {HTMLSelectElement} */ e) => Array.from(e.options).map(o => o.value + o.text).join();
+      if (list(used) !== list(next)) used.replaceChildren(...Array.from(next.childNodes));
+      used.value = value;
+    }
+    drawn.set(el, html);
     return true;
   }
 
@@ -111,7 +142,7 @@
     const m = $('main'); if (m) { m.innerHTML = ''; drawn.delete(m); }
   }
 
-  const api = { KEY, SYSTEMS, LIKES, tabs, bar, systems, check, deciding, put, arrival, universitySlug, handOver, cancel };
+  const api = { ASK, KEY, SYSTEMS, LIKES, tabs, bar, systems, check, deciding, put, around, arrival, universitySlug, handOver, cancel };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { /** @type {any} */ (root).AltioraFirst = api; begin(); }
 })(typeof window !== 'undefined' ? window : /** @type {any} */ (globalThis));

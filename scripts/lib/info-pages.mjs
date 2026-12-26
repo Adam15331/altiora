@@ -69,7 +69,7 @@ const privacy = {
           'your subjects, with your current and predicted grades and when you last changed the predicted ones (if you change qualification, the ones you had before are kept too), and the marks you log: date, topic, what your teacher said, the topic and what made it hard;',
           'your test plans (which test, how far you’ve got, a target date, and a target score if you set one), your practice and official scores, and your notes;',
           'projects you’re working on: what each is for, its parts and any dates you give them, how far it is, and what you recorded along the way;',
-          'the interests you pick and the fields you save;',
+          'the interests you pick, the countries you choose and the fields you save;',
           'the courses on your shortlist, in your order, with any label you give them;',
           'deadlines you add yourself;',
           'your plan: each step’s text, dates, what you wrote in it, whether you finished, paused or turned it down, and the courses and requirements it is for (or who suggested it);',

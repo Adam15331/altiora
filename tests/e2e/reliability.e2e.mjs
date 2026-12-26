@@ -219,7 +219,7 @@ test('a saved course stays where it is in the list, and so does the page', async
 });
 test('clearing the filters keeps the search', async () => {
   const p = await open(Y12(), 'courses');
-  await p.fill('#q', 'law'); await p.click('details.full summary'); await p.locator('select[data-act="f-country"]').selectOption('ES'); await p.locator('select[data-act="f-field"]').selectOption('medicine');
+  await p.fill('#q', 'law'); await p.click('details.full summary'); await p.locator('select[data-act="f-tell"]').selectOption('not'); await p.locator('select[data-act="f-field"]').selectOption('medicine');
   await p.click('[data-act="clear"]'); assert.equal(await p.inputValue('#q'), 'law'); assert.match(await p.locator('#found').innerText(), /Law/);
   await p.fill('#q', 'zzzz'); await p.click('[data-act="clear-q"]'); assert.equal(await p.inputValue('#q'), '');
   await clean(p);
