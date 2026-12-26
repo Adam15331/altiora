@@ -8,7 +8,14 @@
  * a sidecar (<cycle>.review-flags.json, never loaded by the site) and
  * loadCycle() merges them back in for the Node tooling (validator,
  * review report, tests). writeCycle() extracts them again, so no writer
- * can accidentally re-ship them. */
+ * can accidentally re-ship them.
+ *
+ * `sourceSnippet` audit quotes get the same treatment, with one
+ * exception: subjectPrerequisites quotes stay in the shipped file,
+ * because requirement-records.js coversQualification() reads that
+ * quote in the browser to tell which qualification a subject row was
+ * written about. Every other category's quotes are audit-only (never
+ * rendered) and live in <cycle>.source-snippets.json. */
 
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -56,6 +63,31 @@ export function reviewFlagsPath(cycleId) {
   return path.join(REQ_DIR, `${cycleId}.review-flags.json`);
 }
 
+/** Audit quotes for a cycle: data/requirements/<id>.source-snippets.json. @param {string} cycleId */
+export function sourceSnippetsPath(cycleId) {
+  return path.join(REQ_DIR, `${cycleId}.source-snippets.json`);
+}
+
+/** The one category whose quote the browser reads (coversQualification). */
+export const SHIPPED_SNIPPET_CATEGORY = 'subjectPrerequisites';
+
+/**
+ * The audit quotes held in a cycle object, as { courseId: { category: snippet } },
+ * excluding the shipped category above.
+ * @param {RequirementCycle} cycle
+ * @returns {Record<string, Record<string, string | string[]>>}
+ */
+export function extractSourceSnippets(cycle) {
+  /** @type {Record<string, Record<string, string | string[]>>} */
+  const snippets = {};
+  for (const [id, rec] of Object.entries(cycle.courses)) {
+    for (const [cat, entry] of Object.entries(rec)) {
+      if (cat !== SHIPPED_SNIPPET_CATEGORY && entry?.sourceSnippet) (snippets[id] ??= {})[cat] = entry.sourceSnippet;
+    }
+  }
+  return snippets;
+}
+
 /**
  * The review flags held in a cycle object, as { courseId: { category: flag } }.
  * @param {RequirementCycle} cycle
@@ -91,6 +123,20 @@ export function loadCycle(cycleId) {
       }
     }
   }
+  const snippetSidecar = sourceSnippetsPath(cycleId);
+  if (fs.existsSync(snippetSidecar)) {
+    const parsed = JSON.parse(fs.readFileSync(snippetSidecar, 'utf8'));
+    for (const [id, cats] of Object.entries(parsed.snippets ?? {})) {
+      for (const [cat, snippet] of Object.entries(/** @type {Record<string, string | string[]>} */ (cats))) {
+        const entry = cycle.courses[id]?.[cat];
+        if (!entry) throw new Error(`${path.relative(ROOT, snippetSidecar)}: source snippet for unknown entry ${id} / ${cat}.`);
+        if (entry.sourceSnippet && JSON.stringify(entry.sourceSnippet) !== JSON.stringify(snippet)) {
+          throw new Error(`${id} / ${cat}: sourceSnippet in both ${cycleId}.js and the sidecar, with different text — keep one (the sidecar).`);
+        }
+        entry.sourceSnippet = snippet;
+      }
+    }
+  }
   return cycle;
 }
 
@@ -120,6 +166,9 @@ export function serializeCycle(cycle, categoryOrder, header) {
       // sidecar (see writeCycle), not in the file the browser downloads.
       const entry = { ...rec[cat] };
       delete entry.reviewFlag;
+      // Audit quotes ship in the sidecar too, except the one category
+      // whose quote the browser reads (see SHIPPED_SNIPPET_CATEGORY).
+      if (cat !== SHIPPED_SNIPPET_CATEGORY) delete entry.sourceSnippet;
       lines.push(`      ${JSON.stringify(cat)}: ${JSON.stringify(entry)}${j < arr.length - 1 ? ',' : ''}`);
     });
     lines.push(`    }${i < ids.length - 1 ? ',' : ''}`);
@@ -139,6 +188,11 @@ export function writeCycle(cycle, header) {
   const sidecar = reviewFlagsPath(cycle.cycle);
   if (Object.keys(flags).length || fs.existsSync(sidecar)) {
     fs.writeFileSync(sidecar, JSON.stringify({ cycle: cycle.cycle, flags }, null, 2) + '\n');
+  }
+  const snippets = extractSourceSnippets(cycle);
+  const snippetSidecar = sourceSnippetsPath(cycle.cycle);
+  if (Object.keys(snippets).length || fs.existsSync(snippetSidecar)) {
+    fs.writeFileSync(snippetSidecar, JSON.stringify({ cycle: cycle.cycle, snippets }, null, 2) + '\n');
   }
 }
 
