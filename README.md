@@ -25,6 +25,10 @@ npm run check    # lint + typecheck + validate requirements data + tests (CI run
   from `scripts/lib/info-pages.mjs`. Every statement in the privacy policy describes confirmed site
   behaviour: if the site starts storing or sending anything new, update that file in the same change.
 - `npm run build-pages` runs all three generators; CI also regenerates them on every push to `main`.
+  They also record, in `scripts/page-dates.json`, the day each course, university and field page last said something new: that is the sitemap's `<lastmod>`. Checking a requirement again without changing it doesn't move the day.
+- `_config.yml` keeps development files, research, tests and audit records off usealtiora.com. A new file that no page loads belongs in its list; `tests/published-files.test.mjs` fails if it hides one that a page needs.
+- Page titles and descriptions come from `scripts/lib/page-meta.mjs`. A grade is quoted there only from a fully verified record.
+- "Which subjects do you need?" on the law, medicine, architecture and engineering guides is worked out from the requirement records by `scripts/lib/field-subjects.mjs`. Nothing about a requirement is typed there.
 - Asset cache-busting is by content hash (`?v=<sha256 prefix>`): after changing any CSS/JS/data
   file, run `npm run sync-assets` (build-pages does it first); a test fails if a version is stale.
 - Browser tests: `npm run test:e2e` and `npm run a11y` (Playwright + axe; CI runs both on PRs).

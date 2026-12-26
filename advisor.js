@@ -18,7 +18,7 @@ const AltioraAdvisor = (() => {
   let today = day();
 
   const uni = c => c.university.replace(/^(The\s+)?University of\s+/i, '').replace(/\s+University$/i, '').replace(/^Imperial College London$/i, 'Imperial').replace(/^London School of Economics.*$/i, 'LSE');
-  const degree = c => c.name.replace(/\s+\(?(B[A-Z][a-z]?|M[A-Z][a-z]{1,4}|LLB|MBChB|MBBS|BEng|MEng|BSc|MSci|BA)\b[\w/()]*\)?\s*$/, '').trim();
+  const degree = c => c.name.replace(/\s+\(?(BM BCh|B[A-Z][a-z]?|M[A-Z][a-z]{1,4}|LLB|MBChB|MBBS|BEng|MEng|BSc|MSci|BA)\b[\w/()]*\)?\s*$/, '').trim();
   const short = c => `${uni(c)} ${degree(c)}`;
 
   const _records = new Map();

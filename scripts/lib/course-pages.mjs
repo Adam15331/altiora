@@ -133,27 +133,7 @@ export function displayName(model, course) {
   return clash && course.degreeLevel ? `${course.name} (${course.degreeLevel})` : course.name;
 }
 
-/** @param {Model} model @param {any} course */
-export function courseTitle(model, course) {
-  return `${displayName(model, course)} at ${course.university}: entry requirements, ${model.cycleLabel} · Altiora`;
-}
-
-/**
- * Meta description. Quotes a grade only from a fully verified row — a search
- * snippet cannot carry a "partly verified" caveat the way the page does.
- * @param {Model} model @param {any} course
- */
-export function courseDescription(model, course) {
-  const bits = [];
-  for (const cat of model.config.categories.filter(c => c.kind === 'qualification')) {
-    const r = model.recordOf(course, cat.id);
-    const score = shown(r) === 'verified' ? scoreOf(r) : null;
-    if (score) bits.push(`${cat.label.replace(/ requirements$/, '')} ${score}`);
-  }
-  return `Entry requirements for ${displayName(model, course)} at ${course.university}, ${model.cycleLabel}` +
-    `${bits.length ? `: ${bits.join(', ')}` : ''}. ` +
-    'Each requirement is labelled verified, partly verified or not verified, with the date it was checked and a link to the official source.';
-}
+export { courseTitle, courseDescription } from './page-meta.mjs';
 
 /** @param {Array<{name: string, url: string}>} trail */
 export const breadcrumbs = trail => ({

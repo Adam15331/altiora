@@ -13,13 +13,17 @@ import { createRequire } from 'node:module';
 import { SITE, esc, pageShell } from './site-pages.mjs';
 import { distinctCourseCount } from './coverage-copy.mjs';
 import { subjectLine } from './subject-lines.mjs';
-import { COUNTRY_NAMES, breadcrumbs, courseDescription, courseTitle, displayName, officialUrl, scoreOf, shown } from './course-pages.mjs';
+import { ENOUGH, GUIDES, subjectsFor, tally } from './field-subjects.mjs';
+import { COUNTRY_NAMES, breadcrumbs, displayName, officialUrl, scoreOf, shown } from './course-pages.mjs';
+import { courseDescription, courseTitle, fieldMeta, universityMeta } from './page-meta.mjs';
 
 const require = createRequire(import.meta.url);
 /** @type {typeof import('../../requirements-view.js')} */
 const view = require('../../requirements-view.js');
 /** @type {typeof import('../../trust-ui.js')} */
 const UI = require('../../trust-ui.js');
+/** @type {typeof import('../../requirement-records.js')} */
+const Records = require('../../requirement-records.js');
 
 /** @typedef {import('./course-pages.mjs').Model} Model */
 /** @typedef {import('../../requirement-records.js').RequirementRecord} RequirementRecord */
@@ -42,7 +46,7 @@ const fold = (/** @type {string} */ title, /** @type {string} */ body, { heading
 const statusWord = status => `<span class="alt-status alt-status--${status === 'verified' ? 'ok' : status === 'partial' ? 'caution' : 'none'}">${esc(UI.STATUS_LABEL[/** @type {keyof typeof UI.STATUS_LABEL} */ (status)])}</span>`;
 
 /** The tests a checked record says are required. Its codes name them; its words say whether they are required. @param {RequirementRecord | null} r */
-function requiredTests(r) {
+export function requiredTests(r) {
   if (!r || shown(r) === 'unverified' || r.entry?.none) return [];
   const items = r.entry?.items ?? [];
   return (r.entry?.codes ?? []).filter((/** @type {string} */ c) => items.some((/** @type {string} */ i) => new RegExp(`^${c}\\b[^.;]*— required`).test(i)));
@@ -106,13 +110,16 @@ const LABELS = /** @type {Record<string, string>} */ ({ aLevel: 'A-levels', ib: 
 /** A figure in a heading: an indicative level says that it is one. @param {ReturnType<typeof offer>} o */
 const figureIn = o => (!o?.value ? '' : /^indicative/.test(o.kind) ? `${o.value}, indicative` : o.value);
 
+/** A source whose record only says “Official source” is named by its site, so a link says where it goes. @param {RequirementRecord} r @returns {RequirementRecord} */
+export const namedSources = r => ({ ...r, sources: r.sources.map(s => (s.label === 'Official source' ? { ...s, label: `Official page on ${new URL(s.url).hostname.replace(/^www\./, '')}` } : s)) });
+
 /** @param {Model} model @param {any} course */
 function requirementsHtml(model, course) {
   const url = officialUrl(course), recs = model.records(course);
   const rows = (course.country === 'US' ? ORDER_US : ORDER).map(id => ({ cat: /** @type {any} */ (model.config.categories.find(c => c.id === id)), r: /** @type {RequirementRecord} */ (recs.find(r => r.category === id)) })).filter(x => x.r && x.cat);
   if (rows.length !== model.config.categories.length) throw new Error(`${course.id}: a requirement category has no place on the page.`);
   const checked = rows.filter(x => shown(x.r) !== 'unverified'), not = rows.filter(x => shown(x.r) === 'unverified');
-  const full = (/** @type {typeof rows[number]} */ x) => `<dl class="reqs__list">${view.rowHtml(x.cat, x.r, url).replaceAll('</a> · <a', '</a> <a')}</dl>`;
+  const full = (/** @type {typeof rows[number]} */ x) => `<dl class="reqs__list">${view.rowHtml(x.cat, namedSources(x.r), url).replaceAll('</a> · <a', '</a> <a')}</dl>`;
   const short = (/** @type {RequirementRecord} */ r) => (shown(r) === 'notApplicable' ? '' : r.entry?.none ? 'None listed' : figureIn(offer(r)));
   return `<div class="alt-folds alt-inner">${checked.map(x => { const v = short(x.r); return fold(LABELS[x.cat.id], full(x), { note: `${v ? `${esc(v)} · ` : ''}${statusWord(shown(x.r))}` }); }).join('')}${not.length ? fold('Not verified yet', `<p class="alt-text">${UI.insufficientDataHtml()}. Altiora hasn’t checked these against an official page: ${esc(not.map(x => LABELS[x.cat.id]).join(', '))}. ${url ? `Check the <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">official course page<span class="alt-sr"> (opens in a new tab)</span></a>.` : 'Ask the university.'}</p>${not.filter(x => x.r.conditions || x.r.recorded).map(full).join('')}`, { note: `${not.length} of ${rows.length}` }) : ''}</div>`;
 }
@@ -124,7 +131,7 @@ const CONFIRM = 'Requirements change every year. Always confirm them on the univ
 /** @param {Model} model @param {any} course @param {Env} env */
 export function courseHtml(model, course, env) {
   const uni = /** @type {University} */ (model.universities.get(course.university)), field = model.fieldProfiles[course.category].name, name = displayName(model, course);
-  const url = `${SITE}/courses/${course.id}.html`, official = officialUrl(course), facts = headline(model, course), s = standing(facts.records);
+  const url = `${SITE}/courses/${course.id}.html`, official = officialUrl(course), facts = headline(model, course), s = standing(facts.records), latest = Records.lastCheckedOf(model.records(course));
   const siblings = uni.courses.filter(c => c !== course && model.pageOf(c) === c);
   const sameField = model.paged.filter(c => c !== course && c.category === course.category && c.country === course.country && c.university !== course.university);
   const start = `../app.html?course=${course.id}`, some = sameField.slice(0, 6), more = sameField.slice(6);
@@ -135,7 +142,8 @@ export function courseHtml(model, course, env) {
         <h1 class="alt-heading">${esc(name)} <span class="pg-at">at ${esc(course.university)}</span></h1>
         <p class="alt-meta">${esc(COUNTRY_NAMES[course.country] ?? course.country)} · ${esc(model.cycleLabel)}</p>
         ${facts.records.length ? `<dl class="pg-facts" aria-label="Headline entry requirements">${facts.quals.map(q => `<div class="pg-facts__big"><dt>${esc(q.label)}</dt>${q.value ? `<dd>${esc(q.value)}</dd>` : ''}${q.words ? `<dd class="pg-facts__words">${esc(q.words)}</dd>` : ''}${q.subjects ? `<dd class="pg-facts__subjects">${esc(q.subjects)}</dd>` : ''}</div>`).join('')}${facts.rest.map(f => `<div><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>
-        <p class="alt-meta">${statusWord(s.status)}${s.date ? ` · checked ${UI.lastCheckedHtml(s.date, { prefix: '' })}` : ''}${facts.waiting.length ? `. ${esc(facts.waiting.join(' and '))} not checked yet.` : ''}</p>` : `<p class="alt-text">Altiora holds no set grades for this course. <a class="alt-link" href="#requirements">What it asks for</a> is below.</p>`}
+        <p class="alt-meta">${statusWord(s.status)}${s.date ? ` · checked ${UI.lastCheckedHtml(s.date, { prefix: '' })}` : ''}${facts.waiting.length ? `. ${esc(facts.waiting.join(' and '))} not checked yet.` : ''}</p>` : `<p class="alt-text">Altiora holds no set grades for this course. <a class="alt-link" href="#requirements">What it asks for</a> is below.</p>${latest ? `
+        <p class="alt-meta">${UI.lastCheckedHtml(latest)}</p>` : ''}`}
         <div class="pg-do"><a class="alt-action alt-action--main" href="${esc(start)}">Check my subjects</a>
         <p class="alt-meta">See how your subjects and grades compare. Free, no account.</p></div>
       </div>
@@ -221,8 +229,7 @@ export function universityHtml(model, uni, env) {
     </section>`;
   return pageShell({
     ...env, generator: 'scripts/build-course-pages.mjs', source: 'data/courseRequirements.js and the current cycle file in data/requirements/', url, body, action: false,
-    title: `${uni.name}: entry requirements by course, ${model.cycleLabel} · Altiora`,
-    description: `Entry requirements for ${count === 1 ? '1 course' : `${count} courses`} at ${uni.name}, ${model.cycleLabel}: A-Level and IB offers side by side, each labelled verified, partly verified or not verified, with official sources.`,
+    ...universityMeta(model, uni, count, cols.map(c => c[1])),
     structuredData: [breadcrumbs([{ name: 'Altiora', url: `${SITE}/` }, { name: 'Courses', url: `${SITE}/courses/` }, { name: uni.name, url }])],
   });
 }
@@ -230,6 +237,88 @@ export function universityHtml(model, uni, env) {
 /* ─── A field guide ─── */
 const bold = (/** @type {string} */ s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 const paras = (/** @type {string} */ txt) => String(txt).split('\n\n').map(p => `<p>${bold(p)}</p>`).join('');
+
+/* ─── "Which subjects do you need?", on the guides that answer it (field-subjects.mjs) ─── */
+/** @typedef {import('./field-subjects.mjs').Row} Row */
+const QUALS = /** @type {const} */ ([['aLevel', 'A-level'], ['ib', 'IB']]);
+const OF = /** @type {Record<string, string>} */ ({ Canada: 'Canadian', Ireland: 'Irish', Spain: 'Spanish' });
+/** "UK", "Canadian": the country, before "courses". @param {string} k */
+const nation = k => OF[COUNTRY_NAMES[k]] ?? COUNTRY_NAMES[k];
+const list = (/** @type {string[]} */ l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+const courses = (/** @type {number} */ n, /** @type {string} */ what) => `${n} ${what} course${n === 1 ? '' : 's'}`;
+
+/** The answer in a sentence or two, for one country's courses. @param {Row[]} rows @param {string} what  "UK law" @param {string} qual  "A-level" */
+export function subjectAnswer(rows, what, qual) {
+  const t = tally(rows), of = t.checked === rows.length ? `the ${courses(rows.length, what)} on Altiora` : `the ${courses(t.checked, what)} Altiora has checked`;
+  if (!t.checked) return `Altiora hasn’t checked the ${qual} requirements of its ${courses(rows.length, what)} yet.`;
+  const most = t.subjects.filter(s => s.required * 2 > t.checked), next = t.subjects.filter(s => !most.includes(s) && (s.required + s.choice) * 2 > t.checked).slice(0, 1);
+  if (most.length) return `${most.map(s => `${s.name} is required by ${s.required === t.checked ? `all ${of.replace(/^the /, '')}` : `${s.required} of ${of}`}`).map((x, i) => (i ? x.replace(/ of the .*$/, '').replace(/ all \d+ .*$/, ' all of them') : x)).join('; ')}.${next.map(s => ` ${s.name} is ${s.required ? `required by ${s.required} and one of the choices at ${s.choice} more` : `one of the choices at ${s.choice}`}.`).join('')}`;
+  if (t.none * 2 > t.checked) return `${t.none} of ${of} name no required ${qual} subject.${t.none < t.checked ? (t.none + t.silent + t.unconfirmed < t.checked ? (t.silent + t.unconfirmed ? ' The others set a rule, or don’t say.' : ` The other ${t.checked - t.none} set a rule.`) : ' The others don’t say.') : ''}`;
+  return t.silent * 2 > t.checked ? `Altiora has no ${qual} subject rule recorded for ${t.silent === t.checked ? of : `${t.silent} of ${of}`}. That doesn’t mean there is none.` : `No one ${qual} subject is required by most of ${of}.`;
+}
+
+/** The same answer in a few words, beside a country's name, so it needs no opening. @param {Row[]} rows */
+function inShort(rows) {
+  const t = tally(rows), top = t.subjects[0], of = t.checked === rows.length ? '' : `, ${rows.length - t.checked} not checked`;
+  if (!t.checked) return `${rows.length}, not checked yet`;
+  if (top && top.required * 2 > t.checked) return `${top.name} required by ${top.required} of ${rows.length}${of}`;
+  return t.none * 2 > t.checked ? `No required subject at ${t.none} of ${rows.length}${of}` : `${rows.length}${of}`;
+}
+
+/** What one course asks for, in the record's words. @param {Row} r */
+const asks = r => `${{ named: r.line, own: r.line, none: r.line || 'No required subject', silent: r.line || 'No subject rule recorded. Check its page.', unconfirmed: 'The university doesn’t say how its subject rule applies to this qualification.', unchecked: 'Not checked yet' }[r.state]}`
+  + (r.preferred.length && !/^(?:Preferred|Recommended|Advisory)/.test(r.line) ? `<small>Preferred, not required: ${esc(list(r.preferred))}</small>` : '') + (r.besides ? `<small>${esc(r.besides)}</small>` : '');
+
+/** @param {Model} model @param {Row[]} rows */
+const courseRows = (model, rows) => `<table class="pg-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Course</th><th role="columnheader" scope="col">Subjects</th><th role="columnheader" scope="col">Source</th></tr></thead>
+        <tbody role="rowgroup">${rows.map(r => { const page = model.pageOf(r.course), host = r.source && r.state !== 'unchecked' ? new URL(r.source).hostname.replace(/^www\./, '') : ''; return `<tr role="row"><th role="rowheader" scope="row">${page ? `<a href="../courses/${esc(page.id)}.html">${esc(r.course.university)}</a>` : esc(r.course.university)}<small>${esc(r.name)}</small></th><td class="pg-table__wide" role="cell" data-label="Subjects">${asks(r).replace(/^[^<]*/, esc)}</td><td class="pg-table__wide" role="cell" data-label="Source">${host ? `<a class="alt-link" href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${esc(host)}<span class="alt-sr">: ${esc(r.course.university)}, ${esc(r.name)} (opens in a new tab)</span></a><small>${statusWord(r.status)}</small>` : '<span class="pg-none">None yet</span>'}</td></tr>`; }).join('\n        ')}</tbody>
+      </table>`;
+
+/** Named by two courses or more: a subject only one course names is in the list, not the table. @param {{required: number, choice: number, preferred: number, conditional: number}} s */
+const often = s => s.required + s.choice + s.preferred + s.conditional > 1;
+/** @param {ReturnType<typeof tally>} t @param {boolean} ib */
+function countTable(t, ib) {
+  const subjects = t.subjects.filter(often), preferred = subjects.some(s => s.preferred);  // A column with nothing in it is left out.
+  return `<table class="pg-table pg-table--count" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Subject</th><th role="columnheader" scope="col">Required</th><th role="columnheader" scope="col">One of a choice</th>${preferred ? '<th role="columnheader" scope="col">Preferred only</th>' : ''}</tr></thead>
+        <tbody role="rowgroup">${subjects.map(s => `<tr role="row"><th role="rowheader" scope="row">${esc(s.name)}</th><td role="cell" data-label="Required">${s.required}${ib && s.required ? `<small>${s.higher === s.required ? 'at Higher Level' : `${s.higher} at Higher Level`}</small>` : ''}${s.conditional ? `<small>and ${s.conditional} in some cases</small>` : ''}</td><td role="cell" data-label="One of a choice">${s.choice}</td>${preferred ? `<td role="cell" data-label="Preferred only">${s.preferred}</td>` : ''}</tr>`).join('')}</tbody>
+      </table>`;
+}
+
+/** @param {Model} model @param {string} key @param {string} start */
+function subjectsHtml(model, key, start) {
+  const { noun } = GUIDES[key], order = Object.keys(COUNTRY_NAMES);
+  const groups = (/** @type {Row[]} */ rows) => order.map(k => /** @type {const} */ ([k, rows.filter(r => r.course.country === k)])).filter(([, l]) => l.length);
+  const parts = QUALS.map(([id, label]) => {
+    const { main, related } = subjectsFor(model, key, id), by = groups(main), uk = main.filter(r => r.course.country === 'UK'), few = uk.length < ENOUGH, t = tally(uk), extra = uk.filter(r => r.besides).length, table = t.subjects.some(s => (s.required + s.choice) * 2 > t.checked), rare = table && !t.subjects.every(often);
+    const lead = few ? `Altiora has only ${courses(uk.length, `UK ${noun}`)}, too few to show a pattern. This is what each of its ${main.length} asks for.` : subjectAnswer(uk, `UK ${noun}`, label);
+    const inside = (/** @type {string} */ k, /** @type {Row[]} */ rows) => `${k !== 'UK' && rows.length >= ENOUGH ? `<p class="alt-text">${esc(subjectAnswer(rows, `${nation(k)} ${noun}`, label))}</p>` : ''}${courseRows(model, rows)}`;
+    const more = related.length ? fold('Related courses', courseRows(model, related), { heading: 'h4', note: `${related.length}, not counted above` }) : '';
+    return `
+      <h3 class="alt-subheading">${label === 'IB' ? 'IB subjects' : 'A-levels'}</h3>
+      ${few && id === 'ib' ? '' : `<p class="alt-text alt-lead">${esc(lead)}</p>`}${!few && (t.standard + extra || rare) ? `
+      <p class="alt-meta">${[t.standard ? `${t.standard} also set${t.standard === 1 ? 's' : ''} a Standard Level rule` : '', extra ? `${extra} ${extra === 1 ? 'has' : 'have'} an exception or a different rule for some applicants` : ''].filter(Boolean).map((x, i, l) => (i ? ', and ' : '') + x + (i === l.length - 1 ? '. ' : '')).join('')}${rare ? 'Subjects only one course names are in the list, not the table.' : 'See the list.'}</p>` : ''}
+      ${few ? courseRows(model, by.flatMap(([, l]) => l)) : `${table ? countTable(t, id === 'ib') : ''}
+      <div class="alt-folds">${by.map(([k, l]) => fold(`${nation(k)} courses`, inside(k, l), { heading: 'h4', note: k === 'UK' ? String(l.length) : inShort(l) })).join('')}${few ? '' : more}</div>`}${few && more ? `
+      <div class="alt-folds">${more}</div>` : ''}`;
+  });
+  const every = QUALS.flatMap(([id]) => { const x = subjectsFor(model, key, id); return [...x.main, ...x.related]; }), dates = every.map(r => r.date).filter(Boolean).sort(), n = subjectsFor(model, key, 'aLevel').main.length;
+  return `
+    <section class="pg-part pg-part--first" id="subjects" aria-labelledby="subjectsHead">
+      <h2 class="alt-heading" id="subjectsHead">Which subjects do you need?</h2>
+      <p class="alt-meta">From the ${courses(n, noun)} on Altiora, ${esc(model.cycleLabel)}. Other universities may ask for something else.</p>${parts.join('')}
+      <p><a class="alt-action alt-action--quiet" href="${esc(start)}">See which ${esc(noun)} courses your subjects fit</a></p>
+      <p class="alt-meta">Checked ${UI.lastCheckedHtml(dates[0] ?? null, { prefix: '' })} to ${UI.lastCheckedHtml(dates.at(-1) ?? null, { prefix: '' })}. Grades, GCSEs and admissions tests are on each course’s page.</p>
+    </section>`;
+}
+
+/** Title and description of a guide that answers the subject question. @param {Model} model @param {string} key */
+function subjectMeta(model, key) {
+  const { noun } = GUIDES[key], rows = subjectsFor(model, key, 'aLevel').main, uk = rows.filter(r => r.course.country === 'UK');
+  return { title: `What A-level and IB subjects do you need for ${noun}? · Altiora`,
+    description: `${uk.length < ENOUGH ? `The subjects ${courses(rows.length, noun)} ask for, course by course.` : subjectAnswer(uk, `UK ${noun}`, 'A-level')} A-level and IB subjects for ${model.cycleLabel}, each with its official source.` };
+}
 
 /**
  * A short way in (the profile's `intro`), then every word of the profile as it is written. Only the order of reading
@@ -248,12 +337,13 @@ export function fieldHtml(key, fp, profiles, model, description, env) {
         ${crumbs([['./', 'Field guides']])}
         <h1 class="alt-heading">${esc(fp.name)}</h1>
         <p class="alt-text alt-lead">${esc(fp.intro)}</p>
-        <div class="pg-do"><a class="alt-action alt-action--main" href="${esc(start)}">See ${esc(low)} courses</a>
+        <div class="pg-do"><a class="alt-action alt-action--main" href="${esc(start)}">${GUIDES[key] ? 'Check my subjects' : `See ${esc(low)} courses`}</a>
         <p class="alt-meta">${n} courses, compared with your subjects and grades.</p></div>
       </div>
       ${picture(key)}
     </section>
-    <section class="pg-part pg-part--first" aria-labelledby="whatHead">
+${GUIDES[key] ? subjectsHtml(model, key, start) : ''}
+    <section class="pg-part${GUIDES[key] ? '' : ' pg-part--first'}" aria-labelledby="whatHead">
       <h2 class="alt-heading" id="whatHead">What it actually is</h2>
       <div class="alt-read"><p>${bold(first)}</p></div>
       ${rest.length ? `<div class="alt-folds">${fold('Read more about it', `<div class="alt-read">${rest.map(p => `<p>${bold(p)}</p>`).join('')}</div>`)}</div>` : ''}
@@ -278,7 +368,7 @@ export function fieldHtml(key, fp, profiles, model, description, env) {
       <p class="alt-text">The ${esc(low)} courses Altiora has entry requirements for. There are others.</p>
       <div class="alt-folds">${countries.map(([k, l]) => fold(COUNTRY_NAMES[k], courseList(model, l, true), { note: l.length === 1 ? '1 course' : `${l.length} courses` })).join('')}</div>
     </section>` : ''}`;
-  return pageShell({ ...env, generator: 'scripts/build-field-pages.mjs', source: 'data/fieldProfiles.js', url, body, action: false, title: `${fp.name} · Altiora`, description });
+  return pageShell({ ...env, generator: 'scripts/build-field-pages.mjs', source: 'data/fieldProfiles.js', url, body, action: false, ...fieldMeta(fp, description), ...(GUIDES[key] ? subjectMeta(model, key) : {}), structuredData: [breadcrumbs([{ name: 'Altiora', url: `${SITE}/` }, { name: 'Field guides', url: `${SITE}/fields/` }, { name: fp.name, url }])] });
 }
 
 /* ─── A site-information page ─── */

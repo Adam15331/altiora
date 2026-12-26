@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-io.mjs';
 import { buildModel, shown } from '../scripts/lib/course-pages.mjs';
-import { courseHtml, coursesHtml, fieldHtml, fieldsHtml, headline, infoHtml, notFoundHtml, universitiesHtml, universityHtml } from '../scripts/lib/public-pages.mjs';
+import { courseHtml, coursesHtml, fieldHtml, fieldsHtml, headline, infoHtml, namedSources, notFoundHtml, universitiesHtml, universityHtml } from '../scripts/lib/public-pages.mjs';
 import { subjectLine } from '../scripts/lib/subject-lines.mjs';
 import { INFO_PAGE_CONTENT } from '../scripts/lib/info-pages.mjs';
 import { appPieces } from '../scripts/lib/site-pages.mjs';
@@ -27,10 +27,21 @@ test('a course page holds every checked requirement exactly as Altiora draws it,
     const html = courseHtml(model, c, env), url = /^https?:/.test(c.verification?.source ?? '') && (c.verification?.sourceStatus ?? 'ok') === 'ok' ? c.verification.source : null;
     for (const r of model.records(c)) {
       const cat = /** @type {any} */ (config.categories.find(x => x.id === r.category));
-      if (shown(r) !== 'unverified' || r.conditions || r.recorded) assert.ok(html.includes(view.rowHtml(cat, r, url).replaceAll('</a> · <a', '</a> <a')), `${c.id} ${r.category}`);
+      if (shown(r) !== 'unverified' || r.conditions || r.recorded) assert.ok(html.includes(view.rowHtml(cat, namedSources(r), url).replaceAll('</a> · <a', '</a> <a')), `${c.id} ${r.category}`);
       else assert.match(html, /Not verified yet<\/h3>[\s\S]*Insufficient verified data/, `${c.id} ${r.category}`);
     }
   }
+});
+test('a source link says where it goes, and changes nothing else about the record', () => {
+  for (const c of model.paged) for (const r of model.records(c)) {
+    const n = namedSources(r);
+    assert.deepEqual({ ...n, sources: n.sources.map((s, i) => ({ ...s, label: r.sources[i].label })) }, r);
+    n.sources.forEach((s, i) => assert.equal(s.label, r.sources[i].label === 'Official source' ? `Official page on ${new URL(s.url).hostname.replace(/^www\./, '')}` : r.sources[i].label));
+    assert.doesNotMatch(courseHtml(model, c, env), />Official source</, c.id);
+  }
+});
+test('a course page says when it was last checked before its requirements begin', () => {
+  for (const c of model.paged) { const html = courseHtml(model, c, env); assert.match(html.slice(0, html.indexOf('id="requirements"')), /<time datetime="\d{4}-\d\d-\d\d">/, c.id); }
 });
 test('the first lines come from checked records, and claim no more than the weakest of them', () => {
   for (const c of model.paged) {

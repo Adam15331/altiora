@@ -1,0 +1,1625 @@
+{
+ "note": "Written by scripts/lib/sitemap.mjs. Do not edit by hand.",
+ "pages": {
+  "courses/": {
+   "facts": "55f682144b02",
+   "changed": "2026-12-26"
+  },
+  "courses/ca-business-alberta.html": {
+   "facts": "417c93a6c3ec",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-calgary.html": {
+   "facts": "d639a1b23e30",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-concordia.html": {
+   "facts": "6925a6ff8811",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-queens.html": {
+   "facts": "3208bb125c45",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-sfu.html": {
+   "facts": "a47332f7f7ee",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-ubc.html": {
+   "facts": "bd10b8de5a58",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-waterloo.html": {
+   "facts": "deedc31dd2ae",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-western.html": {
+   "facts": "f41a74124245",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-business-york.html": {
+   "facts": "e21cf3a2958e",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-alberta.html": {
+   "facts": "614fdaaa1c72",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-concordia.html": {
+   "facts": "fce1340046a3",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-mcgill.html": {
+   "facts": "8f33d4dd65ec",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-mcmaster.html": {
+   "facts": "c69619ce82b5",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-ottawa.html": {
+   "facts": "52eb82389e54",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-sfu.html": {
+   "facts": "49301e66c1df",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-ubc.html": {
+   "facts": "8b768f31245c",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-utoronto.html": {
+   "facts": "38ccf301c7ac",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-uvic.html": {
+   "facts": "81a5a3e1827f",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-waterloo.html": {
+   "facts": "ccc418e69efd",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-cs-western.html": {
+   "facts": "0f967413650e",
+   "changed": "2026-12-25"
+  },
+  "courses/ca-economics-mcgill.html": {
+   "facts": "b3763ff2113d",
+   "changed": "2026-10-19"
+  },
+  "courses/ca-economics-queens.html": {
+   "facts": "2d601898aa0f",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-economics-ubc.html": {
+   "facts": "ed6b8a0eac41",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-economics-utoronto.html": {
+   "facts": "c6ce068189ee",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-alberta.html": {
+   "facts": "123e627abd5e",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-calgary.html": {
+   "facts": "acb99e506ade",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-dalhousie.html": {
+   "facts": "1995560bef77",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-mcgill.html": {
+   "facts": "fcbf969b73da",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-mcmaster.html": {
+   "facts": "de65a292809d",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-queens.html": {
+   "facts": "064f2d0f9e31",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-ubc.html": {
+   "facts": "d51e8a071d5e",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-utoronto.html": {
+   "facts": "91c08d599065",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-engineering-waterloo.html": {
+   "facts": "749e673a8e35",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-mathematics-waterloo.html": {
+   "facts": "d2120c1dc8c6",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-maths-mcgill.html": {
+   "facts": "61d26c61985c",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-maths-toronto.html": {
+   "facts": "88bfb73f30e4",
+   "changed": "2026-10-19"
+  },
+  "courses/ca-maths-ubc.html": {
+   "facts": "13209f4d14cb",
+   "changed": "2026-12-24"
+  },
+  "courses/ca-medicine-mcmaster.html": {
+   "facts": "1367ae79893b",
+   "changed": "2026-10-19"
+  },
+  "courses/ca-medicine-utoronto.html": {
+   "facts": "3fa5367916dd",
+   "changed": "2026-10-19"
+  },
+  "courses/ca-medicine-western.html": {
+   "facts": "9c31b41c7158",
+   "changed": "2026-10-19"
+  },
+  "courses/es-architecture-ie.html": {
+   "facts": "4dd5912bbe79",
+   "changed": "2026-10-21"
+  },
+  "courses/es-business-ie.html": {
+   "facts": "e89239bed47d",
+   "changed": "2026-10-21"
+  },
+  "courses/es-cs-ie.html": {
+   "facts": "8d37e67fca54",
+   "changed": "2026-10-21"
+  },
+  "courses/es-economics-ie.html": {
+   "facts": "f0e8d80f1c6c",
+   "changed": "2026-10-21"
+  },
+  "courses/es-law-ie.html": {
+   "facts": "0ccf05ed91bd",
+   "changed": "2026-10-21"
+  },
+  "courses/es-maths-ie.html": {
+   "facts": "b58345d46906",
+   "changed": "2026-10-21"
+  },
+  "courses/hk-architecture-cuhk.html": {
+   "facts": "f25dd5402be9",
+   "changed": "2026-12-25"
+  },
+  "courses/hk-architecture-hku.html": {
+   "facts": "b4b319738fb4",
+   "changed": "2026-12-26"
+  },
+  "courses/hk-architecture-polyu.html": {
+   "facts": "0537f3696147",
+   "changed": "2026-12-26"
+  },
+  "courses/hk-business-cityu.html": {
+   "facts": "c935ca49efd3",
+   "changed": "2026-12-23"
+  },
+  "courses/hk-business-cuhk.html": {
+   "facts": "7b8bd41a2131",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-business-hku.html": {
+   "facts": "43418dba10ff",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-business-hkust.html": {
+   "facts": "e17a03896f44",
+   "changed": "2026-12-25"
+  },
+  "courses/hk-business-polyu.html": {
+   "facts": "9e3f104a5195",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-cs-cityu.html": {
+   "facts": "fc05ed204583",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-cs-cuhk.html": {
+   "facts": "73cb31b2c5fc",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-cs-hku.html": {
+   "facts": "4b5a1f4a25ef",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-cs-hkust.html": {
+   "facts": "3d6f39491068",
+   "changed": "2026-12-25"
+  },
+  "courses/hk-cs-polyu.html": {
+   "facts": "925dab6ea4df",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-economics-cityu.html": {
+   "facts": "74375c47aeb5",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-economics-cuhk.html": {
+   "facts": "c2a2cf5521f3",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-economics-hku.html": {
+   "facts": "2483a111fd74",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-economics-hkust.html": {
+   "facts": "9562c581dd4a",
+   "changed": "2026-12-25"
+  },
+  "courses/hk-engineering-cityu.html": {
+   "facts": "da5b63aaddc8",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-engineering-cuhk.html": {
+   "facts": "770ce75e3df2",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-engineering-hku.html": {
+   "facts": "2b7ab7db26ef",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-engineering-hkust.html": {
+   "facts": "c18fd889c439",
+   "changed": "2026-12-25"
+  },
+  "courses/hk-engineering-polyu.html": {
+   "facts": "1f56fdc71b91",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-law-cityu.html": {
+   "facts": "f9bcdad31741",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-law-cuhk.html": {
+   "facts": "b2be642efb83",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-law-hku.html": {
+   "facts": "dd766466c1ec",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-maths-hku.html": {
+   "facts": "9e9029d0f441",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-maths-hkust.html": {
+   "facts": "4b3f02f16b92",
+   "changed": "2026-12-25"
+  },
+  "courses/hk-medicine-cuhk.html": {
+   "facts": "e64984f3d601",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-medicine-hku.html": {
+   "facts": "bf5e61cb429a",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-nursing-polyu.html": {
+   "facts": "435c8e5f7c0d",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-pharmacy-hku.html": {
+   "facts": "8bfcd340463d",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-psychology-cuhk.html": {
+   "facts": "eec3f7456557",
+   "changed": "2026-10-19"
+  },
+  "courses/hk-psychology-hku.html": {
+   "facts": "a25111e49910",
+   "changed": "2026-12-24"
+  },
+  "courses/hk-quantfin-hkust.html": {
+   "facts": "9d740d35912e",
+   "changed": "2026-12-25"
+  },
+  "courses/hk-sciences-hkust.html": {
+   "facts": "6c2191362d54",
+   "changed": "2026-12-24"
+  },
+  "courses/ie-cs-trinity.html": {
+   "facts": "4830b56b00d6",
+   "changed": "2026-12-24"
+  },
+  "courses/ie-economics-trinity.html": {
+   "facts": "9dcbdcc37529",
+   "changed": "2026-12-24"
+  },
+  "courses/ie-engineering-trinity.html": {
+   "facts": "520f1e2d09f5",
+   "changed": "2026-12-24"
+  },
+  "courses/ie-law-trinity.html": {
+   "facts": "5145b3876dda",
+   "changed": "2026-11-18"
+  },
+  "courses/ie-maths-trinity.html": {
+   "facts": "839bc0cec1bc",
+   "changed": "2026-12-24"
+  },
+  "courses/ie-medicine-trinity.html": {
+   "facts": "e0b2453da28f",
+   "changed": "2026-12-25"
+  },
+  "courses/ie-naturalsciences-trinity.html": {
+   "facts": "23efbba7a450",
+   "changed": "2026-12-22"
+  },
+  "courses/ie-psychology-trinity.html": {
+   "facts": "6316094f1997",
+   "changed": "2026-10-21"
+  },
+  "courses/sg-architecture-ntu.html": {
+   "facts": "df255f5184bf",
+   "changed": "2026-12-26"
+  },
+  "courses/sg-architecture-sutd.html": {
+   "facts": "6e5fbd5352b6",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-business-ntu.html": {
+   "facts": "2c3c042177b9",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-business-nus.html": {
+   "facts": "de8c747fb8ad",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-business-smu.html": {
+   "facts": "596893ea8875",
+   "changed": "2026-10-19"
+  },
+  "courses/sg-cs-ntu.html": {
+   "facts": "efdc537ec169",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-cs-nus.html": {
+   "facts": "bfbc3f142d15",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-cs-smu.html": {
+   "facts": "590505a1890f",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-economics-ntu.html": {
+   "facts": "d84a73fda7d5",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-economics-nus.html": {
+   "facts": "2928cc184824",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-economics-smu.html": {
+   "facts": "ead24ecce489",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-engineering-ntu.html": {
+   "facts": "ddc338cc1677",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-engineering-nus.html": {
+   "facts": "278e4a4ddfe3",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-engineering-sutd.html": {
+   "facts": "2616746f2cba",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-law-nus.html": {
+   "facts": "391e149a00e8",
+   "changed": "2026-10-19"
+  },
+  "courses/sg-law-smu.html": {
+   "facts": "1b794db59428",
+   "changed": "2026-10-19"
+  },
+  "courses/sg-maths-ntu.html": {
+   "facts": "819f75327a7b",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-maths-nus.html": {
+   "facts": "96498ffd79f9",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-medicine-ntu.html": {
+   "facts": "3c1b8963b8cf",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-medicine-nus.html": {
+   "facts": "fc3663c84d41",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-pharmacy-nus.html": {
+   "facts": "bc2cd2853664",
+   "changed": "2026-12-24"
+  },
+  "courses/sg-psychology-nus.html": {
+   "facts": "1a613ea827ed",
+   "changed": "2026-10-19"
+  },
+  "courses/sg-sciences-nus.html": {
+   "facts": "40979d742a07",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-accounting-bath.html": {
+   "facts": "e84f4ab38d5f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-accounting-lse.html": {
+   "facts": "2b4c672c35b7",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-accounting-manchester.html": {
+   "facts": "97c63dfff2e3",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-accounting-warwick.html": {
+   "facts": "23e0ea25817d",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-architecture-edinburgh.html": {
+   "facts": "ac335c59a6cc",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-architecture-ucl.html": {
+   "facts": "bd0032c06046",
+   "changed": "2026-11-14"
+  },
+  "courses/uk-biochemistry-oxford.html": {
+   "facts": "0fc9bc33e318",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-bioengineering-imperial.html": {
+   "facts": "19f81ada0d91",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-biomedical-ucl.html": {
+   "facts": "631956960863",
+   "changed": "2026-11-14"
+  },
+  "courses/uk-chemical-imperial.html": {
+   "facts": "6bceb2841509",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-bath.html": {
+   "facts": "b917ba1f793f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-birmingham.html": {
+   "facts": "34a5689e9970",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-bristol.html": {
+   "facts": "1cf7b7b1f537",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-cambridge.html": {
+   "facts": "86d1b22d6538",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-durham.html": {
+   "facts": "7339d2811758",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-edinburgh.html": {
+   "facts": "7b47875c7461",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-exeter.html": {
+   "facts": "990a7f428c8e",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-glasgow.html": {
+   "facts": "d64f11026b8f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-imperial.html": {
+   "facts": "3a0d1ea69e9e",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-kcl.html": {
+   "facts": "69b7cf1b0bb4",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-leeds.html": {
+   "facts": "3a01877e10ec",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-manchester.html": {
+   "facts": "8bbeebca9383",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-nottingham.html": {
+   "facts": "33a4c26c2bdb",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-cs-oxford.html": {
+   "facts": "28e53280bc67",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-standrews.html": {
+   "facts": "1ee310009768",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-ucl.html": {
+   "facts": "23cd79cbdf35",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-cs-warwick.html": {
+   "facts": "c99738328e65",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-bath.html": {
+   "facts": "e0625d7e47c4",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-birmingham.html": {
+   "facts": "e691d409a55e",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-bristol.html": {
+   "facts": "b791166643d7",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-cambridge.html": {
+   "facts": "b4270fc80257",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-durham.html": {
+   "facts": "bbc985eee47f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-edinburgh.html": {
+   "facts": "1e2d82684c9d",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-exeter.html": {
+   "facts": "620aa2479ad7",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-glasgow.html": {
+   "facts": "8065cf7f1f02",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-kcl.html": {
+   "facts": "9df5d9e805f8",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-leeds.html": {
+   "facts": "8db2e8085443",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-lse.html": {
+   "facts": "8e1986b59791",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-manchester.html": {
+   "facts": "5f1cdc9f9e82",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-nottingham.html": {
+   "facts": "5abe01ab6d04",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-economics-oxford.html": {
+   "facts": "8e6ec315aa93",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-standrews.html": {
+   "facts": "1ca668ad23fe",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-economics-ucl.html": {
+   "facts": "385f5e9f3b3f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-economics-warwick.html": {
+   "facts": "d0609f9308f4",
+   "changed": "2026-12-25"
+  },
+  "courses/uk-electrical-imperial.html": {
+   "facts": "e4e7cb35baea",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-bath.html": {
+   "facts": "ae2a0c20b385",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-birmingham.html": {
+   "facts": "7d3ad06a3bf3",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-bristol.html": {
+   "facts": "cb3b9c73a4c0",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-cambridge.html": {
+   "facts": "04b5f5c4e66f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-durham.html": {
+   "facts": "06ff9436b2e3",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-edinburgh.html": {
+   "facts": "c35a661e7afe",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-glasgow.html": {
+   "facts": "994f716912cb",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-leeds.html": {
+   "facts": "c956e977d39f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-manchester.html": {
+   "facts": "55377b664f7e",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-oxford.html": {
+   "facts": "cb52d9b2bf0b",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-ucl.html": {
+   "facts": "714bfaec6424",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-engineering-warwick.html": {
+   "facts": "aaf4256de445",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-finance-lse.html": {
+   "facts": "2dee079a5ca4",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-history-oxford.html": {
+   "facts": "6aa0462c9784",
+   "changed": "2026-11-14"
+  },
+  "courses/uk-law-birmingham.html": {
+   "facts": "901706e418dd",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-law-bristol.html": {
+   "facts": "d56f08f32a8f",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-law-cambridge.html": {
+   "facts": "e9dcb0bbed90",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-law-durham.html": {
+   "facts": "66859292c3c3",
+   "changed": "2026-11-14"
+  },
+  "courses/uk-law-edinburgh.html": {
+   "facts": "e0246a23cff7",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-law-exeter.html": {
+   "facts": "db2a7281977c",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-law-glasgow.html": {
+   "facts": "7f932fbb34a9",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-law-kcl.html": {
+   "facts": "f73f0966647a",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-law-leeds.html": {
+   "facts": "d67b6ed21ed4",
+   "changed": "2026-12-25"
+  },
+  "courses/uk-law-lse.html": {
+   "facts": "9c78aae83c23",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-law-manchester.html": {
+   "facts": "e9ea60f34a76",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-law-nottingham.html": {
+   "facts": "4775e4ca6d13",
+   "changed": "2026-12-25"
+  },
+  "courses/uk-law-oxford.html": {
+   "facts": "662a7464af9b",
+   "changed": "2026-11-14"
+  },
+  "courses/uk-law-ucl.html": {
+   "facts": "8bfb88e05e1b",
+   "changed": "2026-11-14"
+  },
+  "courses/uk-law-warwick.html": {
+   "facts": "d62814575c32",
+   "changed": "2026-12-22"
+  },
+  "courses/uk-management-lse.html": {
+   "facts": "d6e9d51cd6ef",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-bath.html": {
+   "facts": "ff8d744fb2ea",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-bristol.html": {
+   "facts": "35a357aecf42",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-cambridge.html": {
+   "facts": "0b11fe0c8e7d",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-durham.html": {
+   "facts": "4aab97927f98",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-edinburgh.html": {
+   "facts": "d4c377b064b1",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-imperial.html": {
+   "facts": "428d33b912d1",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-manchester.html": {
+   "facts": "68101c513e7f",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-oxford.html": {
+   "facts": "499350f8416c",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-standrews.html": {
+   "facts": "bc376ea623ad",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-ucl.html": {
+   "facts": "a7e88993c2ef",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-maths-warwick.html": {
+   "facts": "02decf643cdf",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-mechanical-imperial.html": {
+   "facts": "4b2edfeee720",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-birmingham.html": {
+   "facts": "61a7c1ae1338",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-bristol.html": {
+   "facts": "b514b2215a1e",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-cambridge.html": {
+   "facts": "66c1f353247b",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-edinburgh.html": {
+   "facts": "efb422525829",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-glasgow.html": {
+   "facts": "f26153d55976",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-imperial.html": {
+   "facts": "127b74f32581",
+   "changed": "2026-12-22"
+  },
+  "courses/uk-medicine-kcl.html": {
+   "facts": "ebbed41d68d9",
+   "changed": "2026-12-22"
+  },
+  "courses/uk-medicine-leeds.html": {
+   "facts": "c24eef7113ae",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-medicine-manchester.html": {
+   "facts": "df5927482283",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-nottingham.html": {
+   "facts": "e3d6eebc1a09",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-medicine-oxford.html": {
+   "facts": "62ec2eb6d684",
+   "changed": "2026-12-26"
+  },
+  "courses/uk-medicine-standrews.html": {
+   "facts": "c35e0e849af9",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-medicine-ucl.html": {
+   "facts": "97d8e4bfaf7d",
+   "changed": "2026-12-22"
+  },
+  "courses/uk-naturalsciences-cambridge.html": {
+   "facts": "7faa00da36dc",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-nursing-kcl.html": {
+   "facts": "decf07ca8571",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-pharmacy-bath.html": {
+   "facts": "6397b182c376",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-pharmacy-nottingham.html": {
+   "facts": "ada27e7e76fd",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-pharmacy-ucl.html": {
+   "facts": "fa3c8fd45422",
+   "changed": "2026-12-25"
+  },
+  "courses/uk-physics-durham.html": {
+   "facts": "f56df586e71e",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-physics-imperial.html": {
+   "facts": "a6c9de36af77",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-physics-oxford.html": {
+   "facts": "f0df86849850",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-politics-lse.html": {
+   "facts": "931be299b3f0",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-ppe-oxford.html": {
+   "facts": "77adc610fa7f",
+   "changed": "2026-12-23"
+  },
+  "courses/uk-psychology-edinburgh.html": {
+   "facts": "128a63ff9613",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-psychology-exeter.html": {
+   "facts": "8fc50e4c672b",
+   "changed": "2026-10-19"
+  },
+  "courses/uk-psychology-kcl.html": {
+   "facts": "154be1bbc4ef",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-psychology-manchester.html": {
+   "facts": "9892430d0ede",
+   "changed": "2026-12-24"
+  },
+  "courses/uk-psychology-ucl.html": {
+   "facts": "fb95d3174d77",
+   "changed": "2026-12-24"
+  },
+  "courses/us-biology-harvard.html": {
+   "facts": "5a4a56f7bc62",
+   "changed": "2026-10-19"
+  },
+  "courses/us-biology-yale.html": {
+   "facts": "a035a38d7c7b",
+   "changed": "2026-10-19"
+  },
+  "courses/us-biomedical-jhu.html": {
+   "facts": "ec413ccd53e2",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-berkeley.html": {
+   "facts": "e4278b1652fc",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-cmu.html": {
+   "facts": "773094ae94d8",
+   "changed": "2026-12-25"
+  },
+  "courses/us-business-cornell.html": {
+   "facts": "45ccd30a61ba",
+   "changed": "2026-12-25"
+  },
+  "courses/us-business-emory.html": {
+   "facts": "648815460806",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-georgetown.html": {
+   "facts": "eb50bd160e20",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-notredame.html": {
+   "facts": "6a2a5ff52586",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-nyu.html": {
+   "facts": "9812b0f99acc",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-unc.html": {
+   "facts": "6b820e3adb58",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-usc.html": {
+   "facts": "39d1406b1e55",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-uva.html": {
+   "facts": "0e5bbc3ce1ee",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-washu.html": {
+   "facts": "6e22f4369ef1",
+   "changed": "2026-10-19"
+  },
+  "courses/us-business-wharton.html": {
+   "facts": "cbae9337ee1b",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-berkeley.html": {
+   "facts": "d6b11dd36416",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-brown.html": {
+   "facts": "7d61a4738f72",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-caltech.html": {
+   "facts": "cc7a9d4a853d",
+   "changed": "2026-12-25"
+  },
+  "courses/us-cs-cmu.html": {
+   "facts": "53234ec5b073",
+   "changed": "2026-12-25"
+  },
+  "courses/us-cs-columbia.html": {
+   "facts": "b8ac9a9a757a",
+   "changed": "2026-11-14"
+  },
+  "courses/us-cs-cornell.html": {
+   "facts": "e85788497765",
+   "changed": "2026-12-25"
+  },
+  "courses/us-cs-dartmouth.html": {
+   "facts": "3e5cfda1b2c0",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-duke.html": {
+   "facts": "c8e1c26783b1",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-gatech.html": {
+   "facts": "6f6eaa7f2974",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-harvard.html": {
+   "facts": "550c1e57db6e",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-jhu.html": {
+   "facts": "b224f6b2ee14",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-mit.html": {
+   "facts": "77ba40fbe5df",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-northwestern.html": {
+   "facts": "96290fb94507",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-notredame.html": {
+   "facts": "054fc12a6ebf",
+   "changed": "2026-12-25"
+  },
+  "courses/us-cs-penn.html": {
+   "facts": "8bc5ffa63aba",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-princeton.html": {
+   "facts": "47a04b152b5a",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-purdue.html": {
+   "facts": "4f8c456f97ef",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-rice.html": {
+   "facts": "fb3ceb800142",
+   "changed": "2026-12-25"
+  },
+  "courses/us-cs-stanford.html": {
+   "facts": "b6bfdf85acef",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-ucla.html": {
+   "facts": "2df398046d15",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-uiuc.html": {
+   "facts": "647af6adb548",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-usc.html": {
+   "facts": "ab773017cea4",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-vanderbilt.html": {
+   "facts": "ce5386460103",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-washu.html": {
+   "facts": "59eb857bc2a3",
+   "changed": "2026-10-19"
+  },
+  "courses/us-cs-yale.html": {
+   "facts": "423de1d2ceaa",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-berkeley.html": {
+   "facts": "6d4e2eb87d46",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-brown.html": {
+   "facts": "dd34f2f1fc78",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-columbia.html": {
+   "facts": "e934b785d72e",
+   "changed": "2026-11-14"
+  },
+  "courses/us-economics-cornell.html": {
+   "facts": "1007bb8bcea9",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-dartmouth.html": {
+   "facts": "d6b9c22ec76a",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-duke.html": {
+   "facts": "efe540286dbd",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-emory.html": {
+   "facts": "b858fab602f8",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-harvard.html": {
+   "facts": "48b44c66c5a8",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-mit.html": {
+   "facts": "0614f4ce4ada",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-northwestern.html": {
+   "facts": "36e790769f2e",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-penn.html": {
+   "facts": "87a9a1a1e800",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-princeton.html": {
+   "facts": "811224a8d090",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-stanford.html": {
+   "facts": "9c11679e3bff",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-ucla.html": {
+   "facts": "85ceed8f4eab",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-unc.html": {
+   "facts": "24cec2b71a26",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-vanderbilt.html": {
+   "facts": "f94516e178bc",
+   "changed": "2026-10-19"
+  },
+  "courses/us-economics-yale.html": {
+   "facts": "d3f2ad1f2ead",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-berkeley.html": {
+   "facts": "f29b75b71c91",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-caltech.html": {
+   "facts": "3ed44fbf68ea",
+   "changed": "2026-12-25"
+  },
+  "courses/us-engineering-cmu.html": {
+   "facts": "d6769366805e",
+   "changed": "2026-12-25"
+  },
+  "courses/us-engineering-columbia.html": {
+   "facts": "afcd8f5817a0",
+   "changed": "2026-11-14"
+  },
+  "courses/us-engineering-cornell.html": {
+   "facts": "15f607d80544",
+   "changed": "2026-12-25"
+  },
+  "courses/us-engineering-gatech.html": {
+   "facts": "9394a03c1e57",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-mit.html": {
+   "facts": "b32b144a9a49",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-northwestern.html": {
+   "facts": "1e5a374afb87",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-princeton.html": {
+   "facts": "3a4c1d2d7bfa",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-purdue.html": {
+   "facts": "54f16f1e6a5b",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-rice.html": {
+   "facts": "8280a0c91231",
+   "changed": "2026-12-25"
+  },
+  "courses/us-engineering-stanford.html": {
+   "facts": "c0207afb5977",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-ucla.html": {
+   "facts": "40449ee00ee9",
+   "changed": "2026-10-19"
+  },
+  "courses/us-engineering-uiuc.html": {
+   "facts": "c422af552c06",
+   "changed": "2026-10-19"
+  },
+  "courses/us-law-georgetown.html": {
+   "facts": "e19e2170c4f0",
+   "changed": "2026-10-19"
+  },
+  "courses/us-law-harvard.html": {
+   "facts": "1adcacfe1f73",
+   "changed": "2026-10-19"
+  },
+  "courses/us-law-yale.html": {
+   "facts": "0c86df67fd81",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-berkeley.html": {
+   "facts": "ccd69bfc1ec7",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-brown.html": {
+   "facts": "74b831af9eb5",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-caltech.html": {
+   "facts": "31728c71ef5d",
+   "changed": "2026-12-25"
+  },
+  "courses/us-maths-cmu.html": {
+   "facts": "5afdbb64b8c7",
+   "changed": "2026-12-25"
+  },
+  "courses/us-maths-columbia.html": {
+   "facts": "3e3eaaf00a70",
+   "changed": "2026-11-14"
+  },
+  "courses/us-maths-cornell.html": {
+   "facts": "091ff2ea4b26",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-duke.html": {
+   "facts": "59c20bb6c43c",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-harvard.html": {
+   "facts": "64f48b922b05",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-mit.html": {
+   "facts": "f01515b9d7c6",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-princeton.html": {
+   "facts": "176d31614dbe",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-stanford.html": {
+   "facts": "c96155832961",
+   "changed": "2026-10-19"
+  },
+  "courses/us-maths-ucla.html": {
+   "facts": "aef0a2118de2",
+   "changed": "2026-10-19"
+  },
+  "courses/us-mechanical-mit.html": {
+   "facts": "bdd29206ee13",
+   "changed": "2026-10-19"
+  },
+  "courses/us-physics-caltech.html": {
+   "facts": "b0c97a12b8ca",
+   "changed": "2026-12-25"
+  },
+  "courses/us-physics-mit.html": {
+   "facts": "8683b5e59743",
+   "changed": "2026-10-19"
+  },
+  "courses/us-psychology-stanford.html": {
+   "facts": "4fccca390841",
+   "changed": "2026-10-19"
+  },
+  "courses/us-psychology-ucla.html": {
+   "facts": "8219ac0e66a5",
+   "changed": "2026-10-19"
+  },
+  "fields/": {
+   "facts": "4d90eb92b26f",
+   "changed": "2026-10-19"
+  },
+  "fields/architecture.html": {
+   "facts": "7dd800a1f9e7",
+   "changed": "2026-12-26"
+  },
+  "fields/business.html": {
+   "facts": "a07b80069431",
+   "changed": "2026-12-24"
+  },
+  "fields/cs.html": {
+   "facts": "909118ce8fe4",
+   "changed": "2026-12-24"
+  },
+  "fields/economics.html": {
+   "facts": "6d77801d2ca5",
+   "changed": "2026-12-24"
+  },
+  "fields/engineering.html": {
+   "facts": "3e56c7b8edab",
+   "changed": "2026-12-26"
+  },
+  "fields/law.html": {
+   "facts": "673383bf87f5",
+   "changed": "2026-12-26"
+  },
+  "fields/mathematics.html": {
+   "facts": "7fff3876e95b",
+   "changed": "2026-12-24"
+  },
+  "fields/medicine.html": {
+   "facts": "7f7ec8e8178f",
+   "changed": "2026-12-26"
+  },
+  "fields/psychology.html": {
+   "facts": "9193c6191794",
+   "changed": "2026-12-24"
+  },
+  "fields/sciences.html": {
+   "facts": "e733e05328e9",
+   "changed": "2026-12-24"
+  },
+  "universities/": {
+   "facts": "d054024aa60d",
+   "changed": "2026-12-26"
+  },
+  "universities/brown-university.html": {
+   "facts": "915f2c798341",
+   "changed": "2026-10-19"
+  },
+  "universities/caltech.html": {
+   "facts": "d434a7064ed2",
+   "changed": "2026-12-25"
+  },
+  "universities/carnegie-mellon-university.html": {
+   "facts": "21756841fdb8",
+   "changed": "2026-12-25"
+  },
+  "universities/chinese-university-of-hong-kong.html": {
+   "facts": "2f1fa615bd75",
+   "changed": "2026-12-24"
+  },
+  "universities/city-university-of-hong-kong.html": {
+   "facts": "6bfa9b1a8877",
+   "changed": "2026-12-23"
+  },
+  "universities/columbia-university.html": {
+   "facts": "fe734af8cbd6",
+   "changed": "2026-11-14"
+  },
+  "universities/concordia-university.html": {
+   "facts": "5c219e520f5b",
+   "changed": "2026-12-24"
+  },
+  "universities/cornell-university.html": {
+   "facts": "546d97bec46e",
+   "changed": "2026-12-25"
+  },
+  "universities/dalhousie-university.html": {
+   "facts": "8499bf009815",
+   "changed": "2026-12-24"
+  },
+  "universities/dartmouth-college.html": {
+   "facts": "63084b790bec",
+   "changed": "2026-10-19"
+  },
+  "universities/duke-university.html": {
+   "facts": "83a94d8e3d93",
+   "changed": "2026-10-19"
+  },
+  "universities/durham-university.html": {
+   "facts": "590a6f7e26af",
+   "changed": "2026-12-24"
+  },
+  "universities/emory-university.html": {
+   "facts": "a6499b65dd63",
+   "changed": "2026-10-19"
+  },
+  "universities/georgetown-university.html": {
+   "facts": "054d052ba8d4",
+   "changed": "2026-10-19"
+  },
+  "universities/georgia-tech.html": {
+   "facts": "735ea25cf5ba",
+   "changed": "2026-10-19"
+  },
+  "universities/harvard-university.html": {
+   "facts": "024cc9ab4e2d",
+   "changed": "2026-10-19"
+  },
+  "universities/hkust.html": {
+   "facts": "78b4cc283adf",
+   "changed": "2026-12-25"
+  },
+  "universities/hong-kong-polytechnic-university.html": {
+   "facts": "8823264eb646",
+   "changed": "2026-12-24"
+  },
+  "universities/ie-university.html": {
+   "facts": "dcaf64527ffa",
+   "changed": "2026-10-21"
+  },
+  "universities/imperial-college-london.html": {
+   "facts": "63abbbbe72c0",
+   "changed": "2026-12-24"
+  },
+  "universities/johns-hopkins-university.html": {
+   "facts": "6cdb6f34b0a7",
+   "changed": "2026-10-19"
+  },
+  "universities/kings-college-london.html": {
+   "facts": "a8ce9191b2b1",
+   "changed": "2026-12-24"
+  },
+  "universities/london-school-of-economics.html": {
+   "facts": "4627ebbd8a87",
+   "changed": "2026-12-24"
+  },
+  "universities/mcgill-university.html": {
+   "facts": "4086ebd63585",
+   "changed": "2026-12-24"
+  },
+  "universities/mcmaster-university.html": {
+   "facts": "62088f5c66df",
+   "changed": "2026-12-24"
+  },
+  "universities/mit.html": {
+   "facts": "3067b9078ea5",
+   "changed": "2026-10-19"
+  },
+  "universities/nanyang-technological-university.html": {
+   "facts": "0748bdc6ab0d",
+   "changed": "2026-12-24"
+  },
+  "universities/national-university-of-singapore.html": {
+   "facts": "21919d7afa72",
+   "changed": "2026-12-24"
+  },
+  "universities/new-york-university.html": {
+   "facts": "4b2ba1800592",
+   "changed": "2026-10-19"
+  },
+  "universities/northwestern-university.html": {
+   "facts": "74ae342bb4ce",
+   "changed": "2026-10-19"
+  },
+  "universities/princeton-university.html": {
+   "facts": "4e6f36e2ec32",
+   "changed": "2026-10-19"
+  },
+  "universities/purdue-university.html": {
+   "facts": "0064a219a987",
+   "changed": "2026-10-19"
+  },
+  "universities/queens-university.html": {
+   "facts": "dfabd8ac8bf9",
+   "changed": "2026-12-24"
+  },
+  "universities/rice-university.html": {
+   "facts": "03c571200f19",
+   "changed": "2026-12-25"
+  },
+  "universities/simon-fraser-university.html": {
+   "facts": "4838e372029c",
+   "changed": "2026-12-24"
+  },
+  "universities/singapore-management-university.html": {
+   "facts": "22dea976deb9",
+   "changed": "2026-12-24"
+  },
+  "universities/singapore-university-of-technology-design.html": {
+   "facts": "1d1dba5e81f4",
+   "changed": "2026-12-24"
+  },
+  "universities/stanford-university.html": {
+   "facts": "3eae200eda82",
+   "changed": "2026-10-19"
+  },
+  "universities/trinity-college-dublin.html": {
+   "facts": "4d41884d145c",
+   "changed": "2026-12-24"
+  },
+  "universities/uc-berkeley.html": {
+   "facts": "1763b50b7ec4",
+   "changed": "2026-10-19"
+  },
+  "universities/ucla.html": {
+   "facts": "ca6a06172e50",
+   "changed": "2026-10-19"
+  },
+  "universities/unc-chapel-hill.html": {
+   "facts": "b607fd5e46a6",
+   "changed": "2026-10-19"
+  },
+  "universities/university-college-london.html": {
+   "facts": "602707990357",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-alberta.html": {
+   "facts": "d79eb5c800f5",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-bath.html": {
+   "facts": "1b94fa4ff037",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-birmingham.html": {
+   "facts": "99be3b24d08a",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-bristol.html": {
+   "facts": "dfb1c793c745",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-british-columbia.html": {
+   "facts": "e180f60c6006",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-calgary.html": {
+   "facts": "5a1eb46a2e19",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-cambridge.html": {
+   "facts": "97f82bcdd6b1",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-edinburgh.html": {
+   "facts": "8620b3db651d",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-exeter.html": {
+   "facts": "89479b34bbeb",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-glasgow.html": {
+   "facts": "d1618fb9f0c7",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-hong-kong.html": {
+   "facts": "0b07443871d2",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-illinois-urbana-champaign.html": {
+   "facts": "8df181d9919f",
+   "changed": "2026-10-19"
+  },
+  "universities/university-of-leeds.html": {
+   "facts": "8bce4e093454",
+   "changed": "2026-12-25"
+  },
+  "universities/university-of-manchester.html": {
+   "facts": "5912425fbe92",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-notre-dame.html": {
+   "facts": "d096938e0d40",
+   "changed": "2026-12-25"
+  },
+  "universities/university-of-nottingham.html": {
+   "facts": "6f7e534704d1",
+   "changed": "2026-12-25"
+  },
+  "universities/university-of-ottawa.html": {
+   "facts": "16745ddaddb7",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-oxford.html": {
+   "facts": "0b1d272b16c1",
+   "changed": "2026-12-26"
+  },
+  "universities/university-of-pennsylvania.html": {
+   "facts": "92614a3be98d",
+   "changed": "2026-10-19"
+  },
+  "universities/university-of-southern-california.html": {
+   "facts": "4a578e63284f",
+   "changed": "2026-10-19"
+  },
+  "universities/university-of-st-andrews.html": {
+   "facts": "8528cd9dba0b",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-toronto.html": {
+   "facts": "40898dfcaca3",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-victoria.html": {
+   "facts": "02ed952f767f",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-virginia.html": {
+   "facts": "0bed80748139",
+   "changed": "2026-10-19"
+  },
+  "universities/university-of-warwick.html": {
+   "facts": "82033779a5f9",
+   "changed": "2026-12-24"
+  },
+  "universities/university-of-waterloo.html": {
+   "facts": "a16a5419983f",
+   "changed": "2026-12-24"
+  },
+  "universities/vanderbilt-university.html": {
+   "facts": "5bb69ebc70bf",
+   "changed": "2026-10-19"
+  },
+  "universities/washington-university-in-st-louis.html": {
+   "facts": "82aa9fb36761",
+   "changed": "2026-10-19"
+  },
+  "universities/western-university.html": {
+   "facts": "107a632349ff",
+   "changed": "2026-12-25"
+  },
+  "universities/yale-university.html": {
+   "facts": "c114260a89ad",
+   "changed": "2026-10-19"
+  },
+  "universities/york-university.html": {
+   "facts": "c7ff69921e3f",
+   "changed": "2026-12-24"
+  }
+ }
+}

@@ -5145,3 +5145,8 @@ Read against HKUST's 2027 pages after its Business and Management record was fou
 - `uk-architecture-edinburgh` · An older course note said “Portfolio required”. The 2027 degree page lists none, and Edinburgh asks only “art, design and fine art degrees” for one. The note now says so. The requirement row is unchanged.
 - Checked and unchanged: `hk-architecture-cuhk`; `es-architecture-ie` (IE’s 2027–2028 admissions policy requires one); `sg-architecture-sutd` (its “portfolios” are activities and achievements, not design work, so the row stays unverified).
 - `uk-architecture-ucl` · Unchanged. UCL’s page refused an automated read, so its wording is still Altiora’s reading of 2026-10-19.
+
+## 2026-12-26: Oxford Medicine degree title
+
+- `uk-medicine-oxford` · The course name and degree said “MBChB”. Oxford’s degree is the **BM BCh**. No requirement, grade, subject or date changes.
+  Sources: https://www.hertford.ox.ac.uk/subjects/medicine/ (“Medicine BA/BM BCh”) and https://www.seh.ox.ac.uk/subjects/undergraduates/medicine (“BM BCh graduates are entitled to provisional registration”). Oxford’s main course page refuses automated reading.

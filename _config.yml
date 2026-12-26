@@ -1,0 +1,19 @@
+# GitHub Pages builds this branch with Jekyll. This file only says what is NOT published on usealtiora.com:
+# development files, research, tests and records no page loads. They stay in the repository.
+# tests/published-files.test.mjs checks that everything a page or script loads is still published.
+exclude:
+  - docs
+  - research
+  - scripts
+  - tests
+  - types
+  - node_modules
+  - README.md
+  - package.json
+  - package-lock.json
+  - eslint.config.mjs
+  - tsconfig.json
+  - data/requirements/CHANGELOG.md
+  - data/requirements/2027.review-flags.json
+  - data/requirements/2027.source-snippets.json
+  - data/requirements/source-hosts.json
