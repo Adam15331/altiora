@@ -2843,6 +2843,9 @@
       "ib": "Economics A good grade in Mathematics at Standard Level, and A good grade in English at Standard Level",
       "otherQualifications": "Economics A good grade in H1 Level Mathematics, and A good grade in General Paper/Knowledge & Inquiry"
     },
+    "sg-architecture-ntu": {
+      "otherRequirements": "You are required to prepare and submit the ADM portfolio … ADM admission requirements consist of 1. Portfolio and 2. ADM assignments that include an introduction video, creative assignments and an observational drawing. … LATE SUBMISSIONS WILL NOT BE REVIEWED."
+    },
     "sg-engineering-sutd": {
       "ib": "We do not have a minimum IB score requirement as we practise a comprehensive review of applications … it is recommended that you have taken Higher Level Mathematics (either MAA or MAI) and at least one Higher Level Science subject, eg. Physics or Chemistry, though students with other subject combinations will also be considered."
     },
@@ -2921,10 +2924,7 @@
         "Candidates applying for admission to the BA(AS) programme are required to submit a Portfolio of creative work samples."
       ],
       "otherQualifications": "Singaporean GCE A-Level curriculum … Bachelor of Arts in Architectural Studies … BBB or better in three subjects at H2 level in Singapore GCE A-Level examination is the formal minimum requirement, but the competitive admission standards will be similar to those under GCE A-Level/International A-Level … Subject Requirements No specific requirements … Hong Kong Diploma of Secondary Education … Level 3 in English Language Level 3 in Chinese Language Level 2 in Mathematics Level 2 in Liberal Studies / Attained in Citizenship and Social Development Level 3 in two Elective Subjects … Subject Requirements No specific requirements … SAT / AP … Subject Requirements No specific subject requirements",
-      "otherRequirements": [
-        "Satisfactory submission of Portfolio of creative work samples by early-December 2026 Interview Performance",
-        "Candidates applying for admission to the BA(AS) programme are required to submit a Portfolio of creative work samples."
-      ]
+      "otherRequirements": "Candidates applying for admission to the BA(AS) programme are required to submit a Portfolio of creative work samples. Work Samples are to be formatted into a PDF of no more than five (5) A4 Size Portrait Pages. … Details and Instructions to be sent to candidates in late-November 2026 (for Non-JUPAS) and mid-December 2026 (for JUPAS) via email. … Shortlisted candidates will be invited to attend an Interview Meeting"
     },
     "hk-pharmacy-hku": {
       "satAct": "SAT / AP … Bachelor of Pharmacy … Expected Lower Boundary for Admissions Grade 3 or above in three AP subjects; and Redesigned SAT 1400 or above; or Grade 3 or above in two additional AP subjects. (The following AP subjects are excluded: English Language and Composition, Chinese Language and Culture, AP Seminar and AP Research) … Subject Requirements Grade 3 or above in AP Chemistry",
@@ -3032,6 +3032,9 @@
         "CHINESE LANGUAGE 3 CITIZENSHIP AND SOCIAL DEVELOPMENT Attained ENGLISH LANGUAGE 4 MATHEMATICS COMPULSORY PART 3 … ANY 2 SUBJECTS 3 Or MATHEMATICS EXTENDED MODULE 1 OR 2 3 ANY 1 SUBJECT 3",
         "BSc Economics and Finance BSc Quantitative Finance BSc Risk Management and Business Intelligence IBDP: HL Mathematics GCEAL: Further Mathematics SAT / AP: AP Calculus BC Other qualifications: Senior Level Mathematics"
       ]
+    },
+    "hk-architecture-polyu": {
+      "otherRequirements": "Selected Band A applicants will be required to submit a personal portfolio to showcase their design capabilities and attend aptitude tests and/or interviews. These processes are expected to take place between January and June 2027. … Selected applicants will be required to submit personal portfolio to showcase the ability of the applicants on design, and to attend aptitude test and/or interview."
     },
     "hk-business-cityu": {
       "admissionsTests": "Shortlisted applicants may be invited to attend an interview with the Programme Leaders.",
