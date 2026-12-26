@@ -38,6 +38,8 @@ strong { color: var(--alt-forest); font-weight: 600; }
 
 .chips { display: flex; flex-wrap: wrap; gap: .625rem; margin: 0 0 1.5rem; } .chips--subjects { margin-top: 2rem; }
 .chip { min-height: 48px; padding: .5rem 1.125rem; border: 1px solid var(--alt-field-line); border-radius: .75rem; background: transparent; color: var(--alt-forest); font: 500 1.0625rem/1.2 var(--alt-reading); cursor: pointer; }
+/* A subject taken, with its predicted grade joined to it. */
+.graded { display: inline-flex; max-width: 100%; } .graded .chip { border-radius: .75rem 0 0 .75rem; text-align: left; } .graded .pick { flex: none; } .graded select { border-radius: 0 .75rem .75rem 0; border-color: var(--alt-forest); border-left: 0; }
 .chip:hover { background: var(--alt-active); } .chip[aria-pressed="true"] { background: var(--alt-forest); border-color: var(--alt-forest); color: #fff; } .chip:disabled { opacity: .55; cursor: default; }
 .levels { list-style: none; margin: 1rem 0; padding: 0; max-width: 40rem; } .levels li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .375rem 0; color: var(--alt-forest); } .levels__set { display: flex; gap: .5rem; }
 .dock { position: fixed; inset: auto 0 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 1.5rem; min-height: 5rem; padding: .75rem 1.25rem; background: var(--alt-paper); border-top: 1px solid var(--alt-line); color: var(--alt-forest); } .has-dock { padding-bottom: 8rem; }
@@ -74,6 +76,7 @@ strong { color: var(--alt-forest); font-weight: 600; }
   .bar { padding-block: .625rem; }
   .bar nav { position: fixed; z-index: 3; inset: auto 0 0; gap: 0; justify-content: space-around; background: var(--alt-paper); border-top: 1px solid var(--alt-line); padding: 0 .5rem env(safe-area-inset-bottom); }
   .bar nav a { flex: 1; text-align: center; padding: 1.125rem .25rem; border-bottom: 0; } .dock { bottom: calc(63px + env(safe-area-inset-bottom)); } .has-dock { padding-bottom: 12rem; }
+  .dock:has(.btn) { flex-wrap: wrap; gap: .5rem 1rem; } .dock a.btn { flex: 1 1 100%; padding-inline: 1rem; text-align: center; text-wrap: balance; } .dock__count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .wrap--two, .two { grid-template-columns: 1fr; } .row__go:not(.row__go--count), .rows--art .row__go { grid-template-columns: 1fr; } .row__name { grid-row: auto; } .row__under, .row__text { grid-column: 1; } .rows--art .row__go { grid-template-columns: 6rem 1fr; gap: .125rem 1rem; } .rows--art .row__text { grid-column: 2; }
   .facts > div { grid-template-columns: 1fr; gap: .125rem; } .year { display: block; } .year li { grid-template-columns: 1fr; gap: 0; } .versus th, .versus td { padding-right: .625rem; } .versus td:first-child, .versus th[scope="row"] { width: 5.5rem; } .versus { font-size: 1rem; }
 }
@@ -89,6 +92,7 @@ strong { color: var(--alt-forest); font-weight: 600; }
 .rows--lead { margin-bottom: 1rem; } h3 { margin: 1.25rem 0 0; font: 600 1.125rem/1.4 var(--alt-reading); color: var(--alt-forest); }
 @media (max-width: 760px) { .tree { columns: 1; } }
 .pick { max-width: 100%; } .pick select { max-width: 100%; text-overflow: ellipsis; }
+@media (max-width: 360px) { .bar nav a { padding-inline: 0; font-size: 1rem; white-space: nowrap; } }
 @media (max-width: 480px) { .chips { gap: .5rem; } .chip { padding: .5rem .8125rem; font-size: 1rem; } }
 
 /* Subjects and grades: two facts, two lines. */
@@ -137,7 +141,7 @@ a.row__go:hover .row__name { text-decoration-color: currentColor; }
 .row > .btn--text + .btn--text { border-color: transparent; padding-inline: .5rem; }
 label.btn { position: relative; cursor: pointer; } label.btn:focus-within { outline: 3px solid var(--alt-focus); outline-offset: 3px; }
 #count:empty { display: none; }
-.moved + .pick { margin-top: 1.5rem; }
+.moved + .pick { margin-top: 1.5rem; } .moved + .under { margin-top: 1rem; }
 .rows + .year { margin-top: 1.5rem; }
 
 /* The page around the screens. */
@@ -145,7 +149,7 @@ body { min-height: 100vh; display: flex; flex-direction: column; } #main { flex:
 .late { visibility: hidden; animation: late 0s 6s forwards; } @keyframes late { to { visibility: visible; } }
 .foot { padding: 1.5rem clamp(1.25rem, 4vw, 2.5rem); border-top: 1px solid var(--alt-line); font-size: 1rem; } .foot p { max-width: none; margin: 0 0 .25rem; } .foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--alt-forest); }
 .btn:disabled { opacity: .55; cursor: default; }
-.notice { max-width: 61rem; margin: 0 auto 1rem; padding: 1.25rem clamp(1.25rem, 4vw, 2.5rem); background: var(--alt-active); border-radius: var(--alt-radius); } .notice p { margin: 0 0 .5rem; } .notice .acts { margin: .75rem 0 0; }
+.notice { max-width: 61rem; margin: 0 auto 1rem; padding: 1.25rem clamp(1.25rem, 4vw, 2.5rem); background: var(--alt-active); border-radius: var(--alt-radius); } .notice p { margin: 0 0 .5rem; } .notice .acts { margin: .75rem 0 0; } .notice--in { margin: 0 0 1.5rem; padding: 1.25rem 1.5rem; } .notice--in h2 { margin: 0 0 .5rem; font-size: 1.5rem; } .notice--in p { margin: 0; }
 dialog { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: 1.75rem; border: 1px solid var(--alt-line); border-radius: var(--alt-radius); background: var(--alt-paper); color: var(--alt-body); } dialog::backdrop { background: #103e3380; } dialog h2 { margin: 0 0 .75rem; } dialog .acts { margin: 1.25rem 0 0; }
 .tick { display: flex; align-items: center; gap: .875rem; min-height: 48px; padding: .375rem 0; cursor: pointer; } .tick input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--alt-forest); } .tick strong, .tick small { display: block; } .tick small { font-size: 1rem; } .tick:has(:disabled) { cursor: default; }
 .focus .tick input { accent-color: var(--alt-lime); } .focus .link { color: #fff; } .focus__long { font-size: clamp(1.375rem, 3vw, 1.875rem) !important; } .clock { font: 400 2.25rem/1.1 var(--alt-display); color: #fff; } .clock #phase { font: 400 1.125rem/1.5 var(--alt-reading); }

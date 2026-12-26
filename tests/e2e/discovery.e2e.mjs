@@ -28,13 +28,14 @@ test('an offer within reach is not hidden by a subject question', async () => {
   const p = await open(plan({ ...YEAR12, qualificationSystem: 'IB', subjects: ['Economics HL', 'Geography HL', 'English A: Literature HL', 'Mathematics: Applications and Interpretation SL'], predictedGrades: '28' }), 'answer');
   const l = await listed(p); assert.equal(l[0].state, 'meets'); assert.doesNotMatch(await p.text(), /We found no course/); await end(p);
 });
-test('grades are asked for beside the courses they change, one tap each, and never of a younger student', async () => {
-  const p = await open(bcc({ predictedGrades: null }), 'answer');
-  await p.click('details[data-key="grades"] summary');
-  for (const [i, s] of MEG.entries()) { await p.locator(`select[data-act="my-grade"][data-id="${s}"]`).selectOption('BCC'[i]); assert.equal(await p.locator('select[data-act="my-grade"]').count(), 3); }
-  assert.match(await p.text(), /You’re predicted BCC/); assert.deepEqual((await p.saved()).profile.predictedGrades, grades(MEG, 'BCC'));
+test('grades are added beside each subject, once, and the courses follow them; a younger student is not sent to add them', async () => {
+  const p = await open(bcc({ predictedGrades: null }), 'answer'), add = p.locator('#main a', { hasText: 'Add predicted grades' });
+  assert.equal(await p.locator('select[data-act="my-grade"]').count(), 0); await add.click(); await p.waitForFunction(() => document.body.dataset.view === 'check');
+  for (const [i, s] of MEG.entries()) { await p.locator(`.graded:has([data-act="subject"][data-id="${s}"]) select[data-act="my-grade"]`).selectOption('BCC'[i]); assert.equal(await p.locator('select[data-act="my-grade"]').count(), 3); }
+  await p.locator('.dock a', { hasText: 'See where my subjects can take me' }).click(); await p.waitForFunction(() => document.body.dataset.view === 'answer');
+  assert.match(await p.text(), /You’re predicted BCC/); assert.equal(await add.count(), 0); assert.deepEqual((await p.saved()).profile.predictedGrades, grades(MEG, 'BCC'));
   await end(p);
-  const q = await open(plan({ subjects: MEG, predictedGrades: null, yearGroup: 'Year 10', yearsUntilApplication: 3, entryYear: 2030 }), 'answer'); assert.equal(await q.locator('details[data-key="grades"]').count(), 0); await end(q);
+  const q = await open(plan({ subjects: MEG, predictedGrades: null, yearGroup: 'Year 10', yearsUntilApplication: 3, entryYear: 2030 }), 'answer'); assert.doesNotMatch(await q.text(), /Add predicted grades/); await end(q);
 });
 test('the countries a student chooses are kept, used in every list, and other countries are one press away', async () => {
   const p = await open(bcc({ predictedGrades: grades(MEG, 'BBB') }), 'answer');
@@ -59,14 +60,14 @@ test('a chosen country holds for closer courses too: nothing abroad is offered, 
 test('comparing subjects speaks about the student’s own fields first, and never changes the profile', async () => {
   const BCP = ['Biology', 'Chemistry', 'Psychology'], p = await open(plan({ ...YEAR12, subjects: BCP, predictedGrades: null, likes: ['he'], candidateFields: ['medicine'] }), 'whatif'), was = JSON.stringify((await p.saved()).profile);
   await p.click('[data-act="drop"][data-id="Chemistry"]');
-  const heads = await p.locator('.result h2').allInnerTexts(); assert.equal(heads[0], 'Your fields');
+  const heads = await p.locator('.result h2').allInnerTexts(); assert.deepEqual(heads.slice(0, 2), ['You would have only two A-levels', 'Your fields']);
   assert.match(await p.locator('details[data-key="own-medicine"] summary').innerText(), /Medicine\s+You’d be missing a required subject for \d+ courses, such as /);
   assert.match(await p.text(), /This is only a comparison\. Your subjects are still Biology, Chemistry and Psychology\./);
   await p.click('details[data-key="own-medicine"] summary'); await p.locator('details[data-key="own-medicine"] a').first().click(); await p.waitForFunction(() => document.body.dataset.view === 'course');
   assert.match(await p.text(), /This page uses your saved subjects and grades, not the ones you’re comparing\./);
   assert.equal(JSON.stringify((await p.saved()).profile), was); await end(p);
   const q = await open(plan({ ...YEAR12, subjects: BCP, predictedGrades: null, likes: ['he'] }), 'whatif'); await q.click('[data-act="drop"][data-id="Psychology"]');
-  assert.match(await q.text(), /No change for the medicine, .* courses on Altiora\./); await end(q);
+  assert.match(await q.text(), /No change to the subject requirements for the medicine, .* courses on Altiora\./); await end(q);
 });
 test('a passed deadline is said beside the application, and changes nothing the student said', async () => {
   const p = await open(plan({}, { shortlist: ['uk-engineering-cambridge', 'uk-engineering-bristol'] }), 'shortlist');

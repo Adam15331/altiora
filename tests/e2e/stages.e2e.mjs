@@ -18,12 +18,12 @@ const main = (/** @type {any} */ p) => p.evaluate(() => { const h = document.que
   ['Year 11, nothing chosen', { ...none, ...year(11) }, [], 'Choosing your subjects?', 'Explore my interests'],
   ['Year 11, subjects and a field', { ...year(11), subjects: BCP, predictedGrades: null, candidateFields: ['medicine'] }, [], 'Which subjects do you need for medicine?', 'Compare subjects'],
   ['Year 11, a field Altiora has no courses for', { ...year(11), subjects: BCP, predictedGrades: null, candidateFields: ['dentistry'] }, [], 'Which subjects do you need for dentistry?', 'See dentistry'],
-  ['Year 11, subjects only', { ...year(11), subjects: MEG, predictedGrades: null }, [], 'Where could your subjects lead?', 'See my options'],
+  ['Year 11, subjects only', { ...year(11), subjects: MEG, predictedGrades: null }, [], 'Where could your subjects lead?', 'See where my subjects can take me'],
   ['Year 11, a saved course needs subjects they don’t take', { ...year(11), subjects: BCP, predictedGrades: null }, ['uk-engineering-cambridge'], 'Cambridge Engineering may require Mathematics and Physics', 'Compare subjects'],
-  ['Year 12, moderate grades, nothing saved', { ...year(12), subjects: MEG, predictedGrades: grades(MEG, ['B', 'C', 'C']) }, [], 'Find a course you like', 'See my options'],
+  ['Year 12, moderate grades, nothing saved', { ...year(12), subjects: MEG, predictedGrades: grades(MEG, ['B', 'C', 'C']) }, [], 'Find a course you like', 'See where my subjects can take me'],
   ['Year 12, every saved course asks for more', { ...year(12), subjects: MEG, predictedGrades: grades(MEG, ['B', 'B', 'B']) }, ['uk-economics-lse', 'uk-economics-leeds'], 'Every course you’ve saved asks for more than BBB', 'See closer courses'],
   ['Year 12, one subject short', { ...year(12), subjects: MEG, predictedGrades: grades(MEG, ['A*', 'A*', 'A*']) }, ['uk-engineering-cambridge'], 'Cambridge Engineering may require Physics', 'Compare adding Physics'],
-  ['Year 13, applying late', { subjects: MEG, predictedGrades: grades(MEG, ['A', 'B', 'B']) }, [], 'Find courses to apply for', 'See my options'],
+  ['Year 13, applying late', { subjects: MEG, predictedGrades: grades(MEG, ['A', 'B', 'B']) }, [], 'Find courses to apply for', 'See where my subjects can take me'],
   ['Year 13, a test to settle comes before everything', { subjects: MEG, predictedGrades: grades(MEG, ['A*', 'A*', 'A*']) }, ['uk-engineering-cambridge', 'uk-economics-leeds'], 'Did you sit the ESAT?', 'Yes'],
   ['Unsure when, with a saved course', { subjects: MEG, ...noYear, entryUnsure: true }, ['uk-economics-leeds'], 'What does Leeds Economics require?', 'See course'],
   ['Unsure when, with a field', { ...none, ...noYear, entryUnsure: true, candidateFields: ['music'] }, [], 'What would you study in music?', 'See music'],
@@ -45,7 +45,7 @@ test('the starting year is asked once: “Not sure” becomes a link, and guidan
   const p = await open(plan({ subjects: MEG, predictedGrades: null, ...noYear }), 'plan'), s = '#main select[data-act="entry"]';
   assert.equal(await p.locator(s).count(), 1); await p.locator(s).selectOption('unsure');
   for (const at of ['plan', 'answer', 'plan']) { await p.at(at); assert.equal(await p.locator(s).count(), 0, at); }
-  assert.match(await p.text(), /See my options/); await p.locator('#main a', { hasText: 'Choose a starting year' }).click(); await p.waitForFunction(() => document.body.dataset.view === 'profile');
+  assert.match(await p.text(), /See where my subjects can take me/); await p.locator('#main a', { hasText: 'Choose a starting year' }).click(); await p.waitForFunction(() => document.body.dataset.view === 'profile');
   assert.equal(await p.locator(s).inputValue(), 'unsure'); await p.locator(s).selectOption('2028'); await p.at('plan'); assert.match(await p.text(), /starting university in 2028[\s\S]*Send your applications/);
   await p.done();
 });
