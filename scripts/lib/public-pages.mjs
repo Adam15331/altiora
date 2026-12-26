@@ -13,6 +13,7 @@ import { createRequire } from 'node:module';
 import { SITE, esc, pageShell } from './site-pages.mjs';
 import { distinctCourseCount } from './coverage-copy.mjs';
 import { subjectLine } from './subject-lines.mjs';
+import { ENOUGH, GUIDES, subjectsFor, tally } from './field-subjects.mjs';
 import { COUNTRY_NAMES, breadcrumbs, courseDescription, courseTitle, displayName, officialUrl, scoreOf, shown } from './course-pages.mjs';
 
 const require = createRequire(import.meta.url);
@@ -231,6 +232,73 @@ export function universityHtml(model, uni, env) {
 const bold = (/** @type {string} */ s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 const paras = (/** @type {string} */ txt) => String(txt).split('\n\n').map(p => `<p>${bold(p)}</p>`).join('');
 
+/* ─── "Which subjects do you need?", on the guides that answer it (field-subjects.mjs) ─── */
+/** @typedef {import('./field-subjects.mjs').Row} Row */
+const QUALS = /** @type {const} */ ([['aLevel', 'A-level'], ['ib', 'IB']]);
+const OF = /** @type {Record<string, string>} */ ({ Canada: 'Canadian', Ireland: 'Irish', Spain: 'Spanish' });
+/** "UK", "Canadian": the country, before "courses". @param {string} k */
+const nation = k => OF[COUNTRY_NAMES[k]] ?? COUNTRY_NAMES[k];
+const list = (/** @type {string[]} */ l) => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} and ${l[l.length - 1]}`);
+const courses = (/** @type {number} */ n, /** @type {string} */ what) => `${n} ${what} course${n === 1 ? '' : 's'}`;
+
+/** The answer in a sentence or two, for one country's courses. @param {Row[]} rows @param {string} what  "UK law" @param {string} qual  "A-level" */
+export function subjectAnswer(rows, what, qual) {
+  const t = tally(rows), of = t.checked === rows.length ? `the ${courses(rows.length, what)} on Altiora` : `the ${courses(t.checked, what)} Altiora has checked`;
+  if (!t.checked) return `Altiora hasn’t checked the ${qual} requirements of its ${courses(rows.length, what)} yet.`;
+  const most = t.subjects.filter(s => s.required * 2 > t.checked), next = t.subjects.filter(s => !most.includes(s) && (s.required + s.choice) * 2 > t.checked).slice(0, 1);
+  if (most.length) return `${most.map(s => `${s.name} is required by ${s.required === t.checked ? `all ${of.replace(/^the /, '')}` : `${s.required} of ${of}`}`).map((x, i) => (i ? x.replace(/ of the .*$/, '').replace(/ all \d+ .*$/, ' all of them') : x)).join('; ')}.${next.map(s => ` ${s.name} is ${s.required ? `required by ${s.required} and one of the choices at ${s.choice} more` : `one of the choices at ${s.choice}`}.`).join('')}`;
+  if (t.none * 2 > t.checked) return `${t.none} of ${of} name no required ${qual} subject.${t.none < t.checked ? ' The others set a rule, or don’t say.' : ''}`;
+  return t.silent * 2 > t.checked ? `Altiora has no ${qual} subject rule recorded for ${t.silent === t.checked ? of : `${t.silent} of ${of}`}. That doesn’t mean there is none.` : `No one ${qual} subject is required by most of ${of}.`;
+}
+
+/** What one course asks for, in the record's words. @param {Row} r */
+const asks = r => `${{ named: r.line, own: r.line, none: r.line || 'No required subject', silent: r.line || 'No subject rule recorded. Check its page.', unconfirmed: 'The university doesn’t say how its subject rule applies to this qualification.', unchecked: 'Not checked yet' }[r.state]}`
+  + (r.preferred.length && !/^(?:Preferred|Recommended|Advisory)/.test(r.line) ? `<small>Preferred, not required: ${esc(list(r.preferred))}</small>` : '');
+
+/** @param {Model} model @param {Row[]} rows */
+const courseRows = (model, rows) => `<table class="pg-table" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Course</th><th role="columnheader" scope="col">Subjects</th><th role="columnheader" scope="col">Source</th></tr></thead>
+        <tbody role="rowgroup">${rows.map(r => { const page = model.pageOf(r.course), host = r.source && r.state !== 'unchecked' ? new URL(r.source).hostname.replace(/^www\./, '') : ''; return `<tr role="row"><th role="rowheader" scope="row">${page ? `<a href="../courses/${esc(page.id)}.html">${esc(r.course.university)}</a>` : esc(r.course.university)}<small>${esc(r.name)}</small></th><td class="pg-table__wide" role="cell" data-label="Subjects">${asks(r).replace(/^[^<]*/, esc)}</td><td class="pg-table__wide" role="cell" data-label="Source">${host ? `<a class="alt-link" href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${esc(host)}<span class="alt-sr">: ${esc(r.course.university)}, ${esc(r.name)} (opens in a new tab)</span></a><small>${statusWord(r.status)}</small>` : '<span class="pg-none">None yet</span>'}</td></tr>`; }).join('\n        ')}</tbody>
+      </table>`;
+
+/** @param {ReturnType<typeof tally>} t @param {boolean} ib */
+const countTable = (t, ib) => `<table class="pg-table pg-table--count" role="table">
+        <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Subject</th><th role="columnheader" scope="col">Required</th><th role="columnheader" scope="col">One of a choice</th><th role="columnheader" scope="col">Preferred only</th></tr></thead>
+        <tbody role="rowgroup">${t.subjects.map(s => `<tr role="row"><th role="rowheader" scope="row">${esc(s.name)}</th><td role="cell" data-label="Required">${s.required}${ib && s.required ? `<small>${s.higher === s.required ? 'at Higher Level' : `${s.higher} at Higher Level`}</small>` : ''}${s.conditional ? `<small>and ${s.conditional} in some cases</small>` : ''}</td><td role="cell" data-label="One of a choice">${s.choice}</td><td role="cell" data-label="Preferred only">${s.preferred}</td></tr>`).join('')}</tbody>
+      </table>`;
+
+/** @param {Model} model @param {string} key @param {string} start */
+function subjectsHtml(model, key, start) {
+  const { noun } = GUIDES[key], order = Object.keys(COUNTRY_NAMES);
+  const groups = (/** @type {Row[]} */ rows) => order.map(k => /** @type {const} */ ([k, rows.filter(r => r.course.country === k)])).filter(([, l]) => l.length);
+  const parts = QUALS.map(([id, label]) => {
+    const { main, related } = subjectsFor(model, key, id), by = groups(main), uk = main.filter(r => r.course.country === 'UK'), few = uk.length < ENOUGH, t = tally(uk);
+    const lead = few ? `Altiora has only ${courses(uk.length, `UK ${noun}`)}, too few to show a pattern. This is what each of its ${main.length} asks for.` : subjectAnswer(uk, `UK ${noun}`, label);
+    const inside = (/** @type {string} */ k, /** @type {Row[]} */ rows) => `${k !== 'UK' && rows.length >= ENOUGH ? `<p class="alt-text">${esc(subjectAnswer(rows, `${nation(k)} ${noun}`, label))}</p>` : ''}${courseRows(model, rows)}`;
+    const more = related.length ? fold('Related courses', courseRows(model, related), { heading: 'h4', note: `${related.length}, not counted above` }) : '';
+    return `
+      <h3 class="alt-subheading">${label === 'IB' ? 'IB subjects' : 'A-levels'}</h3>
+      ${few && id === 'ib' ? '' : `<p class="alt-text">${esc(lead)}${t.standard && !few ? ` ${t.standard} also set${t.standard === 1 ? 's' : ''} a Standard Level rule, in the list below.` : ''}</p>`}
+      ${few ? courseRows(model, by.flatMap(([, l]) => l)) : `${t.subjects.some(s => (s.required + s.choice) * 2 > t.checked) ? countTable(t, id === 'ib') : ''}
+      <div class="alt-folds">${by.map(([k, l]) => fold(`${nation(k)} courses`, inside(k, l), { heading: 'h4', note: String(l.length) })).join('')}${few ? '' : more}</div>`}${few && more ? `
+      <div class="alt-folds">${more}</div>` : ''}`;
+  });
+  const every = QUALS.flatMap(([id]) => { const x = subjectsFor(model, key, id); return [...x.main, ...x.related]; }), dates = every.map(r => r.date).filter(Boolean).sort(), n = subjectsFor(model, key, 'aLevel').main.length;
+  return `
+    <section class="pg-part pg-part--first" id="subjects" aria-labelledby="subjectsHead">
+      <h2 class="alt-heading" id="subjectsHead">Which subjects do you need?</h2>
+      <p class="alt-meta">From the ${courses(n, noun)} on Altiora, ${esc(model.cycleLabel)}. Other universities may ask for something else. Checked ${UI.lastCheckedHtml(dates[0] ?? null, { prefix: '' })} to ${UI.lastCheckedHtml(dates.at(-1) ?? null, { prefix: '' })}.</p>${parts.join('')}
+      <p class="alt-text">Grades, GCSEs and admissions tests are on each course’s page. <a class="alt-link" href="${esc(start)}">Check your own subjects against these courses</a>.</p>
+    </section>`;
+}
+
+/** Title and description of a guide that answers the subject question. @param {Model} model @param {string} key */
+function subjectMeta(model, key) {
+  const { noun } = GUIDES[key], rows = subjectsFor(model, key, 'aLevel').main, uk = rows.filter(r => r.course.country === 'UK');
+  return { title: `What A-level and IB subjects do you need for ${noun}? · Altiora`,
+    description: `${uk.length < ENOUGH ? `The subjects ${courses(rows.length, noun)} ask for, course by course.` : subjectAnswer(uk, `UK ${noun}`, 'A-level')} A-level and IB subjects for ${model.cycleLabel}, each with its official source.` };
+}
+
 /**
  * A short way in (the profile's `intro`), then every word of the profile as it is written. Only the order of reading
  * changes: the parts most people come for are open, the rest unfold.
@@ -253,7 +321,8 @@ export function fieldHtml(key, fp, profiles, model, description, env) {
       </div>
       ${picture(key)}
     </section>
-    <section class="pg-part pg-part--first" aria-labelledby="whatHead">
+${GUIDES[key] ? subjectsHtml(model, key, start) : ''}
+    <section class="pg-part${GUIDES[key] ? '' : ' pg-part--first'}" aria-labelledby="whatHead">
       <h2 class="alt-heading" id="whatHead">What it actually is</h2>
       <div class="alt-read"><p>${bold(first)}</p></div>
       ${rest.length ? `<div class="alt-folds">${fold('Read more about it', `<div class="alt-read">${rest.map(p => `<p>${bold(p)}</p>`).join('')}</div>`)}</div>` : ''}
@@ -278,7 +347,7 @@ export function fieldHtml(key, fp, profiles, model, description, env) {
       <p class="alt-text">The ${esc(low)} courses Altiora has entry requirements for. There are others.</p>
       <div class="alt-folds">${countries.map(([k, l]) => fold(COUNTRY_NAMES[k], courseList(model, l, true), { note: l.length === 1 ? '1 course' : `${l.length} courses` })).join('')}</div>
     </section>` : ''}`;
-  return pageShell({ ...env, generator: 'scripts/build-field-pages.mjs', source: 'data/fieldProfiles.js', url, body, action: false, title: `${fp.name} · Altiora`, description });
+  return pageShell({ ...env, generator: 'scripts/build-field-pages.mjs', source: 'data/fieldProfiles.js', url, body, action: false, title: `${fp.name} · Altiora`, description, ...(GUIDES[key] ? subjectMeta(model, key) : {}) });
 }
 
 /* ─── A site-information page ─── */
