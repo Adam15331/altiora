@@ -4,15 +4,31 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from '../scripts/lib/requirements-io.mjs';
+import { ROOT, cyclePath, reviewFlagsPath, serializeCycle, sourceSnippetsPath, SHIPPED_SNIPPET_CATEGORY } from '../scripts/lib/requirements-io.mjs';
 import { SITE, sitemapUrls } from '../scripts/lib/site-pages.mjs';
 
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const excluded = [...read('_config.yml').matchAll(/^ {2}- (\S+)$/gm)].map(m => m[1]);
-const hidden = (/** @type {string} */ f) => excluded.some(x => f === x || f.startsWith(`${x}/`));
+// As Jekyll reads the list: a name, a folder, or a pattern where * stands for anything.
+const matches = (/** @type {string} */ x, /** @type {string} */ f) => new RegExp(`^${x.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}(?:/|$)`).test(f);
+const hidden = (/** @type {string} */ f) => excluded.some(x => matches(x, f));
 
 test('development files, research, tests and audit records are not published', () => {
   for (const f of ['docs/backlog.md', 'research/ireland.md', 'tests/seo.test.mjs', 'scripts/page-dates.json', 'README.md', 'package.json', 'node_modules/x', 'data/requirements/CHANGELOG.md', 'data/requirements/2027.review-flags.json', 'data/requirements/2027.source-snippets.json']) assert.ok(hidden(f), f);
+});
+
+test('audit-only quotes and owner-only review notes stay off the site in every cycle, and the requirements themselves are published', () => {
+  const rel = (/** @type {string} */ f) => path.relative(ROOT, f).split(path.sep).join('/');
+  for (const year of ['2027', '2028', '2029', '2035']) {
+    assert.ok(hidden(rel(sourceSnippetsPath(year))), `${year} quotes`);
+    assert.ok(hidden(rel(reviewFlagsPath(year))), `${year} review notes`);
+    assert.ok(!hidden(rel(cyclePath(year))), `${year} requirements`);
+  }
+  // What the yearly rollover writes for the browser holds neither, whatever the year.
+  const row = { status: 'verified', sourceSnippet: 'a quote', reviewFlag: 'a note' }, next = /** @type {any} */ ({ cycle: '2028', courses: { x: { aLevel: row, [SHIPPED_SNIPPET_CATEGORY]: row } } });
+  const shipped = serializeCycle(next, ['aLevel', SHIPPED_SNIPPET_CATEGORY], 'x');
+  assert.equal((shipped.match(/"sourceSnippet":/g) ?? []).length, 1);
+  assert.doesNotMatch(shipped, /reviewFlag|a note/);
 });
 
 test('every page in the sitemap, and every file a page, style or script asks for, is published', () => {
