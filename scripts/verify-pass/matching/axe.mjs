@@ -76,6 +76,7 @@ const VIEWS = [
   ['Compare subjects', '/app.html', LOWER, 'whatif', press('[data-act="drop"][data-id="Physics"]'), on('whatif')],
   ['Compare subjects (fewer than three A-levels)', '/app.html', NO_GRADES, 'whatif', async (/** @type {any} */ p) => { for (let i = 0; i < 9 && !await p.locator('.notice--in').count(); i++) await p.locator('[data-act="drop"]').first().click(); }, on('whatif', '.notice--in')],
   ['My shortlist', '/app.html', LOWER, 'shortlist', press('.tryout summary'), on('shortlist', '[data-act="grade"]')],
+  ['My shortlist (trying grades)', '/app.html', LOWER, 'shortlist', async (/** @type {any} */ p) => { await p.click('.tryout summary'); const m = p.locator('.tryout select').first(); await m.selectOption(await m.inputValue() === 'A*' ? 'A' : 'A*'); }, on('shortlist', '[data-act="reset"]')],
   ['My shortlist (no grades yet)', '/app.html', NO_GRADES, 'shortlist', null, on('shortlist', '[data-act="my-grade"]')],
   ['My shortlist (nothing saved)', '/app.html', NONE_SAVED, 'shortlist', null, on('shortlist')],
   ['My shortlist (a course no longer listed)', '/app.html', RETIRED, 'shortlist', null, on('shortlist', '#notices [data-act="drop-retired"]')],

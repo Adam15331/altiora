@@ -35,6 +35,8 @@ memory and written only when the student says so.
   When nothing in their fields is within their grades, the page says that and links to official course lists.
 - A country the student chose is respected in every list. Other countries are one press away and never mixed in.
 - Predicted grades are added beside each subject on the subject screen (total points for the IB). They are optional, and can be changed later in Profile.
+- On the shortlist, grades sit above the courses. The student’s own are called predicted. Ones being tried say “Trying”, name the real ones beside them, and go with “Back to my grades”. A copy taken before the student’s own grades changed is dropped (`from` in main.js).
+- “Required” is only said of tests every applicant to that course needs. “Interviews some applicants” is said as that.
 - Fewer than three A-levels in a comparison, down from more, is said once above the results. It is about the whole programme, so no course's assessment changes.
 - A menu that was just used is never redrawn or given focus: on an iPhone that opens it again (`around` in first-questions.js).
 - Trying subjects or grades always says it is only a comparison, and a course page says it uses the saved ones.
@@ -43,7 +45,7 @@ memory and written only when the student says so.
 ## Tests
 
 `npm run test:e2e`: `reliability` (each fault reported before Phase 6B), `journeys`, `plans`, `courses`, `opening` (slow and
-missing files, links from outside), `menus` (a menu closes and stays closed), `subjects` (grades beside subjects, fewer than three A-levels), `discovery` (Phase 6C: grades, countries, comparisons, next steps), `controls` (the smaller controls), `keeping` (policy, sharing, unreadable saves, print, iPhone calendar), `kept` (earlier
+missing files, links from outside), `menus` (a menu closes and stays closed), `subjects` (grades beside subjects, fewer than three A-levels), `shortlist` (own grades, tried grades, what is required), `discovery` (Phase 6C: grades, countries, comparisons, next steps), `controls` (the smaller controls), `keeping` (policy, sharing, unreadable saves, print, iPhone calendar), `kept` (earlier
 behaviour that must survive). `npm run a11y` covers every screen above.
 
 `docs/redesign.md`, `docs/trust-checklist.md` and `docs/implementation-log.md` describe earlier releases and are kept as history.

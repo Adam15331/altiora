@@ -45,6 +45,9 @@
     const points = AltioraGradeScales.parsePoints(p.qualificationSystem, p.predictedGrades);
     return points != null ? `${points} points` : p.predictedGrades ? AltioraGradeScales.gradesFor(p.qualificationSystem, p.predictedGrades, p.subjects ?? []).join('') : '';
   }
+  // Every grade entered. Where some are missing, each one names its subject, so it never reads as the whole set.
+  const complete = (p = me()) => p.qualificationSystem === 'IB' || (p.subjects ?? []).every(s => p.predictedGrades?.[s]);
+  const gradesSaid = (p = me()) => (complete(p) && p.qualificationSystem !== 'US_AP' ? grades(p) : and((p.subjects ?? []).filter(s => p.predictedGrades?.[s]).map(s => `${p.predictedGrades[s]} in ${s}`)));
   // Current grades are only ever shown as that, beside what a course asks for, and only while there is no prediction. Nothing compares them.
   const nowGrades = () => { const p = me(), l = p.predictedGrades ? [] : (p.subjects ?? []).filter(s => p.currentGrades?.[s]); return l.length ? `Your current grades: ${and(l.map(s => `${p.currentGrades[s]} in ${s}`))}` : ''; };
   /* What Altiora says about a course.
@@ -74,6 +77,16 @@
     if (!own) return [none ? 'We found no required subjects' : 'You take the subjects it names', `We haven’t checked its rules for ${QUAL[me().qualificationSystem]}.`];
     return [none ? 'We found no required subjects' : 'You meet the subject requirements we’ve checked', 'Other requirements may apply.'];
   }
+  // The same for one course on the shortlist, in a few words: which part isn't confirmed. '' when nothing is open.
+  function doubt(c, a) {
+    const { level } = a.confidence, why = A.standing(a).why, partly = k => record(c, k)?.entry?.status === 'partial', own = { UK_A_Level: 'aLevel', IB: 'ib' }[me().qualificationSystem] ?? 'otherQualifications';
+    if (level === 'unchecked') return 'we haven’t checked its requirements yet';
+    if (why === 'unread') return 'we haven’t compared its advice on school subjects with yours';
+    if (level === 'verified' && !['looks', 'check'].includes(E.tier(a))) return '';
+    if (/^The subjects come from/.test(a.confidence.text)) return `we haven’t confirmed its subject rules for ${QUAL[me().qualificationSystem]}`;
+    if (a.grades.offer && partly(own)) return 'some details of its subject and grade requirements aren’t confirmed';
+    return 'some details of its subject requirements aren’t confirmed';
+  }
   // The requirement alone, for the student's own subjects: “Requires Chemistry”. Unconfirmed ones say “May require”.
   function asksOf(c, a) {
     const s = a.subjects, r = s.check.length ? { text: s.check.map(clean).join('; ') } : ruleText(c);
@@ -98,7 +111,7 @@
   // `said`: the student's own grades are already written on this screen, so the line doesn't repeat them.
   function gradeLine(a, said = false) {
     const g = a.grades, you = (g.yours ?? '').replace('Predicted ', ''), asked = askedIn(g), named = asked.length ? `, with ${and(asked.map(x => `${x.need} in ${x.subject}`))}` : '';
-    if (!g.offer) return g.reason === 'whole' ? { tone: 'plain', text: 'No set grades' } : g.state === 'below' && asked.length ? { tone: 'caution', text: `Asks for ${and(asked.map(x => `${x.need} in ${x.subject}`))}. You’re predicted ${and(asked.map(x => x.have))}` } : null;
+    if (!g.offer) return g.reason === 'whole' ? { tone: 'plain', text: 'No fixed grade offer. Your grades still count' } : g.state === 'below' && asked.length ? { tone: 'caution', text: `Asks for ${and(asked.map(x => `${x.need} in ${x.subject}`))}. You’re predicted ${and(asked.map(x => x.have))}` } : null;
     const asks = `${g.boundary ? 'Guide grades' : 'Asks for'}${g.boundary ? ': ' : ' '}${g.offer}${named}`, meets = g.state === 'meets';
     if (!you || partial(g)) return { tone: 'plain', text: asks };
     // The two sets of grades say it. Where only one named subject falls short, that subject is said.
@@ -201,7 +214,7 @@
   // Predicted grades are asked for here, where they change the list, and only of someone old enough to have them.
   const askGrades = () => (graded() || (E.planning().years ?? 0) > 1 ? '' : go('check', me().qualificationSystem === 'IB' ? 'Add predicted points' : `Add predicted ${GRADE().toLowerCase()}s`, 'link'));
   // `none`: nothing in these fields is within their grades, so it says that too. Silent where Altiora has no offer to compare with.
-  const nearLine = (l, none = false) => (graded() && l.some(c => ['meets', 'below'].includes(E.assess(c).grades.state)) ? `<p>You’re predicted ${esc(grades())}. ${none ? `${esc(noneMet())}, so the nearest` : 'The nearest to that'} come first.</p>` : '');
+  const nearLine = (l, none = false) => (graded() && l.some(c => ['meets', 'below'].includes(E.assess(c).grades.state)) ? `<p>You’re predicted ${esc(gradesSaid())}. ${none ? `${esc(noneMet())}, so the nearest` : 'The nearest to that'} come first.</p>` : '');
   // In the student's fields and countries. Said only when their grades are complete and nothing Altiora has compared is within them.
   function noneMet() {
     if (!graded()) return '';
@@ -220,7 +233,10 @@
   }
 
   /* ─── Try a change: subjects on one screen, grades on the shortlist ─── */
-  const start = () => ({ subjects: [...subjects()], predicted: me().predictedGrades && typeof me().predictedGrades === 'object' ? { ...me().predictedGrades } : me().predictedGrades });
+  // Subjects and grades being tried start as a copy of the student's own. `from` says which: once their own change, the copy is out of
+  // date and is dropped (in draw), so grades they have just saved are never shown as ones they are only trying.
+  const mineNow = () => JSON.stringify([me().qualificationSystem, subjects(), me().predictedGrades ?? null]);
+  const start = () => ({ from: mineNow(), subjects: [...subjects()], predicted: me().predictedGrades && typeof me().predictedGrades === 'object' ? { ...me().predictedGrades } : me().predictedGrades });
   const trying = () => ({ ...me(), subjects: trial.subjects, predictedGrades: trial.predicted });
   const changed = () => !!trial && JSON.stringify([trial.subjects, trial.predicted]) !== JSON.stringify([start().subjects, start().predicted]);
   // How many courses a change reaches, and which: the answer is in the heading, and the full list on aligned rows is one press away.
@@ -368,7 +384,7 @@
     const facts = [
       ['Subjects', sl ? (apart && advice ? 'Not compared with your subjects' : `${sl.text}${sl.more ? '.' : ''}`) : written || (advice ? 'See what it asks for below' : 'Not checked yet. See the university’s page'), [under, rule.preferred.length ? `Also prefers ${and(rule.preferred)}` : ''].filter(Boolean).join(' '), '', sl?.tone ?? ''],
       ...(advice && (apart || !sl && !written) ? [whole(c, advice)] : []),
-      ['Grades', g.offer ? `${g.boundary ? 'Guide grades: ' : ''}${g.asks ?? g.offer}${g.named.length ? `, with ${and(askedIn(g).map(x => `${x.need} in ${x.subject}`))}` : ''}${blank ? ' at A-level' : ''}` : g.reason === 'whole' ? 'No set grades. It looks at your whole application' : `Not checked for ${blank ? 'A-levels' : 'your qualification'}`, [grades() && g.offer && gl ? (gl.text.match(/You’re predicted .*$/)?.[0] ?? '') : g.offer ? nowGrades() : '', g.boundary ? 'The university gives this as a guide. It isn’t a minimum or a promise.' : ''].filter(Boolean).join('. '), g.boundary ? '' : g.state === 'below' ? 'caution' : g.state === 'meets' ? 'ok' : ''],
+      ['Grades', g.offer ? `${g.boundary ? 'Guide grades: ' : ''}${g.asks ?? g.offer}${g.named.length ? `, with ${and(askedIn(g).map(x => `${x.need} in ${x.subject}`))}` : ''}${blank ? ' at A-level' : ''}` : g.reason === 'whole' ? 'No fixed grade offer. Your grades still count, as part of your whole application' : `Not checked for ${blank ? 'A-levels' : 'your qualification'}`, [grades() && g.offer && gl ? (gl.text.match(/You’re predicted .*$/)?.[0] ?? '') : g.offer ? nowGrades() : '', g.boundary ? 'The university gives this as a guide. It isn’t a minimum or a promise.' : ''].filter(Boolean).join('. '), g.boundary ? '' : g.state === 'below' ? 'caution' : g.state === 'meets' ? 'ok' : ''],
       ...(tests.length ? [['Admissions test', and(tests.map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)), tests.map(e => [inFull(e.name) && (tests.length > 1 ? `${e.name}: ${inFull(e.name)}.` : `${inFull(e.name)}.`), testLine(P, e.name)].filter(Boolean).join(' ')).filter(Boolean).join(' ')]] : wantsSat(c) ? [['Admissions test', 'SAT or ACT', testLine(P, P.life.tests.ACT ? 'ACT' : 'SAT')]] : testNote && !/^None/.test(testNote) ? [['Admissions test', testNote, '']] : []),
       ...(by('interview').length ? [['Interview', /some/.test(by('interview')[0].text) ? 'Some applicants are invited' : 'Yes', '', '', '', tools.interviews(id) ? go(`interview-${id}`, 'Practise for it', 'link') : '']] : []),
       ...(due ? [['Apply by', day(due.date), WHOSE(due)]] : []),
@@ -468,35 +484,43 @@
     const told = c => { const a = apps[c.id]; return a?.decision ? STATUS[a.decision] : a?.status === 'submitted' ? 'Application sent, waiting to hear' : a?.status === 'not-applying' ? 'Not applying' : ''; };
     // Once it is sent or decided, that is the news. Before then: the grades, and the subjects only if something is wrong or open.
     const passed = c => { const d = closed(P, c.id); return d ? { tone: 'caution', text: `Not sent yet. The deadline passed on ${day(d.date)}` } : null; };
-    const later = c => { const due = deadline(P, c.id), gone = closed(P, c.id), k = now(c).extras.filter(e => ['test', 'interview'].includes(e.kind) && !e.optional).map(e => (e.kind === 'test' ? e.name : 'interview')); if (wantsSat(c)) k.unshift('SAT or ACT'); return [k.length ? cap(and(k)) : '', due ? `Apply by ${new Date(`${due.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : '', years === 0 && !gone ? 'Not sent yet' : ''].filter(Boolean).join(' · '); };
-    const was = c => { const x = now(c).grades.state, y = of(c).grades.state; return x === y ? '' : x === 'below' ? `Before: higher than ${g}` : x === 'meets' ? 'Before: you met this' : ''; };
-    const item = (c, i) => { const t = told(c), sub = subjectLine(c, of(c)), gr = gradeLine(of(c), !!g && !sent), say2 = [gr, sub && (!gr || ['caution', 'stop'].includes(sub.tone)) ? sub : null];
+    // What it requires, then what only some applicants meet. Neither is said as the other.
+    const later = c => {
+      const due = deadline(P, c.id), gone = closed(P, c.id), more = now(c).extras, tests = more.filter(e => e.kind === 'test' && !e.optional).map(e => e.name), meet = more.find(e => e.kind === 'interview');
+      if (wantsSat(c)) tests.unshift('SAT or ACT');
+      return [tests.length ? `${and(tests)} required` : '', more.some(e => e.kind === 'condition' && e.test) ? 'Another test may apply' : '', meet ? meet.text.replace(/\.$/, '') : '', due ? `Apply by ${new Date(`${due.date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : '', years === 0 && !gone ? 'Not sent yet' : ''].filter(Boolean).join(' · ');
+    };
+    const was = c => { const x = now(c).grades.state, y = of(c).grades.state; return x === y ? '' : x === 'below' ? 'On your predicted grades: higher than yours' : x === 'meets' ? 'On your predicted grades: you meet this' : ''; };
+    const item = (c, i) => { const t = told(c), sub = subjectLine(c, of(c)), own = gradeLine(of(c), !!g && !sent), gr = own && changed() ? { ...own, text: own.text.replace('You’re predicted', 'You’d have').replace('which you meet', 'which you’d meet') } : own, say2 = [gr, sub && (!gr || ['caution', 'stop'].includes(sub.tone)) ? sub : null];
       return `<li class="row"><a class="row__go" href="#course-${c.id}"><span class="row__name">${esc(E.uni(c))} <span>${esc(E.degree(c))}</span></span><span class="row__say">${t ? tone({ tone: 'plain', text: t }) : `${[passed(c), ...say2].map(x => tone(x)).join('')}${was(c) ? `<span>${esc(was(c))}</span>` : ''}`}</span>${!t && later(c) ? `<span class="row__under">${esc(later(c))}</span>` : ''}</a>${i && ordering ? btn('up', 'Move up', { id: c.id, kind: 'text', more: ` aria-label="Move ${esc(E.short(c))} up"` }) : ''}</li>`; };
-    const open2 = mine.filter(c => !told(c) && (now(c).confidence.level !== 'verified' || ['looks', 'check'].includes(E.tier(now(c)))));
+    // What isn't confirmed, course by course, unless the course's own line already says it.
+    const open2 = new Map(); mine.filter(c => !told(c) && !['caution', 'stop'].includes(subjectLine(c, now(c))?.tone)).forEach(c => { const d = doubt(c, now(c)); if (d) open2.set(d, [...(open2.get(d) ?? []), E.short(c)]); });
     if (!g) grading = true;
-    const bar = sent ? '' : grading ? gradeForm() : `<details class="moved tryout"${changed() ? ' open' : ''}><summary>What if your grades were different?</summary><div class="tryout__set">${sys === 'IB' ? pointsPick() : subjects().map(s => `<div><span aria-hidden="true">${esc(s)}</span>${gradePick(s)}</div>`).join('')}</div>${changed() ? `<p class="fine" role="status">This is only a comparison. Your predicted grades are still ${esc(g)}.</p><div class="acts">${btn('use', 'Use these grades')}${btn('reset', 'Start again', { kind: 'link' })}</div>` : ''}</details>`;
-    return `<div class="wrap"><h1>My shortlist</h1>${g && !sent ? `<p class="under">${changed() ? `If you were predicted ${esc(grades(trying()))}` : `You’re predicted ${esc(g)}`}</p>` : ''}<ul class="rows rows--list">${mine.map(item).join('')}</ul>
-      ${open2.length ? `<p class="fine">Some requirements aren’t confirmed. ${open2.length < mine.length ? `Check ${esc(and(open2.map(E.short)))}.` : 'Open a course to see what to check.'}</p>` : ''}
+    // The student's own grades, or the ones they are trying. They sit above the courses they change, and never share a heading.
+    const cells = sys === 'IB' ? pointsPick() : subjects().map(s => `<div><span aria-hidden="true">${esc(s)}</span>${gradePick(s)}</div>`).join('');
+    const bar = sent ? '' : grading ? gradeForm() : `<p class="under" role="status">${changed() ? `Trying ${esc(gradesSaid(trying()) || 'no grades')}. Your predicted grades are still ${esc(gradesSaid())}.` : `You’re predicted ${esc(gradesSaid())}`}</p><details class="moved tryout"${changed() ? ' open' : ''}><summary>Try different grades</summary><div class="tryout__set">${cells}</div></details>${changed() ? `<div class="acts tryout__out">${btn('reset', 'Back to my grades')}${btn('use', 'Save these grades', { kind: 'link' })}</div>` : ''}`;
+    return `<div class="wrap"><h1>My shortlist</h1>${bar}<ul class="rows rows--list">${mine.map(item).join('')}</ul>
+      ${open2.size ? `<h2 class="h2--small">Still to confirm</h2><ul class="plain">${[...open2].map(([d, l]) => `<li>${esc(and(l))}: ${esc(d)}</li>`).join('')}</ul>` : ''}
       <div class="acts">${mine.length > 1 ? go('versus', 'Compare entry requirements') : ''}${go('courses', 'Find another course', 'link')}${mine.length > 2 ? btn('order', ordering ? 'Done' : 'Change order', { kind: 'link' }) : ''}</div>
-      ${close ? closerCourses(close, g) : ''}${bar}${savedFields}</div>`;
+      ${close ? closerCourses(close, g) : ''}${savedFields}</div>`;
   }
   // Courses nearer the student's grades: any that match first, wherever they are, then the nearest above. Nothing is taken off the shortlist.
   function closerCourses({ match, same, related, branch, none, where }, g) {
     const part = (l, title, under) => (l.length ? `<h3>${esc(title)}</h3><ul class="rows">${l.map(x => row(E.byId(x.id), E.assess, { save: true, said: true, under: under(E.byId(x.id)) })).join('')}</ul>` : ''), near2 = l => Math.min(...l.map(x => x.assessment.grades.short?.steps ?? 0));
     const parts = [[same, `${cap(fieldsOf(same.map(x => E.byId(x.id))))} at other universities`, () => ''], [related, branch ? 'Other branches of engineering' : 'Related subjects', fieldName]].filter(([l]) => l.length).sort((a, b) => near2(a[0]) - near2(b[0]));
     const no = none.length ? `We found no ${E.saved().some(c => E.assess(c).grades.state === 'meets') ? 'other ' : ''}${none.map(a => (a === 'engineering' ? a : low(IDEAS.byId(a).name))).join(' or ')} course on Altiora in ${where.map(inThe).join(' or ')} where you meet the subjects and grades.` : '';
-    return `<section id="closer" tabindex="-1"><h2>Closer to ${esc(g)}</h2>${match.length || parts.length ? `<p>Keep the courses you want most. ${esc(no)}${match.length ? ' Meeting the grades doesn’t guarantee an offer.' : ''}</p>${part(match, 'You meet the grades for these', c => [fieldName(c), where.includes(c.country) ? '' : E.COUNTRY[c.country]].filter(Boolean).join(', '))}${parts.map(x => part(...x)).join('')}${match.length ? '' : `<p>Universities offer many more, and these official sites list them:</p>${finders()}`}` : `<p>Altiora has no course closer to your grades in these fields. Universities offer many more, and these official sites list them:</p>${finders()}`}</section>`;
+    return `<section id="closer" tabindex="-1"><h2>Closer to ${complete() ? esc(g) : 'your grades'}</h2>${match.length || parts.length ? `<p>Keep the courses you want most. ${esc(no)}${match.length ? ' Meeting the grades doesn’t guarantee an offer.' : ''}</p>${part(match, 'You meet the grades for these', c => [fieldName(c), where.includes(c.country) ? '' : E.COUNTRY[c.country]].filter(Boolean).join(', '))}${parts.map(x => part(...x)).join('')}${match.length ? '' : `<p>Universities offer many more, and these official sites list them:</p>${finders()}`}` : `<p>Altiora has no course closer to your grades in these fields. Universities offer many more, and these official sites list them:</p>${finders()}`}</section>`;
   }
   function gradeForm() {
     const sys = me().qualificationSystem;
     if (!sys || !subjects().length) return '';
-    return `<fieldset class="grades"><legend>Predicted grades</legend>${sys === 'IB' ? myPoints('Total points') : subjects().map(s => myGrade(s, true)).join('')}</fieldset>`;
+    return `<fieldset class="grades"><legend>Your predicted ${sys === 'IB' ? 'points' : sys === 'US_AP' ? 'scores' : 'grades'}</legend><div class="tryout__set">${sys === 'IB' ? myPoints('Total points') : subjects().map(s => `<div><span aria-hidden="true">${esc(s)}</span>${myGrade(s)}</div>`).join('')}</div></fieldset>`;
   }
   function versus() {
     const mine = E.saved();
     if (mine.length < 2) return shortlist();
     pair = [pair[0], pair[1]].map((id, i) => (mine.some(c => c.id === id) ? id : mine[i].id)); if (pair[0] === pair[1]) pair[1] = mine.find(c => c.id !== pair[0]).id;
-    const P = E.position(), [x, y] = pair.map(E.byId), facts = c => { const a = E.assess(c), k = t => a.extras.filter(e => e.kind === t), due = deadline(P, c.id), gone = closed(P, c.id); return { Subjects: subjectLine(c, a)?.text ?? 'Add your subjects to compare', Grades: a.grades.offer ? `${a.grades.boundary ? 'Guide grades: ' : ''}${a.grades.asks ?? a.grades.offer}${a.grades.named.length ? `, with ${and(askedIn(a.grades).map(v => `${v.need} in ${v.subject}`))}` : ''}` : a.grades.reason === 'whole' ? 'No set grades. It looks at your whole application' : 'Not checked for your qualification', 'Admissions test': and(k('test').map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)) || (wantsSat(c) ? 'SAT or ACT' : testText(c)), Interview: k('interview').length ? (/some/.test(k('interview')[0].text) ? 'Some applicants are invited' : 'Yes') : E.interview(c.id) ? 'None listed' : 'Not checked yet', 'Apply by': due ? day(due.date) : gone ? `${day(gone.date)}, which has passed` : 'No date published yet', Country: E.COUNTRY[c.country], 'How sure is this?': { verified: 'Confirmed on the university’s page', partly: 'Some details not confirmed', unchecked: 'Not checked yet' }[a.confidence.level] }; };
+    const P = E.position(), [x, y] = pair.map(E.byId), facts = c => { const a = E.assess(c), k = t => a.extras.filter(e => e.kind === t), due = deadline(P, c.id), gone = closed(P, c.id); return { Subjects: subjectLine(c, a)?.text ?? 'Add your subjects to compare', Grades: a.grades.offer ? `${a.grades.boundary ? 'Guide grades: ' : ''}${a.grades.asks ?? a.grades.offer}${a.grades.named.length ? `, with ${and(askedIn(a.grades).map(v => `${v.need} in ${v.subject}`))}` : ''}` : a.grades.reason === 'whole' ? 'No fixed grade offer. Your grades still count, as part of your whole application' : 'Not checked for your qualification', 'Admissions test': and(k('test').map(e => `${e.name}${e.optional ? ' (optional)' : ''}`)) || (wantsSat(c) ? 'SAT or ACT' : testText(c)), Interview: k('interview').length ? (/some/.test(k('interview')[0].text) ? 'Some applicants are invited' : 'Yes') : E.interview(c.id) ? 'None listed' : 'Not checked yet', 'Apply by': due ? day(due.date) : gone ? `${day(gone.date)}, which has passed` : 'No date published yet', Country: E.COUNTRY[c.country], 'How sure is this?': { verified: 'Confirmed on the university’s page', partly: 'Some details not confirmed', unchecked: 'Not checked yet' }[a.confidence.level] }; };
     const fx = facts(x), fy = facts(y), keys = Object.keys(fx).map(k => [k, fx[k], fy[k]]), diff = keys.filter(([, a, b]) => a !== b), same = keys.filter(([, a, b]) => a === b), who = c => `<span class="versus__who">${esc(E.short(c))}</span>`;
     const head = i => (mine.length > 2 ? select('pair', `Course ${i + 1}`, mine.map(c => [c.id, E.short(c)]), pair[i], { id: String(i) }) : esc(E.short([x, y][i])));
     return `<div class="wrap">${backTo()}<h1>Compare entry requirements</h1><table class="versus"><thead><tr><td></td><th scope="col">${head(0)}</th><th scope="col">${head(1)}</th></tr></thead><tbody>${diff.map(([k, a, b]) => `<tr><th scope="row">${k}</th><td>${who(x)}${esc(a)}</td><td>${who(y)}${esc(b)}</td></tr>`).join('') || '<tr><td colspan="3">Altiora has no differences recorded between these two.</td></tr>'}</tbody></table>
@@ -692,6 +716,7 @@
     const r = route(), [, kind, id] = r.match(/^(course|field|interview)-(.+)$/) ?? [], name = kind ?? r, place = section(name), open = keep ? [...document.querySelectorAll('main details')].map(x => [x.dataset.key ?? x.querySelector('summary')?.firstChild?.textContent.trim(), x.open]) : [], at = using ?? document.activeElement, mark = keep && at?.dataset?.act ? [at.dataset.act, at.dataset.id ?? '', at.getBoundingClientRect().top] : null;
     if (name !== 'whatif' && !keep) { trial = kind ? trial : null; ordering = false; }
     if (!keep) { if (_view !== r) tools.leave(); _view = r; heldCloser = null; grading = false; choosing = null; if (held && held.kept !== ideas().kept.join()) held = null; }
+    if (trial && trial.from !== mineNow()) trial = null;
     First.put($('notices'), tools.notices());
     const html = kind === 'course' ? course(id) : kind === 'field' ? fieldPage(id) : kind === 'interview' ? tools.interview(id) : VIEWS[name](), stays = !!mark && at === using && First.around($('main'), html, at);
     if (!stays) First.put($('main'), html);
