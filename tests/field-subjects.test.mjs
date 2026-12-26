@@ -9,6 +9,7 @@ import { loadConfig, loadCourses, loadCycle } from '../scripts/lib/requirements-
 import { buildModel } from '../scripts/lib/course-pages.mjs';
 import { ENOUGH, GUIDES, rowFor, subjectsFor, tally } from '../scripts/lib/field-subjects.mjs';
 import { subjectAnswer } from '../scripts/lib/public-pages.mjs';
+import { pageDates, pageFacts } from '../scripts/lib/sitemap.mjs';
 const require = createRequire(import.meta.url);
 const { fieldProfiles } = require('../data/fieldProfiles.js');
 const cycle = loadCycle('2027'), courses = /** @type {any[]} */ (loadCourses());
@@ -100,5 +101,14 @@ test('IB English is not called English Literature, and each guide leads to Check
     const to = `href="../app.html?guide=${k}"`, [top, rest] = page(k).split('id="subjects"');
     assert.ok(top.includes(`${to}>Check my subjects</a>`), k);
     assert.ok(rest.split('id="whatHead"')[0].includes(`${to}>See which ${GUIDES[k].noun} courses your subjects fit</a>`), k);
+  }
+});
+
+test('a guide keeps its own title and breadcrumbs, and its sitemap date follows what it says about subjects', () => {
+  const facts = pageFacts(), dates = pageDates();
+  for (const k of Object.keys(GUIDES)) {
+    assert.match(page(k), /<title>What A-level and IB subjects do you need for /, k);
+    assert.match(page(k), /application\/ld\+json/, k);
+    assert.equal(dates[`fields/${k}.html`].facts, facts[`fields/${k}.html`], k);
   }
 });
