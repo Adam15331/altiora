@@ -1,6 +1,10 @@
 {
  "note": "Written by scripts/lib/sitemap.mjs. Do not edit by hand.",
  "pages": {
+  "courses/": {
+   "facts": "6a66169ce5a4",
+   "changed": "2026-11-12"
+  },
   "courses/ca-business-alberta.html": {
    "facts": "417c93a6c3ec",
    "changed": "2026-12-24"
@@ -1272,6 +1276,54 @@
   "courses/us-psychology-ucla.html": {
    "facts": "8219ac0e66a5",
    "changed": "2026-10-19"
+  },
+  "fields/": {
+   "facts": "4d90eb92b26f",
+   "changed": "2026-10-19"
+  },
+  "fields/architecture.html": {
+   "facts": "66d9cf58956e",
+   "changed": "2026-12-24"
+  },
+  "fields/business.html": {
+   "facts": "a07b80069431",
+   "changed": "2026-12-24"
+  },
+  "fields/cs.html": {
+   "facts": "909118ce8fe4",
+   "changed": "2026-12-24"
+  },
+  "fields/economics.html": {
+   "facts": "6d77801d2ca5",
+   "changed": "2026-12-24"
+  },
+  "fields/engineering.html": {
+   "facts": "4cef698a6df5",
+   "changed": "2026-12-24"
+  },
+  "fields/law.html": {
+   "facts": "b8657c11a7fb",
+   "changed": "2026-12-24"
+  },
+  "fields/mathematics.html": {
+   "facts": "7fff3876e95b",
+   "changed": "2026-12-24"
+  },
+  "fields/medicine.html": {
+   "facts": "a3980a0ab0e7",
+   "changed": "2026-12-24"
+  },
+  "fields/psychology.html": {
+   "facts": "9193c6191794",
+   "changed": "2026-12-24"
+  },
+  "fields/sciences.html": {
+   "facts": "e733e05328e9",
+   "changed": "2026-12-24"
+  },
+  "universities/": {
+   "facts": "eda20019b411",
+   "changed": "2026-11-17"
   },
   "universities/brown-university.html": {
    "facts": "915f2c798341",

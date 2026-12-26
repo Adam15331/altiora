@@ -63,8 +63,9 @@ test('sitemap: <lastmod> only where the last change is known, and it is that day
     if (d) assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today, `${url} ${d}`);
   }
   // No date on the pages that keep no record of a change.
-  for (const url of [`${SITE}/`, `${SITE}/app.html`, `${SITE}/courses/`, `${SITE}/universities/`, `${SITE}/fields/`, `${SITE}/fields/medicine.html`]) assert.ok(!expected.has(url), url);
-  // Every course and university page has a recorded day, for what it says now: a changed requirement needs a rebuild.
+  for (const url of [`${SITE}/`, `${SITE}/app.html`]) assert.ok(!expected.has(url), url);
+  // Every other generated page has a recorded day, for what it says now: a changed requirement or guide needs a rebuild.
+  for (const url of entries.map(e => e[0]).slice(2)) assert.ok(expected.has(url), url);
   const dates = pageDates(), facts = pageFacts();
   assert.deepEqual(Object.keys(dates).sort(), Object.keys(facts).sort());
   for (const [page, f] of Object.entries(facts)) {

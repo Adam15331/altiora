@@ -5,9 +5,11 @@
  * <lastmod> is the day what the page says last changed, not the day someone checked it or the design moved:
  *   courses/<id>.html            the course's requirements changed (a value, a condition, a status or a source)
  *   universities/<slug>.html     the grades, subjects or courses it lists changed
+ *   fields/<key>.html            the guide's own words, or the courses it lists, changed
+ *   courses/, universities/, fields/  what the list holds changed
  *   privacy, terms, accessibility  the page's "Last updated" date
  * scripts/page-dates.json holds a fingerprint of those facts for each page and the day it last changed; a build that
- * finds a new fingerprint records that day. The other pages keep no record of a change, so they get no <lastmod>. */
+ * finds a new fingerprint records that day. The homepage and app.html keep no record of a change, so they get no <lastmod>. */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +31,7 @@ export const factsOf = row => Object.fromEntries(Object.entries(row ?? {}).filte
 const print = (/** @type {unknown} */ x) => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 12);
 const UNIVERSITY_ROWS = ['aLevel', 'ib', 'subjectPrerequisites', 'satAct'];
 
-/** Path → fingerprint of what a course or university page says. @returns {Record<string, string>} */
+/** Path → fingerprint of what a generated page says: its facts and its words, not its design. @returns {Record<string, string>} */
 export function pageFacts() {
   const config = loadConfig(), cycle = loadCycle(config.currentCycle);
   const { fieldProfiles } = require(path.join(ROOT, 'data/fieldProfiles.js'));
@@ -39,6 +41,11 @@ export function pageFacts() {
   const rows = (/** @type {any} */ c, /** @type {string[]} */ ids) => ids.map(id => factsOf(/** @type {any} */ (cycle.courses[c.id])[id]));
   for (const c of model.paged) out[`courses/${c.id}.html`] = print([c.name, c.degreeLevel, c.university, rows(c, config.categories.map(x => x.id))]);
   for (const u of model.pagedUniversities) out[`universities/${u.slug}.html`] = print(u.courses.map(c => [c.name, c.degreeLevel, rows(c, UNIVERSITY_ROWS)]));
+  const names = (/** @type {any[]} */ list) => list.map(c => [c.id, c.name, c.degreeLevel, c.university]);
+  for (const [key, profile] of Object.entries(fieldProfiles)) out[`fields/${key}.html`] = print([profile, names(model.paged.filter(c => c.category === key))]);
+  out['courses/'] = print([model.cycleLabel, names(model.paged)]);
+  out['universities/'] = print([model.cycleLabel, model.pagedUniversities.map(u => [u.name, u.country, names(u.courses)])]);
+  out['fields/'] = print(Object.entries(fieldProfiles).map(([key, p]) => [key, /** @type {any} */ (p).name]));
   return out;
 }
 
