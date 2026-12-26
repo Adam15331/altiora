@@ -14,6 +14,7 @@ exclude:
   - eslint.config.mjs
   - tsconfig.json
   - data/requirements/CHANGELOG.md
-  - data/requirements/2027.review-flags.json
-  - data/requirements/*.source-snippets.json # every cycle, so next year’s is covered too
+  # A pattern, so every admissions cycle is covered, not only this year’s.
+  - data/requirements/*.review-flags.json
+  - data/requirements/*.source-snippets.json
   - data/requirements/source-hosts.json
