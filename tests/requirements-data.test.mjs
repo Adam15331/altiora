@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, loadConfig, loadCourses, loadCycle, cyclePath, reviewFlagsPath, extractReviewFlags, serializeCycle } from '../scripts/lib/requirements-io.mjs';
+import { ROOT, loadConfig, loadCourses, loadCycle, cyclePath, reviewFlagsPath, extractReviewFlags, sourceSnippetsPath, extractSourceSnippets, SHIPPED_SNIPPET_CATEGORY, serializeCycle } from '../scripts/lib/requirements-io.mjs';
 import { validateCycle, validateConfig } from '../scripts/lib/validate-requirements.mjs';
 import { carryForward, cycleInfo } from '../scripts/lib/cycles.mjs';
 import { createRequire } from 'node:module';
@@ -39,6 +39,26 @@ test('owner-only reviewFlags ship in the sidecar, not the downloaded cycle file'
   // And no writer can re-ship them: serialising strips them.
   const serialised = serializeCycle(cycle, config.categories.map(c => c.id), 'header');
   assert.doesNotMatch(serialised, /"reviewFlag":/);
+});
+
+test('audit-only sourceSnippets ship in the sidecar, except the category the browser reads', () => {
+  const shipped = fs.readFileSync(cyclePath(config.currentCycle), 'utf8');
+  // Only subjectPrerequisites quotes remain shipped: coversQualification()
+  // reads that quote in the browser. Every other category's quote is
+  // audit-only and must not leak back into the downloaded file.
+  const shippedCount = (shipped.match(/"sourceSnippet":/g) ?? []).length;
+  const kept = Object.values(cycle.courses).filter(rec => rec[SHIPPED_SNIPPET_CATEGORY]?.sourceSnippet).length;
+  assert.equal(shippedCount, kept, 'only the shipped category keeps its quotes in the browser payload');
+  assert.ok(fs.existsSync(sourceSnippetsPath(config.currentCycle)), 'source-snippets sidecar exists');
+  // …but the Node tooling still sees every quote, merged back in by loadCycle.
+  const snippets = extractSourceSnippets(cycle);
+  assert.ok(Object.values(snippets).reduce((n, cats) => n + Object.keys(cats).length, 0) > 0);
+  for (const [id, cats] of Object.entries(snippets)) {
+    for (const cat of Object.keys(cats)) assert.ok(cycle.courses[id][cat].sourceSnippet, `${id} › ${cat}`);
+  }
+  // And no writer can re-ship them: serialising strips all but the kept category.
+  const serialised = serializeCycle(cycle, config.categories.map(c => c.id), 'header');
+  assert.equal((serialised.match(/"sourceSnippet":/g) ?? []).length, kept);
 });
 
 test('every course has every category', () => {
