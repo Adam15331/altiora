@@ -2,42 +2,54 @@
 /* The one sitemap writer, shared by build-field-pages.mjs, build-course-pages.mjs and build-info-pages.mjs.
  * Each calls writeSitemap() last, so the sitemap is complete whichever one ran.
  *
- * <lastmod> is given only where the page shows a date of its own, and is that date:
- *   courses/<id>.html            the latest date any of its requirements was checked (lastVerified)
- *   universities/<slug>.html     the latest of those dates across its courses
- *   courses/, universities/      the latest across every course page
+ * <lastmod> is the day what the page says last changed, not the day someone checked it or the design moved:
+ *   courses/<id>.html            the course's requirements changed (a value, a condition, a status or a source)
+ *   universities/<slug>.html     the grades, subjects or courses it lists changed
  *   privacy, terms, accessibility  the page's "Last updated" date
- * The landing page, the app and the field guides show no date, so they get no <lastmod>. */
+ * scripts/page-dates.json holds a fingerprint of those facts for each page and the day it last changed; a build that
+ * finds a new fingerprint records that day. The other pages keep no record of a change, so they get no <lastmod>. */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { ROOT, loadConfig, loadCourses, loadCycle } from './requirements-io.mjs';
+import { ROOT, loadConfig, loadCourses, loadCycle, today } from './requirements-io.mjs';
 import { SITE, sitemapUrls } from './site-pages.mjs';
 import { buildModel } from './course-pages.mjs';
 import { INFO_PAGE_CONTENT, LAST_UPDATED } from './info-pages.mjs';
 
 const require = createRequire(import.meta.url);
-/** @type {typeof import('../../requirement-records.js')} */
-const Records = require('../../requirement-records.js');
-/** @param {Array<string | null>} dates */
-const latest = dates => dates.filter(Boolean).sort().at(-1) ?? null;
+const DATES = path.join(ROOT, 'scripts', 'page-dates.json');
+/** @typedef {Record<string, {facts: string, changed: string}>} PageDates */
+/** @returns {PageDates} */
+export const pageDates = () => (fs.existsSync(DATES) ? JSON.parse(fs.readFileSync(DATES, 'utf8')).pages : {});
 
-/** URL → lastmod (YYYY-MM-DD) for every page that shows a date. */
-export function sitemapLastmod() {
-  const config = loadConfig();
+const AUDIT = ['lastVerified', 'sourceSnippet', 'reviewFlag'];
+/** A requirement as a reader sees it: without its check date, or the quotes and flags kept for auditing. @param {any} row */
+export const factsOf = row => Object.fromEntries(Object.entries(row ?? {}).filter(([k]) => !AUDIT.includes(k)));
+const print = (/** @type {unknown} */ x) => crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex').slice(0, 12);
+const UNIVERSITY_ROWS = ['aLevel', 'ib', 'subjectPrerequisites', 'satAct'];
+
+/** Path → fingerprint of what a course or university page says. @returns {Record<string, string>} */
+export function pageFacts() {
+  const config = loadConfig(), cycle = loadCycle(config.currentCycle);
   const { fieldProfiles } = require(path.join(ROOT, 'data/fieldProfiles.js'));
   const { universityProfiles } = require(path.join(ROOT, 'data/university-profiles.js'));
-  const model = buildModel({ courses: loadCourses(), cycle: loadCycle(config.currentCycle), config, fieldProfiles, universityProfiles });
+  const model = buildModel({ courses: loadCourses(), cycle, config, fieldProfiles, universityProfiles });
+  /** @type {Record<string, string>} */ const out = {};
+  const rows = (/** @type {any} */ c, /** @type {string[]} */ ids) => ids.map(id => factsOf(/** @type {any} */ (cycle.courses[c.id])[id]));
+  for (const c of model.paged) out[`courses/${c.id}.html`] = print([c.name, c.degreeLevel, c.university, rows(c, config.categories.map(x => x.id))]);
+  for (const u of model.pagedUniversities) out[`universities/${u.slug}.html`] = print(u.courses.map(c => [c.name, c.degreeLevel, rows(c, UNIVERSITY_ROWS)]));
+  return out;
+}
+
+/** The recorded dates brought up to date: an unchanged page keeps its day, a new or changed one gets `day`. @param {PageDates} was @param {Record<string, string>} facts @param {string} day @returns {PageDates} */
+export const updateDates = (was, facts, day) => Object.fromEntries(Object.entries(facts).sort(([a], [b]) => (a < b ? -1 : 1)).map(([page, f]) => [page, was[page]?.facts === f ? was[page] : { facts: f, changed: day }]));
+
+/** URL → lastmod (YYYY-MM-DD) for every page whose last change is known. */
+export function sitemapLastmod(dates = pageDates()) {
   /** @type {Map<string, string>} */
-  const out = new Map();
-  const set = (/** @type {string} */ url, /** @type {string | null} */ d) => { if (d) out.set(url, d); };
-  const courseDate = (/** @type {any} */ c) => Records.lastCheckedOf(model.records(c));
-  for (const c of model.paged) set(`${SITE}/courses/${c.id}.html`, courseDate(c));
-  for (const u of model.pagedUniversities) set(`${SITE}/universities/${u.slug}.html`, latest(u.courses.map(courseDate)));
-  const all = latest(model.paged.map(courseDate));
-  set(`${SITE}/courses/`, all);
-  set(`${SITE}/universities/`, all);
-  for (const p of INFO_PAGE_CONTENT) set(`${SITE}/${p.file}`, (p.updated ?? LAST_UPDATED).iso);
+  const out = new Map(Object.entries(dates).map(([page, d]) => [`${SITE}/${page}`, d.changed]));
+  for (const p of INFO_PAGE_CONTENT) out.set(`${SITE}/${p.file}`, (p.updated ?? LAST_UPDATED).iso);
   return out;
 }
 
@@ -48,7 +60,9 @@ export function sitemapLastmod() {
  */
 export function writeSitemap(root = ROOT) {
   const urls = sitemapUrls(root);
-  const lastmod = sitemapLastmod();
+  const dates = updateDates(pageDates(), pageFacts(), today());
+  if (root === ROOT) fs.writeFileSync(DATES, `${JSON.stringify({ note: 'Written by scripts/lib/sitemap.mjs. Do not edit by hand.', pages: dates }, null, 1)}\n`);
+  const lastmod = sitemapLastmod(dates);
   fs.writeFileSync(path.join(root, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<!-- Generated by scripts/lib/sitemap.mjs (build-field-pages.mjs, build-course-pages.mjs, build-info-pages.mjs) — do not edit by hand. -->\n` +
     `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +

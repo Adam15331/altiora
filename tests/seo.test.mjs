@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, loadConfig, loadCycle } from '../scripts/lib/requirements-io.mjs';
+import { ROOT } from '../scripts/lib/requirements-io.mjs';
 import { SITE, SOCIAL_IMAGE, sitemapUrls } from '../scripts/lib/site-pages.mjs';
-import { sitemapLastmod } from '../scripts/lib/sitemap.mjs';
+import { factsOf, pageDates, pageFacts, sitemapLastmod, updateDates } from '../scripts/lib/sitemap.mjs';
 
 const read = (/** @type {string} */ f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
 const htmlIn = (/** @type {string} */ dir) => fs.readdirSync(path.join(ROOT, dir)).filter(f => f.endsWith('.html')).map(f => dir ? `${dir}/${f}` : f);
@@ -52,7 +52,7 @@ test('the app page has a descriptive title', () => {
   assert.equal(meta(html, 'og:title'), 'Altiora · Find what you could study');
 });
 
-test('sitemap: <lastmod> only where the page shows a date, and it is that date', () => {
+test('sitemap: <lastmod> only where the last change is known, and it is that day', () => {
   const xml = read('sitemap.xml');
   const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>(?:\s*<lastmod>([^<]+)<\/lastmod>)?\s*<\/url>/g)].map(m => [m[1], m[2] ?? null]);
   assert.deepEqual(entries.map(e => e[0]), sitemapUrls());
@@ -62,22 +62,54 @@ test('sitemap: <lastmod> only where the page shows a date, and it is that date',
     assert.equal(d, expected.get(url) ?? null, url);
     if (d) assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today, `${url} ${d}`);
   }
-  // No date on the pages that show none.
-  for (const url of [`${SITE}/`, `${SITE}/app.html`, `${SITE}/fields/`, `${SITE}/fields/medicine.html`]) assert.ok(!expected.has(url), url);
-  // A course page's date is the latest date any of its requirements was checked.
-  const record = loadCycle(loadConfig().currentCycle).courses['uk-maths-bath'];
-  const latest = Object.values(record).map((/** @type {any} */ e) => e.lastVerified).filter(Boolean).sort().at(-1);
-  assert.equal(expected.get(`${SITE}/courses/uk-maths-bath.html`), latest);
+  // No date on the pages that keep no record of a change.
+  for (const url of [`${SITE}/`, `${SITE}/app.html`, `${SITE}/courses/`, `${SITE}/universities/`, `${SITE}/fields/`, `${SITE}/fields/medicine.html`]) assert.ok(!expected.has(url), url);
+  // Every course and university page has a recorded day, for what it says now: a changed requirement needs a rebuild.
+  const dates = pageDates(), facts = pageFacts();
+  assert.deepEqual(Object.keys(dates).sort(), Object.keys(facts).sort());
+  for (const [page, f] of Object.entries(facts)) {
+    assert.equal(dates[page].facts, f, `${page} changed: run npm run build-pages`);
+    assert.equal(expected.get(`${SITE}/${page}`), dates[page].changed, page);
+  }
   assert.equal(expected.get(`${SITE}/privacy.html`), read('privacy.html').match(/<time datetime="([^"]+)"/)?.[1]);
   assert.equal(expected.get(`${SITE}/accessibility.html`), read('accessibility.html').match(/<time datetime="([^"]+)"/)?.[1]);
-  // A university's date is the latest across its courses, so never earlier than any course page it links to.
-  const bath = read('universities/university-of-bath.html');
-  const bathDate = expected.get(`${SITE}/universities/university-of-bath.html`) ?? '';
-  assert.ok(bathDate);
-  for (const m of bath.matchAll(/href="\.\.\/courses\/([a-z0-9-]+)\.html"/g)) {
-    assert.ok(bathDate >= (expected.get(`${SITE}/courses/${m[1]}.html`) ?? '9999'), m[1]);
-  }
   assert.ok(!xml.includes('404.html'));
+});
+
+test('a page’s day moves when a requirement changes, and not when it is only checked again', () => {
+  const row = { status: 'verified', typicalOffer: 'AAA', lastVerified: '2026-10-01', sourceSnippet: 'q', reviewFlag: 'x' };
+  assert.deepEqual(factsOf({ ...row, lastVerified: '2026-12-01', sourceSnippet: 'other', reviewFlag: undefined }), factsOf(row));
+  assert.notDeepEqual(factsOf({ ...row, typicalOffer: 'A*AA' }), factsOf(row));
+  assert.notDeepEqual(factsOf({ ...row, status: 'partial' }), factsOf(row));
+  const was = { a: { facts: '1', changed: '2026-10-01' }, b: { facts: '2', changed: '2026-10-01' }, gone: { facts: '3', changed: '2026-10-01' } };
+  assert.deepEqual(updateDates(was, { a: '1', b: '9', c: '4' }, '2026-12-26'), { a: was.a, b: { facts: '9', changed: '2026-12-26' }, c: { facts: '4', changed: '2026-12-26' } });
+});
+
+test('structured data: parses, names the site on the homepage, a breadcrumb on every page below it, and claims nothing else', () => {
+  for (const f of PAGES) {
+    const blocks = [...read(f).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+    const types = blocks.map(b => b['@type']);
+    if (f === 'index.html') assert.deepEqual(types, ['WebApplication', 'WebSite']);
+    else if (f.includes('/')) assert.deepEqual(types, ['BreadcrumbList'], f);
+    // Ratings, reviews and question lists would be claims the pages can't back.
+    assert.doesNotMatch(JSON.stringify(blocks), /Rating|Review|FAQPage/, f);
+    for (const b of blocks.filter(x => x['@type'] === 'BreadcrumbList')) assert.equal(b.itemListElement.at(-1).item, read(f).match(/rel="canonical" href="([^"]+)"/)?.[1], f);
+  }
+  const site = JSON.parse([...read('index.html').matchAll(/ld\+json">([\s\S]*?)<\/script>/g)][1][1]);
+  assert.equal(site.name, 'Altiora');
+  assert.ok(fs.existsSync(path.join(ROOT, site.publisher.logo.replace(`${SITE}/`, ''))));
+});
+
+test('titles and descriptions: one of its own for every page, and the homepage and the app page differ', () => {
+  for (const key of ['title', 'description']) {
+    /** @type {Map<string, string>} */ const seen = new Map();
+    for (const f of PAGES) {
+      const v = key === 'title' ? read(f).match(/<title>(.*?)<\/title>/)?.[1] : meta(read(f), 'description');
+      assert.ok(v && !seen.has(v), `${f}: same ${key} as ${seen.get(v ?? '')}`);
+      seen.set(v, f);
+      assert.equal(meta(read(f), `og:${key}`), v, f);
+    }
+  }
 });
 
 test('fields/ and universities/ have index pages that link to every page in the directory', () => {
