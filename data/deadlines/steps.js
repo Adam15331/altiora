@@ -12,6 +12,7 @@
  *           all    true: every applicant sends one. false: only applicants the university asks
  *           why    what its own page says, never a date to start by. No university here sets one
  *           after  true: it is asked for once the student has applied, so the step can outlast the closing date
+ *           recheck  said with the step while the record isn't fully confirmed
  *           sent   the recorded dates that ask for it to be sent. Near one of them, that step takes over
  *         Optional portfolios (most US universities) are never a step: the course page says they are optional. */
 (function (root) {
@@ -40,7 +41,7 @@
       source: { url: 'https://www.ie.edu/university/admission/admission-process/application-form/', label: 'IE University: portfolio' } },
     'sg-architecture-ntu': { name: 'NTU', all: true, why: 'NTU requires one, with a video, creative work and a drawing, and doesn’t review late work. Its page gives the last day for your qualification.',
       source: { url: 'https://www.ntu.edu.sg/adm/programmes/undergraduate-admissions/adm-admission-requirements', label: 'NTU: portfolio' } },
-    'uk-architecture-ucl': { name: 'UCL', all: false, after: true, why: 'UCL asks for one if you meet, or are likely to meet, its requirements. Don’t send it until UCL asks.',
+    'uk-architecture-ucl': { name: 'UCL', all: false, after: true, why: 'UCL asks for one if you meet, or are likely to meet, its requirements. Don’t send it until UCL asks.', recheck: 'Altiora last read UCL’s page in October 2026, so check it first.',
       source: { url: 'https://www.ucl.ac.uk/study/prospective-students/undergraduate/courses/architecture-bsc', label: 'UCL: portfolio' } },
     'hk-architecture-polyu': { name: 'PolyU', all: false, after: true, why: 'PolyU asks the applicants it selects.',
       source: { url: 'https://www.polyu.edu.hk/study/ug/jee/2027/js3214', label: 'PolyU: portfolio' } },

@@ -124,7 +124,16 @@ test('starting a portfolio is a step on the plan, ticked once for every course i
   const p = await open(plan({ yearGroup: 'Year 12', yearsUntilApplication: 1, entryYear: 2028, subjects: ['Mathematics', 'Physics', 'Art and Design'], predictedGrades: null }, { shortlist: ['hk-architecture-hku', 'uk-architecture-ucl'] }), 'plan');
   const step = p.locator('.row, .focus').filter({ hasText: 'Start your portfolio for HKU' }), saved = async () => Object.keys((await p.saved()).journey.answers).filter(k => k.startsWith('step:portfolio:')).sort();
   assert.match(await step.innerText(), /UCL asks only some applicants\./);
-  await step.getByRole('button', { name: 'I’ve started' }).click(); assert.deepEqual(await saved(), ['step:portfolio:hk-architecture-hku', 'step:portfolio:uk-architecture-ucl']); assert.equal(await step.count(), 0);
+  await step.getByRole('button', { name: 'I’ve started' }).click(); assert.deepEqual(await saved(), ['step:portfolio:hk-architecture-hku', 'step:portfolio:uk-architecture-ucl']); assert.equal(await step.count(), 0); assert.match(await p.locator('#said').innerText(), /Marked as started, not sent/);
   await p.locator('[data-act="undo"]').click(); assert.deepEqual(await saved(), []); assert.equal(await step.count(), 1);
   assert.deepEqual(p.errors, []); await p.done();
+});
+
+test('a portfolio comes after anything with a date, including the student’s own task and a question', async () => {
+  const own = [{ id: 'o1', key: 'own:1', type: 'own', text: 'Email my art teacher', addedOn: '2026-12-20', dueDate: '2026-12-26', area: 'applications', status: 'open', done: false, origin: 'student' }], art = { subjects: ['Mathematics', 'Physics', 'Art and Design'], predictedGrades: null };
+  for (const ids of [['hk-architecture-hku'], ['uk-architecture-ucl'], ['hk-architecture-hku', 'uk-architecture-ucl']]) {
+    const p = await open(plan(art, { shortlist: ids, planItems: own }), 'plan'), rows = await p.locator('.row__name').allInnerTexts();
+    assert.ok(rows.includes('Email my art teacher')); assert.match(rows.at(-1), /^Start (your|a) portfolio/); assert.equal(await p.locator('.focus h2').filter({ hasText: 'portfolio' }).count(), 0);
+    assert.deepEqual(p.errors, []); await p.done();
+  }
 });

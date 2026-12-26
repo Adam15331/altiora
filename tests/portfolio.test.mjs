@@ -46,6 +46,30 @@ test('a saved course that is no longer listed never stops the plan', () => {
   for (const id of ['ca-medicine-toronto', 'not-a-course']) assert.ok(step('2026-10-05', student([id, HKU])));
 });
 
+test('an estimated closing date never ends it: it becomes a question to ask, even once a portfolio was started', () => {
+  const sent = (/** @type {string} */ id) => ({ applications: { [id]: { status: 'submitted', on: '2026-11-10' } } }), yes = (/** @type {string} */ q) => ({ [`step:${q}`]: { value: 'yes', on: '2026-12-01' } });
+  const check = (/** @type {string} */ on, /** @type {any} */ saved) => plain(week(on, saved).due.filter((/** @type {any} */ c) => c.key === 'portfolio-check'))[0];
+  for (const [id, before, after] of [[NTU, '2027-03-01', '2027-04-10'], [HKU, '2027-01-20', '2027-02-10'], [POLYU, '2027-01-20', '2027-02-10'], ['es-architecture-ie', '2027-05-20', '2027-06-20']]) {
+    assert.ok(step(before, student([id])), id); assert.equal(check(before, student([id])), undefined, id);
+    const c = check(after, student([id])); assert.match(c.title, /^Check whether .* still needs your portfolio$/, id); assert.match(c.why, /no confirmed date/); assert.equal(c.tasks[0].anchorDate, undefined);
+    assert.ok(check(after, student([id], {}, { answers: yes(`portfolio:${id}`) })), `${id}: started isn’t sent`);
+    assert.equal(check(after, student([id], {}, { answers: yes(`portfolio-check:${id}`) })), undefined, id);
+  }
+  assert.ok(check('2027-04-10', student([NTU], {}, sent(NTU))));                                                       // NTU doesn’t ask again after an application
+  assert.ok(step('2027-04-10', student([HKU], {}, sent(HKU)))); assert.equal(check('2027-04-10', student([HKU], {}, sent(HKU))), undefined);   // HKU does
+});
+
+test('starting a portfolio never marks it, or the application, as sent', () => {
+  const started = { answers: { [`step:portfolio:${CUHK}`]: { value: 'yes', on: '2026-10-01' }, 'jupas:2027': { value: 'no', on: '2026-10-01' } } }, w = week('2026-12-26', student([CUHK], {}, started)), l = w.due.map((/** @type {any} */ c) => c.title);
+  assert.ok(l.includes('Send CUHK your portfolio and drawing test')); assert.ok(l.some((/** @type {string} */ t) => /^Send your application/.test(t)));
+});
+
+test('UCL’s record is still only partly confirmed, and the step says to check it', () => {
+  const { E } = site(), r = E.records(E.byId(UCL)).find((/** @type {any} */ x) => x.category === 'otherRequirements');
+  assert.equal(r.entry.status, 'partial'); assert.equal(r.entry.lastVerified, '2026-10-19');
+  for (const ids of [[UCL], [UCL, HKU]]) assert.match(step('2026-10-05', student(ids)).why, /last read UCL’s page in October 2026, so check it first/);
+});
+
 test('it joins the next application step and never pushes it off the page', () => {
   assert.deepEqual(plain(week('2026-12-26', student([HKU])).due.map((/** @type {any} */ c) => c.title)), ['Ask for your reference', 'Start your portfolio for HKU']);
 });
@@ -64,10 +88,6 @@ test('it stays after applying, where the portfolio is sent later, and goes once 
   assert.equal(step('2027-02-05', student([UCL])), undefined);
   assert.equal(step('2026-12-05', student([UCL], {}, app({ status: 'not-applying', on: '2026-12-01' }))), undefined);
   assert.equal(step('2027-02-05', student([UCL], {}, app({ status: 'submitted', on: '2026-12-01', decision: 'rejected' }))), undefined);
-  // With no date recorded, the usual closing time stands in. Only a course that asks after applying can still want one then.
-  const sent = (/** @type {string} */ id) => ({ applications: { [id]: { status: 'submitted', on: '2026-11-10' } } });
-  assert.ok(step('2027-03-01', student([NTU]))); assert.equal(step('2027-04-10', student([NTU])), undefined); assert.equal(step('2027-04-10', student([NTU], {}, sent(NTU))), undefined);
-  assert.equal(step('2027-02-10', student([HKU])), undefined); assert.ok(step('2027-02-10', student([HKU], {}, sent(HKU))));
   const begun = { answers: { [`step:portfolio:${HKU}`]: { value: 'yes', on: '2026-10-01' } } };
   assert.equal(step('2026-10-05', student([HKU], {}, begun)), undefined);
   assert.equal(step('2026-10-05', student([HKU, NTU], {}, begun)).title, 'Start your portfolio for NTU');   // one saved later is still said

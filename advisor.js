@@ -168,24 +168,26 @@ const AltioraAdvisor = (() => {
       .map(d => { const last = d.endDate ?? d.date; return { key: `step:${d.id}`, title: only(d.when, d.step?.do ?? d.title), why: `The last day is ${nice(last)}${d.time ? `, ${d.time}` : ''}.${d.step ? ` ${d.step.why}` : ''}`, done: d.step?.done, source: d.source, targetIds: d.targets.map(t => t.id), tasks: [{ type: 'deadline', anchorDate: last, params: { record: d.id } }], points: { time: 5 } }; });
     // A portfolio takes longer than the weeks before a date, so starting one is a step from the year before applying. It has no date, so it never
     // comes before one that has. Where the date to send it is near, that step takes over.
-    const folios = p.years == null || p.years > 1 || today > `${p.entryYear}-06-30` ? [] : S.getState().shortlist.map(id => ({ id, ...AltioraDeadlineSteps.PORTFOLIOS[id] })).filter(f => f.why && byId(f.id)).filter(f => {
-      const shut = life.closing[f.id], sends = p.deadlines.records.filter(d => f.sent?.includes(d.id)), left = sends.filter(d => (d.endDate ?? d.date) >= today), sent = apps[f.id]?.status === 'submitted';
-      // Past the closing date, or the usual one where none is recorded, only a course that asks after applying can still want one.
-      const usual = AltioraLifecycle.calendarFor(byId(f.id).country, p.profile.qualificationSystem, p.entryYear), over = shut?.last || shut?.next ? !shut.next : !left.length && !!usual && today > usual.close;
-      return open(f.id) && S.getJourney().answers[`step:portfolio:${f.id}`]?.value !== 'yes' && !(over && !left.length && !(sent && f.after))
-        && !sends.some(d => d.done) && !(sends.length && !left.length) && !left.some(d => until(d.endDate ?? d.date) <= SOON);
-    });
-    const listed = l => l.map(f => f.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), asked = folios.filter(f => f.all), some = folios.filter(f => !f.all);
-    const folio = !folios.length ? [] : [{ key: 'portfolio', title: asked.length ? `Start your portfolio for ${listed(asked)}` : `Start a portfolio in case ${listed(some)} ask${some.length > 1 ? '' : 's'} for one`,
-      why: `${folios.length === 1 ? folios[0].why : `${asked.length ? `${listed(asked)} require${asked.length > 1 ? '' : 's'} one. ` : ''}${some.length ? `${listed(some)} ask${some.length > 1 ? '' : 's'} only some applicants. ` : ''}See each course page for what it asks.`}${p.entryYear > cycle ? ` That’s for starting in ${cycle}, so check it again for ${p.entryYear}.` : ''} Starting now is Altiora’s suggestion, not a university date.`,
-      done: 'I’ve started', source: folios.length === 1 ? folios[0].source : null, targetIds: folios.map(f => f.id), tasks: [{ type: 'deadline', params: { records: folios.map(f => `portfolio:${f.id}`) } }], points: { time: 2 } }];
+    // `late`: applications have usually closed by now. That is an estimate, so the step becomes a question to ask and doesn't go. Only a recorded date ends it.
+    const said = q => S.getJourney().answers[`step:${q}`]?.value === 'yes';
+    const folios = p.years == null || p.years > 1 || today > `${p.entryYear}-08-31` ? [] : S.getState().shortlist.map(id => ({ id, ...AltioraDeadlineSteps.PORTFOLIOS[id] })).filter(f => f.why && byId(f.id) && open(f.id)).map(f => {
+      const shut = life.closing[f.id], sends = p.deadlines.records.filter(d => f.sent?.includes(d.id)), left = sends.filter(d => (d.endDate ?? d.date) >= today), wanted = f.after && apps[f.id]?.status === 'submitted';
+      if (sends.some(d => d.done) || (sends.length && !left.length) || left.some(d => until(d.endDate ?? d.date) <= SOON) || (shut?.last && !shut.next && !left.length && !wanted)) return null;
+      const usual = AltioraLifecycle.calendarFor(byId(f.id).country, p.profile.qualificationSystem, p.entryYear);
+      return { ...f, late: !left.length && !shut?.next && !wanted && !!usual && today > usual.close };
+    }).filter(f => f && !said(`${f.late ? 'portfolio-check' : 'portfolio'}:${f.id}`));
+    const listed = l => l.map(f => f.name).join(', ').replace(/, ([^,]*)$/, ' and $1'), card = (key, l, title, why, done, record) => ({ key, title, why, done, source: l.length === 1 ? l[0].source : null, targetIds: l.map(f => f.id), tasks: [{ type: 'deadline', params: { records: l.map(f => `${record}:${f.id}`), started: record === 'portfolio' } }], points: { time: 2 } });
+    const early = folios.filter(f => !f.late), late = folios.filter(f => f.late), asked = early.filter(f => f.all), some = early.filter(f => !f.all), old = early.map(f => f.recheck).filter(Boolean).join(' ');
+    const folio = [...(early.length ? [card('portfolio', early, asked.length ? `Start your portfolio for ${listed(asked)}` : `Start a portfolio in case ${listed(some)} ask${some.length > 1 ? '' : 's'} for one`,
+      `${early.length === 1 ? early[0].why : `${asked.length ? `${listed(asked)} require${asked.length > 1 ? '' : 's'} one. ` : ''}${some.length ? `${listed(some)} ask${some.length > 1 ? '' : 's'} only some applicants. ` : ''}See each course page for what it asks.`}${old ? ` ${old}` : ''}${p.entryYear > cycle ? ` That’s for starting in ${cycle}, so check it again for ${p.entryYear}.` : ''} Starting now is Altiora’s suggestion, not a university date.`, 'I’ve started', 'portfolio')] : []),
+    ...(late.length ? [card('portfolio-check', late, `Check whether ${listed(late)} still need${late.length > 1 ? '' : 's'} your portfolio`, `Applications have usually closed by now, but Altiora has no confirmed date for ${listed(late)}. If you’re still applying, or haven’t sent a portfolio you were asked for, ask today.`, 'I’ve checked', 'portfolio-check')] : [])];
     const booking = c => ['test-book', 'test-check'].includes(step(c).type) && register.some(x => step(x).params.test === step(c).params?.test);
     const soon = [...register, ...steps, ...all.filter(c => !booking(c) && (c.points.time >= 4 || (by(c) && until(by(c)) <= SOON)))];
+    const tasks = p.items.filter(mine).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), own = tasks.filter(i => until(i.dueDate) <= 7);
     // With nothing else due, the next application step would have been on the page by itself. A portfolio joins it and doesn't replace it.
-    const beside = folio.length && !soon.length ? all.filter(c => c.area === 'applications').slice(0, 1) : [];
+    const beside = folio.length && !soon.length && !own.length ? all.filter(c => c.area === 'applications').slice(0, 1) : [];
     const due = [...soon, ...beside, ...folio].map((c, i) => ({ c, i }))
       .sort((a, b) => (by(a.c) || '9').localeCompare(by(b.c) || '9') || a.i - b.i).map(x => x.c);
-    const tasks = p.items.filter(mine).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), own = tasks.filter(i => until(i.dueDate) <= 7);
     return { questions: life.questions, due, own, tasks, dates: p.dates.filter(d => until(d.date) <= SOON), later: all.filter(c => !due.includes(c) && !booking(c)), hidden: cards.filter(c => AltioraPlanSteps[step(c).type] !== 'plan') };
   }
 
