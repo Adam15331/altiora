@@ -2,8 +2,8 @@
  "note": "Written by scripts/lib/sitemap.mjs. Do not edit by hand.",
  "pages": {
   "courses/": {
-   "facts": "6a66169ce5a4",
-   "changed": "2026-11-12"
+   "facts": "55f682144b02",
+   "changed": "2026-12-26"
   },
   "courses/ca-business-alberta.html": {
    "facts": "417c93a6c3ec",
@@ -842,8 +842,8 @@
    "changed": "2026-10-19"
   },
   "courses/uk-medicine-oxford.html": {
-   "facts": "edbe6e936ca6",
-   "changed": "2026-12-24"
+   "facts": "62ec2eb6d684",
+   "changed": "2026-12-26"
   },
   "courses/uk-medicine-standrews.html": {
    "facts": "c35e0e849af9",
@@ -1310,7 +1310,7 @@
    "changed": "2026-12-24"
   },
   "fields/medicine.html": {
-   "facts": "b12e48e19f5f",
+   "facts": "7f7ec8e8178f",
    "changed": "2026-12-26"
   },
   "fields/psychology.html": {
@@ -1322,8 +1322,8 @@
    "changed": "2026-12-24"
   },
   "universities/": {
-   "facts": "eda20019b411",
-   "changed": "2026-11-17"
+   "facts": "d054024aa60d",
+   "changed": "2026-12-26"
   },
   "universities/brown-university.html": {
    "facts": "915f2c798341",
@@ -1566,8 +1566,8 @@
    "changed": "2026-12-24"
   },
   "universities/university-of-oxford.html": {
-   "facts": "68fb572f7700",
-   "changed": "2026-12-24"
+   "facts": "0b1d272b16c1",
+   "changed": "2026-12-26"
   },
   "universities/university-of-pennsylvania.html": {
    "facts": "92614a3be98d",
