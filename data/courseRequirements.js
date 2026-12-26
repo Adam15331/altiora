@@ -45,8 +45,8 @@ const courses = [
    * UNITED KINGDOM
    * ══════════════════════════════════════════════════════════════ */
   {
-    id: "uk-medicine-oxford", name: "Medicine MBChB",
-    university: "University of Oxford", country: "UK", degreeLevel: "MBChB", category: "medicine",
+    id: "uk-medicine-oxford", name: "Medicine BM BCh",
+    university: "University of Oxford", country: "UK", degreeLevel: "BM BCh", category: "medicine",
     requirements: { essential: ["Chemistry"], preferred: ["Biology","Physics"], useful: ["Mathematics_Standard"] },
     grades: { aLevels: "A*AA", ib: 39, sgALevels: null, hkDse: null, ibHL: ["Chemistry"], ibHLNote: "766 at HL" },
     admissionTests: ["UCAT"],

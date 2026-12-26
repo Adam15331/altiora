@@ -93,3 +93,10 @@ test('course notes agree with the requirement rows', () => {
   for (const id of ['uk-medicine-oxford', 'uk-biochemistry-oxford']) assert.doesNotMatch(note(id), /Chemistry and Biology/, id);
   assert.match(note('uk-biomedical-ucl'), /^AAA\. Biology and Chemistry essential/);
 });
+
+test('Oxford Medicine is the BM BCh, on its pages and in Altiora', () => {
+  const oxford = courses.find(c => c.id === 'uk-medicine-oxford');
+  assert.deepEqual([oxford.name, oxford.degreeLevel], ['Medicine BM BCh', 'BM BCh']);
+  for (const f of ['courses/uk-medicine-oxford.html', 'universities/university-of-oxford.html']) assert.ok(fs.readFileSync(path.join(ROOT, f), 'utf8').includes('Medicine BM BCh'), f);
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, 'universities/university-of-oxford.html'), 'utf8'), /MBChB/);
+});
