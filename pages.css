@@ -44,6 +44,7 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 .pg-part .alt-heading { font-size: clamp(2.1rem, 3.6vw, 3.3rem); }
 .pg-part > :is(p, .alt-folds, .pg-links, .pg-table, .alt-read) { margin-top: 18px; }
 .pg-part > .alt-folds + .alt-text { margin-top: 28px; }
+.pg-part > .alt-subheading { margin-top: 48px; }
 .pg-part > .alt-more { margin-top: 22px; border-top: 1px solid var(--alt-line); }
 .pg-part .alt-action > span[aria-hidden] { margin-left: 8px; }
 .pg-note { margin-left: auto; font-size: var(--alt-small); font-weight: 400; color: var(--alt-body); text-align: right; }
@@ -167,6 +168,14 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
   .pg-table td:only-of-type { grid-column: 1 / -1; }
   .pg-table td::before { content: attr(data-label); display: block; font: 400 var(--alt-small)/1.4 var(--alt-reading); letter-spacing: 0; color: var(--alt-muted); }
   .pg-table td[colspan]::before { display: none; }
+  /* Counts are read across, so this table stays a table. */
+  .pg-table--count { display: table; }
+  .pg-table--count thead { position: static; display: table-header-group; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .pg-table--count tbody { display: table-row-group; }
+  .pg-table--count tr { display: table-row; }
+  .pg-table--count :is(th, td), .pg-table--count tbody :is(th, td) { padding: 12px 10px 12px 0; border-bottom: 1px solid var(--alt-line); vertical-align: baseline; }
+  .pg-table--count tbody th { width: 40%; font-size: 1rem; }
+  .pg-table--count td::before { display: none; }
   .pg-head { padding-top: 14px; }
   .pg-info { grid-template-columns: minmax(0, 1fr); gap: 28px; margin-top: 28px; }
   .pg-toc { position: static; border-block: 1px solid var(--alt-line); }
@@ -175,3 +184,9 @@ h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
 @media (max-width: 350px) { .pg-top .alt-logo { font-size: 1.6rem; } .pg-top .alt-logo svg { width: 28px; height: 28px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pg-cards img { transition: none; } }
 @media print { .pg-top nav, .pg-foot nav, .pg-do, .pg-toc { display: none; } }
+
+@media (max-width: 359px) {
+  .pg-table--count :is(th, td), .pg-table--count tbody :is(th, td) { padding-right: 6px; }
+  .pg-table--count tbody th { width: 34%; font-size: .92rem; }
+  .pg-table--count thead th { font-size: .75rem; }
+}

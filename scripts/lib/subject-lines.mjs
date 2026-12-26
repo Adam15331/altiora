@@ -28,9 +28,9 @@ function higher(name) {
 
 /**
  * What one qualification's record requires, or '' when it names no required subject.
- * @param {RequirementRecord | null} r @param {{ib?: boolean}} [opts]
+ * @param {RequirementRecord | null} r @param {{ib?: boolean, full?: boolean}} [opts]  full: every accepted subject by name, and nothing left for "more subject rules apply"
  */
-export function subjectLine(r, { ib = false } = {}) {
+export function subjectLine(r, { ib = false, full = false } = {}) {
   if (!checked(r)) return '';
   const e = /** @type {any} */ (/** @type {RequirementRecord} */ (r).entry), s = e.subjects ?? {};
   const need = /** @type {Array<{name: string, code: string}>} */ (s.required ?? []), hl = /** @type {typeof need} */ (ib ? s.higherLevel ?? [] : []), sl = /** @type {typeof need} */ (ib ? s.standardLevel ?? [] : []);
@@ -55,7 +55,8 @@ export function subjectLine(r, { ib = false } = {}) {
   }
   // A Higher Level subject the record lists without saying it is required: the line says there is more.
   const loose = need.length > 0 && hl.some(h => !need.some(n => family(n.code) === family(h.code)));
-  let long = loose;
+  let long = loose && !full;
+  if (full && loose) parts.push(...hl.filter(h => !need.some(n => family(n.code) === family(h.code))).map(h => higher(h.name)));
   let last = '';
   for (const q of rules) {
     // "One of Mathematics, Biology or Physics; two of them at some Colleges": the same list isn't said twice.
@@ -64,13 +65,13 @@ export function subjectLine(r, { ib = false } = {}) {
     if (same) { parts[parts.length - 1] += `, or ${COUNT[q.take]} ${q.when}`; continue; }
     const n = q.of.length + (q.also?.length ?? 0), text = Records.ruleText(q, ib);
     // Only a grade within subjects already named: the grade is in the full wording.
-    if (q.of.every((/** @type {string} */ c) => codes.has(c)) && !q.also) { long = true; continue; }
+    if (q.of.every((/** @type {string} */ c) => codes.has(c)) && !q.also) { if (full && !parts.includes(text)) { parts.push(text); worded = true; } else if (!full) long = true; continue; }
     // “Any science”: the page lists none, so there is no list to count.
     // “One at Standard Level” is another way to meet the rule, not another subject.
-    if (n <= 3 || q.named || (q.unconfirmed && q.also) || q.also?.some((/** @type {string} */ x) => /^one at /.test(x))) { parts.push(text); worded = true; }
+    if (full || n <= 3 || q.named || (q.unconfirmed && q.also) || q.also?.some((/** @type {string} */ x) => /^one at /.test(x))) { parts.push(text); worded = true; }
     else parts.push(`${COUNT[q.take]} of ${n} listed ${ib ? 'HL ' : ''}subjects${q.when ? `, ${q.when}` : ''}`);
   }
-  if (sl.length) { if (sl.length > 2) long = true; else parts.push(...sl.map(x => `SL ${x.name}`)); }
+  if (sl.length) { if (sl.length > 2 && !full) long = true; else parts.push(...sl.map(x => `SL ${x.name}`)); }
   if (!parts.length) return '';
   const line = parts.length > 1 && (worded || parts.some(p => /,| and /.test(p))) ? parts.join('; ') : join(parts);
   return line.replace(/^\w/, c => c.toUpperCase()) + (long ? `; ${MORE}` : '');

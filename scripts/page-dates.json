@@ -1282,8 +1282,8 @@
    "changed": "2026-10-19"
   },
   "fields/architecture.html": {
-   "facts": "66d9cf58956e",
-   "changed": "2026-12-24"
+   "facts": "7dd800a1f9e7",
+   "changed": "2026-12-26"
   },
   "fields/business.html": {
    "facts": "a07b80069431",
@@ -1298,20 +1298,20 @@
    "changed": "2026-12-24"
   },
   "fields/engineering.html": {
-   "facts": "4cef698a6df5",
-   "changed": "2026-12-24"
+   "facts": "3e56c7b8edab",
+   "changed": "2026-12-26"
   },
   "fields/law.html": {
-   "facts": "b8657c11a7fb",
-   "changed": "2026-12-24"
+   "facts": "673383bf87f5",
+   "changed": "2026-12-26"
   },
   "fields/mathematics.html": {
    "facts": "7fff3876e95b",
    "changed": "2026-12-24"
   },
   "fields/medicine.html": {
-   "facts": "a3980a0ab0e7",
-   "changed": "2026-12-24"
+   "facts": "b12e48e19f5f",
+   "changed": "2026-12-26"
   },
   "fields/psychology.html": {
    "facts": "9193c6191794",
