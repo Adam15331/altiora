@@ -1,7 +1,7 @@
 // @ts-check
 /* Content-hash cache-busting for the site's own assets.
  *
- * Every local .css/.js/.png reference in the HTML carries ?v=<hash>,
+ * Every local .css/.js/.png/.svg reference in the HTML carries ?v=<hash>,
  * the first 8 hex chars of the file's sha256. The hash changes exactly
  * when the file does, so a forgotten manual bump can no longer serve
  * stale data or code to returning students. Generated pages get their
@@ -28,7 +28,7 @@ export function fileHash(file, root = ROOT) {
  */
 export function syncAssetVersions(html, root = ROOT) {
   return html.replace(
-    /((?:href|src|content)=")((?:https:\/\/usealtiora\.com\/|\/|\.\.\/)?([A-Za-z0-9_./-]+\.(?:css|js|png)))\?v=[^"]+(")/g,
+    /((?:href|src|content)=")((?:https:\/\/usealtiora\.com\/|\/|\.\.\/)?([A-Za-z0-9_./-]+\.(?:css|js|png|svg)))\?v=[^"]+(")/g,
     (_m, pre, written, file, post) => `${pre}${written}?v=${fileHash(file, root)}${post}`,
   );
 }

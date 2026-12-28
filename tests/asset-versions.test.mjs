@@ -18,7 +18,7 @@ test('every ?v= asset version in every page is the file content hash', () => {
   let checked = 0;
   for (const page of PAGES) {
     const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
-    for (const m of html.matchAll(/(?:href|src|content)="(?:https:\/\/usealtiora\.com\/|\/|\.\.\/)?([A-Za-z0-9_./-]+\.(?:css|js|png))\?v=([^"]+)"/g)) {
+    for (const m of html.matchAll(/(?:href|src|content)="(?:https:\/\/usealtiora\.com\/|\/|\.\.\/)?([A-Za-z0-9_./-]+\.(?:css|js|png|svg))\?v=([^"]+)"/g)) {
       checked++;
       assert.equal(m[2], fileHash(m[1]), `${page}: ${m[1]}?v=${m[2]} — run npm run build-pages`);
     }
@@ -34,4 +34,12 @@ test('syncAssetVersions rewrites stale versions and is idempotent', () => {
   assert.ok(synced.includes(`../design.css?v=${fileHash('design.css')}`));
   assert.ok(synced.includes(`https://usealtiora.com/og-image.png?v=${fileHash('og-image.png')}`));
   assert.equal(syncAssetVersions(synced), synced);
+});
+
+test('every page asks for the current tab icon, so a changed icon reaches returning visitors', () => {
+  for (const page of PAGES) {
+    const html = fs.readFileSync(path.join(ROOT, page), 'utf8');
+    if (!html.includes('rel="icon"')) continue;
+    for (const f of ['favicon.png', 'favicon.svg']) assert.ok(html.includes(`${f}?v=${fileHash(f)}"`), `${page}: ${f}`);
+  }
 });

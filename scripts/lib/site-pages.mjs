@@ -15,6 +15,9 @@ export { fileHash };
 
 export const SITE = 'https://usealtiora.com';
 
+// The tab icon's content hashes, so browsers that kept an old icon fetch the new one.
+const ICON_VERSIONS = { png: fileHash('favicon.png'), svg: fileHash('favicon.svg') };
+
 /** The picture shown when any page is shared (og-image.png, built by scripts/build-og-image.mjs). */
 // `version` is the ?v= on the URL: the picture's content hash, so apps that cached the old
 // picture fetch the new one automatically (sync-assets does the hand-written copies).
@@ -156,8 +159,8 @@ export function pageShell({ pieces, generator, source, title, description, url, 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}" />
-${noindex ? '  <meta name="robots" content="noindex" />\n' : ''}${url ? `  <link rel="canonical" href="${esc(url)}" />\n` : ''}  <link rel="icon" href="${base}favicon.png" type="image/png" sizes="32x32" />
-  <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" sizes="any" />
+${noindex ? '  <meta name="robots" content="noindex" />\n' : ''}${url ? `  <link rel="canonical" href="${esc(url)}" />\n` : ''}  <link rel="icon" href="${base}favicon.png?v=${ICON_VERSIONS.png}" type="image/png" sizes="32x32" />
+  <link rel="icon" href="${base}favicon.svg?v=${ICON_VERSIONS.svg}" type="image/svg+xml" sizes="any" />
   <meta property="og:type" content="website" />
 ${url ? `  <meta property="og:url" content="${esc(url)}" />\n` : ''}  <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(description)}" />
